@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#FBF8F3" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#15130F" media="(prefers-color-scheme: dark)" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="Bible" />
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+    <link rel="icon" href="icons/icon-192.png" />
+    <title>Holy Bible · Interlinear</title>
+  </head>
+  <body>
+    <div id="app">
+      <header id="topbar">
+        <button class="icon-btn" id="btn-books" aria-label="Books">
+          <svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+        </button>
+        <div class="title-wrap">
+          <button class="icon-btn small" id="btn-prev" aria-label="Previous chapter"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
+          <button id="title" aria-label="Choose book and chapter"></button>
+          <button class="icon-btn small" id="btn-next" aria-label="Next chapter"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+        </div>
+        <div class="right">
+          <button class="icon-btn" id="btn-search" aria-label="Search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></button>
+          <button class="icon-btn text-btn" id="btn-settings" aria-label="Reading settings">Aa</button>
+        </div>
+      </header>
+
+      <main id="pager"><div class="pane"></div><div class="pane"></div><div class="pane"></div></main>
+
+      <div id="scrim"></div>
+      <section id="sheet" aria-hidden="true">
+        <div class="grab"><span></span></div>
+        <div class="sheet-body"></div>
+      </section>
+
+      <section class="panel" id="books-panel" aria-hidden="true">
+        <div class="panel-head">
+          <div class="seg" role="tablist">
+            <button data-t="OT" class="on">Old Testament</button>
+            <button data-t="NT">New Testament</button>
+          </div>
+          <button class="close-btn" aria-label="Close">Done</button>
+        </div>
+        <div class="panel-body" id="book-list"></div>
+      </section>
+
+      <section class="panel" id="search-panel" aria-hidden="true">
+        <div class="panel-head">
+          <div class="search-box">
+            <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>
+            <input id="search-input" type="search" placeholder="Search words, or a Strong's number like G26" autocomplete="off" enterkeyhint="search" />
+          </div>
+          <button class="close-btn" aria-label="Close">Cancel</button>
+        </div>
+        <div class="panel-body" id="search-results"></div>
+      </section>
+
+      <section class="popover" id="settings-pop" aria-hidden="true"></section>
+    </div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
