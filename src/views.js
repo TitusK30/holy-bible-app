@@ -728,8 +728,6 @@ export async function renderSettings(body) {
   };
   frag.append(group('Your data', data));
 
-  frag.append(h('div', 'set-about', `<p>Hold a verse to highlight, take a note, save it to a topic, or memorize it. Tap any word for its Greek or Hebrew. Tap a verse number for the whole interlinear. Swipe sideways to change chapters.</p>
-    <p>Original-language text and lexicons: <a href="https://www.stepbible.org" target="_blank" rel="noopener">STEP Bible</a> (CC BY 4.0). English: ${S.source === 'rcv' ? 'Holy Bible Recovery Version © Living Stream Ministry' : 'King James Version (public domain)'}.</p>`));
   body.replaceChildren(frag);
   body.scrollTop = keep;
 }
