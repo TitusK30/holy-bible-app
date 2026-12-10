@@ -530,3 +530,19 @@ input, textarea { -webkit-user-select: text; user-select: text; -webkit-touch-ca
 .ti-x.warn { color: var(--accent); padding: 0 10px; }
 .tabs button { font-size: 12px; letter-spacing: -0.2px; }
 .ti-head { flex-wrap: wrap; row-gap: 0; } .ti-head .k { white-space: nowrap; } .tabs button { padding: 7px 0; }
+
+/* Recovery Version footnotes & cross references */
+.fn { font-family: var(--ui); font-size: 0.5em; font-weight: 500; color: var(--accent); opacity: 0.75; vertical-align: super; line-height: 0; padding: 0 1px 0 0; cursor: pointer; letter-spacing: 0.02em; }
+.fn.ref-only { color: var(--ink-3); opacity: 0.9; }
+.fn:active { opacity: 1; }
+.fn-sheet .fn-item { padding: 14px 0 12px; border-bottom: 1px solid var(--line); }
+.fn-sheet .fn-item:last-child { border-bottom: 0; }
+.fn-sheet .fn-item.on .fn-head { color: var(--accent); }
+.fn-head { display: flex; gap: 10px; align-items: baseline; font-family: var(--serif); font-size: 17px; color: var(--ink); }
+.fn-m { font-family: var(--ui); font-size: 12px; font-weight: 600; color: var(--accent); min-width: 22px; }
+.fn-w { font-weight: 600; }
+.fn-refs { font-family: var(--ui); font-size: 14px; line-height: 1.5; color: var(--ink-2); margin: 6px 0 0 32px; }
+.fn-refs p, .fn-text p { margin: 0 0 0.6em; }
+.fn-text { font-family: var(--serif); font-size: 17px; line-height: 1.6; color: var(--ink); margin: 8px 0 0 32px; }
+.fn-text i, .fn-text em { color: var(--ink-2); }
+.fn-sheet a[data-r], .fn-sheet a[data-n] { color: var(--accent); text-decoration: none; border-bottom: 1px solid var(--accent-soft); cursor: pointer; }

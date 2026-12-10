@@ -95,6 +95,10 @@ export async function loadText(sourceId, bookId) {
   return p;
 }
 
+// ---------- Recovery Version footnotes & cross references ----------
+// notes/<Book>.json: {"c:v": [{m: "1a", w: "word", r?: refsHtml, t?: noteHtml}]}
+export const loadFootnotes = (bookId) => getJSON(`notes/${bookId}.json`).catch(() => ({}));
+
 // ---------- Original language ----------
 // word: [text, translit, english, strong, morph, flag, altStrongs?]
 // flag: 0 = in NA & TR (Greek) / Hebrew, 1 = NA only, 2 = TR only, 3 = Aramaic

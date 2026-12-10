@@ -1,7 +1,7 @@
 import './style.css';
 import {
   loadBooks, getBooks, getBook, loadText, loadOrig, lookupLex, tokenize, alignTokens,
-  safeInline, plainText, approxTokens, hasRV,
+  safeInline, plainText, approxTokens, hasRV, loadFootnotes,
 } from './data.js';
 import { describeMorph } from './morph.js';
 import {
@@ -59,10 +59,12 @@ async function renderChapter(book, ch) {
   el.dataset.book = book;
   el.dataset.ch = ch;
   const b = getBook(book);
-  const [text, orig, kjv, lsList] = await Promise.all([
+  const wantFn = settings.source === 'rcv' && settings.fn !== false;
+  const [text, orig, kjv, lsList, fns] = await Promise.all([
     loadText(settings.source, book), loadOrig(book).catch(() => null),
     settings.source === 'kjv' ? null : loadText('kjv', book),
     lsForChapter(book, ch).catch(() => []),
+    wantFn ? loadFootnotes(book) : null,
   ]);
   const verses = text.chapters[ch - 1] || [];
   const kjvVerses = kjv?.chapters[ch - 1] || [];
@@ -91,11 +93,14 @@ async function renderChapter(book, ch) {
     const tagged = /\[[GH]\d+\]/.test(vt);
     const toks = tagged ? alignTokens(tokenize(vt), words[i]) : approxTokens(vt, kjvVerses[i], words[i]);
     let html = '';
+    const fnAt = fns ? placeFootnotes(toks, fns[`${ch}:${v}`]) : null;
     toks.forEach((t, ti) => {
+      for (const k of fnAt?.get(ti) || []) html += fnMark(fns[`${ch}:${v}`][k], k);
       const inner = safeInline(t.text);
       if (t.strongs?.length) html += `<span class="w" data-t="${ti}">${inner}</span>`;
       else html += inner;
     });
+    for (const k of fnAt?.get(-1) || []) html += fnMark(fns[`${ch}:${v}`][k], k);
     const span = h('span', 'vt', html);
     span._tokens = toks;
     ve.append(span);
@@ -117,6 +122,62 @@ async function renderChapter(book, ch) {
   el.append(mark);
   el.append(h('div', 'chap-end', nx ? `Swipe for ${esc(refLabel(nx.book, nx.ch))}` : 'The end of the Bible'));
   return el;
+}
+
+// Put each footnote / cross-reference letter just before the word it belongs to.
+const fnNorm = (x) => plainText(x).toLowerCase().replace(/[^a-z0-9]/g, '');
+function placeFootnotes(toks, list) {
+  const at = new Map();
+  if (!list?.length) return at;
+  const add = (i, k) => { if (!at.has(i)) at.set(i, []); at.get(i).push(k); };
+  let from = 0;
+  list.forEach((n, k) => {
+    const target = fnNorm((n.w || '').split(/\s+/)[0] || '');
+    let found = -1;
+    if (target) {
+      for (let i = from; i < toks.length && found < 0; i++) if (fnNorm(toks[i].text) === target) found = i;
+      if (found < 0) for (let i = from; i < toks.length && found < 0; i++) if (fnNorm(toks[i].text).startsWith(target)) found = i;
+    }
+    if (found < 0) add(-1, k); else { add(found, k); from = found; }
+  });
+  return at;
+}
+const fnMark = (n, k) => `<sup class="fn${n.t ? '' : ' ref-only'}" data-k="${k}">${esc(n.m)}</sup>`;
+
+async function openFootnote(book, ch, v, k) {
+  const list = (await loadFootnotes(book))[`${ch}:${v}`] || [];
+  if (!list.length) return;
+  const box = h('div', 'fn-sheet');
+  box.append(h('div', 'sh-ref', `<span>${esc(refLabel(book, ch, v))}</span><span class="lang">Footnotes</span>`));
+  let focus = null;
+  list.forEach((n, i) => {
+    const item = h('div', 'fn-item' + (i === k ? ' on' : ''));
+    item.append(h('div', 'fn-head', `<span class="fn-m">${esc(n.m)}</span><span class="fn-w">${esc(n.w)}</span>`));
+    if (n.r) item.append(h('div', 'fn-refs', n.r));
+    if (n.t) item.append(h('div', 'fn-text', n.t));
+    if (i === k) focus = item;
+    box.append(item);
+  });
+  box.addEventListener('click', async (e) => {
+    const a = e.target.closest('a[data-r], a[data-n]');
+    if (!a) return;
+    e.preventDefault();
+    if (a.dataset.r) {
+      const [b, c, vv] = a.dataset.r.split('.');
+      if (!getBook(b)) return;
+      setSheet('closed');
+      show(b, +c, +vv);
+    } else {
+      const [b, c, anc] = a.dataset.n.split('.');
+      const m = /^(\d+)_(\d+)_(\w+)$/.exec(anc || '');
+      if (!m || !getBook(b)) return;
+      const all = (await loadFootnotes(b))[`${+m[1]}:${+m[2]}`] || [];
+      const idx = all.findIndex((x) => x.m === m[3]);
+      openFootnote(b, +m[1], +m[2], idx < 0 ? 0 : idx);
+    }
+  });
+  openSheet(box);
+  if (focus && k > 0) requestAnimationFrame(() => { sheetBody.scrollTop = focus.offsetTop - 12; });
 }
 
 function decorateVerse(ve, book, ch, v) {
@@ -423,6 +484,8 @@ pager.addEventListener('click', (e) => {
     showWord(book, ch, +verseEl.dataset.v, t.word ?? -1, t.strongs, t.approx);
     return;
   }
+  const fn = e.target.closest('.fn');
+  if (fn && verseEl) { openFootnote(book, ch, +verseEl.dataset.v, +fn.dataset.k); return; }
   const nt = e.target.closest('.nt');
   if (nt) {
     const box = h('div');
@@ -992,6 +1055,7 @@ async function renderSettings() {
     <div class="set-row"><span>Spacing</span><div class="stepper"><button data-lh="-1">Tight</button><button data-lh="1">Airy</button></div></div>
     <div class="set-row"><span>Verse of the day when I open</span><button class="toggle${settings.votd !== false ? ' on' : ''}" data-tog="votd" aria-label="Verse of the day"></button></div>
     <div class="set-row"><span>Underline tappable words</span><button class="toggle${settings.hints ? ' on' : ''}" data-tog="hints" aria-label="Underline tappable words"></button></div>
+    <div class="set-row"><span>Footnotes &amp; cross references</span><button class="toggle${settings.fn !== false ? ' on' : ''}" data-tog="fn" aria-label="Footnotes and cross references"></button></div>
     <div class="set-row"><span>Greek/Hebrew under each verse</span><button class="toggle${settings.inline ? ' on' : ''}" data-tog="inline" aria-label="Original under each verse"></button></div>
     <div class="set-row"><span>Highlights, notes &amp; reading</span><span><button class="link-btn" id="bk-export">Back up</button> · <button class="link-btn" id="bk-import">Restore</button></span><input type="file" id="bk-file" accept=".json,application/json" hidden></div>
     <div class="set-note">Hold a verse to highlight it or add a note. Tap any word for its Greek or Hebrew. Tap a verse number or empty space in a verse for the whole interlinear. Swipe sideways to change chapters. Original-language text and lexicons: <a href="https://www.stepbible.org" target="_blank" rel="noopener">STEP Bible</a> (CC BY 4.0). English: ${settings.source === 'rcv' ? 'Holy Bible Recovery Version © Living Stream Ministry' : 'King James Version (public domain)'}.</div>`;
@@ -1012,8 +1076,8 @@ async function renderSettings() {
   pop.querySelectorAll('[data-theme]').forEach((b) => { b.onclick = () => { settings.theme = b.dataset.theme; saveSettings(); applySettings(); renderSettings(); }; });
   pop.querySelectorAll('[data-tog]').forEach((b) => {
     b.onclick = () => {
-      const k = b.dataset.tog; settings[k] = !settings[k]; saveSettings(); applySettings(); b.classList.toggle('on', settings[k]);
-      if (k === 'inline') show(pos.book, pos.ch);
+      const k = b.dataset.tog; settings[k] = k === 'fn' ? settings.fn === false : !settings[k]; saveSettings(); applySettings(); b.classList.toggle('on', settings[k]);
+      if (k === 'inline' || k === 'fn') show(pos.book, pos.ch);
     };
   });
 }
