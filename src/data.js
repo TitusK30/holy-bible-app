@@ -82,7 +82,12 @@ export async function loadText(sourceId, bookId) {
   if (cache.has(key)) return cache.get(key);
   let p;
   if (sourceId === 'kjv') p = getJSON(`text/kjv/${bookId}.json`);
-  else if (sourceId === 'rcv') p = getJSON(RV_PATH).then((d) => d.books[bookId] || getJSON(`text/kjv/${bookId}.json`));
+  else if (sourceId === 'rcv') p = getJSON(RV_PATH).then((d) => {
+    const b = d.books[bookId];
+    if (!b) return getJSON(`text/kjv/${bookId}.json`);
+    if (!b._clean) { b.chapters = b.chapters.map((c) => c.map((v) => v.replace(/\s+\/\s+/g, '\n'))); b._clean = true; }
+    return b;
+  });
   else {
     p = tx('books', 'readonly', (s) => s.get(`${sourceId}/${bookId}`)).then(async (d) => d || getJSON(`text/kjv/${bookId}.json`));
   }
