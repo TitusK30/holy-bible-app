@@ -1,0 +1,27 @@
+// Life-study: message text and the Bible-chapter <-> message map (files are fetched lazily, one per message).
+const BASE = import.meta.env.BASE_URL + 'data/';
+let mapP;
+const msgCache = {};
+export const lsMap = () => (mapP ||= fetch(BASE + 'ls-map.json').then((r) => (r.ok ? r.json() : null)).catch(() => null));
+export const lsBook = (m, slug) => m?.books.find((b) => b.slug === slug);
+export async function lsForChapter(book, ch) {
+  const m = await lsMap();
+  const list = m?.chap?.[book]?.[String(ch)];
+  return list ? list.map(([slug, n]) => ({ slug, n, title: lsBook(m, slug)?.titles[n] || '' })) : [];
+}
+export function loadMessage(slug, n) {
+  const k = slug + '/' + n;
+  return (msgCache[k] ||= fetch(`${BASE}ls/${slug}/${n}.json`).then((r) => { if (!r.ok) throw new Error('missing'); return r.json(); }));
+}
+export function parseRef(m, path) { // "slug/3/16" -> { book, ch, v }
+  const [slug, ch, v] = path.split('/');
+  const book = m?.slugs?.[slug];
+  return book ? { book, ch: +ch || 1, v: v ? +v : null } : null;
+}
+export function parseMsg(m, path) { // "life-study-of-john/3/" -> { slug, n }
+  const x = /^life-study-of-([^/]+)\/(\d+)/.exec(path);
+  return x && lsBook(m, x[1]) ? { slug: x[1], n: +x[2] } : null;
+}
+export const renderBlocks = (msg) => msg.b.map(([t, html]) => (t === 'h' ? `<h3>${html}</h3>` : `<p>${html}</p>`)).join('');
+// e.g. "John 1:1–5" style chapter spans: [{book, c1, c2}]
+export const spans = (m, slug, n) => (m?.rng?.[slug]?.[String(n)] || []).map(([book, c1, c2]) => ({ book, c1, c2 }));

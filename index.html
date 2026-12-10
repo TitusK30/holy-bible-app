@@ -45,6 +45,7 @@
             <button data-tab="books" class="on">Books</button>
             <button data-tab="reading">Reading</button>
             <button data-tab="notes">Notes</button>
+            <button data-tab="study">Study</button>
           </div>
           <button class="close-btn" aria-label="Close">Done</button>
         </div>
@@ -67,6 +68,16 @@
         </div>
         <div class="filters" id="filters"></div>
         <div class="panel-body" id="search-results"></div>
+      </section>
+
+      <section class="panel" id="ls-panel" aria-hidden="true">
+        <div class="panel-head">
+          <button class="ls-nav" data-d="-1" aria-label="Previous message"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
+          <div class="ls-title"></div>
+          <button class="ls-nav" data-d="1" aria-label="Next message"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+          <button class="close-btn" aria-label="Close">Done</button>
+        </div>
+        <div class="panel-body" id="ls-body"></div>
       </section>
 
       <section id="player" aria-hidden="true">

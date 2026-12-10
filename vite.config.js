@@ -24,9 +24,14 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,woff2,png}', 'data/books.json'],
-        globIgnores: ['data/**/!(books).json'],
+        globIgnores: ['data/**/!(books).json', 'data/ls/**'],
         maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
         runtimeCaching: [
+          {
+            urlPattern: ({ url }) => url.pathname.includes('/data/ls'),
+            handler: 'CacheFirst',
+            options: { cacheName: 'ls-v1', expiration: { maxEntries: 3500 } },
+          },
           {
             urlPattern: ({ url }) => url.pathname.includes('/data/'),
             handler: 'CacheFirst',

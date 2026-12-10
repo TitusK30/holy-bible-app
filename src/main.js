@@ -9,6 +9,7 @@ import {
   readDate, toggleRead, recentReads, readCount, exportAll, importAll, fmtDate,
 } from './user.js';
 import { SECTIONS, sectionOf, verseOfTheDay } from './meta.js';
+import { lsMap, lsBook, lsForChapter, loadMessage, parseRef, parseMsg, renderBlocks, spans } from './ls.js';
 
 const $ = (s, el = document) => el.querySelector(s);
 const h = (tag, cls, html) => {
@@ -58,9 +59,10 @@ async function renderChapter(book, ch) {
   el.dataset.book = book;
   el.dataset.ch = ch;
   const b = getBook(book);
-  const [text, orig, kjv] = await Promise.all([
+  const [text, orig, kjv, lsList] = await Promise.all([
     loadText(settings.source, book), loadOrig(book).catch(() => null),
     settings.source === 'kjv' ? null : loadText('kjv', book),
+    lsForChapter(book, ch).catch(() => []),
   ]);
   const verses = text.chapters[ch - 1] || [];
   const kjvVerses = kjv?.chapters[ch - 1] || [];
@@ -69,6 +71,11 @@ async function renderChapter(book, ch) {
   const head = h('div', 'chap-head', `<div class="book">${esc(title)}</div><div class="num">${ch}</div><div class="rule"></div>`);
   el.append(head);
   if (ch === 1 && text.info?.length) el.append(h('div', 'book-info', text.info.map((x) => `<p>${safeInline(x)}</p>`).join('')));
+  if (lsList.length) {
+    const pill = h('button', 'ls-pill', `<svg viewBox="0 0 24 24"><path d="M5 5.5C7.5 4.5 10 4.7 12 6.2c2-1.5 4.5-1.7 7-.7V18c-2.5-1-5-.8-7 .7-2-1.5-4.5-1.7-7-.7z M12 6.2V18.7"/></svg>Life-study · ${lsList.length === 1 ? 'Message ' + lsList[0].n : lsList.length + ' messages'}`);
+    pill.onclick = () => openLsList(book, ch, lsList);
+    el.append(pill);
+  }
   const headings = text.headings || {};
   const notes = text.notes || {};
   if (ch === 1 && text.subject) el.append(h('div', 'subject', safeInline(text.subject)));
@@ -548,6 +555,7 @@ function renderPanel() {
   booksPanel.querySelectorAll('.tabs button').forEach((b) => b.classList.toggle('on', b.dataset.tab === panelTab));
   if (panelTab === 'books') renderBooks();
   else if (panelTab === 'reading') renderTracker();
+  else if (panelTab === 'study') renderStudy();
   else renderAllNotes();
   $('#book-list').scrollTop = 0;
 }
@@ -1116,3 +1124,97 @@ function addToTop(scroller, host, key) {
 document.querySelectorAll('.panel').forEach((pn) => addToTop(pn.querySelector('.panel-body'), pn));
 addToTop(filtersEl, searchPanel).classList.add('for-filters');
 addToTop(sheetBody, sheet);
+
+// ---------- Life-study ----------
+const lsPanel = $('#ls-panel');
+const lsBodyEl = $('#ls-body');
+let lsCur = null;
+const spanLabel = (sp) => `${getBook(sp.book).name} ${sp.c1}${sp.c2 !== sp.c1 ? '–' + sp.c2 : ''}`;
+function openLsList(book, ch, list) {
+  if (list.length === 1) { openMessage(list[0].slug, list[0].n); return; }
+  const box = h('div', 'ls-list', `<div class="ls-list-head">Life-study · ${esc(refLabel(book, ch))}</div>`);
+  for (const it of list) {
+    const b = h('button', 'ls-item', `<span class="n">Message ${it.n}</span><span class="t">${esc(it.title)}</span>`);
+    b.onclick = () => { setSheet('closed'); openMessage(it.slug, it.n); };
+    box.append(b);
+  }
+  openSheet(box, 'half');
+}
+async function openMessage(slug, n) {
+  const m = await lsMap();
+  const b = lsBook(m, slug);
+  if (!b) return;
+  lsCur = { slug, n };
+  const sp = spans(m, slug, n);
+  $('.ls-title', lsPanel).innerHTML = `<b>${esc(b.title)}</b><span>Message ${n}${sp[0] ? ' · ' + esc(spanLabel(sp[0])) : ''}</span>`;
+  const i = b.nums.indexOf(n);
+  lsPanel.querySelector('[data-d="-1"]').disabled = i <= 0;
+  lsPanel.querySelector('[data-d="1"]').disabled = i < 0 || i >= b.nums.length - 1;
+  lsBodyEl.innerHTML = '<div class="ls-load">Loading…</div>';
+  lsBodyEl.scrollTop = 0;
+  openPanel(lsPanel);
+  try {
+    const msg = await loadMessage(slug, n);
+    if (!lsCur || lsCur.n !== n || lsCur.slug !== slug) return;
+    lsBodyEl.innerHTML = `<article class="ls-text">${renderBlocks(msg)}</article>`;
+    const go = h('div', 'ls-foot');
+    for (const s of sp.slice(0, 2)) {
+      const open = h('button', 'pill', `Open ${esc(spanLabel(s))}`);
+      open.onclick = () => { closePanel(lsPanel); closePanel(booksPanel); show(s.book, s.c1); };
+      go.append(open);
+    }
+    lsBodyEl.append(go);
+  } catch {
+    lsBodyEl.innerHTML = '<div class="ls-load">This message could not be loaded. Check your connection and try again.</div>';
+  }
+}
+lsPanel.querySelectorAll('.ls-nav').forEach((bt) => {
+  bt.onclick = async () => {
+    const b = lsBook(await lsMap(), lsCur.slug);
+    const n = b.nums[b.nums.indexOf(lsCur.n) + +bt.dataset.d];
+    if (n != null) openMessage(lsCur.slug, n);
+  };
+});
+lsBodyEl.addEventListener('click', async (e) => {
+  const a = e.target.closest('a');
+  if (!a) return;
+  e.preventDefault();
+  const m = await lsMap();
+  if (a.dataset.r) {
+    const r = parseRef(m, a.dataset.r);
+    if (r) { closePanel(lsPanel); closePanel(booksPanel); show(r.book, r.ch, r.v); }
+  } else if (a.dataset.m) {
+    const r = parseMsg(m, a.dataset.m);
+    if (r) openMessage(r.slug, r.n);
+  }
+});
+let studyBook = null;
+async function renderStudy() {
+  const list = $('#book-list');
+  list.replaceChildren();
+  const m = await lsMap();
+  if (!m) { list.append(h('div', 'ls-intro', 'The Life-study library is not available.')); return; }
+  if (studyBook) {
+    const b = lsBook(m, studyBook);
+    const back = h('button', 'ls-back', '<svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>All Life-studies');
+    back.onclick = () => { studyBook = null; renderStudy(); };
+    list.append(back, h('div', 'ls-list-head big', esc(b.title)));
+    for (const n of b.nums) {
+      const sp = spans(m, b.slug, n)[0];
+      const it = h('button', 'ls-item', `<span class="n">${n}</span><span class="t">${esc(b.titles[n] || '')}${sp ? `<small>${esc(spanLabel(sp))}</small>` : ''}</span>`);
+      it.onclick = () => openMessage(b.slug, n);
+      list.append(it);
+    }
+    return;
+  }
+  list.append(h('div', 'ls-intro', 'Messages from the Life-study of the Bible, linked to the chapters they cover.'));
+  for (const b of m.books) {
+    const row = h('div', 'book-row');
+    const firstId = m.rng[b.slug]?.[b.nums[0]]?.[0]?.[0];
+    row.style.setProperty('--sec', (firstId && sectionOf(firstId)?.color) || 'var(--gold)');
+    const btn = h('button', '', `<span>${esc(b.title)}</span><span class="n">${b.nums.length}</span>`);
+    btn.onclick = () => { studyBook = b.slug; renderStudy(); };
+    row.append(btn);
+    list.append(row);
+  }
+}
