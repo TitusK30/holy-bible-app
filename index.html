@@ -46,6 +46,7 @@
             <button data-tab="study">Life-Study</button>
             <button data-tab="reading">Tracker</button>
             <button data-tab="notes">Notes</button>
+            <button data-tab="topics">Topics</button>
           </div>
           <button class="close-btn" aria-label="Close">Done</button>
         </div>
@@ -78,6 +79,14 @@
           <button class="close-btn" aria-label="Close">Done</button>
         </div>
         <div class="panel-body" id="ls-body"></div>
+        <div id="ls-bar" aria-hidden="true">
+          <div class="vm-colors"></div>
+          <div class="lsb-actions">
+            <button data-a="topic"><svg viewBox="0 0 24 24"><path d="M6 4h12v16l-6-4-6 4z"/></svg>Topic</button>
+            <button data-a="copy"><svg viewBox="0 0 24 24"><rect x="8" y="8" width="11" height="12" rx="2"/><path d="M5 15V5a1 1 0 0 1 1-1h9"/></svg>Copy</button>
+            <button data-a="done">Done</button>
+          </div>
+        </div>
       </section>
 
       <section id="player" aria-hidden="true">

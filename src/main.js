@@ -6,7 +6,7 @@ import {
 import { describeMorph } from './morph.js';
 import {
   COLORS, getHL, setHL, getNotes, addNote, editNote, deleteNote, allNotes,
-  readDate, toggleRead, readCount, lsReadDate, toggleLsRead, lsReadCount, lsReadTotal, exportAll, importAll, fmtDate,
+  readDate, toggleRead, readCount, lsReadDate, toggleLsRead, lsReadCount, lsReadTotal, getLsHL, setLsHL, topicsList, getTopic, createTopic, updateTopic, deleteTopic, addToTopic, removeFromTopic, exportAll, importAll, fmtDate,
 } from './user.js';
 import { SECTIONS, sectionOf, verseOfTheDay } from './meta.js';
 import { lsMap, lsBook, lsForChapter, loadMessage, parseRef, parseMsg, renderBlocks, spans } from './ls.js';
@@ -475,6 +475,7 @@ function openVerseMenu(ve) {
       <button class="dot clear${cur ? '' : ' on'}" data-c="" aria-label="No highlight"></button></div>
     <div class="vm-actions">
       <button data-a="note"><svg viewBox="0 0 24 24"><path d="M5 4h14v12H9l-4 4z"/></svg>Note</button>
+      <button data-a="topic"><svg viewBox="0 0 24 24"><path d="M6 4h12v16l-6-4-6 4z"/></svg>Topic</button>
       <button data-a="il"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h10M4 17h7"/></svg>Interlinear</button>
       <button data-a="copy"><svg viewBox="0 0 24 24"><rect x="8" y="8" width="11" height="12" rx="2"/><path d="M5 15V5a1 1 0 0 1 1-1h9"/></svg>Copy</button>
     </div>`;
@@ -488,6 +489,7 @@ function openVerseMenu(ve) {
     b.onclick = () => { setHL(book, ch, v, b.dataset.c || null); refreshVerse(book, ch, v); closeVerseMenu(); };
   });
   vmenu.querySelector('[data-a="note"]').onclick = () => { closeVerseMenu(); openNotes(book, ch, v, true); };
+  vmenu.querySelector('[data-a="topic"]').onclick = () => { closeVerseMenu(); openTopicPicker({ type: 'v', book, ch, v }); };
   vmenu.querySelector('[data-a="il"]').onclick = () => { closeVerseMenu(); showVerse(book, ch, v); };
   vmenu.querySelector('[data-a="copy"]').onclick = async (e) => {
     const { verse } = await verseContext(book, ch, v);
@@ -556,6 +558,7 @@ function renderPanel() {
   if (panelTab === 'books') renderBooks();
   else if (panelTab === 'reading') renderTracker();
   else if (panelTab === 'study') renderStudy();
+  else if (panelTab === 'topics') renderTopics();
   else renderAllNotes();
   $('#book-list').scrollTop = 0;
 }
@@ -1196,7 +1199,7 @@ function openLsList(book, ch, list) {
   }
   openSheet(box, 'half');
 }
-async function openMessage(slug, n) {
+async function openMessage(slug, n, opts = {}) {
   const m = await lsMap();
   const b = lsBook(m, slug);
   if (!b) return;
@@ -1213,6 +1216,15 @@ async function openMessage(slug, n) {
     const msg = await loadMessage(slug, n);
     if (!lsCur || lsCur.n !== n || lsCur.slug !== slug) return;
     lsBodyEl.innerHTML = `<article class="ls-text">${renderBlocks(msg)}</article>`;
+    lsSpans = [...lsBodyEl.querySelectorAll('.s')];
+    lsClearSel();
+    paintLsHL();
+    if (opts.focus != null && lsSpans[opts.focus]) {
+      const el = lsSpans[opts.focus];
+      requestAnimationFrame(() => { lsBodyEl.scrollTop = el.offsetTop - 120; });
+      for (let i = opts.focus; i <= (opts.to ?? opts.focus); i++) lsSpans[i]?.classList.add('flash');
+      setTimeout(() => lsSpans.forEach((x) => x.classList.remove('flash')), 2200);
+    }
     const go = h('div', 'ls-foot');
     for (const s of sp.slice(0, 2)) {
       const open = h('button', 'pill', `Open ${esc(spanLabel(s))}`);
@@ -1277,5 +1289,221 @@ async function renderStudy() {
     btn.onclick = () => { studyBook = b.slug; renderStudy(); };
     row.append(btn);
     list.append(row);
+  }
+}
+
+// ---------- Life-study: hold to select, highlight, save to a topic ----------
+let lsSpans = [];
+let lsSel = null; // { anchor, a, b }
+let lsDrag = false;
+const lsBar = $('#ls-bar');
+function paintLsHL() {
+  if (!lsCur) return;
+  const hl = getLsHL(lsCur.slug, lsCur.n);
+  lsSpans.forEach((el, i) => {
+    COLORS.forEach((c) => el.classList.remove('hl-' + c));
+    if (hl[i]) el.classList.add('hl-' + hl[i]);
+  });
+}
+function paintLsSel() {
+  lsSpans.forEach((el, i) => el.classList.toggle('sel', !!lsSel && i >= lsSel.a && i <= lsSel.b));
+  const c = $('.lsb-count', lsBar);
+  if (lsSel && c) c.textContent = lsSel.a === lsSel.b ? '1 sentence · drag or tap to extend' : `${lsSel.b - lsSel.a + 1} sentences`;
+}
+function lsClearSel() {
+  lsSel = null; lsDrag = false;
+  paintLsSel();
+  lsBar.classList.remove('on');
+  lsBar.setAttribute('aria-hidden', 'true');
+}
+function lsSelText() {
+  let out = '', prev = null;
+  for (let i = lsSel.a; i <= lsSel.b; i++) {
+    const el = lsSpans[i];
+    const par = el.parentElement;
+    out += (prev && prev !== par ? '\n\n' : out ? ' ' : '') + el.textContent.trim();
+    prev = par;
+  }
+  return out;
+}
+function lsShowBar() {
+  const cur = new Set();
+  const hl = getLsHL(lsCur.slug, lsCur.n);
+  for (let i = lsSel.a; i <= lsSel.b; i++) cur.add(hl[i] || '');
+  const only = cur.size === 1 ? [...cur][0] : null;
+  const box = $('.vm-colors', lsBar);
+  box.innerHTML = COLORS.map((c) => `<button class="dot c-${c}${only === c ? ' on' : ''}" data-c="${c}" aria-label="${c}"></button>`).join('') + `<button class="dot clear${only === '' ? ' on' : ''}" data-c="" aria-label="No highlight"></button>`;
+  box.querySelectorAll('[data-c]').forEach((b) => {
+    b.onclick = () => { setLsHL(lsCur.slug, lsCur.n, lsSel.a, lsSel.b, b.dataset.c || null); paintLsHL(); lsClearSel(); };
+  });
+  const ref = $('.lsb-count', lsBar) || lsBar.insertBefore(h('div', 'lsb-count'), box);
+  ref.textContent = lsSel.a === lsSel.b ? '1 sentence · drag or tap to extend' : `${lsSel.b - lsSel.a + 1} sentences`;
+  lsBar.classList.add('on');
+  lsBar.setAttribute('aria-hidden', 'false');
+}
+lsBar.querySelector('[data-a="done"]').onclick = lsClearSel;
+lsBar.querySelector('[data-a="topic"]').onclick = () => {
+  const m = lsBook(lsMapCache, lsCur.slug);
+  openTopicPicker({ type: 'ls', slug: lsCur.slug, n: lsCur.n, a: lsSel.a, b: lsSel.b, text: lsSelText(), title: m?.title || '' }, lsClearSel);
+};
+lsBar.querySelector('[data-a="copy"]').onclick = async (e) => {
+  const t = lsSelText();
+  try { await navigator.clipboard.writeText(`${t}\n— ${lsBook(lsMapCache, lsCur.slug)?.title || 'Life-study'}, message ${lsCur.n}`); e.currentTarget.lastChild.textContent = 'Copied'; setTimeout(() => { e.currentTarget.lastChild.textContent = 'Copy'; }, 900); } catch {}
+};
+let lsMapCache = null;
+lsMap().then((m) => { lsMapCache = m; });
+let lsTimer = null, lsStart = null, lsHoldDone = false, lsPt = null, lsRaf = 0;
+const sOf = (t) => t?.closest?.('.s');
+lsBodyEl.addEventListener('pointerdown', (e) => {
+  const s = sOf(e.target);
+  if (!s) return;
+  lsStart = { x: e.clientX, y: e.clientY }; lsPt = { x: e.clientX, y: e.clientY };
+  clearTimeout(lsTimer);
+  lsTimer = setTimeout(() => {
+    lsTimer = null; lsHoldDone = true;
+    setTimeout(() => { lsHoldDone = false; }, 700);
+    const i = +s.dataset.i;
+    lsSel = { anchor: i, a: i, b: i }; lsDrag = true;
+    navigator.vibrate?.(8);
+    paintLsSel(); lsShowBar();
+    const loop = () => {
+      if (!lsDrag) return;
+      const r = lsBodyEl.getBoundingClientRect();
+      if (lsPt.y < r.top + 90) lsBodyEl.scrollTop -= 9; else if (lsPt.y > r.bottom - 130) lsBodyEl.scrollTop += 9;
+      const t = sOf(document.elementFromPoint(lsPt.x, lsPt.y));
+      if (t) {
+        const j = +t.dataset.i;
+        const a = Math.min(lsSel.anchor, j), b = Math.max(lsSel.anchor, j);
+        if (a !== lsSel.a || b !== lsSel.b) { lsSel.a = a; lsSel.b = b; paintLsSel(); }
+      }
+      lsRaf = requestAnimationFrame(loop);
+    };
+    lsRaf = requestAnimationFrame(loop);
+  }, 450);
+});
+lsBodyEl.addEventListener('pointermove', (e) => {
+  lsPt = { x: e.clientX, y: e.clientY };
+  if (lsTimer && lsStart && Math.hypot(e.clientX - lsStart.x, e.clientY - lsStart.y) > 9) { clearTimeout(lsTimer); lsTimer = null; }
+});
+const lsEnd = () => { clearTimeout(lsTimer); lsTimer = null; if (lsDrag) { lsDrag = false; cancelAnimationFrame(lsRaf); lsShowBar(); } };
+['pointerup', 'pointercancel'].forEach((ev) => lsBodyEl.addEventListener(ev, lsEnd));
+lsBodyEl.addEventListener('touchmove', (e) => { if (lsDrag) e.preventDefault(); }, { passive: false });
+lsBodyEl.addEventListener('contextmenu', (e) => e.preventDefault());
+// capture phase: while a selection exists a tap extends it instead of following a link
+lsBodyEl.addEventListener('click', (e) => {
+  if (lsHoldDone) { e.stopImmediatePropagation(); e.preventDefault(); return; }
+  if (!lsSel) return;
+  const t = sOf(e.target);
+  e.stopImmediatePropagation(); e.preventDefault();
+  if (!t) { lsClearSel(); return; }
+  const j = +t.dataset.i;
+  lsSel.a = Math.min(lsSel.anchor, j); lsSel.b = Math.max(lsSel.anchor, j);
+  paintLsSel(); lsShowBar();
+}, true);
+
+// ---------- Topics ----------
+function toast(msg) {
+  const t = h('div', 'toast', esc(msg));
+  document.body.append(t);
+  requestAnimationFrame(() => t.classList.add('on'));
+  setTimeout(() => { t.classList.remove('on'); setTimeout(() => t.remove(), 300); }, 1700);
+}
+function itemLabel(it) {
+  return it.type === 'v' ? refLabel(it.book, it.ch, it.v) : `${it.title || 'Life-study'} · message ${it.n}`;
+}
+// A small sheet to choose a topic (or start a new one) for a verse or Life-study passage.
+function openTopicPicker(item, done) {
+  const wrap = h('div', 'tp-wrap');
+  const close = () => { wrap.classList.remove('on'); setTimeout(() => wrap.remove(), 250); };
+  const card = h('div', 'tp-card', `<div class="tp-grab"></div><div class="tp-title">Save to a topic</div><div class="tp-what">${esc(itemLabel(item))}</div>`);
+  const list = h('div', 'tp-list');
+  const pick = (t) => {
+    const ok = addToTopic(t.id, item);
+    toast(ok ? `Saved to “${t.title}”` : `Already in “${t.title}”`);
+    close(); done?.();
+  };
+  const topics = topicsList();
+  if (!topics.length) list.append(h('div', 'tp-empty', 'No topics yet. Name your first one below.'));
+  for (const t of topics) {
+    const b = h('button', 'tp-item', `<span>${esc(t.title)}</span><i>${t.items.length}</i>`);
+    b.onclick = () => pick(t);
+    list.append(b);
+  }
+  const form = h('div', 'tp-new', '<input type="text" placeholder="New topic title" maxlength="80" autocomplete="off" /><button class="pill solid">Create &amp; save</button>');
+  const inp = $('input', form);
+  const make = () => { const v = inp.value.trim(); if (v) pick(createTopic(v)); else inp.focus(); };
+  $('button', form).onclick = make;
+  inp.onkeydown = (e) => { if (e.key === 'Enter') make(); };
+  card.append(list, form);
+  const scr = h('div', 'tp-scrim');
+  scr.addEventListener('pointerup', close);
+  wrap.append(scr, card);
+  document.body.append(wrap);
+  requestAnimationFrame(() => wrap.classList.add('on'));
+}
+let topicOpen = null;
+async function renderTopics() {
+  const list = $('#book-list');
+  list.replaceChildren();
+  if (topicOpen && getTopic(topicOpen)) { await renderTopicDetail(list, getTopic(topicOpen)); return; }
+  topicOpen = null;
+  const form = h('div', 'tp-new top', '<input type="text" placeholder="Start a new topic…" maxlength="80" autocomplete="off" /><button class="pill solid">Add</button>');
+  const inp = $('input', form);
+  const make = () => { const v = inp.value.trim(); if (!v) { inp.focus(); return; } topicOpen = createTopic(v).id; renderTopics(); };
+  $('button', form).onclick = make;
+  inp.onkeydown = (e) => { if (e.key === 'Enter') make(); };
+  list.append(form);
+  const topics = topicsList();
+  if (!topics.length) {
+    list.append(h('div', 'empty', '<svg viewBox="0 0 24 24"><path d="M6 4h12v16l-6-4-6 4z"/></svg><p>Gather everything about a subject in one place.</p><p class="sub">Hold a verse and choose Topic, or hold sentences in a Life-study message.</p>'));
+    return;
+  }
+  for (const t of topics) {
+    const v = t.items.filter((x) => x.type === 'v').length, l = t.items.length - v;
+    const b = h('button', 'topic-row', `<span class="tt">${esc(t.title)}</span><span class="tc">${v ? v + ' verse' + (v > 1 ? 's' : '') : ''}${v && l ? ' · ' : ''}${l ? l + ' Life-study' : ''}${!t.items.length ? 'Empty' : ''}</span>`);
+    b.onclick = () => { topicOpen = t.id; renderTopics(); };
+    list.append(b);
+  }
+}
+async function renderTopicDetail(list, t) {
+  const back = h('button', 'ls-back', '<svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>All topics');
+  back.onclick = () => { topicOpen = null; renderTopics(); };
+  const title = h('input', 'topic-title');
+  title.value = t.title; title.maxLength = 80;
+  title.onchange = () => updateTopic(t.id, { title: title.value.trim() || t.title });
+  const note = h('textarea', 'topic-note');
+  note.placeholder = 'My lesson on this topic… (write your own summary here)';
+  note.value = t.note || '';
+  const fit = () => { note.style.height = 'auto'; note.style.height = Math.max(90, note.scrollHeight) + 'px'; };
+  note.oninput = fit;
+  note.onchange = () => updateTopic(t.id, { note: note.value });
+  note.onblur = () => updateTopic(t.id, { note: note.value });
+  list.append(back, title, note);
+  requestAnimationFrame(fit);
+  const wrap = h('div', 'topic-items');
+  list.append(wrap);
+  if (!t.items.length) wrap.append(h('div', 'ls-intro', 'Nothing saved yet. Hold a verse and choose Topic, or hold sentences in a Life-study message.'));
+  const textCache = {};
+  for (const it of t.items) {
+    const card = h('div', 'topic-item');
+    const head = h('div', 'ti-head', `<span class="k">${it.type === 'v' ? 'Verse' : 'Life-study'}</span><b>${esc(itemLabel(it))}</b>`);
+    const x = h('button', 'ti-x', '<svg viewBox="0 0 24 24"><path d="M8 8l8 8M16 8l-8 8"/></svg>');
+    x.setAttribute('aria-label', 'Remove');
+    x.onclick = (e) => {
+      e.stopPropagation();
+      if (x.dataset.sure) { removeFromTopic(t.id, it.id); renderTopics(); }
+      else { x.dataset.sure = 1; x.classList.add('warn'); x.textContent = 'Remove?'; setTimeout(() => { if (x.isConnected) { delete x.dataset.sure; x.classList.remove('warn'); x.innerHTML = '<svg viewBox="0 0 24 24"><path d="M8 8l8 8M16 8l-8 8"/></svg>'; } }, 2500); }
+    };
+    head.append(x);
+    const body = h('div', 'ti-text');
+    card.append(head, body);
+    if (it.type === 'v') {
+      loadText(settings.source, it.book).then((tx) => { body.innerHTML = safeInline(tx.chapters[it.ch - 1]?.[it.v - 1] || ''); }).catch(() => {});
+      card.onclick = () => { closePanel(booksPanel); show(it.book, it.ch, it.v); };
+    } else {
+      body.textContent = it.text;
+      card.onclick = () => openMessage(it.slug, it.n, { focus: it.a, to: it.b });
+    }
+    wrap.append(card);
   }
 }

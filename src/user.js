@@ -1,7 +1,7 @@
 // On-device user data: highlights, notes, reading tracker. Stored in localStorage.
-const KEYS = { hl: 'u.highlights', notes: 'u.notes', read: 'u.read', lsread: 'u.lsread' };
+const KEYS = { hl: 'u.highlights', notes: 'u.notes', read: 'u.read', lsread: 'u.lsread', topics: 'u.topics', lshl: 'u.lshl' };
 const load = (k) => { try { return JSON.parse(localStorage.getItem(k) || '{}'); } catch { return {}; } };
-const store = { hl: load(KEYS.hl), notes: load(KEYS.notes), read: load(KEYS.read), lsread: load(KEYS.lsread) };
+const store = { hl: load(KEYS.hl), notes: load(KEYS.notes), read: load(KEYS.read), lsread: load(KEYS.lsread), topics: load(KEYS.topics), lshl: load(KEYS.lshl) };
 const save = (k) => localStorage.setItem(KEYS[k], JSON.stringify(store[k]));
 
 export const COLORS = ['yellow', 'green', 'blue', 'pink', 'violet'];
@@ -72,6 +72,43 @@ export function toggleLsRead(slug, n, on) {
 export const lsReadCount = (slug) => Object.keys(store.lsread).filter((k) => k.startsWith(slug + '.')).length;
 export const lsReadTotal = () => Object.keys(store.lsread).length;
 
+// Life-study highlights: { "john.3": { sentenceIndex: color } }
+export const getLsHL = (slug, n) => store.lshl[`${slug}.${n}`] || {};
+export function setLsHL(slug, n, a, b, color) {
+  const k = `${slug}.${n}`;
+  const m = (store.lshl[k] ||= {});
+  for (let i = a; i <= b; i++) { if (color) m[i] = color; else delete m[i]; }
+  if (!Object.keys(m).length) delete store.lshl[k];
+  save('lshl');
+}
+
+// Topics: { id: { id, title, note, created, updated, items: [{ id, type: 'v'|'ls', ... }] } }
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+export const topicsList = () => Object.values(store.topics).sort((a, b) => b.updated.localeCompare(a.updated));
+export const getTopic = (id) => store.topics[id] || null;
+export function createTopic(title) {
+  const t = { id: uid(), title: title.trim() || 'Untitled topic', note: '', created: new Date().toISOString(), updated: new Date().toISOString(), items: [] };
+  store.topics[t.id] = t; save('topics'); return t;
+}
+export function updateTopic(id, patch) {
+  const t = store.topics[id]; if (!t) return;
+  Object.assign(t, patch, { updated: new Date().toISOString() }); save('topics');
+}
+export function deleteTopic(id) { delete store.topics[id]; save('topics'); }
+export function addToTopic(id, item) {
+  const t = store.topics[id]; if (!t) return false;
+  const dup = t.items.some((x) => x.type === item.type && (item.type === 'v'
+    ? x.book === item.book && x.ch === item.ch && x.v === item.v
+    : x.slug === item.slug && x.n === item.n && x.a === item.a && x.b === item.b));
+  if (dup) return false;
+  t.items.push({ id: uid(), at: new Date().toISOString(), ...item });
+  t.updated = new Date().toISOString(); save('topics'); return true;
+}
+export function removeFromTopic(id, itemId) {
+  const t = store.topics[id]; if (!t) return;
+  t.items = t.items.filter((x) => x.id !== itemId); save('topics');
+}
+
 // Backup
 export function exportAll() {
   return JSON.stringify({ app: 'holy-bible', version: 1, exported: new Date().toISOString(), ...store }, null, 1);
@@ -79,7 +116,7 @@ export function exportAll() {
 export function importAll(json) {
   const d = JSON.parse(json);
   if (d.app !== 'holy-bible') throw new Error('This is not a backup from this app.');
-  for (const k of ['hl', 'notes', 'read', 'lsread']) { store[k] = d[k] || {}; save(k); }
+  for (const k of ['hl', 'notes', 'read', 'lsread', 'topics', 'lshl']) { store[k] = d[k] || {}; save(k); }
 }
 
 export const fmtDate = (iso, long) => new Date(iso).toLocaleDateString(undefined, long

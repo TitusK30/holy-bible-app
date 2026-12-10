@@ -22,6 +22,28 @@ export function parseMsg(m, path) { // "life-study-of-john/3/" -> { slug, n }
   const x = /^life-study-of-([^/]+)\/(\d+)/.exec(path);
   return x && lsBook(m, x[1]) ? { slug: x[1], n: +x[2] } : null;
 }
-export const renderBlocks = (msg) => msg.b.map(([t, html]) => (t === 'h' ? `<h3>${html}</h3>` : `<p>${html}</p>`)).join('');
+// Every sentence is wrapped in <span class="s" data-i="n"> so ranges can be held, highlighted and saved.
+export function renderBlocks(msg) {
+  let i = 0;
+  const sentences = (html) => {
+    let depth = 0, out = `<span class="s" data-i="${i++}">`;
+    for (const t of html.split(/(<[^>]+>)/)) {
+      if (t.startsWith('<')) {
+        if (t.startsWith('</')) depth = Math.max(0, depth - 1); else if (!/^<br/i.test(t)) depth++;
+        out += t; continue;
+      }
+      const re = /([.!?]["”’)]*)(\s+)(?=["“‘(]?[A-Z])/g;
+      let last = 0, m;
+      while ((m = re.exec(t))) {
+        if (depth) continue;
+        out += t.slice(last, m.index + m[0].length) + `</span><span class="s" data-i="${i++}">`;
+        last = m.index + m[0].length;
+      }
+      out += t.slice(last);
+    }
+    return out + '</span>';
+  };
+  return msg.b.map(([t, html]) => (t === 'h' ? `<h3><span class="s" data-i="${i++}">${html}</span></h3>` : `<p>${sentences(html)}</p>`)).join('');
+}
 // e.g. "John 1:1–5" style chapter spans: [{book, c1, c2}]
 export const spans = (m, slug, n) => (m?.rng?.[slug]?.[String(n)] || []).map(([book, c1, c2]) => ({ book, c1, c2 }));
