@@ -472,3 +472,5 @@ input, textarea { -webkit-user-select: text; user-select: text; -webkit-touch-ca
 .read-info:not(.on) { opacity: 0.55; }
 .ls-mark { flex: 0 1 auto; padding: 10px 22px; margin-right: 10px; }
 .trk-c { -webkit-touch-callout: none; }
+.tabs button { flex: 1 1 0; min-width: 0; padding: 7px 2px; font-size: 13.5px; white-space: nowrap; text-align: center; }
+.tabs button { font-size: 13px; letter-spacing: -0.1px; }
