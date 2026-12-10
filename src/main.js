@@ -975,11 +975,6 @@ function parseHash() {
 
 // Tap the bar at the top (outside its buttons) to glide back to the top, like tapping the status bar.
 
-// Tap the very top of the screen (the iPhone status bar) to glide to the top of whatever is showing.
-// iOS sends that tap to the page itself, so the page sits 1px down; when iOS scrolls it to 0 we catch it.
-let touching = 0;
-addEventListener('touchstart', () => { touching++; }, { passive: true, capture: true });
-addEventListener('touchend', () => { setTimeout(() => { touching = Math.max(0, touching - 1); }, 400); }, { passive: true, capture: true });
 function activeScroller() {
   if (sheetState !== 'closed') return sheetBody;
   if (filtersEl.classList.contains('on')) return filtersEl;
@@ -988,13 +983,126 @@ function activeScroller() {
   return panes[1];
 }
 function scrollActiveTop() { activeScroller()?.scrollTo({ top: 0, behavior: 'smooth' }); }
-const park = () => { if (scrollY !== 1) window.scrollTo(0, 1); };
-addEventListener('load', () => setTimeout(park, 300));
-setTimeout(park, 600);
-addEventListener('scroll', () => {
-  if (scrollY < 1 && !touching) scrollActiveTop();
-  clearTimeout(park.t); park.t = setTimeout(park, 120);
-}, { passive: true });
 // tapping a header's empty space does the same
 document.querySelectorAll('.panel-head').forEach((hd) => hd.addEventListener('click', (e) => { if (!e.target.closest('button, input')) scrollActiveTop(); }));
 $('#topbar').addEventListener('click', (e) => { if (!e.target.closest('button')) scrollActiveTop(); });
+
+// ---------- Exact word toggle ----------
+const exactBtn = $('#exact-btn');
+exactBtn.onclick = () => { search.exact = !search.exact; exactBtn.classList.toggle('on', search.exact); exactBtn.setAttribute('aria-pressed', search.exact); runSearch(); };
+searchPanel.querySelectorAll('.mode button').forEach((b) => b.addEventListener('click', () => exactBtn.classList.toggle('hide', search.mode !== 'en')));
+
+// ---------- Verse of the day ----------
+function votdCard(compact) {
+  const d = verseOfTheDay();
+  const card = h('button', 'votd' + (compact ? ' compact' : ''), `<div class="vd-k"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>Verse of the day</div><div class="vd-t"></div><div class="vd-r">${esc(refLabel(d.book, d.ch, d.v))}</div>`);
+  loadText(settings.source, d.book).then((t) => { $('.vd-t', card).innerHTML = safeInline(plainText(t.chapters[d.ch - 1]?.[d.v - 1] || '')); });
+  card.onclick = (e) => {
+    if (e.target.closest('.vd-x')) return;
+    localStorage.setItem('votdSeen', d.ymd);
+    closePanel(booksPanel); card.closest('.votd-float')?.remove(); show(d.book, d.ch, d.v);
+  };
+  return card;
+}
+function maybeDailyVerse() {
+  if (settings.votd === false) return;
+  const d = verseOfTheDay();
+  if (localStorage.getItem('votdSeen') === d.ymd) return;
+  const wrap = h('div', 'votd-float');
+  const card = votdCard(true);
+  const x = h('span', 'vd-x', '<svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17"/></svg>');
+  x.onclick = () => { localStorage.setItem('votdSeen', d.ymd); wrap.classList.remove('on'); setTimeout(() => wrap.remove(), 400); };
+  card.append(x);
+  wrap.append(card);
+  document.body.append(wrap);
+  setTimeout(() => wrap.classList.add('on'), 700);
+}
+
+// ---------- Read aloud ----------
+const player = $('#player');
+const synth = window.speechSynthesis;
+const pl = { on: false, playing: false, book: null, ch: 0, v: 1, left: 1, token: 0 };
+const PLAY_ICON = '<svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg>';
+const PAUSE_ICON = '<svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="3"/></svg>';
+function voices() { return (synth?.getVoices() || []).filter((v) => /^en/i.test(v.lang)); }
+function plPaint() {
+  $('[data-pl="toggle"]', player).innerHTML = pl.playing ? PAUSE_ICON : PLAY_ICON;
+  $('.pl-ref', player).textContent = pl.book ? refLabel(pl.book, pl.ch, pl.v) : '';
+  const n = pl.left;
+  $('.pl-sub', player).textContent = `${settings.rate || 1}× · ${n === 'book' ? 'to end of book' : n > 1 ? `${n} chapters` : 'this chapter'}`;
+  document.querySelectorAll('.verse.speaking').forEach((x) => x.classList.remove('speaking'));
+  if (pl.on) {
+    const ve = panes[1].querySelector(`.chapter[data-book="${pl.book}"][data-ch="${pl.ch}"] .verse[data-v="${pl.v}"]`);
+    if (ve) {
+      ve.classList.add('speaking');
+      const r = ve.getBoundingClientRect();
+      if (pl.playing && (r.top < 90 || r.bottom > innerHeight - 140)) panes[1].scrollTo({ top: ve.offsetTop - 140, behavior: 'smooth' });
+    }
+  }
+}
+async function speakCurrent() {
+  const token = ++pl.token;
+  synth.cancel();
+  const t = await loadText(settings.source, pl.book);
+  if (token !== pl.token) return;
+  const verses = t.chapters[pl.ch - 1] || [];
+  if (pl.v > verses.length) return nextChapter(token);
+  let text = plainText(verses[pl.v - 1]);
+  if (pl.v === 1) text = `${getBook(pl.book).name}, chapter ${pl.ch}. ` + text;
+  const u = new SpeechSynthesisUtterance(text);
+  u.rate = settings.rate || 1;
+  const vc = voices().find((v) => v.voiceURI === settings.voice);
+  if (vc) u.voice = vc;
+  u.lang = vc?.lang || 'en-US';
+  u.onend = () => { if (token === pl.token && pl.playing) { pl.v++; plPaint(); speakCurrent(); } };
+  u.onerror = () => {};
+  plPaint();
+  synth.speak(u);
+}
+async function nextChapter(token) {
+  const more = pl.left === 'book' ? pl.ch < getBook(pl.book).chapters : pl.left > 1;
+  const nx = more ? step(pl.book, pl.ch, 1) : null;
+  if (!nx || (pl.left === 'book' && nx.book !== pl.book)) { pl.playing = false; pl.v = 1; plPaint(); return; }
+  if (pl.left !== 'book') pl.left--;
+  pl.book = nx.book; pl.ch = nx.ch; pl.v = 1;
+  await show(nx.book, nx.ch);
+  if (token === pl.token && pl.playing) speakCurrent();
+}
+function plStart() {
+  if (!synth) { alert('Read aloud is not available on this device.'); return; }
+  pl.on = true; pl.book = pos.book; pl.ch = pos.ch;
+  const firstVisible = [...panes[1].querySelectorAll('.verse')].find((ve) => ve.getBoundingClientRect().bottom > 110);
+  pl.v = firstVisible ? +firstVisible.dataset.v : 1;
+  pl.left = settings.chapters || 1;
+  player.classList.add('on'); player.setAttribute('aria-hidden', 'false');
+  pl.playing = true; speakCurrent();
+}
+function plStop() { pl.on = false; pl.playing = false; pl.token++; synth?.cancel(); player.classList.remove('on', 'open'); plPaint(); }
+function renderPlMore() {
+  const vs = voices();
+  const rates = [0.75, 0.9, 1, 1.15, 1.3, 1.5, 2];
+  const counts = [1, 2, 3, 5, 10, 'book'];
+  $('.pl-more', player).innerHTML = `
+    <div class="pm-row"><span>Speed</span><div class="pm-chips">${rates.map((r) => `<button data-rate="${r}" class="${(settings.rate || 1) === r ? 'on' : ''}">${r}×</button>`).join('')}</div></div>
+    <div class="pm-row"><span>Chapters</span><div class="pm-chips">${counts.map((c) => `<button data-cnt="${c}" class="${String(settings.chapters || 1) === String(c) ? 'on' : ''}">${c === 'book' ? 'Whole book' : c}</button>`).join('')}</div></div>
+    <div class="pm-row"><span>Voice</span><select id="pm-voice"><option value="">Default</option>${vs.map((v) => `<option value="${esc(v.voiceURI)}"${v.voiceURI === settings.voice ? ' selected' : ''}>${esc(v.name)} (${esc(v.lang)})</option>`).join('')}</select></div>
+    <div class="pm-note">More voices: iPhone Settings › Accessibility › Spoken Content › Voices › English. Reading stops if the screen locks.</div>`;
+  $('.pl-more', player).querySelectorAll('[data-rate]').forEach((b) => { b.onclick = () => { settings.rate = +b.dataset.rate; saveSettings(); renderPlMore(); plPaint(); if (pl.playing) speakCurrent(); }; });
+  $('.pl-more', player).querySelectorAll('[data-cnt]').forEach((b) => { b.onclick = () => { const c = b.dataset.cnt; settings.chapters = c === 'book' ? 'book' : +c; pl.left = settings.chapters; saveSettings(); renderPlMore(); plPaint(); }; });
+  $('#pm-voice').onchange = (e) => { settings.voice = e.target.value; saveSettings(); if (pl.playing) speakCurrent(); };
+}
+synth?.addEventListener?.('voiceschanged', () => { if (player.classList.contains('open')) renderPlMore(); });
+$('#btn-listen').onclick = () => (pl.on ? (player.classList.add('on')) : plStart());
+player.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-pl]');
+  if (!b) return;
+  const a = b.dataset.pl;
+  if (a === 'toggle') { if (pl.playing) { pl.playing = false; pl.token++; synth.cancel(); plPaint(); } else { pl.playing = true; speakCurrent(); } }
+  if (a === 'back') { pl.v = Math.max(1, pl.v - 1); if (pl.playing) speakCurrent(); else plPaint(); }
+  if (a === 'fwd') { pl.v++; if (pl.playing) speakCurrent(); else plPaint(); }
+  if (a === 'more') { player.classList.toggle('open'); if (player.classList.contains('open')) renderPlMore(); }
+  if (a === 'close') plStop();
+});
+// keep the highlight when chapters re-render
+new MutationObserver(() => { if (pl.on) plPaint(); }).observe(panes[1], { childList: true });
+setTimeout(maybeDailyVerse, 400);
