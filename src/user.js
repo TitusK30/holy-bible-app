@@ -1,7 +1,13 @@
 // On-device user data: highlights, notes, reading tracker. Stored in localStorage.
-const KEYS = { hl: 'u.highlights', notes: 'u.notes', read: 'u.read', lsread: 'u.lsread', topics: 'u.topics', lshl: 'u.lshl', prayers: 'u.prayers' };
+const KEYS = { hl: 'u.highlights', notes: 'u.notes', read: 'u.read', lsread: 'u.lsread', topics: 'u.topics', lshl: 'u.lshl', prayers: 'u.prayers', plans: 'u.plans', memory: 'u.memory' };
 const load = (k) => { try { return JSON.parse(localStorage.getItem(k) || '{}'); } catch { return {}; } };
-const store = { hl: load(KEYS.hl), notes: load(KEYS.notes), read: load(KEYS.read), lsread: load(KEYS.lsread), topics: load(KEYS.topics), lshl: load(KEYS.lshl), prayers: load(KEYS.prayers) };
+const store = { hl: load(KEYS.hl), notes: load(KEYS.notes), read: load(KEYS.read), lsread: load(KEYS.lsread), topics: load(KEYS.topics), lshl: load(KEYS.lshl), prayers: load(KEYS.prayers), plans: load(KEYS.plans), memory: load(KEYS.memory) };
+// plans.js and memory.js keep their data here too, so Back up / Restore covers them
+export const getStore = (k) => store[k];
+export const saveStore = (k) => save(k);
+const listeners = new Set();
+export const onReadChange = (fn) => listeners.add(fn);
+const readChanged = () => listeners.forEach((fn) => { try { fn(); } catch {} });
 const save = (k) => localStorage.setItem(KEYS[k], JSON.stringify(store[k]));
 
 export const COLORS = ['yellow', 'green', 'blue', 'pink', 'violet'];
@@ -51,6 +57,7 @@ export function toggleRead(book, ch, on) {
   if (next) store.read[k] = new Date().toISOString();
   else delete store.read[k];
   save('read');
+  readChanged();
   return next;
 }
 export function recentReads(n = 6) {
@@ -67,6 +74,7 @@ export function toggleLsRead(slug, n, on) {
   if (next) store.lsread[k] = new Date().toISOString();
   else delete store.lsread[k];
   save('lsread');
+  readChanged();
   return next;
 }
 export const lsReadCount = (slug) => Object.keys(store.lsread).filter((k) => k.startsWith(slug + '.')).length;

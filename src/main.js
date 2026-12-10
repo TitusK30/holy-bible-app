@@ -7,8 +7,12 @@ import { describeMorph } from './morph.js';
 import {
   COLORS, getHL, setHL, getNotes, addNote, editNote, deleteNote, allNotes,
   readDate, toggleRead, readCount, lsReadDate, toggleLsRead, lsReadCount, lsReadTotal, getLsHL, setLsHL, topicsList, getTopic, createTopic, updateTopic, deleteTopic, addToTopic, removeFromTopic, exportAll, importAll, fmtDate,
-  prayersList, getPrayer, addPrayer, editPrayer, toggleAmen, deletePrayer, addPrayerNote, editPrayerNote, deletePrayerNote,
+  prayersList, getPrayer, addPrayer, editPrayer, toggleAmen, deletePrayer, addPrayerNote, editPrayerNote, deletePrayerNote, onReadChange,
 } from './user.js';
+import {
+  initViews, renderPlans, resetPlansView, renderMemory, memorizeVerse, renderSettings as renderSettingsView, resetSettingsView,
+  todayCard, nextInPlan, unitText, openUnit, FONTS,
+} from './views.js';
 import { SECTIONS, sectionOf, verseOfTheDay } from './meta.js';
 import { lsMap, lsBook, lsForChapter, loadMessage, parseRef, parseMsg, renderBlocks, spans } from './ls.js';
 
@@ -22,7 +26,7 @@ const h = (tag, cls, html) => {
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 // ---------- State ----------
-const DEFAULTS = { votd: true, fs: 20, theme: 'auto', source: 'rcv', hints: false, inline: false, lh: 1.62 };
+const DEFAULTS = { votd: true, fs: 20, theme: 'auto', source: 'rcv', hints: false, inline: false, lh: 1.62, font: 'garamond', margin: 'medium', align: 'left' };
 const settings = { ...DEFAULTS, ...JSON.parse(localStorage.getItem('settings') || '{}') };
 const saveSettings = () => localStorage.setItem('settings', JSON.stringify(settings));
 let pos = JSON.parse(localStorage.getItem('pos') || 'null') || { book: 'Jhn', ch: 1 };
@@ -36,6 +40,10 @@ function applySettings() {
   root.dataset.theme = theme;
   root.style.setProperty('--fs', settings.fs + 'px');
   root.style.setProperty('--lh', settings.lh);
+  root.style.setProperty('--read', (FONTS.find((f) => f[0] === settings.font) || FONTS[0])[2]);
+  root.dataset.margin = settings.margin || 'medium';
+  root.dataset.align = settings.align || 'left';
+  root.dataset.font = settings.font || 'garamond';
   document.body.classList.toggle('hint', settings.hints);
   const meta = document.querySelectorAll('meta[name="theme-color"]');
   const bg = getComputedStyle(root).getPropertyValue('--bg').trim();
@@ -122,6 +130,9 @@ async function renderChapter(book, ch) {
   mark.dataset.book = book; mark.dataset.ch = ch;
   paintMark(mark);
   el.append(mark);
+  const planSlot = h('div', 'plan-slot');
+  el.append(planSlot);
+  paintPlanSlot(planSlot, mark, book, ch);
   el.append(chapNav(book, ch));
   return el;
 }
@@ -589,8 +600,12 @@ pager.addEventListener('click', (e) => {
   const go = e.target.closest('[data-go]');
   if (go) { pager.scrollTo({ left: go.dataset.go < 0 ? 0 : pager.clientWidth * 2, behavior: 'smooth' }); return; }
   const mk = e.target.closest('.mark-read');
+  const pn = e.target.closest('.plan-next');
+  if (pn) { openUnit(pn._unit); return; }
   if (mk) {
-    const on = toggleRead(book, ch);
+    const again = mk.dataset.again;
+    delete mk.dataset.again;
+    const on = toggleRead(book, ch, again ? true : undefined);
     paintMark(mk);
     if (on) mk.animate([{ transform: 'scale(0.96)' }, { transform: 'scale(1)' }], { duration: 260, easing: 'ease-out' });
     return;
@@ -661,6 +676,7 @@ function openVerseMenu(ve) {
     <div class="vm-actions">
       <button data-a="note"><svg viewBox="0 0 24 24"><path d="M5 4h14v12H9l-4 4z"/></svg>Note</button>
       <button data-a="topic"><svg viewBox="0 0 24 24"><path d="M6 4h12v16l-6-4-6 4z"/></svg>Topic</button>
+      <button data-a="mem"><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.3-7-9.6A4 4 0 0 1 12 8a4 4 0 0 1 7 2.4C19 15.7 12 20 12 20z"/></svg>Memorize</button>
       <button data-a="il"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h10M4 17h7"/></svg>Interlinear</button>
       <button data-a="copy"><svg viewBox="0 0 24 24"><rect x="8" y="8" width="11" height="12" rx="2"/><path d="M5 15V5a1 1 0 0 1 1-1h9"/></svg>Copy</button>
     </div>`;
@@ -675,6 +691,7 @@ function openVerseMenu(ve) {
   });
   vmenu.querySelector('[data-a="note"]').onclick = () => { closeVerseMenu(); openNotes(book, ch, v, true); };
   vmenu.querySelector('[data-a="topic"]').onclick = () => { closeVerseMenu(); openTopicPicker({ type: 'v', book, ch, v }); };
+  vmenu.querySelector('[data-a="mem"]').onclick = () => { closeVerseMenu(); memorizeVerse(book, ch, v); };
   vmenu.querySelector('[data-a="il"]').onclick = () => { closeVerseMenu(); showVerse(book, ch, v); };
   vmenu.querySelector('[data-a="copy"]').onclick = async (e) => {
     const { verse } = await verseContext(book, ch, v);
@@ -746,16 +763,21 @@ function renderPanel() {
   else if (panelTab === 'study') renderStudy();
   else if (panelTab === 'topics') renderTopics();
   else if (panelTab === 'prayers') renderPrayers();
+  else if (panelTab === 'plans') renderPlans($('#book-list'));
+  else if (panelTab === 'memory') renderMemory($('#book-list'));
   else renderAllNotes();
   $('#book-list').scrollTop = 0;
 }
-booksPanel.querySelectorAll('.tabs button').forEach((b) => { b.onclick = () => { panelTab = b.dataset.tab; renderPanel(); }; });
+booksPanel.querySelectorAll('.tabs button').forEach((b) => { b.onclick = () => { if (b.dataset.tab === 'plans' && panelTab === 'plans') resetPlansView(); panelTab = b.dataset.tab; renderPanel(); }; });
 function renderBooks() {
   const list = $('#book-list');
   list.replaceChildren();
   const seg = h('div', 'seg sub', ['OT', 'NT'].map((t) => `<button data-t="${t}" class="${t === testament ? 'on' : ''}">${t === 'OT' ? 'Old Testament' : 'New Testament'}</button>`).join(''));
   seg.querySelectorAll('button').forEach((b) => { b.onclick = () => { testament = b.dataset.t; renderBooks(); }; });
   list.append(seg);
+  const tc = h('div', 'pl-mini-slot');
+  list.append(tc);
+  todayCard(() => { resetPlansView(); panelTab = 'plans'; renderPanel(); }).then((c) => { if (c) tc.replaceWith(c); });
   list.append(votdCard());
   let lastSec = null;
   for (const b of getBooks().filter((x) => x.t === testament)) {
@@ -1167,50 +1189,70 @@ let sTimer;
 sInput.addEventListener('input', () => { clearTimeout(sTimer); search.lemma = null; $('#search-clear').classList.toggle('on', !!sInput.value); sTimer = setTimeout(runSearch, 350); });
 sInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') { sInput.blur(); runSearch(); } });
 
-// ---------- Settings popover ----------
-const pop = $('#settings-pop');
-async function renderSettings() {
-  pop.innerHTML = `
-    <div class="set-row"><span>Text size</span><div class="stepper"><button data-fs="-1" style="font-size:15px">A</button><button data-fs="1" style="font-size:22px">A</button></div></div>
-    <div class="set-row"><span>Theme</span><div class="swatches">
-      ${[['auto', 'linear-gradient(135deg,#fbf8f3 50%,#15130f 50%)'], ['paper', '#fbf8f3'], ['sepia', '#f3e9d7'], ['night', '#15130f']]
-        .map(([t, c]) => `<button class="sw${settings.theme === t ? ' on' : ''}" data-theme="${t}" aria-label="${t}" style="background:${c}"></button>`).join('')}
-    </div></div>
-    <div class="set-row"><span>Spacing</span><div class="stepper"><button data-lh="-1">Tight</button><button data-lh="1">Airy</button></div></div>
-    <div class="set-row"><span>Verse of the day when I open</span><button class="toggle${settings.votd !== false ? ' on' : ''}" data-tog="votd" aria-label="Verse of the day"></button></div>
-    <div class="set-row"><span>Underline tappable words</span><button class="toggle${settings.hints ? ' on' : ''}" data-tog="hints" aria-label="Underline tappable words"></button></div>
-    <div class="set-row"><span>Footnotes &amp; cross references</span><button class="toggle${settings.fn !== false ? ' on' : ''}" data-tog="fn" aria-label="Footnotes and cross references"></button></div>
-    <div class="set-row"><span>Greek/Hebrew under each verse</span><button class="toggle${settings.inline ? ' on' : ''}" data-tog="inline" aria-label="Original under each verse"></button></div>
-    <div class="set-row"><span>Highlights, notes, prayers &amp; reading</span><span><button class="link-btn" id="bk-export">Back up</button> · <button class="link-btn" id="bk-import">Restore</button></span><input type="file" id="bk-file" accept=".json,application/json" hidden></div>
-    <div class="set-note">Hold a verse to highlight it or add a note. Tap any word for its Greek or Hebrew. Tap a verse number or empty space in a verse for the whole interlinear. Swipe sideways to change chapters. Original-language text and lexicons: <a href="https://www.stepbible.org" target="_blank" rel="noopener">STEP Bible</a> (CC BY 4.0). English: ${settings.source === 'rcv' ? 'Holy Bible Recovery Version © Living Stream Ministry' : 'King James Version (public domain)'}.</div>`;
-  $('#bk-export', pop).onclick = async () => {
-    const data = exportAll();
-    const file = new File([data], `bible-backup-${new Date().toISOString().slice(0, 10)}.json`, { type: 'application/json' });
-    if (navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file], title: 'Bible backup' }); return; } catch { return; } }
-    const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name; a.click();
-  };
-  $('#bk-import', pop).onclick = () => $('#bk-file', pop).click();
-  $('#bk-file', pop).onchange = async (e) => {
-    const f = e.target.files[0]; if (!f) return;
-    try { importAll(await f.text()); show(pos.book, pos.ch); $('#bk-import', pop).textContent = 'Restored'; }
-    catch (err) { $('#bk-import', pop).textContent = 'Not a backup file'; }
-  };
-  pop.querySelectorAll('[data-fs]').forEach((b) => { b.onclick = () => { settings.fs = Math.max(15, Math.min(30, settings.fs + +b.dataset.fs)); saveSettings(); applySettings(); }; });
-  pop.querySelectorAll('[data-lh]').forEach((b) => { b.onclick = () => { settings.lh = Math.max(1.35, Math.min(2.1, +(settings.lh + 0.12 * b.dataset.lh).toFixed(2))); saveSettings(); applySettings(); }; });
-  pop.querySelectorAll('[data-theme]').forEach((b) => { b.onclick = () => { settings.theme = b.dataset.theme; saveSettings(); applySettings(); renderSettings(); }; });
-  pop.querySelectorAll('[data-tog]').forEach((b) => {
-    b.onclick = () => {
-      const k = b.dataset.tog; settings[k] = k === 'fn' ? settings.fn === false : !settings[k]; saveSettings(); applySettings(); b.classList.toggle('on', settings[k]);
-      if (k === 'inline' || k === 'fn') show(pos.book, pos.ch);
-    };
-  });
+// ---------- Settings panel ----------
+const setPanel = $('#settings-panel');
+const setBody = $('#settings-body');
+function openSettings() {
+  resetSettingsView();
+  renderSettingsView(setBody);
+  setBody.scrollTop = 0;
+  openPanel(setPanel);
 }
-$('#btn-settings').onclick = (e) => {
-  e.stopPropagation();
-  if (pop.classList.contains('on')) { pop.classList.remove('on'); return; }
-  renderSettings().then(() => pop.classList.add('on'));
-};
-document.addEventListener('click', (e) => { if (!pop.contains(e.target) && e.target.id !== 'btn-settings') pop.classList.remove('on'); }, true);
+$('#btn-settings').onclick = openSettings;
+// verse text as plain words, for the memory verse cards and practice ("[2]" marks a new verse in a range)
+async function verseText(m, marks) {
+  const t = await loadText(settings.source, m.book);
+  const out = [];
+  for (let v = m.v; v <= (m.v2 || m.v); v++) {
+    const x = plainText(t.chapters[m.ch - 1]?.[v - 1] || '').trim();
+    if (x) out.push((marks && v > m.v ? `[${v}] ` : '') + x);
+  }
+  return out.join(' ');
+}
+async function sampleText() {
+  try { const t = await loadText(settings.source, 'Jhn'); return t.chapters[0].slice(0, 2).map((v) => safeInline(plainText(v))); } catch { return null; }
+}
+initViews({
+  settings, saveSettings, applySettings, toast, show: (b, c, v) => show(b, c, v), openMessage: (s, n) => openMessage(s, n),
+  closeBooks: () => closePanel(booksPanel), rerenderPanel: () => renderPanel(), rerenderReader: () => show(pos.book, pos.ch),
+  verseText, sampleText,
+});
+
+// Under "Mark chapter as read": the next reading in today's plan, when this chapter is part of it.
+async function paintPlanSlot(slot, mark, book, ch) {
+  let info = null;
+  try { info = await nextInPlan(book, ch); } catch {}
+  slot.replaceChildren();
+  if (!info) return;
+  if (readDate(book, ch) && !info.thisDone) {
+    // read before this plan started: offer to count it again today
+    mark.classList.remove('done');
+    mark.dataset.again = '1';
+    mark.innerHTML = '<span class="ring"></span>Mark as read for your plan';
+  }
+  if (info.next && (info.thisDone || readDate(book, ch))) {
+    const b = h('button', 'plan-next', `<span><small>Next in ${esc(info.plan.name)}</small>${esc(unitText(info.next))}</span><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>`);
+    b._unit = info.next;
+    slot.append(b);
+  } else if (!info.next && info.thisDone) {
+    slot.append(h('div', 'plan-done', `Today’s reading in ${esc(info.plan.name)} is done.`));
+  }
+}
+// when anything is marked read, refresh plan hints in the reader and an open Plans tab
+let rcTimer;
+onReadChange(() => {
+  clearTimeout(rcTimer);
+  rcTimer = setTimeout(() => {
+    document.querySelectorAll('.chapter').forEach((c) => {
+      const slot = c.querySelector('.plan-slot'), mark = c.querySelector('.mark-read');
+      if (slot && mark) { paintMark(mark); paintPlanSlot(slot, mark, c.dataset.book, +c.dataset.ch); }
+    });
+    if (booksPanel.classList.contains('on') && (panelTab === 'plans' || (panelTab === 'books'))) {
+      const lb = $('#book-list'), top = lb.scrollTop;
+      if (panelTab === 'plans') renderPlans(lb).then(() => { lb.scrollTop = top; });
+    }
+  }, 450);
+});
 
 // ---------- Boot ----------
 function parseHash() {

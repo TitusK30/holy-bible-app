@@ -1,9 +1,33 @@
 import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
+import { readdirSync, statSync } from 'node:fs';
+import { join, relative } from 'node:path';
+
+// data/manifest.json: every data file and its size, for the in-app offline check
+function dataManifest() {
+  const root = 'public/data';
+  const walk = (d) => readdirSync(d).flatMap((n) => { const p = join(d, n); return statSync(p).isDirectory() ? walk(p) : [p]; });
+  const build = () => JSON.stringify({
+    built: new Date().toISOString(),
+    files: walk(root).map((p) => [relative(root, p).split('\\').join('/'), statSync(p).size])
+      .filter(([f]) => f.endsWith('.json') && f !== 'manifest.json').sort(),
+  });
+  return {
+    name: 'data-manifest',
+    configureServer(server) {
+      server.middlewares.use((req, res, next) => {
+        if (!req.url.split('?')[0].endsWith('/data/manifest.json')) return next();
+        res.setHeader('Content-Type', 'application/json'); res.end(build());
+      });
+    },
+    generateBundle() { this.emitFile({ type: 'asset', fileName: 'data/manifest.json', source: build() }); },
+  };
+}
 
 export default defineConfig({
   base: './',
   plugins: [
+    dataManifest(),
     VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['icons/*.png'],
@@ -28,14 +52,19 @@ export default defineConfig({
         maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
         runtimeCaching: [
           {
+            urlPattern: ({ url }) => url.pathname.endsWith('/data/manifest.json'),
+            handler: 'NetworkFirst',
+            options: { cacheName: 'manifest-v1' },
+          },
+          {
             urlPattern: ({ url }) => url.pathname.includes('/data/ls'),
             handler: 'CacheFirst',
-            options: { cacheName: 'ls-v1', expiration: { maxEntries: 3500 } },
+            options: { cacheName: 'ls-v1', expiration: { maxEntries: 4000 } },
           },
           {
             urlPattern: ({ url }) => url.pathname.includes('/data/'),
             handler: 'CacheFirst',
-            options: { cacheName: 'bible-data-v1', expiration: { maxEntries: 400 } },
+            options: { cacheName: 'bible-data-v1', expiration: { maxEntries: 1500 } },
           },
         ],
       },
