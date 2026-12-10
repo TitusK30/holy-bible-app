@@ -983,9 +983,6 @@ function activeScroller() {
   return panes[1];
 }
 function scrollActiveTop() { activeScroller()?.scrollTo({ top: 0, behavior: 'smooth' }); }
-// tapping a header's empty space does the same
-document.querySelectorAll('.panel-head').forEach((hd) => hd.addEventListener('click', (e) => { if (!e.target.closest('button, input')) scrollActiveTop(); }));
-$('#topbar').addEventListener('click', (e) => { if (!e.target.closest('button')) scrollActiveTop(); });
 
 // ---------- Exact word toggle ----------
 const exactBtn = $('#exact-btn');
@@ -1107,9 +1104,15 @@ player.addEventListener('click', (e) => {
 new MutationObserver(() => { if (pl.on) plPaint(); }).observe(panes[1], { childList: true });
 setTimeout(maybeDailyVerse, 400);
 
-// Invisible tap zone at the very top-middle of the screen (over the status bar / camera island): glides to the top.
-const topZone = $('#top-zone');
-let tzFire = 0;
-const tzGo = (e) => { e.preventDefault(); e.stopPropagation(); if (performance.now() - tzFire < 400) return; tzFire = performance.now(); scrollActiveTop(); };
-topZone.addEventListener('touchend', tzGo);
-topZone.addEventListener('click', tzGo);
+// Round ^ button on every list screen (not the reading page), shown once you've scrolled down.
+function addToTop(scroller, host, key) {
+  const btn = h('button', 'to-top', '<svg viewBox="0 0 24 24"><path d="M6 14l6-6 6 6"/></svg>');
+  btn.setAttribute('aria-label', 'Back to top');
+  host.append(btn);
+  btn.onclick = () => scroller.scrollTo({ top: 0, behavior: 'smooth' });
+  scroller.addEventListener('scroll', () => btn.classList.toggle('on', scroller.scrollTop > 700), { passive: true });
+  return btn;
+}
+document.querySelectorAll('.panel').forEach((pn) => addToTop(pn.querySelector('.panel-body'), pn));
+addToTop(filtersEl, searchPanel).classList.add('for-filters');
+addToTop(sheetBody, sheet);
