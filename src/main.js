@@ -440,9 +440,12 @@ pager.addEventListener('pointermove', (e) => {
   if (pressTimer && pressStart && Math.hypot(e.clientX - pressStart.x, e.clientY - pressStart.y) > 9) cancelPress();
 });
 ['pointerup', 'pointercancel', 'scroll'].forEach((ev) => pager.addEventListener(ev, cancelPress, true));
-pager.addEventListener('contextmenu', (e) => { if (e.target.closest('.verse')) e.preventDefault(); });
+const isField = (t) => t.closest?.('input, textarea, [contenteditable]');
+document.addEventListener('contextmenu', (e) => { if (!isField(e.target)) e.preventDefault(); });
+document.addEventListener('selectstart', (e) => { if (!isField(e.target)) e.preventDefault(); });
 
 function openVerseMenu(ve) {
+  window.getSelection()?.removeAllRanges();
   const chap = ve.closest('.chapter');
   const book = chap.dataset.book, ch = +chap.dataset.ch, v = +ve.dataset.v;
   document.querySelectorAll('.verse.pressed').forEach((x) => x.classList.remove('pressed'));

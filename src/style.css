@@ -315,3 +315,6 @@ svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width:
 .all-note .r span { font-weight: 400; color: var(--ink-3); }
 .all-note .x { font: 17px/1.45 var(--serif); color: var(--ink); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .ring-svg .fill.zero { opacity: 0; }
+/* no native text selection / callout anywhere except fields */
+html, body, #app, #pager, .pane, .panel, #sheet, .vmenu, .popover { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+input, textarea { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
