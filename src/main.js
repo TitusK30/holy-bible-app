@@ -1106,3 +1106,10 @@ player.addEventListener('click', (e) => {
 // keep the highlight when chapters re-render
 new MutationObserver(() => { if (pl.on) plPaint(); }).observe(panes[1], { childList: true });
 setTimeout(maybeDailyVerse, 400);
+
+// Invisible tap zone at the very top-middle of the screen (over the status bar / camera island): glides to the top.
+const topZone = $('#top-zone');
+let tzFire = 0;
+const tzGo = (e) => { e.preventDefault(); e.stopPropagation(); if (performance.now() - tzFire < 400) return; tzFire = performance.now(); scrollActiveTop(); };
+topZone.addEventListener('touchend', tzGo);
+topZone.addEventListener('click', tzGo);
