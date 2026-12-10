@@ -6,7 +6,7 @@ import {
 import { describeMorph } from './morph.js';
 import {
   COLORS, getHL, setHL, getNotes, addNote, editNote, deleteNote, allNotes,
-  readDate, toggleRead, recentReads, readCount, exportAll, importAll, fmtDate,
+  readDate, toggleRead, readCount, lsReadDate, toggleLsRead, lsReadCount, lsReadTotal, exportAll, importAll, fmtDate,
 } from './user.js';
 import { SECTIONS, sectionOf, verseOfTheDay } from './meta.js';
 import { lsMap, lsBook, lsForChapter, loadMessage, parseRef, parseMsg, renderBlocks, spans } from './ls.js';
@@ -138,7 +138,7 @@ function paintMark(btn) {
   const d = readDate(btn.dataset.book, +btn.dataset.ch);
   btn.classList.toggle('done', !!d);
   btn.innerHTML = d
-    ? `<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Read · ${esc(fmtDate(d))}`
+    ? `<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Read`
     : '<span class="ring"></span>Mark chapter as read';
 }
 
@@ -598,9 +598,14 @@ function ring(pct, label, sub) {
   return `<div class="ring-card"><svg viewBox="0 0 80 80" class="ring-svg"><circle cx="40" cy="40" r="${r}" class="track"/><circle cx="40" cy="40" r="${r}" class="fill${pct ? '' : ' zero'}" stroke-dasharray="${c}" stroke-dashoffset="${c * (1 - pct)}"/></svg>
     <div class="ring-pct">${Math.round(pct * 100)}<small>%</small></div><div class="ring-label">${label}</div><div class="ring-sub">${sub}</div></div>`;
 }
+let trackMode = 'bible';
 function renderTracker() {
   const list = $('#book-list');
   list.replaceChildren();
+  const mode = h('div', 'seg sub', `<button data-k="bible" class="${trackMode === 'bible' ? 'on' : ''}">Bible</button><button data-k="ls" class="${trackMode === 'ls' ? 'on' : ''}">Life-study</button>`);
+  mode.querySelectorAll('button').forEach((b) => { b.onclick = () => { trackMode = b.dataset.k; renderTracker(); }; });
+  list.append(mode);
+  if (trackMode === 'ls') { renderLsTracker(list); return; }
   const bs = getBooks();
   const summary = h('div');
   list.append(summary);
@@ -618,17 +623,6 @@ function paintSummary(list) {
   const top = h('div', 'tracker-top', ring(or / ot, 'Old Testament', `${or} of ${ot} chapters`) + ring(nr / nt, 'New Testament', `${nr} of ${nt} chapters`));
   list.append(top);
   list.append(h('div', 'tracker-total', `Whole Bible · ${or + nr} of ${ot + nt} chapters · ${Math.round(((or + nr) / (ot + nt)) * 1000) / 10}%`));
-  const recent = recentReads();
-  if (recent.length) {
-    const rc = h('div', 'recent');
-    rc.append(h('div', 'strip-label', 'Recently read'));
-    for (const r of recent) {
-      const b = h('button', 'recent-row', `<span>${esc(refLabel(r.book, r.ch))}</span><span class="d">${esc(fmtDate(r.at))}</span>`);
-      b.onclick = () => { closePanel(booksPanel); show(r.book, r.ch); };
-      rc.append(b);
-    }
-    list.append(rc);
-  }
 }
 function trackerRows(list, bs, onChange) {
   const info = h('div', 'read-info');
@@ -646,28 +640,90 @@ function trackerRows(list, bs, onChange) {
         grid.replaceChildren();
         for (let c = 1; c <= b.chapters; c++) {
           const cb = h('button', 'trk-c' + (readDate(b.id, c) ? ' done' : ''), String(c));
+          holdDate(cb, () => showReadInfo(b.id, c));
           cb.onclick = () => {
             const on = toggleRead(b.id, c);
             cb.classList.toggle('done', on);
             const k = readCount(b.id);
             $('.ct', head).textContent = `${k}/${b.chapters}`;
             $('.bar i', head).style.width = (k / b.chapters) * 100 + '%';
-            showReadInfo(b.id, c, cb);
+            info.classList.remove('on');
             onChange();
           };
           cb.oncontextmenu = (e) => e.preventDefault();
           grid.append(cb);
         }
         grid.append(info);
-        info.textContent = 'Tap a circle when you finish a chapter. The date is saved.';
+        info.textContent = 'Tap to mark read · hold a circle to see its date'; info.classList.remove('on');
       }
     };
     row.append(head, grid);
     list.append(row);
   }
-  function showReadInfo(book, c, cb) {
+  function showReadInfo(book, c) {
     const d = readDate(book, c);
-    info.innerHTML = d ? `<b>${esc(refLabel(book, c))}</b> · read ${esc(fmtDate(d, true))}` : `<b>${esc(refLabel(book, c))}</b> · marked unread`;
+    info.classList.add('on');
+    info.innerHTML = d ? `${esc(refLabel(book, c))} · read ${esc(fmtDate(d, true))}` : `${esc(refLabel(book, c))} · not read yet`;
+  }
+}
+
+// hold a circle (about half a second) to peek at its date without changing it
+function holdDate(el, show) {
+  let t = null, fired = false;
+  const clear = () => { clearTimeout(t); t = null; };
+  el.addEventListener('pointerdown', () => { fired = false; clear(); t = setTimeout(() => { fired = true; navigator.vibrate?.(8); show(); }, 450); });
+  ['pointerup', 'pointerleave', 'pointercancel', 'pointermove'].forEach((ev) => el.addEventListener(ev, clear));
+  el.addEventListener('click', (e) => { if (fired) { e.stopImmediatePropagation(); e.preventDefault(); fired = false; } }, true);
+  el.addEventListener('contextmenu', (e) => e.preventDefault());
+}
+async function renderLsTracker(list) {
+  const m = await lsMap();
+  if (!m) { list.append(h('div', 'ls-intro', 'The Life-study library is not available.')); return; }
+  const total = m.books.reduce((a, b) => a + b.nums.length, 0);
+  const summary = h('div');
+  const paint = () => {
+    const k = lsReadTotal();
+    summary.replaceChildren(h('div', 'tracker-top', ring(k / total, 'Life-study', `${k} of ${total} messages`)));
+  };
+  paint();
+  list.append(summary);
+  const info = h('div', 'read-info');
+  for (const b of m.books) {
+    const row = h('div', 'trk-row');
+    const fid = m.rng[b.slug]?.[b.nums[0]]?.[0]?.[0];
+    row.style.setProperty('--sec', (fid && sectionOf(fid)?.color) || 'var(--gold)');
+    const n = lsReadCount(b.slug);
+    const head = h('button', 'trk-head', `<span class="nm">${esc(b.title.replace(/^Life-Study of /i, ''))}</span><span class="bar"><i style="width:${(n / b.nums.length) * 100}%"></i></span><span class="ct">${n}/${b.nums.length}</span>`);
+    const grid = h('div', 'trk-grid');
+    head.onclick = () => {
+      const open = !row.classList.contains('open');
+      list.querySelectorAll('.trk-row.open').forEach((x) => x.classList.remove('open'));
+      if (!open) return;
+      row.classList.add('open');
+      grid.replaceChildren();
+      for (const q of b.nums) {
+        const cb = h('button', 'trk-c' + (lsReadDate(b.slug, q) ? ' done' : ''), String(q));
+        holdDate(cb, () => {
+          const d = lsReadDate(b.slug, q);
+          info.classList.add('on');
+          info.innerHTML = `${esc(b.title)} · message ${q} · ${d ? 'read ' + esc(fmtDate(d, true)) : 'not read yet'}`;
+        });
+        cb.onclick = () => {
+          const on = toggleLsRead(b.slug, q);
+          cb.classList.toggle('done', on);
+          const k = lsReadCount(b.slug);
+          $('.ct', head).textContent = `${k}/${b.nums.length}`;
+          $('.bar i', head).style.width = (k / b.nums.length) * 100 + '%';
+          info.classList.remove('on');
+          paint();
+        };
+        grid.append(cb);
+      }
+      grid.append(info);
+      info.textContent = 'Tap to mark read · hold a circle to see its date'; info.classList.remove('on');
+    };
+    row.append(head, grid);
+    list.append(row);
   }
 }
 
@@ -1163,6 +1219,11 @@ async function openMessage(slug, n) {
       open.onclick = () => { closePanel(lsPanel); closePanel(booksPanel); show(s.book, s.c1); };
       go.append(open);
     }
+    const mk = h('button', 'pill ls-mark');
+    const paintMk = () => { const d = lsReadDate(slug, n); mk.classList.toggle('solid', !!d); mk.textContent = d ? '✓ Read' : 'Mark as read'; };
+    paintMk();
+    mk.onclick = () => { toggleLsRead(slug, n); paintMk(); };
+    go.prepend(mk);
     lsBodyEl.append(go);
   } catch {
     lsBodyEl.innerHTML = '<div class="ls-load">This message could not be loaded. Check your connection and try again.</div>';

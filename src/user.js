@@ -1,7 +1,7 @@
 // On-device user data: highlights, notes, reading tracker. Stored in localStorage.
-const KEYS = { hl: 'u.highlights', notes: 'u.notes', read: 'u.read' };
+const KEYS = { hl: 'u.highlights', notes: 'u.notes', read: 'u.read', lsread: 'u.lsread' };
 const load = (k) => { try { return JSON.parse(localStorage.getItem(k) || '{}'); } catch { return {}; } };
-const store = { hl: load(KEYS.hl), notes: load(KEYS.notes), read: load(KEYS.read) };
+const store = { hl: load(KEYS.hl), notes: load(KEYS.notes), read: load(KEYS.read), lsread: load(KEYS.lsread) };
 const save = (k) => localStorage.setItem(KEYS[k], JSON.stringify(store[k]));
 
 export const COLORS = ['yellow', 'green', 'blue', 'pink', 'violet'];
@@ -59,6 +59,19 @@ export function recentReads(n = 6) {
 }
 export const readCount = (book) => Object.keys(store.read).filter((k) => k.startsWith(book + '.')).length;
 
+// Life-study tracker: { "john.3": isoDate }
+export const lsReadDate = (slug, n) => store.lsread[`${slug}.${n}`] || null;
+export function toggleLsRead(slug, n, on) {
+  const k = `${slug}.${n}`;
+  const next = on ?? !store.lsread[k];
+  if (next) store.lsread[k] = new Date().toISOString();
+  else delete store.lsread[k];
+  save('lsread');
+  return next;
+}
+export const lsReadCount = (slug) => Object.keys(store.lsread).filter((k) => k.startsWith(slug + '.')).length;
+export const lsReadTotal = () => Object.keys(store.lsread).length;
+
 // Backup
 export function exportAll() {
   return JSON.stringify({ app: 'holy-bible', version: 1, exported: new Date().toISOString(), ...store }, null, 1);
@@ -66,7 +79,7 @@ export function exportAll() {
 export function importAll(json) {
   const d = JSON.parse(json);
   if (d.app !== 'holy-bible') throw new Error('This is not a backup from this app.');
-  for (const k of ['hl', 'notes', 'read']) { store[k] = d[k] || {}; save(k); }
+  for (const k of ['hl', 'notes', 'read', 'lsread']) { store[k] = d[k] || {}; save(k); }
 }
 
 export const fmtDate = (iso, long) => new Date(iso).toLocaleDateString(undefined, long
