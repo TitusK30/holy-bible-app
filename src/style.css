@@ -109,7 +109,7 @@ svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width:
 .verse.flash { background: var(--accent-soft); }
 .verse.sel { background: var(--accent-soft); }
 .w { border-radius: 4px; transition: background 0.2s, color 0.2s; cursor: pointer; }
-.w:active, .w.on { background: var(--accent-soft); color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+.w.tap-pv, .w.on { background: var(--accent-soft); color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
 .hint .w { text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 4px; text-decoration-thickness: 1px; }
 .verse em { font-style: italic; color: var(--ink-2); }
 .nt { color: var(--accent); font-family: var(--ui); font-size: 0.55em; vertical-align: super; padding: 0 2px; cursor: pointer; }
@@ -545,7 +545,9 @@ input, textarea { -webkit-user-select: text; user-select: text; -webkit-touch-ca
 /* Recovery Version footnotes & cross references */
 .fn { font-family: var(--ui); font-size: 0.5em; font-weight: 500; color: var(--accent); opacity: 0.75; vertical-align: super; line-height: 0; padding: 0 1px 0 0; cursor: pointer; letter-spacing: 0.02em; }
 .fn.ref-only { color: var(--ink-3); opacity: 0.9; }
-.fn:active { opacity: 1; }
+.fn:active, .fn.tap-pv, .nt.tap-pv { opacity: 1; }
+.fn, .nt { border-radius: 6px; transition: background 0.15s, box-shadow 0.15s; }
+.fn.tap-pv, .nt.tap-pv { background: var(--accent-soft); box-shadow: 0 0 0 3px var(--accent-soft); }
 .fn-sheet .fn-item { padding: 14px 0 12px; border-bottom: 1px solid var(--line); }
 .fn-sheet .fn-item:last-child { border-bottom: 0; }
 .fn-sheet .fn-item.on .fn-head { color: var(--accent); }

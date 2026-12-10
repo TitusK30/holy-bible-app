@@ -603,9 +603,92 @@ async function showVerse(book, ch, v, active = -1) {
   openSheet(box);
 }
 
+// Open a word, footnote / cross-reference marker, or imported note.
+function activateTarget(el) {
+  const verseEl = el.closest('.verse'), chap = el.closest('.chapter');
+  if (!verseEl || !chap) return;
+  const book = chap.dataset.book, ch = +chap.dataset.ch, v = +verseEl.dataset.v;
+  document.querySelectorAll('.w.on, .verse.sel').forEach((x) => x.classList.remove('on', 'sel'));
+  if (el.classList.contains('w')) {
+    el.classList.add('on');
+    const t = $('.vt', verseEl)._tokens[+el.dataset.t];
+    showWord(book, ch, v, t.word ?? -1, t.strongs, t.approx);
+  } else if (el.classList.contains('fn')) {
+    openFootnote(book, ch, v, +el.dataset.k);
+  } else if (el._note) {
+    const box = h('div');
+    box.append(h('div', 'sh-ref', `<span>${esc(refLabel(book, ch, v))} · Note ${esc(el._note.k)}</span>`));
+    box.append(h('div', 'verse-en', safeInline(el._note.t)));
+    openSheet(box);
+  }
+}
+
+// ---------- Forgiving taps: nearest target wins, preview on touch-down, fire on release ----------
+// Markers (footnote letters, notes) get an invisible ~44px circle; words only take taps right on them,
+// and give way to a marker close by. Sliding off the target before lifting cancels.
+const MARK_R = 22, MARK_FIRST = 10, WORD_R = 4;
+let tapSwallowUntil = 0, tapPv = null;
+const rectDist = (x, y, el) => {
+  let best = Infinity;
+  for (const r of el.getClientRects()) {
+    const dx = Math.max(r.left - x, 0, x - r.right), dy = Math.max(r.top - y, 0, y - r.bottom);
+    best = Math.min(best, Math.hypot(dx, dy));
+  }
+  return best;
+};
+function resolveTap(chap, x, y) {
+  let mk = null, md = Infinity, wd = null, wdd = Infinity;
+  for (const ve of chap.querySelectorAll('.verse')) {
+    const r = ve.getBoundingClientRect();
+    if (r.bottom < y - MARK_R || r.top > y + MARK_R) continue;
+    const vn = ve.querySelector('.vn');
+    if (vn && rectDist(x, y, vn) <= 2) return null; // the verse number keeps its own tap
+    for (const el of ve.querySelectorAll('.fn, .nt')) { const d = rectDist(x, y, el); if (d < md) { md = d; mk = el; } }
+    for (const el of ve.querySelectorAll('.w')) { const d = rectDist(x, y, el); if (d < wdd) { wdd = d; wd = el; } }
+  }
+  if (mk && md <= MARK_FIRST) return mk;      // crowded spot: the marker wins
+  if (wd && wdd === 0) return wd;             // right on a word
+  if (mk && md <= MARK_R && (!wd || md <= wdd + MARK_FIRST)) return mk;
+  if (wd && wdd <= WORD_R) return wd;
+  return mk && md <= MARK_R ? mk : null;
+}
+function endTapPreview() {
+  if (!tapPv) return;
+  clearTimeout(tapPv.timer);
+  tapPv.el.classList.remove('tap-pv');
+  tapPv = null;
+}
+pager.addEventListener('pointerdown', (e) => {
+  endTapPreview();
+  if (e.button > 0 || !e.isPrimary) return;
+  const chap = e.target.closest('.chapter');
+  if (!chap || e.target.closest('button, a, .note-badge, .verse-strip, .chap-nav, .chap-head')) return;
+  const el = resolveTap(chap, e.clientX, e.clientY);
+  if (!el) return;
+  tapPv = { el, x: e.clientX, y: e.clientY, id: e.pointerId, timer: 0 };
+  // a short wait so a flick to scroll doesn't flash a highlight
+  tapPv.timer = setTimeout(() => tapPv?.el.classList.add('tap-pv'), e.pointerType === 'touch' ? 45 : 0);
+});
+pager.addEventListener('pointermove', (e) => {
+  if (!tapPv || e.pointerId !== tapPv.id) return;
+  const moved = Math.hypot(e.clientX - tapPv.x, e.clientY - tapPv.y);
+  const r = tapPv.el.classList.contains('w') ? 8 : MARK_R;
+  if (moved > 10 && rectDist(e.clientX, e.clientY, tapPv.el) > r) { endTapPreview(); tapSwallowUntil = performance.now() + 600; }
+});
+pager.addEventListener('pointerup', (e) => {
+  if (!tapPv || e.pointerId !== tapPv.id) return;
+  const el = tapPv.el;
+  endTapPreview();
+  if (suppressClick || vmenu.classList.contains('on')) return; // a hold opened the verse menu
+  tapSwallowUntil = performance.now() + 700;
+  activateTarget(el);
+});
+['pointercancel', 'scroll'].forEach((ev) => pager.addEventListener(ev, endTapPreview, true));
+
 // taps in the reader
 pager.addEventListener('click', (e) => {
   if (suppressClick) { suppressClick = false; e.preventDefault(); return; }
+  if (performance.now() < tapSwallowUntil) { tapSwallowUntil = 0; e.preventDefault(); return; }
   const chap = e.target.closest('.chapter');
   if (!chap) return;
   const book = chap.dataset.book, ch = +chap.dataset.ch;
@@ -628,23 +711,8 @@ pager.addEventListener('click', (e) => {
   const nb = e.target.closest('.note-badge');
   if (nb && verseEl) { openNotes(book, ch, +verseEl.dataset.v); return; }
   document.querySelectorAll('.w.on, .verse.sel').forEach((x) => x.classList.remove('on', 'sel'));
-  const wEl = e.target.closest('.w');
-  if (wEl && verseEl) {
-    wEl.classList.add('on');
-    const t = $('.vt', verseEl)._tokens[+wEl.dataset.t];
-    showWord(book, ch, +verseEl.dataset.v, t.word ?? -1, t.strongs, t.approx);
-    return;
-  }
-  const fn = e.target.closest('.fn');
-  if (fn && verseEl) { openFootnote(book, ch, +verseEl.dataset.v, +fn.dataset.k); return; }
-  const nt = e.target.closest('.nt');
-  if (nt) {
-    const box = h('div');
-    box.append(h('div', 'sh-ref', `<span>${esc(refLabel(book, ch, +verseEl.dataset.v))} · Note ${esc(nt._note.k)}</span>`));
-    box.append(h('div', 'verse-en', safeInline(nt._note.t)));
-    openSheet(box);
-    return;
-  }
+  const tgt = e.target.closest('.w, .fn, .nt');
+  if (tgt && verseEl) { activateTarget(tgt); return; }
   if (verseEl) {
     verseEl.classList.add('sel');
     showVerse(book, ch, +verseEl.dataset.v);
@@ -678,6 +746,7 @@ document.addEventListener('contextmenu', (e) => { if (!isField(e.target)) e.prev
 document.addEventListener('selectstart', (e) => { if (!isField(e.target)) e.preventDefault(); });
 
 function openVerseMenu(ve) {
+  endTapPreview();
   window.getSelection()?.removeAllRanges();
   const chap = ve.closest('.chapter');
   const book = chap.dataset.book, ch = +chap.dataset.ch, v = +ve.dataset.v;
