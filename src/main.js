@@ -158,26 +158,110 @@ async function openFootnote(book, ch, v, k) {
     if (i === k) focus = item;
     box.append(item);
   });
-  box.addEventListener('click', async (e) => {
-    const a = e.target.closest('a[data-r], a[data-n]');
-    if (!a) return;
-    e.preventDefault();
-    if (a.dataset.r) {
-      const [b, c, vv] = a.dataset.r.split('.');
-      if (!getBook(b)) return;
-      setSheet('closed');
-      show(b, +c, +vv);
-    } else {
-      const [b, c, anc] = a.dataset.n.split('.');
-      const m = /^(\d+)_(\d+)_(\w+)$/.exec(anc || '');
-      if (!m || !getBook(b)) return;
-      const all = (await loadFootnotes(b))[`${+m[1]}:${+m[2]}`] || [];
-      const idx = all.findIndex((x) => x.m === m[3]);
-      openFootnote(b, +m[1], +m[2], idx < 0 ? 0 : idx);
-    }
-  });
+  box.addEventListener('click', fnLinkClick);
   openSheet(box);
   if (focus && k > 0) requestAnimationFrame(() => { sheetBody.scrollTop = focus.offsetTop - 12; });
+}
+
+// ---------- Peek: a small card that slides up over the sheet for a reference or a footnote ----------
+const peeks = [];
+let peekScrim = null;
+function closePeek(all = false) {
+  do {
+    const p = peeks.pop();
+    if (!p) break;
+    p.classList.remove('on');
+    setTimeout(() => p.remove(), 380);
+  } while (all);
+  if (!peeks.length && peekScrim) peekScrim.classList.remove('on');
+}
+function openPeek(content, foot) {
+  if (!peekScrim) {
+    peekScrim = h('div', 'peek-scrim');
+    peekScrim.addEventListener('pointerup', (e) => { e.preventDefault(); closePeek(); });
+    document.body.append(peekScrim);
+  }
+  const p = h('section', 'peek');
+  p.style.zIndex = 61 + peeks.length * 2;
+  peekScrim.style.zIndex = 60 + peeks.length * 2;
+  const grab = h('div', 'peek-grab', '<span></span>');
+  const body = h('div', 'peek-body');
+  body.append(content);
+  p.append(grab, body);
+  if (foot) p.append(foot);
+  // drag the handle down (or tap it) to close
+  let y0 = null, dy = 0;
+  grab.addEventListener('touchstart', (e) => { y0 = e.touches[0].clientY; dy = 0; p.classList.add('dragging'); }, { passive: true });
+  grab.addEventListener('touchmove', (e) => { if (y0 == null) return; dy = Math.max(0, e.touches[0].clientY - y0); p.style.transform = `translateY(${dy}px)`; }, { passive: true });
+  grab.addEventListener('touchend', () => { p.classList.remove('dragging'); p.style.transform = ''; if (dy > 60) closePeek(); y0 = null; });
+  grab.addEventListener('click', () => { if (dy < 5) closePeek(); });
+  body.addEventListener('click', fnLinkClick);
+  document.body.append(p);
+  peeks.push(p);
+  requestAnimationFrame(() => { peekScrim.classList.add('on'); p.classList.add('on'); });
+}
+
+// Verse range from a reference label like "John 2:1-11", "vv. 32-33" or "21"
+function refRange(label, v) {
+  const t = label.replace(/\u00a0/g, ' ').trim();
+  if (/\d+:\d+\s*[-–]\s*\d+:\d+/.test(t)) return [v, v + 29];
+  const m = /(\d+)\s*[-–]\s*(\d+)\s*[a-z]?$/.exec(t);
+  return m && +m[2] > v ? [v, Math.min(+m[2], v + 59)] : [v, v];
+}
+
+async function peekVerses(b, c, v1, v2) {
+  const text = await loadText(settings.source, b);
+  const verses = text.chapters[c - 1] || [];
+  v2 = Math.min(v2, verses.length);
+  const box = h('div', 'peek-verses');
+  box.append(h('div', 'peek-title', esc(refLabel(b, c, v1) + (v2 > v1 ? '-' + v2 : ''))));
+  for (let v = v1; v <= v2; v++) {
+    const vt = verses[v - 1];
+    if (vt == null) continue;
+    box.append(h('p', 'peek-verse', `${v2 > v1 ? `<span class="pv-n">${v}</span>` : ''}${safeInline(vt.replace(/\[[GH]\d+\]/g, ''))}`));
+  }
+  if (!verses[v1 - 1]) box.append(h('p', 'peek-verse', 'This verse could not be found.'));
+  const foot = h('div', 'peek-foot');
+  const go = h('button', 'peek-go', `Go to verse${v2 > v1 ? 's' : ''} <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>`);
+  go.onclick = () => { closePeek(true); setSheet('closed'); show(b, c, v1); };
+  foot.append(go);
+  openPeek(box, foot);
+}
+
+async function peekNote(b, c, v, mark) {
+  const list = (await loadFootnotes(b))[`${c}:${v}`] || [];
+  const n = list.find((x) => x.m === mark) || list.find((x) => x.m.replace(/[a-z]+$/, '') === mark.replace(/[a-z]+$/, ''));
+  const box = h('div', 'peek-note fn-sheet');
+  box.append(h('div', 'peek-title', `${esc(refLabel(b, c, v))} <span class="peek-sub">Note ${esc(n?.m || mark)}</span>`));
+  if (!n) box.append(h('p', 'peek-verse', 'This note could not be found.'));
+  else {
+    box.append(h('div', 'fn-head', `<span class="fn-w">${esc(n.w)}</span>`));
+    if (n.r) box.append(h('div', 'fn-refs', n.r));
+    if (n.t) box.append(h('div', 'fn-text', n.t));
+  }
+  const foot = h('div', 'peek-foot');
+  const go = h('button', 'peek-go', `Go to verse <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>`);
+  go.onclick = () => { closePeek(true); setSheet('closed'); show(b, c, v); };
+  foot.append(go);
+  openPeek(box, foot);
+}
+
+function fnLinkClick(e) {
+  const a = e.target.closest('a[data-r], a[data-n]');
+  if (!a) return;
+  e.preventDefault();
+  e.stopPropagation();
+  if (a.dataset.r) {
+    const [b, c, vv] = a.dataset.r.split('.');
+    if (!getBook(b)) return;
+    const [v1, v2] = refRange(a.textContent, +vv);
+    peekVerses(b, +c, v1, v2);
+  } else {
+    const [b, , anc] = a.dataset.n.split('.');
+    const m = /^(\d+)_(\d+)_(\w+)$/.exec(anc || '');
+    if (!m || !getBook(b)) return;
+    peekNote(b, +m[1], +m[2], m[3]);
+  }
 }
 
 function decorateVerse(ve, book, ch, v) {
@@ -304,6 +388,7 @@ let sheetState = 'closed'; // closed | half | full
 const HALF = () => sheet.offsetHeight - Math.min(window.innerHeight * 0.58, 520);
 function setSheet(state) {
   sheetState = state;
+  if (state === 'closed') queueMicrotask(() => { if (peeks.length) closePeek(true); });
   sheet.style.transform = state === 'closed' ? 'translateY(100%)' : state === 'half' ? `translateY(${HALF()}px)` : 'translateY(0)';
   // at half height, the lower part of the sheet is off screen: pad it so everything can still scroll into view
   sheetBody.style.paddingBottom = state === 'half' ? `calc(${HALF()}px + env(safe-area-inset-bottom) + 28px)` : '';
