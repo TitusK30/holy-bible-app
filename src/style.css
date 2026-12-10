@@ -222,3 +222,5 @@ svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width:
 @media (prefers-reduced-motion: reduce) {
   * { transition-duration: 0.01s !important; }
 }
+.book-info { font-size: 0.78em; color: var(--ink-2); line-height: 1.5; margin: -6px 6px 22px; text-align: center; }
+.book-info p { margin: 0 0 4px; }

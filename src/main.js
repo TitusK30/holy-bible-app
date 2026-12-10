@@ -1,7 +1,7 @@
 import './style.css';
 import {
   loadBooks, getBooks, getBook, loadText, loadOrig, lookupLex, tokenize, alignTokens,
-  safeInline, plainText, listSources, importSource, removeSource,
+  safeInline, plainText, listSources, importSource, removeSource, approxTokens,
 } from './data.js';
 import { describeMorph } from './morph.js';
 
@@ -53,13 +53,20 @@ async function renderChapter(book, ch) {
   el.dataset.book = book;
   el.dataset.ch = ch;
   const b = getBook(book);
-  const [text, orig] = await Promise.all([loadText(settings.source, book), loadOrig(book).catch(() => null)]);
+  const [text, orig, kjv] = await Promise.all([
+    loadText(settings.source, book), loadOrig(book).catch(() => null),
+    settings.source === 'kjv' ? null : loadText('kjv', book),
+  ]);
   const verses = text.chapters[ch - 1] || [];
+  const kjvVerses = kjv?.chapters[ch - 1] || [];
   const words = orig?.chapters[ch - 1] || [];
-  const head = h('div', 'chap-head', `<div class="book">${esc(b.name)}</div><div class="num">${ch}</div><div class="rule"></div>`);
+  const title = ch === 1 && text.title ? text.title : b.name;
+  const head = h('div', 'chap-head', `<div class="book">${esc(title)}</div><div class="num">${ch}</div><div class="rule"></div>`);
   el.append(head);
+  if (ch === 1 && text.info?.length) el.append(h('div', 'book-info', text.info.map((x) => `<p>${safeInline(x)}</p>`).join('')));
   const headings = text.headings || {};
   const notes = text.notes || {};
+  if (ch === 1 && text.subject) el.append(h('div', 'subject', safeInline(text.subject)));
   if (text.subjects?.[ch]) el.append(h('div', 'subject', safeInline(text.subjects[ch])));
   const isHeb = b.t === 'OT';
   verses.forEach((vt, i) => {
@@ -69,11 +76,12 @@ async function renderChapter(book, ch) {
     ve.dataset.v = v;
     const vn = h('span', 'vn', String(v));
     ve.append(vn);
-    const toks = alignTokens(tokenize(vt), words[i]);
+    const tagged = /\[[GH]\d+\]/.test(vt);
+    const toks = tagged ? alignTokens(tokenize(vt), words[i]) : approxTokens(vt, kjvVerses[i], words[i]);
     let html = '';
     toks.forEach((t, ti) => {
       const inner = safeInline(t.text);
-      if (t.strongs) html += `<span class="w" data-t="${ti}">${inner}</span>`;
+      if (t.strongs?.length) html += `<span class="w" data-t="${ti}">${inner}</span>`;
       else html += inner;
     });
     const span = h('span', 'vt', html);
@@ -254,7 +262,7 @@ async function verseContext(book, ch, v) {
   return { verse: text.chapters[ch - 1]?.[v - 1] || '', words: orig?.chapters[ch - 1]?.[v - 1] || [], isOT: getBook(book).t === 'OT' };
 }
 
-async function showWord(book, ch, v, wi, strongs) {
+async function showWord(book, ch, v, wi, strongs, approx) {
   const { verse, words, isOT } = await verseContext(book, ch, v);
   const w = words[wi];
   const strong = w ? w[3] : strongs?.[0];
@@ -276,6 +284,7 @@ async function showWord(book, ch, v, wi, strongs) {
   if (w?.[4]) fact('Parsing', esc(describeMorph(w[4], lang === 'G' ? 'G' : 'H')));
   const vn = w ? variantNote(w, isOT) : '';
   if (vn) fact('Text', `<span class="badge">${vn}</span>`);
+  if (w && approx) fact('Match', '<span class="sub">Matched automatically to this word. Check the whole verse below if it looks off.</span>');
   if (!w) fact('Note', 'This word could not be matched to a single original word, so only the dictionary entry is shown.');
   box.append(facts);
   if (lex?.def) {
@@ -350,7 +359,7 @@ pager.addEventListener('click', (e) => {
   if (wEl && verseEl) {
     wEl.classList.add('on');
     const t = $('.vt', verseEl)._tokens[+wEl.dataset.t];
-    showWord(book, ch, +verseEl.dataset.v, t.word ?? -1, t.strongs);
+    showWord(book, ch, +verseEl.dataset.v, t.word ?? -1, t.strongs, t.approx);
     return;
   }
   const nt = e.target.closest('.nt');
@@ -411,17 +420,17 @@ $('#title').onclick = openBooks;
 const searchPanel = $('#search-panel');
 const sInput = $('#search-input');
 const sResults = $('#search-results');
-let allText = null;
-async function loadAll(progress) {
-  if (allText?.source === settings.source) return allText.data;
+const allCache = {};
+async function loadAll(progress, source = settings.source) {
+  if (allCache[source]) return allCache[source];
   const data = [];
   const bs = getBooks();
   for (let i = 0; i < bs.length; i += 6) {
-    const chunk = await Promise.all(bs.slice(i, i + 6).map((b) => loadText(settings.source, b.id)));
+    const chunk = await Promise.all(bs.slice(i, i + 6).map((b) => loadText(source, b.id)));
     chunk.forEach((t, j) => data.push([bs[i + j].id, t]));
     progress?.(Math.min(1, (i + 6) / bs.length));
   }
-  allText = { source: settings.source, data };
+  allCache[source] = data;
   return data;
 }
 function openSearch(q) {
@@ -449,10 +458,14 @@ async function runSearch() {
       const card = h('div', 's-lex', `<div class="o${strongM[1].toUpperCase() === 'H' ? ' heb' : ''}">${esc(lex.lemma)}</div><div class="g"><i>${esc(lex.translit)}</i> · ${esc(lex.gloss)} · ${esc(tag.slice(1, -1))}</div>`);
       sResults.prepend(card);
     }
-    for (const [bid, t] of data) t.chapters.forEach((vs, ci) => vs.forEach((v, vi) => {
+    const kjvData = settings.source === 'kjv' ? data : await loadAll(null, 'kjv');
+    const own = new Map(data);
+    for (const [bid, t] of kjvData) t.chapters.forEach((vs, ci) => vs.forEach((v, vi) => {
       if (v.includes(tag)) {
-        const toks = tokenize(v);
-        const html = toks.map((k) => (k.strongs?.includes(tag.slice(1, -1)) ? `<mark>${safeInline(k.text)}</mark>` : safeInline(k.text))).join('');
+        let html;
+        const mine = own.get(bid)?.chapters[ci]?.[vi];
+        if (settings.source !== 'kjv' && mine) html = safeInline(plainText(mine));
+        else html = tokenize(v).map((k) => (k.strongs?.includes(tag.slice(1, -1)) ? `<mark>${safeInline(k.text)}</mark>` : safeInline(k.text))).join('');
         hits.push([bid, ci + 1, vi + 1, html]);
       }
     }));

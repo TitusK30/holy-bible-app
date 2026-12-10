@@ -102,7 +102,7 @@ export async function lookupLex(strong) {
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 export function safeInline(s) {
   // allow only <em>/<i> from source text
-  return esc(s).replace(/&lt;(\/?)(em|i)&gt;/g, '<$1em>');
+  return esc(s).replace(/&lt;(\/?)(em|i)&gt;/g, '<$1em>').replace(/\n/g, '<br>');
 }
 
 export function tokenize(verse) {
@@ -139,5 +139,57 @@ export function alignTokens(tokens, words) {
 }
 
 export function plainText(verse) {
-  return verse.replace(/\[[GH]\d+\]/g, '').replace(/<\/?(em|i)>/g, '');
+  return verse.replace(/\[[GH]\d+\]/g, '').replace(/<\/?(em|i)>/g, '').replace(/\n/g, ' ');
+}
+
+// ---------- Approximate alignment for texts without Strong's tags ----------
+// Matches each English word to an original word using the KJV's tagged phrases and STEP's English glosses.
+const ARTICLES = new Set(['the', 'a', 'an']);
+const norm = (w) => w.toLowerCase().replace(/[’']s$/, '').replace(/[^a-z]/g, '');
+function stem(w) {
+  if (w.length > 5 && w.endsWith('ing')) return w.slice(0, -3);
+  if (w.length > 4 && w.endsWith('eth')) return w.slice(0, -3);
+  if (w.length > 4 && w.endsWith('ed')) return w.slice(0, -2);
+  if (w.length > 4 && w.endsWith('est')) return w.slice(0, -3);
+  if (w.length > 3 && w.endsWith('es')) return w.slice(0, -2);
+  if (w.length > 3 && w.endsWith('s')) return w.slice(0, -1);
+  return w;
+}
+export function approxTokens(verse, kjvVerse, words) {
+  const html = verse;
+  const parts = html.split(/(\s+)/);
+  if (!words || !words.length) return parts.map((text) => ({ text }));
+  const kjvMap = new Map();
+  const glossMap = new Map();
+  const add = (m, k, i) => { if (!k) return; if (!m.has(k)) m.set(k, []); m.get(k).push(i); };
+  if (kjvVerse) {
+    alignTokens(tokenize(kjvVerse), words).forEach((t) => {
+      if (t.word == null) return;
+      for (const w of plainText(t.text).split(/\s+/)) {
+        const n = norm(w);
+        if (n && !ARTICLES.has(n)) { add(kjvMap, n, t.word); add(kjvMap, stem(n), t.word); }
+      }
+    });
+  }
+  words.forEach((w, i) => {
+    for (const g of String(w[2]).replace(/[\[\]<>().,;:!?]/g, ' ').split(/[\s/-]+/)) {
+      const n = norm(g);
+      if (n) { add(glossMap, n, i); add(glossMap, stem(n), i); }
+    }
+  });
+  const used = new Set();
+  const pick = (m, n) => {
+    const list = m.get(n) || m.get(stem(n));
+    if (!list) return null;
+    return list.find((i) => !used.has(i)) ?? list[0];
+  };
+  return parts.map((text) => {
+    const n = norm(text.replace(/<[^>]+>/g, ''));
+    if (!n) return { text };
+    let idx = ARTICLES.has(n) ? null : pick(kjvMap, n);
+    if (idx == null) idx = pick(glossMap, n);
+    if (idx == null) return { text, strongs: [], approx: true };
+    used.add(idx);
+    return { text, strongs: [words[idx][3]], word: idx, approx: true };
+  });
 }
