@@ -1,10 +1,12 @@
 // Reading plans, settings and the offline check.
 import { getBook, getBooks } from './data.js';
 import { SECTIONS } from './meta.js';
-import { toggleRead, toggleLsRead, exportAll, importAll } from './user.js';
+import { toggleRead, toggleLsRead, setLsSections, exportAll, importAll } from './user.js';
+import { lsMap, lsShort } from './ls.js';
 import {
   plansList, getPlan, savePlan, deletePlan, PRESETS, SCOPES, newPlan, scopeLabel, planStatus, previewPlan,
-  unitDone, runs, runLabel, ymd, addDays, fmtDay, dateOf, dayDiff,
+  unitDone, runs, runLabel, partLabel, ymd, addDays, fmtDay, dateOf, dayDiff, kindOf, picksMessages, amount, fmtMins,
+  parseRanges, fmtRanges, inRanges,
 } from './plans.js';
 import { GROUPS, appShell, checkAll, mb, sync, onSync, startSync } from './offline.js';
 
@@ -41,24 +43,28 @@ export const resetPlansView = () => { if (pv.mode !== 'edit' && pv.mode !== 'pic
 
 function openUnit(u) {
   if (u.t === 'c') { ctx.closeBooks(); ctx.show(u.book, u.ch); }
-  else ctx.openMessage(u.slug, u.n);
+  else ctx.openMessage(u.slug, u.n, u.t === 'p' ? { part: u } : {});
 }
 function setUnit(u, on) {
-  if (u.t === 'c') toggleRead(u.book, u.ch, on); else toggleLsRead(u.slug, u.n, on);
+  if (u.t === 'c') toggleRead(u.book, u.ch, on);
+  else if (u.t === 'p') setLsSections(u.slug, u.n, u.s1, u.s2, u.of, on);
+  else toggleLsRead(u.slug, u.n, on);
 }
+const lsLine = (u) => `Life-study · ${esc(lsShort(u.lsTitle) || 'Life-study')}`;
 function unitRow(p, u) {
   const done = unitDone(p, u);
-  const row = h('div', 'pu-row' + (done ? ' done' : '') + (u.t === 'm' ? ' ls' : ''));
+  const row = h('div', 'pu-row' + (done ? ' done' : '') + (u.t !== 'c' ? ' ls' : '') + (u.t !== 'c' && p.ls === 'paired' ? ' paired' : ''));
   const chk = h('button', 'pu-chk', I.check);
   chk.setAttribute('aria-label', done ? 'Mark as not read' : 'Mark as read');
   const label = u.t === 'c'
     ? `<span class="pu-t">${esc(getBook(u.book).name)} ${u.ch}</span>`
-    : `<span class="pu-t"><small>${esc((u.lsTitle || 'Life-study').replace(/^Life-Study of /i, 'Life-study · '))}</small>Message ${u.n}${u.title ? ` <em>${esc(u.title)}</em>` : ''}</span>`;
+    : `<span class="pu-t"><small>${lsLine(u)}</small>Message ${u.n}${u.title ? ` <em>${esc(u.title)}</em>` : ''}${u.t === 'p' ? `<span class="pu-part">${esc(cap1(partLabel(u)))}${u.len ? ` · ${esc(fmtMins(u.len / 10).replace('about ', '~'))}` : ''}</span>` : ''}</span>`;
   const lbl = h('button', 'pu-lbl', `${label}${I.chev}`);
   chk.onclick = () => {
     const on = !row.classList.contains('done');
     setUnit(u, on);
     row.classList.toggle('done', on);
+    chk.setAttribute('aria-label', on ? 'Mark as not read' : 'Mark as read');
     navigator.vibrate?.(on ? 10 : 6);
     if (on) chk.animate([{ transform: 'scale(.7)' }, { transform: 'scale(1.12)' }, { transform: 'scale(1)' }], { duration: 320, easing: 'ease-out' });
   };
@@ -66,6 +72,7 @@ function unitRow(p, u) {
   row.append(chk, lbl);
   return row;
 }
+const cap1 = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 function statusLine(p, s) {
   if (s.finished) return '<span class="chip good">Completed</span>';
   if (s.notStarted) return `<span class="chip">Starts ${esc(fmtDay(p.start))}</span>`;
@@ -74,15 +81,32 @@ function statusLine(p, s) {
   if (p.behind !== 'fixed' && s.end !== s.originalEnd) return `<span class="chip">Now ends ${esc(fmtDay(s.end, { month: 'short', day: 'numeric' }))}</span>`;
   return '<span class="chip good">On track</span>';
 }
+const kindText = (p) => (p.ls === 'paired' ? ' + Life-study' : p.ls === 'only' && !picksMessages(p) ? ' · Life-study' : '');
 const dayLabel = (d) => {
   const t = ymd();
   if (d === t) return 'Today';
   if (d === addDays(t, 1)) return 'Tomorrow';
   return fmtDay(d);
 };
+// "2 chapters + about 1 message a day · about 25 min" style daily amount
+function paceText(p, pd, long) {
+  if (!pd || !pd.avg && !pd.msgs) return '';
+  const range = (lo, hi) => (lo === hi ? `${lo}` : `${lo}–${hi}`);
+  let t;
+  if (p.ls === 'only') {
+    t = pd.split ? `${pd.avg < 0.9 || Math.abs(pd.avg - Math.round(pd.avg)) > 0.12 ? 'about ' : ''}${amount(pd.avg)} message${pd.avg > 1.1 ? 's' : ''} a day` : `${range(pd.lo, pd.hi)} message${pd.hi === 1 ? '' : 's'} a day`;
+  } else {
+    if (p.ls === 'paired' && pd.msgs && pd.avg < 0.9) t = `about ${amount(pd.msgs)} message${pd.msgs > 1.1 ? 's' : ''} a day, with their chapters`;
+    else {
+      t = `${range(pd.lo, pd.hi)} chapter${pd.hi === 1 ? '' : 's'} a day`;
+      if (p.ls === 'paired' && pd.msgs) t += ` + about ${amount(pd.msgs)} message${pd.msgs > 1.1 ? 's' : ''}`;
+    }
+  }
+  return long && pd.mins ? `${t} · ${fmtMins(pd.mins)}` : t;
+}
 
 async function todayBlock(p, s, full) {
-  const cap = (units, box) => {
+  const capList = (units, box) => {
     const max = full ? Infinity : 4;
     units.slice(0, max).forEach((u) => box.append(unitRow(p, u)));
     if (units.length > max) {
@@ -102,12 +126,13 @@ async function todayBlock(p, s, full) {
   if (s.notStarted) {
     const first = s.schedule.find((x) => x.units.length);
     box.append(h('div', 'pl-sec', `First reading · ${esc(dayLabel(first?.date || p.start))}`));
-    (first?.units || []).forEach((u) => box.append(unitRow(p, u)));
+    capList(first?.units || [], box);
+    if ((first?.units || []).length && (first.units).every((u) => unitDone(p, u))) box.append(h('div', 'pl-cheer', 'Already read. Nice head start.'));
     return box;
   }
   if (todayUnits.length) {
     box.append(h('div', 'pl-sec', `Today · ${esc(fmtDay(t))}${s.dayNum ? `<span>Day ${s.dayNum} of ${s.daysTotal}</span>` : ''}`));
-    cap(todayUnits, box);
+    capList(todayUnits, box);
     if (!left) box.append(h('div', 'pl-cheer', 'Today’s reading is done.'));
   } else {
     box.append(h('div', 'pl-sec', `Today · ${esc(fmtDay(t))}`));
@@ -116,7 +141,7 @@ async function todayBlock(p, s, full) {
   if (s.catchUp.length) {
     const cu = fold('pl-catch', `cu:${p.id}`, full && s.catchUp.length <= 6);
     cu.append(h('summary', null, `<span>Catch up</span><i>${plural(s.catchUp.length, 'reading')}</i>`));
-    cap(s.catchUp, cu);
+    capList(s.catchUp, cu);
     box.append(cu);
   }
   if ((!left || !todayUnits.length) && s.upcoming[0] && !s.catchUp.length) {
@@ -132,7 +157,8 @@ async function todayBlock(p, s, full) {
 async function planCard(p) {
   const s = await planStatus(p);
   const card = h('div', 'pl-card');
-  const head = h('button', 'pl-head', `<div><div class="pl-name">${esc(p.name)}</div><div class="pl-meta">${statusLine(p, s)}<span>${esc(scopeLabel(p))}${p.ls === 'paired' ? ' + Life-study' : p.ls === 'only' ? ' · Life-study' : ''}</span></div></div>${I.chev}`);
+  card.dataset.plan = p.id;
+  const head = h('button', 'pl-head', `<div><div class="pl-name">${esc(p.name)}</div><div class="pl-meta">${statusLine(p, s)}<span>${esc(scopeLabel(p))}${kindText(p)}</span></div></div>${I.chev}`);
   head.onclick = () => { pv = { mode: 'detail', id: p.id }; ctx.rerenderPanel(); };
   const pct = Math.round(s.pct * 1000) / 10;
   card.append(head, h('div', 'pl-prog', `<div class="pl-bar"><i style="width:${s.pct * 100}%"></i></div><span>${pct}%</span>`));
@@ -149,7 +175,7 @@ export async function renderPlans(list) {
   const plans = plansList();
   const frag = document.createDocumentFragment();
   if (!plans.length) {
-    const e = h('div', 'empty pl-empty', `${I.plan}<p>Read with a plan.</p><p class="sub">Pick a ready-made plan or build your own. Chapters you mark as read anywhere in the app count toward it.</p>`);
+    const e = h('div', 'empty pl-empty', `${I.plan}<p>Read with a plan.</p><p class="sub">Bible chapters, Life-study messages, or both. Anything you mark as read anywhere in the app counts toward it.</p>`);
     const go = h('button', 'pill solid wide', 'Start a reading plan');
     go.onclick = () => { pv = { mode: 'pick' }; ctx.rerenderPanel(); };
     e.append(go);
@@ -162,6 +188,8 @@ export async function renderPlans(list) {
   }
   list.replaceChildren(frag);
 }
+// true while the plans screen shows editing (so a refresh from elsewhere doesn't wipe the form)
+export const plansEditing = () => pv.mode === 'edit' || pv.mode === 'pick';
 
 function backBtn(label, fn) {
   const b = h('button', 'ls-back', `${I.back}${esc(label)}`);
@@ -183,11 +211,23 @@ async function renderDetail(list, p) {
     <div class="pl-ring"><svg viewBox="0 0 110 110"><circle cx="55" cy="55" r="${r}" class="track"/><circle cx="55" cy="55" r="${r}" class="fill${s.done ? '' : ' zero'}" stroke-dasharray="${c}" stroke-dashoffset="${c * (1 - s.pct)}"/></svg><div><b>${s.pct > 0 && s.pct < 0.1 ? (Math.round(s.pct * 1000) / 10 || 0.1) : Math.round(s.pct * 100)}<small>%</small></b></div></div>
     <div class="pl-hero-t"><div class="pl-name big">${esc(p.name)}</div><div class="pl-meta">${statusLine(p, s)}</div></div>`);
   frag.append(hero);
-  const unitWord = p.ls === 'only' ? 'message' : 'chapter';
+  const [chD, chT] = s.chapters, [mD, mT] = s.messages;
+  const doneStat = chT && mT
+    ? `<b>${chD}<small>/${chT}</small></b><span>chapters · ${mD}/${mT} msgs</span>`
+    : mT ? `<b>${mD}<small>/${mT}</small></b><span>messages done</span>` : `<b>${chD.toLocaleString()}<small>/${chT.toLocaleString()}</small></b><span>chapters done</span>`;
+  const pd = s.perDay;
+  const perStat = p.ls === 'only'
+    ? `<b>${pd.split ? amount(pd.avg) : pd.lo === pd.hi ? pd.lo : `${pd.lo}–${pd.hi}`}</b><span>message${pd.avg > 1.1 ? 's' : ''} a day${pd.mins ? ' · ' + esc(fmtMins(pd.mins).replace('about ', '~')) : ''}</span>`
+    : p.ls === 'paired' && pd.msgs && pd.avg < 0.9 ? `<b>${amount(pd.msgs)}</b><span>messages a day + chapters</span>`
+    : `<b>${pd.lo === pd.hi ? pd.lo : `${pd.lo}–${pd.hi}`}</b><span>chapters a day${pd.msgs ? ` + ${amount(pd.msgs)} msg` : ''}</span>`;
   frag.append(h('div', 'pl-stats', `
-    <div><b>${s.done.toLocaleString()}<small>/${s.total.toLocaleString()}</small></b><span>readings done</span></div>
-    <div><b>${s.perDay.lo === s.perDay.hi ? s.perDay.lo : `${s.perDay.lo}–${s.perDay.hi}`}</b><span>${unitWord}s a day${s.perDay.msgs ? ` + ${Math.round(s.perDay.msgs * 10) / 10} msg` : ''}</span></div>
+    <div>${doneStat}</div>
+    <div>${perStat}</div>
     <div><b>${esc(fmtDay(s.end, { month: 'short', day: 'numeric' }))}</b><span>${dateOf(s.end).getFullYear() !== new Date().getFullYear() ? dateOf(s.end).getFullYear() + ' · ' : ''}finish</span></div>`));
+  if (!s.finished && !s.notStarted && s.needed && (s.behind || s.catchUp.length) && p.behind === 'fixed') {
+    const n = s.needed;
+    frag.append(h('div', 'pl-need', `To still finish ${esc(fmtDay(s.originalEnd, { month: 'short', day: 'numeric' }))}, read about <b>${amount(n.per)} ${n.unit}${n.per > 1.1 ? 's' : ''} a day</b> for the ${plural(n.days, 'reading day')} left.`));
+  }
   frag.append(await todayBlock(p, s, true));
   const next = s.upcoming.filter((x) => x.date !== s.upcoming[0]?.date || s.catchUp.length || (s.today?.units || []).some((u) => !unitDone(p, u)));
   if (next.length) {
@@ -197,7 +237,7 @@ async function renderDetail(list, p) {
   const whole = h('button', 'pl-add subtle', 'See the whole plan');
   whole.onclick = () => { pv = { mode: 'all', id: p.id }; ctx.rerenderPanel(); };
   frag.append(whole);
-  frag.append(h('div', 'pl-foot', `${esc(scopeLabel(p))}${p.ls === 'paired' ? ' with Life-study' : p.ls === 'only' ? ' · Life-study messages' : ''} · started ${esc(fmtDay(p.start, { month: 'short', day: 'numeric', year: 'numeric' }))}`));
+  frag.append(h('div', 'pl-foot', `${esc(scopeLabel(p))}${p.ls === 'paired' ? ' with Life-study' : p.ls === 'only' && !picksMessages(p) ? ' · Life-study messages' : ''}${p.split && p.ls !== 'none' ? ' · long messages split by section' : ''} · started ${esc(fmtDay(p.start, { month: 'short', day: 'numeric', year: 'numeric' }))}`));
   list.replaceChildren(frag);
 }
 function dayRow(p, d) {
@@ -234,13 +274,16 @@ function renderPick(list) {
   frag.append(backBtn(plansList().length ? 'Plans' : 'Back', () => { pv = { mode: 'list' }; ctx.rerenderPanel(); }));
   frag.append(h('div', 'pl-step', '<b>Choose a plan</b><span>You can change anything on the next step.</span>'));
   const grid = h('div', 'pl-presets');
+  let group = '';
   for (const pr of PRESETS) {
+    if (pr.group !== group) { group = pr.group; grid.append(h('div', 'pl-pgroup', esc(group))); }
     const b = h('button', 'pl-preset', `<b>${esc(pr.name)}</b><span>${esc(pr.sub)}</span>`);
-    b.onclick = () => { pv = { mode: 'edit', draft: newPlan(pr) }; ctx.rerenderPanel(); };
+    b.onclick = () => { pv = { mode: 'edit', draft: newPlan(pr), more: false, what: !!pr.more }; ctx.rerenderPanel(); };
     grid.append(b);
   }
-  const own = h('button', 'pl-preset own', `${I.plus}<b>Build my own</b><span>Choose books, pace, days, and Life-study</span>`);
-  own.onclick = () => { pv = { mode: 'edit', draft: newPlan(), more: true }; ctx.rerenderPanel(); };
+  grid.append(h('div', 'pl-pgroup', 'Your own'));
+  const own = h('button', 'pl-preset own', `${I.plus}<b>Build my own</b><span>Bible, Life-study, or both · your books, pace, and days</span>`);
+  own.onclick = () => { pv = { mode: 'edit', draft: newPlan(), more: false, what: true }; ctx.rerenderPanel(); };
   grid.append(own);
   frag.append(grid);
   list.replaceChildren(frag);
@@ -260,28 +303,124 @@ function field(label, hint, ...kids) {
   kids.forEach((k) => k && f.append(k));
   return f;
 }
+const weekText = (w) => (w.length === 7 ? 'every day' : w.length === 5 && !w.includes(0) && !w.includes(6) ? 'weekdays' : `${w.length} days a week`);
+function setKind(d, k, m) {
+  if (k === 'ls') {
+    if (!Array.isArray(d.lsBooks)) {
+      // from a Bible selection: the Life-study books whose messages are on those books
+      const want = new Set(d.scope === 'custom' ? d.books || [] : []);
+      d.lsBooks = (m?.books || []).filter((b) => b.nums.length && want.has(m.rng?.[b.slug]?.[String(b.nums[0])]?.[0]?.[0])).map((b) => b.slug);
+    }
+    d.ls = 'only'; d.split = true;
+    if (d.pace === 'perDay') d.perDay = Math.min(d.perDay, 2);
+  } else {
+    d.ls = k === 'both' ? 'paired' : 'none';
+    if (k === 'both') d.split = true;
+    if (!d.books?.length && d.scope !== 'custom') d.books = SCOPES[d.scope].books();
+  }
+}
 async function renderEditor(list) {
   const d = pv.draft;
+  const m = await lsMap();
+  if (d.ls === 'only' && !Array.isArray(d.lsBooks)) setKind(d, 'ls', m); // an older Life-study plan: show it as picked messages
+  d.ranges ||= {}; d.lsRanges ||= {};
   const isNew = !pv.id;
   const keep = list.scrollTop;
   const redraw = () => renderEditor(list);
+  const kind = kindOf(d);
   const frag = document.createDocumentFragment();
   const top = h('div', 'pl-topbar');
   top.append(backBtn(isNew ? 'Choose a plan' : 'Cancel', () => { pv = isNew ? { mode: 'pick' } : { mode: 'detail', id: pv.id }; ctx.rerenderPanel(); }));
   frag.append(top);
 
-  // live summary
+  // live summary: "Genesis, Exodus · 84 messages · about 1½ a day · finishes Thu, Mar 4"
   const sum = h('div', 'pl-summary', '<b>&nbsp;</b><span>&nbsp;</span>');
   frag.append(sum);
+  let sumN = 0;
+  const empty = () => (kind === 'ls' ? !d.lsBooks?.length : !d.books?.length);
   const paintSum = async () => {
-    if (!d.books?.length) { sum.innerHTML = '<b>Choose at least one book</b><span>Open “What to read” below.</span>'; return; }
+    const my = ++sumN;
+    if (empty()) { sum.innerHTML = `<b>Choose what to read</b><span>${kind === 'ls' ? 'Pick one or more Life-study books below.' : 'Pick one or more books below.'}</span>`; return; }
     const pr = await previewPlan(d);
-    const w = d.ls === 'only' ? 'message' : 'chapter';
-    const per = pr.perDay.lo === pr.perDay.hi ? `${pr.perDay.lo}` : `${pr.perDay.lo}–${pr.perDay.hi}`;
-    const what = d.ls === 'only' ? plural(pr.messages, 'message') : `${plural(pr.chapters, 'chapter')}${pr.messages ? ` + ${plural(pr.messages, 'message')}` : ''}`;
-    const msgs = d.ls === 'paired' && pr.perDay.msgs ? ` <small>+ ${pr.perDay.msgs < 1.5 ? 'about 1 message' : `about ${Math.round(pr.perDay.msgs)} messages`}</small>` : '';
-    sum.innerHTML = `<b>${per} ${w}${pr.perDay.hi === 1 ? '' : 's'} a day${msgs}</b><span>${what} · ${plural(pr.days, 'reading day')} · ends ${esc(fmtDay(pr.end, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }))}</span>`;
+    if (my !== sumN) return;
+    if (!pr.chapters && !pr.messages) { sum.innerHTML = '<b>Nothing to read yet</b><span>Check the messages or chapters you chose.</span>'; return; }
+    const what = kind === 'ls' ? plural(pr.messages, 'message') : `${plural(pr.chapters, 'chapter')}${pr.messages ? ` + ${plural(pr.messages, 'message')}` : ''}`;
+    const fin = fmtDay(pr.end, { weekday: 'short', month: 'short', day: 'numeric', ...(dateOf(pr.end).getFullYear() !== new Date().getFullYear() ? { year: 'numeric' } : {}) });
+    const pd = pr.perDay;
+    sum.innerHTML = `<b>${esc(cap1(paceText(d, pd)))}${pd.mins ? ` <small>· ${esc(fmtMins(pd.mins))}</small>` : ''}</b><span>${esc(scopeLabel(d))} · ${what} · ${plural(pr.days, 'reading day')} (${weekText(d.week)}) · finishes ${esc(fin)}</span>`;
   };
+
+  // kind
+  frag.append(field('Plan type', kind === 'both' ? 'Bible chapters with their Life-study' : null, seg([['bible', 'Bible'], ['ls', 'Life-study'], ['both', 'Both']], kind, (k) => { setKind(d, k, m); pv.what = true; redraw(); }, 'kind')));
+
+  // what to read (open when it needs a choice)
+  const what = h('details', 'pf-more pf-what');
+  what.open = !!pv.what || empty();
+  what.addEventListener('toggle', () => { pv.what = what.open; });
+  const whatSum = () => `<span>What to read</span><i>${esc(empty() ? 'Nothing chosen yet' : scopeLabel(d))}</i>`;
+  what.append(h('summary', null, whatSum()));
+  const changed = (books) => { if (books) { redraw(); return; } $('summary', what).innerHTML = whatSum(); paintSum(); };
+  if (kind === 'ls') what.append(lsChooser(d, m, changed));
+  else {
+    what.append(field('Books', kind === 'both' ? 'Each chapter comes with the Life-study messages on it' : null, seg([['bible', 'Bible'], ['ot', 'OT'], ['nt', 'NT'], ['custom', 'Choose']], d.scope, (k) => {
+      d.scope = k;
+      if (k !== 'custom') { d.books = SCOPES[k].books(); d.ranges = {}; }
+      redraw();
+    }), d.scope === 'custom' ? bookChooser(d, changed) : null));
+    if (d.scope === 'custom' && d.books?.length) what.append(chapterRanges(d, changed));
+  }
+  frag.append(what);
+
+  // pace
+  const unitWord = kind === 'ls' ? 'message' : 'chapter';
+  const paceKids = [seg([['by', 'Finish by'], ['perDay', 'Per day'], ['days', 'Finish in']], d.pace, (k) => {
+    if (k === 'by' && d.pace !== 'by') { const pr = d.end > d.start ? d.end : addDays(d.start, 89); d.end = pr; }
+    d.pace = k; redraw();
+  })];
+  if (d.pace === 'days') {
+    const r = h('div', 'pf-row');
+    for (const n of [30, 90, 180, 365, 730]) {
+      const b = h('button', 'chipbtn' + (d.days === n ? ' on' : ''), n === 365 ? '1 year' : n === 730 ? '2 years' : `${n} days`);
+      b.onclick = () => { d.days = n; d.end = addDays(d.start, n - 1); redraw(); };
+      r.append(b);
+    }
+    const num = h('label', 'pf-num', `<input type="number" inputmode="numeric" min="1" max="3650" value="${d.days}"><span>days</span>`);
+    $('input', num).onchange = (e) => { d.days = Math.max(1, Math.min(3650, +e.target.value || 1)); d.end = addDays(d.start, d.days - 1); redraw(); };
+    r.append(num);
+    paceKids.push(r);
+  } else if (d.pace === 'perDay') {
+    // Life-study plans that split messages can go by halves: ½, 1, 1½ ...
+    const steps = kind === 'ls' && d.split ? [0.5, 1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10] : [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 15, 20, 25, 30, 40, 50];
+    if (!steps.includes(d.perDay)) d.perDay = steps.reduce((a, b) => (Math.abs(b - d.perDay) < Math.abs(a - d.perDay) ? b : a));
+    const word = () => `${unitWord}${d.perDay > 1 ? 's' : ''} a day${kind === 'both' ? ', each with its Life-study' : ''}`;
+    const st = h('div', 'pf-stepper', `<button data-d="-1" aria-label="Less">−</button><b>${amount(d.perDay)}</b><button data-d="1" aria-label="More">+</button><span>${word()}</span>`);
+    st.querySelectorAll('[data-d]').forEach((b) => {
+      b.onclick = () => {
+        const i = Math.max(0, Math.min(steps.length - 1, steps.indexOf(d.perDay) + +b.dataset.d));
+        d.perDay = steps[i]; $('b', st).textContent = amount(d.perDay); $('span', st).textContent = word(); paintSum();
+      };
+    });
+    paceKids.push(st);
+  } else {
+    const r = h('div', 'pf-row');
+    for (const [lbl, n] of [['1 month', 1], ['3 months', 3], ['6 months', 6], ['1 year', 12]]) {
+      const end = (() => { const x = dateOf(d.start); x.setMonth(x.getMonth() + n); x.setDate(x.getDate() - 1); return ymd(x); })();
+      const b = h('button', 'chipbtn' + (d.end === end ? ' on' : ''), lbl);
+      b.onclick = () => { d.end = end; redraw(); };
+      r.append(b);
+    }
+    const ed = h('input', 'pf-date'); ed.type = 'date'; ed.value = d.end; ed.min = d.start;
+    ed.onchange = () => { if (ed.value && ed.value >= d.start) { d.end = ed.value; redraw(); } };
+    r.append(ed);
+    paceKids.push(r);
+  }
+  frag.append(field('Pace', d.pace === 'by' ? 'The plan works out how much a day' : null, ...paceKids));
+
+  if (kind !== 'bible') {
+    const sp = h('div', 'set-row pf-toggle solo', `<div><b>Even daily portions</b><span>Split long messages at their own section headings, so each day is about the same length</span></div><button class="toggle${d.split ? ' on' : ''}" aria-label="Even daily portions"></button>`);
+    $('.toggle', sp).onclick = () => { d.split = !d.split; redraw(); };
+    frag.append(sp);
+  }
 
   // name
   const name = h('input', 'pf-input');
@@ -309,44 +448,12 @@ async function renderEditor(list) {
   }
   frag.append(field('Start', null, startRow));
 
-  // pace
-  const paceKids = [seg([['days', 'Finish in'], ['perDay', 'Per day'], ['by', 'Finish by']], d.pace, (k) => { d.pace = k; if (k === 'by' && d.end <= d.start) d.end = addDays(d.start, 364); redraw(); })];
-  if (d.pace === 'days') {
-    const r = h('div', 'pf-row');
-    for (const n of [30, 90, 180, 365, 730]) {
-      const b = h('button', 'chipbtn' + (d.days === n ? ' on' : ''), n === 365 ? '1 year' : n === 730 ? '2 years' : `${n} days`);
-      b.onclick = () => { d.days = n; d.end = addDays(d.start, n - 1); redraw(); };
-      r.append(b);
-    }
-    const num = h('label', 'pf-num', `<input type="number" inputmode="numeric" min="1" max="3650" value="${d.days}"><span>days</span>`);
-    $('input', num).onchange = (e) => { d.days = Math.max(1, Math.min(3650, +e.target.value || 1)); d.end = addDays(d.start, d.days - 1); redraw(); };
-    r.append(num);
-    paceKids.push(r);
-  } else if (d.pace === 'perDay') {
-    const st = h('div', 'pf-stepper', `<button data-d="-1" aria-label="Fewer">−</button><b>${d.perDay}</b><button data-d="1" aria-label="More">+</button><span>${d.ls === 'only' ? 'messages' : 'chapters'} a day${d.ls === 'paired' ? ', each with its Life-study' : ''}</span>`);
-    st.querySelectorAll('[data-d]').forEach((b) => { b.onclick = () => { d.perDay = Math.max(1, Math.min(50, (d.perDay || 1) + +b.dataset.d)); $('b', st).textContent = d.perDay; paintSum(); }; });
-    paceKids.push(st);
-  } else {
-    const ed = h('input', 'pf-date'); ed.type = 'date'; ed.value = d.end; ed.min = d.start;
-    ed.onchange = () => { if (ed.value && ed.value >= d.start) { d.end = ed.value; paintSum(); } };
-    paceKids.push(h('div', 'pf-row'), ed);
-  }
-  frag.append(field('Pace', null, ...paceKids));
-
   // more options
   const more = h('details', 'pf-more');
   more.open = !!pv.more;
   more.addEventListener('toggle', () => { pv.more = more.open; });
-  more.append(h('summary', null, `<span>More options</span><i>${esc(scopeLabel(d))} · ${d.week.length === 7 ? 'every day' : `${d.week.length} days a week`}</i>`));
-
-  more.append(field('What to read', null, seg([['bible', 'Bible'], ['ot', 'OT'], ['nt', 'NT'], ['custom', 'Choose']], d.scope, (k) => {
-    d.scope = k;
-    if (k !== 'custom') d.books = SCOPES[k].books();
-    redraw();
-  }), d.scope === 'custom' ? bookChooser(d, () => { paintSum(); }) : null));
-
-  more.append(field('Life-study', d.ls === 'paired' ? 'Each chapter comes with its messages' : d.ls === 'only' ? 'Just the messages for these books' : 'Bible chapters only',
-    seg([['none', 'None'], ['paired', 'With chapters'], ['only', 'Only']], d.ls, (k) => { d.ls = k; redraw(); })));
+  const moreSum = () => `<span>More options</span><i>${esc(cap1(weekText(d.week)))}${d.behind !== 'fixed' ? ' · adjusts if behind' : ''}</i>`;
+  more.append(h('summary', null, moreSum()));
 
   const wk = h('div', 'pf-week');
   WEEK.forEach((l, i) => {
@@ -357,39 +464,42 @@ async function renderEditor(list) {
       if (on && d.week.length === 1) return;
       d.week = on ? d.week.filter((x) => x !== i) : [...d.week, i].sort();
       b.classList.toggle('on', !on);
-      $('summary i', more).textContent = `${scopeLabel(d)} · ${d.week.length === 7 ? 'every day' : `${d.week.length} days a week`}`;
+      $('summary', more).innerHTML = moreSum();
       paintSum();
     };
     wk.append(b);
   });
-  more.append(field('Reading days', d.week.length === 7 ? 'Every day' : d.week.length === 5 && !d.week.includes(0) && !d.week.includes(6) ? 'Weekdays' : null, wk));
+  more.append(field('Reading days', cap1(weekText(d.week)), wk));
 
-  const hasBoth = (d.books || []).some((id) => getBook(id)?.t === 'OT') && (d.books || []).some((id) => getBook(id)?.t === 'NT');
+  const hasBoth = kind !== 'ls' && (d.books || []).some((id) => getBook(id)?.t === 'OT') && (d.books || []).some((id) => getBook(id)?.t === 'NT');
   if (hasBoth) more.append(field('Order', d.order === 'parallel' ? 'Some Old and some New Testament each day' : 'From the first book to the last', seg([['canonical', 'In order'], ['parallel', 'OT & NT together']], d.order, (k) => { d.order = k; redraw(); })));
 
   const beh = h('div', 'pf-radios');
   for (const [k, title, sub] of [
-    ['fixed', 'Keep the schedule', 'Missed readings wait in a catch-up list'],
-    ['flex', 'Spread them out', 'Missed readings are shared across the days left'],
+    ['fixed', 'Keep the schedule', 'Missed readings wait in a catch-up list, and the plan shows how much a day finishes on time'],
+    ['flex', 'Spread them out', 'Missed readings are shared across the days left; the finish date stays'],
     ['shift', 'Move the finish date', 'Keep the same amount each day; finish later'],
   ]) {
     const b = h('button', 'pf-radio' + (d.behind === k ? ' on' : ''), `<i></i><div><b>${title}</b><span>${sub}</span></div>`);
-    b.onclick = () => { d.behind = k; beh.querySelectorAll('.pf-radio').forEach((x) => x.classList.toggle('on', x === b)); };
+    b.onclick = () => { d.behind = k; beh.querySelectorAll('.pf-radio').forEach((x) => x.classList.toggle('on', x === b)); $('summary', more).innerHTML = moreSum(); };
     beh.append(b);
   }
   more.append(field('If I fall behind', null, beh));
 
-  const cp = h('div', 'set-row pf-toggle', `<div><b>Count earlier reading</b><span>Chapters already marked read before the start date count as done</span></div><button class="toggle${d.countPrior ? ' on' : ''}" aria-label="Count earlier reading"></button>`);
+  const cp = h('div', 'set-row pf-toggle', `<div><b>Count earlier reading</b><span>Readings marked before this plan was made count as done</span></div><button class="toggle${d.countPrior ? ' on' : ''}" aria-label="Count earlier reading"></button>`);
   $('.toggle', cp).onclick = (e) => { d.countPrior = !d.countPrior; e.currentTarget.classList.toggle('on', d.countPrior); };
   more.append(cp);
   frag.append(more);
 
   const acts = h('div', 'pf-actions');
   const save = h('button', 'pill solid', isNew ? 'Start plan' : 'Save changes');
-  save.onclick = () => {
-    if (!d.books?.length) { ctx.toast('Choose at least one book'); more.open = true; return; }
-    d.name = (d.name || '').trim() || 'My reading plan';
+  save.onclick = async () => {
+    if (empty()) { ctx.toast(kind === 'ls' ? 'Choose at least one Life-study book' : 'Choose at least one book'); what.open = true; return; }
+    const pr = await previewPlan(d);
+    if (!pr.chapters && !pr.messages) { ctx.toast('Nothing to read in that selection'); what.open = true; return; }
+    d.name = (d.name || '').trim() || (kind === 'ls' ? 'Life-study plan' : 'My reading plan');
     if (d.pace === 'days') d.end = addDays(d.start, d.days - 1);
+    if (kind !== 'ls') d.lsBooks = d.ls === 'only' ? d.lsBooks : null;
     const p = savePlan(d);
     pv = { mode: 'detail', id: p.id };
     ctx.rerenderPanel();
@@ -413,7 +523,11 @@ async function renderEditor(list) {
 function bookChooser(d, changed) {
   const box = h('div', 'pf-books');
   const set = new Set(d.books || []);
-  const commit = () => { d.books = getBooks().map((b) => b.id).filter((id) => set.has(id)); changed(); };
+  const commit = () => {
+    d.books = getBooks().map((b) => b.id).filter((id) => set.has(id));
+    for (const id of Object.keys(d.ranges || {})) if (!set.has(id)) delete d.ranges[id];
+    changed(true);
+  };
   for (const sec of SECTIONS) {
     const g = h('div', 'pfb-sec');
     g.style.setProperty('--sec', sec.color);
@@ -437,6 +551,116 @@ function bookChooser(d, changed) {
   }
   return box;
 }
+// One row per chosen book: "All" or ranges like "1–11, 22"
+function rangeRow(name, max, unit, rs, onSet, list) {
+  const row = h('div', 'pfr-row');
+  const count = () => (rs()?.length ? rs().reduce((a, [x, y]) => a + y - x + 1, 0) : max);
+  const head = h('div', 'pfr-head', `<b>${esc(name)}</b><span></span>`);
+  const paintHead = () => { $('span', head).textContent = rs()?.length ? `${count()} of ${max} ${unit}s` : `All ${max} ${unit}${max === 1 ? '' : 's'}`; };
+  paintHead();
+  const inp = h('input', 'pfr-in');
+  inp.placeholder = `All, or e.g. 1–${Math.min(max, 12)}${max > 20 ? ', 20' : ''}`;
+  inp.value = fmtRanges(rs());
+  inp.setAttribute('inputmode', 'text');
+  inp.setAttribute('aria-label', `${name} ${unit}s`);
+  const apply = () => { const r = parseRanges(inp.value, max); onSet(r.length && !(r.length === 1 && r[0][0] === 1 && r[0][1] === max) ? r : null); inp.value = fmtRanges(rs()); paintHead(); syncList(); };
+  inp.onchange = apply;
+  inp.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); inp.blur(); } };
+  row.append(head, inp);
+  let syncList = () => {};
+  if (list) {
+    // tick messages one by one
+    const fl = h('details', 'pfr-list');
+    fl.append(h('summary', null, 'Choose from the list'));
+    const fill = () => {
+      if (fl.children.length > 1) return;
+      const box = h('div', 'pfr-items');
+      for (const [n, title] of list) {
+        const it = h('label', 'pfr-item', `<input type="checkbox"><span><b>${n}</b> ${esc(title || '')}</span>`);
+        it.firstChild.dataset.n = n;
+        it.firstChild.onchange = () => {
+          const on = new Set();
+          box.querySelectorAll('input').forEach((c) => { if (c.checked) on.add(+c.dataset.n); });
+          if (!on.size) { it.firstChild.checked = true; ctx.toast('Keep at least one, or remove the book above'); return; }
+          const nums = list.map(([x]) => x).filter((x) => on.has(x));
+          const r = [];
+          for (const x of nums) { const l = r[r.length - 1]; if (l && x === l[1] + 1) l[1] = x; else r.push([x, x]); }
+          onSet(nums.length === list.length ? null : r);
+          inp.value = fmtRanges(rs()); paintHead();
+        };
+        box.append(it);
+      }
+      fl.append(box);
+      syncList();
+    };
+    syncList = () => { fl.querySelectorAll('input').forEach((c) => { c.checked = inRanges(rs(), +c.dataset.n); }); };
+    fl.addEventListener('toggle', () => { if (fl.open) fill(); });
+    row.append(fl);
+  }
+  return row;
+}
+function chapterRanges(d, changed) {
+  const f = h('details', 'pfr');
+  f.open = Object.keys(d.ranges || {}).length > 0;
+  f.append(h('summary', null, '<span>Only some chapters?</span><i>Optional</i>'));
+  for (const id of d.books) {
+    const b = getBook(id);
+    f.append(rangeRow(b.name, b.chapters, 'chapter', () => d.ranges[id], (r) => { if (r) d.ranges[id] = r; else delete d.ranges[id]; changed(); }));
+  }
+  return f;
+}
+function lsChooser(d, m, changed) {
+  const box = h('div', 'pf-ls');
+  if (!m) { box.append(h('div', 'pf-note', 'The Life-study library could not be loaded. Check your connection and try again.')); return box; }
+  const books = m.books.filter((b) => b.nums.some((n) => n > 0 || b.titles?.[n]));
+  const set = new Set(d.lsBooks || []);
+  const rows = h('div', 'pfr pfr-open');
+  const commit = () => {
+    d.lsBooks = books.map((b) => b.slug).filter((s) => set.has(s));
+    for (const s of Object.keys(d.lsRanges)) if (!set.has(s)) delete d.lsRanges[s];
+    paintRows(); changed();
+  };
+  const ix = (slug) => m.books.findIndex((b) => b.slug === slug);
+  const trackOf = (b) => (ix(b.slug) >= ix('matthew') && ix(b.slug) <= ix('revelation') ? 'NT' : 'OT');
+  for (const t of ['OT', 'NT']) {
+    const g = h('div', 'pfb-sec');
+    g.style.setProperty('--sec', 'var(--gold)');
+    const list = books.filter((b) => trackOf(b) === t);
+    const head = h('button', 'pfb-head', `<i></i>${t === 'OT' ? 'Old Testament' : 'New Testament'}`);
+    const chips = h('div', 'pfb-chips');
+    const paint = () => head.classList.toggle('on', list.every((b) => set.has(b.slug)));
+    for (const b of list) {
+      const c = h('button', set.has(b.slug) ? 'on' : '', `${esc(lsShort(b.title))}<small>${b.nums.length}</small>`);
+      c.onclick = () => { set.has(b.slug) ? set.delete(b.slug) : set.add(b.slug); c.classList.toggle('on', set.has(b.slug)); paint(); commit(); };
+      chips.append(c);
+    }
+    head.onclick = () => {
+      const all = list.every((b) => set.has(b.slug));
+      list.forEach((b) => (all ? set.delete(b.slug) : set.add(b.slug)));
+      chips.querySelectorAll('button').forEach((c, i) => c.classList.toggle('on', set.has(list[i].slug)));
+      paint(); commit();
+    };
+    paint();
+    g.append(head, chips);
+    box.append(g);
+  }
+  function paintRows() {
+    rows.replaceChildren();
+    const chosen = books.filter((b) => set.has(b.slug));
+    if (!chosen.length) return;
+    rows.append(h('div', 'pf-l', `Messages<span>All, a range like 1–20, or single ones like 35, 40</span>`));
+    for (const b of chosen) {
+      const max = b.nums[b.nums.length - 1];
+      rows.append(rangeRow(lsShort(b.title), b.nums.length, 'message', () => d.lsRanges[b.slug], (r) => {
+        if (r) d.lsRanges[b.slug] = r.map(([x, y]) => [x, Math.min(y, max)]); else delete d.lsRanges[b.slug];
+        changed();
+      }, b.nums.map((n) => [n, b.titles?.[n]])));
+    }
+  }
+  paintRows();
+  box.append(rows);
+  return box;
+}
 
 // A one-line card for the Bible tab: what's left today across plans.
 export async function todayCard(onOpen) {
@@ -457,20 +681,23 @@ export async function todayCard(onOpen) {
   card.onclick = onOpen;
   return card;
 }
-// For the reader: the next unread unit in today's plans after this chapter.
-export async function nextInPlan(book, ch) {
+// For the reader: the next unread reading in today's plans (or a plan's first day) after this chapter or message.
+const sameUnit = (u, x) => (x.t === 'c' ? u.t === 'c' && u.book === x.book && u.ch === x.ch : u.t !== 'c' && u.slug === x.slug && u.n === x.n);
+export async function nextInPlan(book, ch, ls) {
+  const x = ls ? { t: 'm', slug: ls.slug, n: ls.n } : { t: 'c', book, ch };
   for (const p of plansList()) {
     const s = await planStatus(p);
-    const us = [...s.catchUp, ...(s.today?.units || [])];
-    const i = us.findIndex((u) => u.t === 'c' && u.book === book && u.ch === ch);
+    if (s.finished) continue;
+    const us = s.notStarted ? (s.schedule.find((d) => d.units.length)?.units || []) : [...s.catchUp, ...(s.today?.units || [])];
+    const i = us.findIndex((u) => sameUnit(u, x));
     if (i < 0) continue;
-    const nx = us.slice(i + 1).find((u) => !unitDone(p, u)) || us.find((u) => !unitDone(p, u) && !(u.t === 'c' && u.book === book && u.ch === ch));
+    const nx = us.slice(i + 1).find((u) => !unitDone(p, u) && !sameUnit(u, x)) || us.find((u) => !unitDone(p, u) && !sameUnit(u, x));
     const thisDone = unitDone(p, us[i]);
-    return { plan: p, next: nx || null, thisDone, inPlan: true };
+    return { plan: p, next: nx || null, thisDone, inPlan: true, unit: us[i] };
   }
   return null;
 }
-export const unitText = (u) => (u.t === 'c' ? `${getBook(u.book).name} ${u.ch}` : `Life-study · Message ${u.n}`);
+export const unitText = (u) => (u.t === 'c' ? `${getBook(u.book).name} ${u.ch}` : `Life-study of ${lsShort(u.lsTitle)} · Message ${u.n}${u.t === 'p' ? ` · ${partLabel(u)}` : ''}`);
 export { openUnit };
 
 // ======================================================================

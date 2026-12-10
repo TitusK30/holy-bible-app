@@ -7,15 +7,16 @@ import { describeMorph } from './morph.js';
 import {
   COLORS, getHL, setHL, getNotes, addNote, editNote, deleteNote, allNotes,
   readDate, toggleRead, readCount, lsReadDate, toggleLsRead, lsReadCount, lsReadTotal, getLsHL, setLsHL, topicsList, getTopic, createTopic, updateTopic, deleteTopic, addToTopic, removeFromTopic, exportAll, importAll, fmtDate,
-  prayersList, getPrayer, addPrayer, editPrayer, toggleAmen, deletePrayer, addPrayerNote, editPrayerNote, deletePrayerNote, onReadChange,
+  prayersList, getPrayer, addPrayer, editPrayer, toggleAmen, deletePrayer, addPrayerNote, editPrayerNote, deletePrayerNote, onReadChange, lsSecDates, setLsSections, lsPartly,
 } from './user.js';
 import {
   initViews, renderPlans, resetPlansView, renderSettings as renderSettingsView, resetSettingsView,
-  todayCard, nextInPlan, unitText, openUnit, FONTS,
+  todayCard, nextInPlan, unitText, openUnit, FONTS, plansEditing,
 } from './views.js';
 import { SECTIONS, sectionOf, verseOfTheDay } from './meta.js';
 import { autoSync } from './offline.js';
-import { lsMap, lsBook, lsForChapter, loadMessage, parseRef, parseMsg, renderBlocks, spans } from './ls.js';
+import { lsMap, lsBook, lsForChapter, loadMessage, parseRef, parseMsg, renderBlocks, spans, lsSec, secsOf } from './ls.js';
+import { partLabel } from './plans.js';
 
 const $ = (s, el = document) => el.querySelector(s);
 const h = (tag, cls, html) => {
@@ -818,6 +819,7 @@ function renderTracker() {
   const summary = h('div');
   list.append(summary);
   paintSummary(summary);
+  summary._paint = () => paintSummary(summary);
   const seg = h('div', 'seg sub', ['OT', 'NT'].map((t) => `<button data-t="${t}" class="${t === testament ? 'on' : ''}">${t === 'OT' ? 'Old Testament' : 'New Testament'}</button>`).join(''));
   seg.querySelectorAll('button').forEach((b) => { b.onclick = () => { testament = b.dataset.t; renderTracker(); }; });
   list.append(seg);
@@ -840,6 +842,11 @@ function trackerRows(list, bs, onChange) {
     const n = readCount(b.id);
     const head = h('button', 'trk-head', `<span class="nm">${esc(b.name)}</span><span class="bar"><i style="width:${(n / b.chapters) * 100}%"></i></span><span class="ct">${n}/${b.chapters}</span>`);
     const grid = h('div', 'trk-grid');
+    row._paint = () => {
+      const k = readCount(b.id);
+      $('.ct', head).textContent = `${k}/${b.chapters}`;
+      $('.bar i', head).style.width = (k / b.chapters) * 100 + '%';
+    };
     head.onclick = () => {
       const open = !row.classList.contains('open');
       list.querySelectorAll('.trk-row.open').forEach((x) => x.classList.remove('open'));
@@ -848,13 +855,12 @@ function trackerRows(list, bs, onChange) {
         grid.replaceChildren();
         for (let c = 1; c <= b.chapters; c++) {
           const cb = h('button', 'trk-c' + (readDate(b.id, c) ? ' done' : ''), String(c));
+          cb.dataset.book = b.id; cb.dataset.ch = c;
           holdDate(cb, () => showReadInfo(b.id, c));
           cb.onclick = () => {
             const on = toggleRead(b.id, c);
             cb.classList.toggle('done', on);
-            const k = readCount(b.id);
-            $('.ct', head).textContent = `${k}/${b.chapters}`;
-            $('.bar i', head).style.width = (k / b.chapters) * 100 + '%';
+            row._paint();
             info.classList.remove('on');
             onChange();
           };
@@ -894,6 +900,7 @@ async function renderLsTracker(list) {
     summary.replaceChildren(h('div', 'tracker-top', ring(k / total, 'Life-study', `${k} of ${total} messages`)));
   };
   paint();
+  summary._paint = paint;
   list.append(summary);
   const info = h('div', 'read-info');
   for (const b of m.books) {
@@ -903,6 +910,11 @@ async function renderLsTracker(list) {
     const n = lsReadCount(b.slug);
     const head = h('button', 'trk-head', `<span class="nm">${esc(b.title.replace(/^Life-Study of /i, ''))}</span><span class="bar"><i style="width:${(n / b.nums.length) * 100}%"></i></span><span class="ct">${n}/${b.nums.length}</span>`);
     const grid = h('div', 'trk-grid');
+    row._paint = () => {
+      const k = lsReadCount(b.slug);
+      $('.ct', head).textContent = `${k}/${b.nums.length}`;
+      $('.bar i', head).style.width = (k / b.nums.length) * 100 + '%';
+    };
     head.onclick = () => {
       const open = !row.classList.contains('open');
       list.querySelectorAll('.trk-row.open').forEach((x) => x.classList.remove('open'));
@@ -910,18 +922,19 @@ async function renderLsTracker(list) {
       row.classList.add('open');
       grid.replaceChildren();
       for (const q of b.nums) {
-        const cb = h('button', 'trk-c' + (lsReadDate(b.slug, q) ? ' done' : ''), String(q));
+        const cb = h('button', 'trk-c' + (lsReadDate(b.slug, q) ? ' done' : lsPartly(b.slug, q) ? ' part' : ''), String(q));
+        cb.dataset.slug = b.slug; cb.dataset.n = q;
         holdDate(cb, () => {
           const d = lsReadDate(b.slug, q);
+          const part = !d && Object.keys(lsSecDates(b.slug, q)).length;
           info.classList.add('on');
-          info.innerHTML = `${esc(b.title)} · message ${q} · ${d ? 'read ' + esc(fmtDate(d, true)) : 'not read yet'}`;
+          info.innerHTML = `${esc(b.title)} · message ${q} · ${d ? 'read ' + esc(fmtDate(d, true)) : part ? `${part} section${part > 1 ? 's' : ''} read so far` : 'not read yet'}`;
         });
         cb.onclick = () => {
           const on = toggleLsRead(b.slug, q);
           cb.classList.toggle('done', on);
-          const k = lsReadCount(b.slug);
-          $('.ct', head).textContent = `${k}/${b.nums.length}`;
-          $('.bar i', head).style.width = (k / b.nums.length) * 100 + '%';
+          cb.classList.remove('part');
+          row._paint();
           info.classList.remove('on');
           paint();
         };
@@ -1321,7 +1334,7 @@ async function sampleText() {
   try { const t = await loadText(settings.source, 'Jhn'); return t.chapters[0].slice(0, 2).map((v) => safeInline(plainText(v))); } catch { return null; }
 }
 initViews({
-  settings, saveSettings, applySettings, toast, show: (b, c, v) => show(b, c, v), openMessage: (s, n) => openMessage(s, n),
+  settings, saveSettings, applySettings, toast, show: (b, c, v) => show(b, c, v), openMessage: (s, n, o) => openMessage(s, n, o),
   closeBooks: () => closePanel(booksPanel), rerenderPanel: () => renderPanel(), rerenderReader: () => show(pos.book, pos.ch),
   sampleText,
 });
@@ -1346,21 +1359,42 @@ async function paintPlanSlot(slot, mark, book, ch) {
     slot.append(h('div', 'plan-done', `Today’s reading in ${esc(info.plan.name)} is done.`));
   }
 }
-// when anything is marked read, refresh plan hints in the reader and an open Plans tab
+// When anything is marked read (anywhere: reader, tracker, plans, Life-study), refresh every view that shows it:
+// the reader's mark buttons and plan hints, an open Plans page (list, plan, or whole schedule), the Bible page's
+// "today" card, an open tracker, and an open Life-study message.
 let rcTimer;
 onReadChange(() => {
   clearTimeout(rcTimer);
-  rcTimer = setTimeout(() => {
-    document.querySelectorAll('.chapter').forEach((c) => {
-      const slot = c.querySelector('.plan-slot'), mark = c.querySelector('.mark-read');
-      if (slot && mark) { paintMark(mark); paintPlanSlot(slot, mark, c.dataset.book, +c.dataset.ch); }
-    });
-    if (booksPanel.classList.contains('on') && (panelTab === 'plans' || (panelTab === 'books'))) {
-      const lb = $('#book-list'), top = lb.scrollTop;
-      if (panelTab === 'plans') renderPlans(lb).then(() => { lb.scrollTop = top; });
-    }
-  }, 450);
+  rcTimer = setTimeout(refreshReadViews, 30);
 });
+function refreshReadViews() {
+  document.querySelectorAll('.chapter').forEach((c) => {
+    const slot = c.querySelector('.plan-slot'), mark = c.querySelector('.mark-read');
+    if (slot && mark) { paintMark(mark); paintPlanSlot(slot, mark, c.dataset.book, +c.dataset.ch); }
+  });
+  if (lsPanel.classList.contains('on') && lsCur) {
+    const mk = $('.ls-mark', lsBodyEl); if (mk) paintLsMark(mk);
+    $('.ls-part-mark', lsBodyEl)?._paint?.();
+    const slot = $('.ls-plan-slot', lsBodyEl); if (slot) paintLsPlanSlot(slot, lsCur.slug, lsCur.n);
+  }
+  if (!booksPanel.classList.contains('on')) return;
+  const lb = $('#book-list'), top = lb.scrollTop;
+  if (panelTab === 'plans' && !plansEditing()) renderPlans(lb).then(() => { lb.scrollTop = top; });
+  else if (panelTab === 'books') {
+    const old = lb.querySelector('.pl-mini, .pl-mini-slot');
+    if (old) todayCard(() => { resetPlansView(); panelTab = 'plans'; renderPanel(); }).then((c) => old.replaceWith(c || h('div', 'pl-mini-slot')));
+  } else if (panelTab === 'reading') {
+    // repaint tracker circles and counts in place, so open books stay open
+    if (trackMode === 'ls') {
+      lb.querySelectorAll('.trk-c[data-slug]').forEach((cb) => {
+        cb.classList.toggle('done', !!lsReadDate(cb.dataset.slug, +cb.dataset.n));
+        cb.classList.toggle('part', lsPartly(cb.dataset.slug, +cb.dataset.n));
+      });
+    } else lb.querySelectorAll('.trk-c[data-book]').forEach((cb) => cb.classList.toggle('done', !!readDate(cb.dataset.book, +cb.dataset.ch)));
+    lb.querySelectorAll('.trk-row').forEach((row) => row._paint?.());
+    lb.querySelector('.tracker-top')?.parentElement?._paint?.();
+  }
+}
 
 // ---------- Boot ----------
 function parseHash() {
@@ -1571,13 +1605,73 @@ async function openMessage(slug, n, opts = {}) {
       go.append(open);
     }
     const mk = h('button', 'pill ls-mark');
-    const paintMk = () => { const d = lsReadDate(slug, n); mk.classList.toggle('solid', !!d); mk.textContent = d ? '✓ Read' : 'Mark as read'; };
-    paintMk();
-    mk.onclick = () => { toggleLsRead(slug, n); paintMk(); };
+    mk.dataset.slug = slug; mk.dataset.n = n;
+    paintLsMark(mk);
+    mk.onclick = () => { toggleLsRead(slug, n); paintLsMark(mk); };
     go.prepend(mk);
     lsBodyEl.append(go);
+    const slot = h('div', 'plan-slot ls-plan-slot');
+    lsBodyEl.append(slot);
+    paintLsPlanSlot(slot, slug, n);
+    if (opts.part) markPart(opts.part);
   } catch {
     lsBodyEl.innerHTML = '<div class="ls-load">This message could not be loaded. Check your connection and try again.</div>';
+  }
+}
+// "Mark as read" at the end of a message; shows how many sections are read when it is part-way
+function paintLsMark(mk) {
+  const slug = mk.dataset.slug, n = +mk.dataset.n;
+  const d = lsReadDate(slug, n);
+  mk.classList.toggle('solid', !!d);
+  const part = !d && Object.keys(lsSecDates(slug, n)).length;
+  mk.textContent = d ? '✓ Read' : part ? `Mark as read · ${part} section${part > 1 ? 's' : ''} read` : 'Mark as read';
+}
+// Opened from a plan day that holds only part of this message: frame those sections and offer to mark them.
+async function markPart(u) {
+  const ss = secsOf(await lsSec(), u.slug, u.n);
+  const art = $('.ls-text', lsBodyEl);
+  if (!ss || !art || !lsCur || lsCur.slug !== u.slug || lsCur.n !== u.n) return;
+  const blocks = [...art.children];
+  const a = ss[u.s1]?.start ?? 0;
+  const b = (ss[u.s2 + 1]?.start ?? blocks.length) - 1;
+  blocks.forEach((el, i) => el.classList.toggle('ls-out', i < a || i > b));
+  const banner = h('div', 'ls-part-top', `<b>Today’s portion</b><span>${esc(partLabel(u).replace(/^s/, 'S'))}</span>`);
+  blocks[a]?.before(banner);
+  const btn = h('button', 'pill ls-part-mark');
+  const paint = () => {
+    let all = !!lsReadDate(u.slug, u.n);
+    if (!all) { all = true; for (let i = u.s1; i <= u.s2; i++) if (!lsSecDates(u.slug, u.n)[i]) all = false; }
+    btn.classList.toggle('solid', all);
+    btn.textContent = all ? `✓ ${partLabel(u).replace(/^s/, 'S')} read` : `Mark ${partLabel(u).replace(/ of \d+$/, '')} as read`;
+    return all;
+  };
+  btn.onclick = () => {
+    const on = !paint();
+    setLsSections(u.slug, u.n, u.s1, u.s2, u.of, on);
+    paint();
+    const mk = $('.ls-mark', lsBodyEl); if (mk) paintLsMark(mk);
+    if (on) btn.animate([{ transform: 'scale(0.96)' }, { transform: 'scale(1)' }], { duration: 260, easing: 'ease-out' });
+  };
+  btn._paint = paint;
+  paint();
+  const wrap = h('div', 'ls-part-end');
+  wrap.append(btn);
+  blocks[b]?.after(wrap);
+  requestAnimationFrame(() => { lsBodyEl.scrollTop = Math.max(0, banner.getBoundingClientRect().top - lsBodyEl.getBoundingClientRect().top + lsBodyEl.scrollTop - 12); });
+}
+// Under a message: the next reading in today's plan, when this message is part of it.
+async function paintLsPlanSlot(slot, slug, n) {
+  let info = null;
+  try { info = await nextInPlan(null, null, { slug, n }); } catch {}
+  slot.replaceChildren();
+  if (!info) return;
+  const done = lsReadDate(slug, n) || info.thisDone;
+  if (info.next && done) {
+    const b = h('button', 'plan-next', `<span><small>Next in ${esc(info.plan.name)}</small>${esc(unitText(info.next))}</span><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>`);
+    b.onclick = () => openUnit(info.next);
+    slot.append(b);
+  } else if (!info.next && info.thisDone) {
+    slot.append(h('div', 'plan-done', `Today’s reading in ${esc(info.plan.name)} is done.`));
   }
 }
 lsPanel.querySelectorAll('.ls-nav').forEach((bt) => {

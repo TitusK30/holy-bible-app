@@ -47,3 +47,16 @@ export function renderBlocks(msg) {
 }
 // e.g. "John 1:1–5" style chapter spans: [{book, c1, c2}]
 export const spans = (m, slug, n) => (m?.rng?.[slug]?.[String(n)] || []).map(([book, c1, c2]) => ({ book, c1, c2 }));
+
+// Reading sections of every message (built by scripts/build_ls_sections.py), for plan pacing:
+// { slug: { n: [startBlock, lenInHundredsOfChars, ...] } }
+let secP;
+export const lsSec = () => (secP ||= fetch(BASE + 'ls-sec.json').then((r) => (r.ok ? r.json() : null)).catch(() => { secP = null; return null; }));
+export function secsOf(sec, slug, n) {
+  const a = sec?.[slug]?.[String(n)];
+  if (!a) return null;
+  const out = [];
+  for (let i = 0; i < a.length; i += 2) out.push({ start: a[i], len: a[i + 1] });
+  return out;
+}
+export const lsShort = (title) => String(title || '').replace(/^Life-Study of /i, '');

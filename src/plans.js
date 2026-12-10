@@ -1,9 +1,13 @@
-// Reading plans. A plan is a list of Bible chapters (and, optionally, Life-study messages) spread over reading days.
-// The reading tracker is the source of truth: a plan never stores its own checkmarks. A chapter counts toward a plan
-// when the tracker says it was read on or after the plan's start date (or at any time, if the plan counts earlier reads).
+// Reading plans. A plan is a list of Bible chapters and/or Life-study messages spread over reading days.
+// Three kinds: Bible (ls 'none'), Life-study (ls 'only', messages picked in p.lsBooks / p.lsRanges) and
+// Bible + Life-study (ls 'paired': each chapter with the messages that begin on it).
+// With p.split, long messages are cut at their own section headings so each day is about the same length.
+// The reading tracker is the source of truth: a plan never stores its own checkmarks. A reading counts toward a
+// plan when the tracker says it was read on or after the day the plan was made or started (whichever is first),
+// or at any time if the plan counts earlier reading.
 import { getBooks, getBook } from './data.js';
-import { readDate, lsReadDate, getStore, saveStore } from './user.js';
-import { lsMap, lsBook } from './ls.js';
+import { readDate, lsReadDate, lsSecDone, getStore, saveStore } from './user.js';
+import { lsMap, lsBook, lsSec, secsOf, lsShort } from './ls.js';
 
 // ---------- Dates (local calendar days as "YYYY-MM-DD") ----------
 const pad = (n) => String(n).padStart(2, '0');
@@ -34,71 +38,172 @@ export const SCOPES = {
   ot: { name: 'Old Testament', books: () => ids('OT') },
   nt: { name: 'New Testament', books: () => ids('NT') },
 };
+export const NT_LS = ['matthew', 'mark', 'luke', 'john', 'acts', 'romans', '1-corinthians', '2-corinthians', 'galatians', 'ephesians', 'philippians', 'colossians', '1-thessalonians', '2-thessalonians', '1-timothy', '2-timothy', 'titus', 'philemon', 'hebrews', 'james', '1-peter', '2-peter', '1-john', '2-john', '3-john', 'jude', 'revelation'];
 export const PRESETS = [
-  { key: 'year', name: 'Bible in a year', sub: 'Genesis to Revelation · about 3–4 chapters a day', plan: { scope: 'bible', pace: 'days', days: 365 } },
-  { key: 'year2', name: 'Old & New Testament together', sub: 'A year · some OT and some NT every day', plan: { scope: 'bible', pace: 'days', days: 365, order: 'parallel' } },
-  { key: 'nt90', name: 'New Testament in 90 days', sub: 'About 3 chapters a day', plan: { scope: 'nt', pace: 'days', days: 90 } },
-  { key: 'gospels', name: 'The four Gospels in 30 days', sub: 'Matthew, Mark, Luke, and John', plan: { scope: 'custom', books: ['Mat', 'Mrk', 'Luk', 'Jhn'], pace: 'days', days: 30 } },
-  { key: 'ntls', name: 'New Testament with Life-study', sub: 'Each chapter with its Life-study messages · 2 years', plan: { scope: 'nt', ls: 'paired', pace: 'days', days: 730 } },
-  { key: 'psa', name: 'Psalms & Proverbs in a month', sub: 'About 6 chapters a day', plan: { scope: 'custom', books: ['Psa', 'Pro'], pace: 'days', days: 31 } },
+  { key: 'year', group: 'Bible', name: 'Bible in a year', sub: 'Genesis to Revelation · about 3–4 chapters a day', plan: { scope: 'bible', pace: 'days', days: 365 } },
+  { key: 'year2', group: 'Bible', name: 'Old & New Testament together', sub: 'A year · some OT and some NT every day', plan: { scope: 'bible', pace: 'days', days: 365, order: 'parallel' } },
+  { key: 'nt90', group: 'Bible', name: 'New Testament in 90 days', sub: 'About 3 chapters a day', plan: { scope: 'nt', pace: 'days', days: 90 } },
+  { key: 'gospels', group: 'Bible', name: 'The four Gospels in 30 days', sub: 'Matthew, Mark, Luke, and John', plan: { scope: 'custom', books: ['Mat', 'Mrk', 'Luk', 'Jhn'], pace: 'days', days: 30 } },
+  { key: 'psa', group: 'Bible', name: 'Psalms & Proverbs in a month', sub: 'About 6 chapters a day', plan: { scope: 'custom', books: ['Psa', 'Pro'], pace: 'days', days: 31 } },
+  { key: 'lspick', group: 'Life-study', name: 'Choose Life-study messages', sub: 'Pick books and messages, set a finish date, and see how much to read each day', more: true, plan: { name: 'Life-study plan', ls: 'only', lsBooks: [], split: true, pace: 'by', days: 90 } },
+  { key: 'lsjohn', group: 'Life-study', name: 'Life-study of John in 3 months', sub: '51 messages · about 4 out of every 7 days', plan: { name: 'Life-study of John', ls: 'only', lsBooks: ['john'], split: true, pace: 'days', days: 91 } },
+  { key: 'lsnt', group: 'Life-study', name: 'New Testament Life-study in 2 years', sub: 'Matthew to Revelation · cut into even daily portions', plan: { name: 'NT Life-study', ls: 'only', lsBooks: NT_LS, split: true, pace: 'days', days: 730 } },
+  { key: 'pairpick', group: 'Bible + Life-study', name: 'Chapters with their Life-study', sub: 'Pick books or chapters; each chapter comes with the messages on it', more: true, plan: { name: 'Bible + Life-study', scope: 'custom', books: [], ls: 'paired', split: true, pace: 'by', days: 180 } },
+  { key: 'ntls', group: 'Bible + Life-study', name: 'New Testament with Life-study', sub: 'Each chapter with its Life-study messages · 2 years', plan: { scope: 'nt', ls: 'paired', split: true, pace: 'days', days: 730 } },
 ];
 export function newPlan(preset) {
   const base = {
-    name: preset?.name || 'My reading plan', start: ymd(), scope: 'bible', books: null, ls: 'none',
+    name: preset?.name || 'My reading plan', start: ymd(), scope: 'bible', books: null, ranges: {}, ls: 'none', lsBooks: null, lsRanges: {}, split: false,
     pace: 'days', days: 365, perDay: 3, end: addDays(ymd(), 364), week: [0, 1, 2, 3, 4, 5, 6],
     order: 'canonical', behind: 'fixed', countPrior: false,
   };
-  const p = { ...base, ...(preset?.plan || {}) };
+  const p = { ...base, ...structuredClone(preset?.plan || {}) };
   if (p.scope !== 'custom') p.books = SCOPES[p.scope].books();
-  if (p.pace === 'days') p.end = addDays(p.start, p.days - 1);
+  if (p.ls === 'only') { p.scope = 'custom'; p.books = []; p.perDay = 1; }
+  if (p.pace === 'days' || p.pace === 'by') p.end = addDays(p.start, p.days - 1);
   return p;
 }
+export const kindOf = (p) => (p.ls === 'only' ? 'ls' : p.ls === 'paired' ? 'both' : 'bible');
+// a Life-study plan made by picking messages (older ones chose Bible books and read the messages on them)
+export const picksMessages = (p) => p.ls === 'only' && Array.isArray(p.lsBooks);
+
+// ---------- Ranges: "1–20, 35, 40–45" ----------
+export const inRanges = (rs, x) => !rs || !rs.length || rs.some(([a, b]) => x >= a && x <= b);
+export function parseRanges(text, max) {
+  const out = [];
+  for (const part of String(text || '').split(/[,;\s]+(?=\d)|,/)) {
+    const m = /^\s*(\d+)\s*(?:[-–—to]+\s*(\d+))?\s*$/i.exec(part);
+    if (!m) continue;
+    let a = +m[1], b = m[2] ? +m[2] : a;
+    if (a > b) [a, b] = [b, a];
+    a = Math.max(1, a); b = Math.min(max || b, b);
+    if (a <= b) out.push([a, b]);
+  }
+  out.sort((x, y) => x[0] - y[0]);
+  const merged = [];
+  for (const r of out) { const l = merged[merged.length - 1]; if (l && r[0] <= l[1] + 1) l[1] = Math.max(l[1], r[1]); else merged.push(r); }
+  return merged;
+}
+export const fmtRanges = (rs) => (rs || []).map(([a, b]) => (a === b ? `${a}` : `${a}–${b}`)).join(', ');
+
+const joinNames = (names, max = 4) => (names.length <= max ? names.join(', ') : `${names.slice(0, max - 1).join(', ')} + ${names.length - max + 1} more`);
+let mapNow = null; // the Life-study map once loaded, for labels that can't wait
+lsMap().then((m) => { mapNow = m; });
 export const scopeLabel = (p) => {
+  if (picksMessages(p)) {
+    const names = (p.lsBooks || []).map((s) => {
+      const b = lsBook(mapNow, s);
+      const nm = b ? lsShort(b.title) : s;
+      const rs = p.lsRanges?.[s];
+      return rs?.length ? `${nm} ${fmtRanges(rs)}` : nm;
+    });
+    return names.length ? 'Life-study of ' + joinNames(names) : 'No messages chosen';
+  }
   if (p.scope !== 'custom') return SCOPES[p.scope].name;
   const bs = p.books || [];
-  if (bs.length <= 3) return bs.map((id) => getBook(id)?.name).join(', ');
+  const names = bs.map((id) => { const rs = p.ranges?.[id]; return `${getBook(id)?.name}${rs?.length ? ' ' + fmtRanges(rs) : ''}`; });
+  if (bs.length <= 4) return names.join(', ');
   return `${bs.length} books`;
 };
 
 // ---------- Units: what the plan reads ----------
-// unit: { t: 'c', book, ch } | { t: 'm', slug, n, title, book }   group: { units, w, track }
-const LS_WEIGHT = 2; // a Life-study message takes about as long as two chapters
+// unit: { t: 'c', book, ch } | { t: 'm', slug, n, title, lsTitle, len }
+//     | { t: 's', ...message, i, of }  (one section, only inside the scheduler)
+//     | { t: 'p', ...message, s1, s2, of } (sections s1..s2 of a message, as shown for a day)
+// group: { units, w, track }; w is in chapters (Bible and paired plans) or in average messages (Life-study plans)
+const CH_LEN = 36; // an average chapter is about 3,600 characters
+const MSG_AVG = 172; // an average Life-study message is about 17,200 characters
 const unitsCache = new Map();
-export const unitKey = (u) => (u.t === 'c' ? `${u.book}.${u.ch}` : `ls:${u.slug}.${u.n}`);
+export const unitKey = (u) => (u.t === 'c' ? `${u.book}.${u.ch}` : u.t === 'p' ? `lsp:${u.slug}.${u.n}.${u.s1}-${u.s2}` : u.t === 's' ? `lss:${u.slug}.${u.n}.${u.i}` : `ls:${u.slug}.${u.n}`);
+const msgUnit = (b, n, book) => ({ t: 'm', slug: b.slug, n, title: b.titles?.[n] || '', lsTitle: b.title, book });
 
 async function lsAnchors() {
-  // each message is paired with the first chapter it covers (or the previous message's chapter when unmapped)
+  // Each message is paired with the first chapter it covers. Messages stay in order: one that looks back at an
+  // earlier chapter (a review of the whole book, say) or jumps far ahead keeps the place of the message before it.
   const m = await lsMap();
   if (!m) return null;
+  const order = getBooks().map((x) => x.id);
   const byChapter = {};
   for (const b of m.books) {
+    const keys = b.nums.map((n) => { const sp = m.rng?.[b.slug]?.[String(n)]?.[0]; return sp && order.includes(sp[0]) ? order.indexOf(sp[0]) * 1000 + sp[1] : null; });
+    const keep = lnds(keys);
     let anchor = null;
-    for (const n of b.nums) {
-      const sp = m.rng?.[b.slug]?.[String(n)]?.[0];
-      if (sp) anchor = `${sp[0]}.${sp[1]}`;
-      if (!anchor) continue;
-      (byChapter[anchor] ||= []).push({ t: 'm', slug: b.slug, n, title: b.titles?.[n] || '', lsTitle: b.title, book: anchor.split('.')[0] });
-    }
+    b.nums.forEach((n, i) => {
+      if (keep.has(i)) anchor = keys[i];
+      const a = anchor ?? keys.find((k, j) => keep.has(j));
+      if (a == null) return;
+      const id = order[Math.floor(a / 1000)], ch = a % 1000;
+      (byChapter[`${id}.${ch}`] ||= []).push(msgUnit(b, n, id));
+    });
   }
   return byChapter;
 }
+// indexes of the longest run (not necessarily adjacent) that never goes down; nulls are skipped
+function lnds(keys) {
+  const tails = [], tailIdx = [], prev = new Array(keys.length).fill(-1);
+  keys.forEach((k, i) => {
+    if (k == null) return;
+    let lo = 0, hi = tails.length;
+    while (lo < hi) { const mid = (lo + hi) >> 1; if (tails[mid] <= k) lo = mid + 1; else hi = mid; }
+    tails[lo] = k; tailIdx[lo] = i; prev[i] = lo ? tailIdx[lo - 1] : -1;
+  });
+  const out = new Set();
+  for (let i = tailIdx[tails.length - 1] ?? -1; i >= 0; i = prev[i]) out.add(i);
+  return out;
+}
 
 export async function planGroups(p) {
-  const sig = JSON.stringify([p.books, p.ls, p.order]);
-  const c = unitsCache.get(p.id);
+  const sig = JSON.stringify([p.books, p.ranges, p.ls, p.lsBooks, p.lsRanges, p.order, p.split]);
+  const c = p.id && unitsCache.get(p.id);
   if (c && c.sig === sig) return c.groups;
-  const order = getBooks().map((b) => b.id);
-  const books = (p.books || []).slice().sort((a, b) => order.indexOf(a) - order.indexOf(b));
-  const anchors = p.ls !== 'none' ? await lsAnchors() : null;
+  const ls = p.ls || 'none';
+  const m = ls !== 'none' ? await lsMap() : null;
+  const sec = ls !== 'none' ? await lsSec() : null;
+  const lenOf = (u) => { const ss = secsOf(sec, u.slug, u.n); return ss ? ss.reduce((a, s) => a + s.len, 0) : MSG_AVG; };
+  // Life-study plans measure in "messages" of this plan's own average length, so "1 a day" means one message's worth
+  let avg = MSG_AVG;
+  if (picksMessages(p) && p.split) {
+    let n = 0, sum = 0;
+    for (const b of m?.books || []) if (p.lsBooks.includes(b.slug)) for (const x of b.nums) if (inRanges(p.lsRanges?.[b.slug], x)) { n++; sum += lenOf({ slug: b.slug, n: x }); }
+    if (n) avg = sum / n;
+  }
+  const weigh = (len) => (ls === 'only' ? len / avg : len / CH_LEN);
   const groups = [];
-  for (const id of books) {
-    const b = getBook(id);
-    if (!b) continue;
-    for (let ch = 1; ch <= b.chapters; ch++) {
-      const msgs = anchors?.[`${id}.${ch}`] || [];
-      const track = b.t;
-      if (p.ls === 'only') msgs.forEach((u) => groups.push({ units: [u], w: 1, track }));
-      else groups.push({ units: [{ t: 'c', book: id, ch }, ...(p.ls === 'paired' ? msgs : [])], w: 1 + (p.ls === 'paired' ? msgs.length * LS_WEIGHT : 0), track });
+  const pushMsg = (u0, track) => {
+    const len = lenOf(u0);
+    const u = { ...u0, len };
+    const ss = p.split ? secsOf(sec, u.slug, u.n) : null;
+    if (ss && ss.length > 1) ss.forEach((s, i) => groups.push({ units: [{ ...u, t: 's', i, of: ss.length, len: s.len, frac: s.len / len }], w: Math.max(0.01, weigh(s.len)), track }));
+    else groups.push({ units: [u], w: ls === 'only' && !p.split ? 1 : weigh(len), track });
+  };
+  if (picksMessages(p)) {
+    for (const b of m?.books || []) {
+      if (!p.lsBooks.includes(b.slug)) continue;
+      const fid = m.rng?.[b.slug]?.[String(b.nums[0])]?.[0]?.[0];
+      const ix = (sl) => m.books.findIndex((x) => x.slug === sl);
+      const track = ix(b.slug) >= ix('matthew') && ix(b.slug) <= ix('revelation') ? 'NT' : 'OT';
+      for (const n of b.nums) if (inRanges(p.lsRanges?.[b.slug], n)) pushMsg(msgUnit(b, n, fid), track);
+    }
+  } else {
+    const order = getBooks().map((b) => b.id);
+    const books = (p.books || []).slice().sort((a, b) => order.indexOf(a) - order.indexOf(b));
+    const anchors = ls !== 'none' ? await lsAnchors() : null;
+    for (const id of books) {
+      const b = getBook(id);
+      if (!b) continue;
+      const rs = p.ranges?.[id];
+      for (let ch = 1; ch <= b.chapters; ch++) {
+        if (!inRanges(rs, ch)) continue;
+        const msgs = anchors?.[`${id}.${ch}`] || [];
+        const track = b.t;
+        const cu = { t: 'c', book: id, ch };
+        if (ls === 'only') msgs.forEach((u) => pushMsg(u, track));
+        else if (ls === 'paired' && p.split) { groups.push({ units: [cu], w: 1, track }); msgs.forEach((u) => pushMsg(u, track)); }
+        else if (ls === 'paired') {
+          const ms = msgs.map((u) => ({ ...u, len: lenOf(u) }));
+          groups.push({ units: [cu, ...ms], w: 1 + ms.reduce((a, u) => a + u.len / CH_LEN, 0), track });
+        } else groups.push({ units: [cu], w: 1, track });
+      }
     }
   }
   if (p.id) unitsCache.set(p.id, { sig, groups });
@@ -139,11 +244,28 @@ function allocate(p, groups, n) {
   }
   return spread(groups, n);
 }
-const chaptersIn = (groups, p) => (p.ls === 'only' ? groups.length : groups.filter((g) => g.units[0].t === 'c').length);
+// Join a day's sections of the same message into one reading ("sections 3–5 of 9"); a whole message stays a message.
+function finalize(gs) {
+  const out = [];
+  for (const g of gs) {
+    for (const u of g.units) {
+      if (u.t !== 's') { out.push(u); continue; }
+      const last = out[out.length - 1];
+      if (last?.t === 'p' && last.slug === u.slug && last.n === u.n && last.s2 === u.i - 1) { last.s2 = u.i; last.len += u.len; last.frac += u.frac; }
+      else { const { i, ...rest } = u; out.push({ ...rest, t: 'p', s1: i, s2: i }); }
+    }
+  }
+  return out.map((u) => (u.t === 'p' && u.s1 === 0 && u.s2 === u.of - 1
+    ? { t: 'm', slug: u.slug, n: u.n, title: u.title, lsTitle: u.lsTitle, book: u.book, len: u.len } : u));
+}
+// How much of the plan a "per day" amount counts: chapters, or messages for a Life-study plan.
+const paceTotal = (groups, p) => (p.ls === 'only'
+  ? (p.split ? groups.reduce((a, g) => a + g.w, 0) : groups.length)
+  : groups.filter((g) => g.units[0].t === 'c').length);
 // Number of reading days and their dates for the plan as first laid out.
 function planDays(p, groups) {
   if (p.pace === 'perDay') {
-    const n = Math.max(1, Math.ceil(chaptersIn(groups, p) / Math.max(1, p.perDay || 1)));
+    const n = Math.max(1, Math.ceil(paceTotal(groups, p) / Math.max(0.1, p.perDay || 1) - 1e-6));
     return readingDays(p, p.start, { count: n });
   }
   const until = p.pace === 'by' ? p.end : addDays(p.start, Math.max(1, p.days || 1) - 1);
@@ -151,11 +273,23 @@ function planDays(p, groups) {
   return days.length ? days : [p.start];
 }
 
-const doneAt = (u) => (u.t === 'c' ? readDate(u.book, u.ch) : lsReadDate(u.slug, u.n));
+const doneAt = (u) => {
+  if (u.t === 'c') return readDate(u.book, u.ch);
+  if (u.t === 'm') return lsReadDate(u.slug, u.n);
+  if (u.t === 's') return lsSecDone(u.slug, u.n, u.i);
+  const whole = lsReadDate(u.slug, u.n);
+  if (whole) return whole;
+  let last = null;
+  for (let i = u.s1; i <= u.s2; i++) { const d = lsSecDone(u.slug, u.n, i); if (!d) return null; if (!last || d > last) last = d; }
+  return last;
+};
+// Reading counts from the day the plan was made or its start date, whichever comes first,
+// so reading ahead after making a plan that starts later still counts.
+const since = (p) => { const made = isoDay(p.created); return made && made < p.start ? made : p.start; };
 export function unitDone(p, u) {
   const d = doneAt(u);
   if (!d) return false;
-  return p.countPrior || isoDay(d) >= p.start;
+  return p.countPrior || isoDay(d) >= since(p);
 }
 
 // Everything the plan screen needs, worked out for today.
@@ -163,15 +297,24 @@ export async function planStatus(p, today = ymd()) {
   const groups = await planGroups(p);
   const dates = planDays(p, groups);
   const fixed = allocate(p, groups, dates.length);
-  const units = groups.flatMap((g) => g.units);
-  const total = units.length;
-  const done = units.filter((u) => unitDone(p, u)).length;
+  const atoms = groups.flatMap((g) => g.units.map((u) => ({ u, w: g.units.length === 1 ? g.w : u.t === 'c' ? 1 : u.len / CH_LEN })));
+  const total = atoms.length;
+  let done = 0, wAll = 0, wDone = 0;
+  const msgs = new Map(); let chT = 0, chD = 0;
+  for (const { u, w } of atoms) {
+    const ok = unitDone(p, u);
+    wAll += w; if (ok) { done++; wDone += w; }
+    if (u.t === 'c') { chT++; if (ok) chD++; }
+    else { const k = u.slug + '.' + u.n; msgs.set(k, (msgs.get(k) ?? true) && ok); }
+  }
+  const msgD = [...msgs.values()].filter(Boolean).length;
   const doneBefore = (u) => { const d = doneAt(u); return d && unitDone(p, u) && isoDay(d) < today; };
+  const fixedDays = fixed.map(finalize);
 
   // behind / ahead against the original layout
   let behind = 0, ahead = 0;
   dates.forEach((d, i) => {
-    const all = fixed[i].flatMap((g) => g.units);
+    const all = fixedDays[i];
     if (!all.length) return;
     if (d < today && all.some((u) => !unitDone(p, u))) behind++;
     if (d > today && all.every((u) => unitDone(p, u))) ahead++;
@@ -180,7 +323,7 @@ export async function planStatus(p, today = ymd()) {
   let sched; // [{ date, units }]
   let catchUp = [];
   if (p.behind === 'fixed' || today < p.start) {
-    sched = dates.map((d, i) => ({ date: d, units: fixed[i].flatMap((g) => g.units) }));
+    sched = dates.map((d, i) => ({ date: d, units: fixedDays[i] }));
     catchUp = sched.filter((x) => x.date < today).flatMap((x) => x.units).filter((u) => !unitDone(p, u));
   } else {
     // re-lay what is left (plus anything read today) from today on
@@ -196,37 +339,72 @@ export async function planStatus(p, today = ymd()) {
       days = readingDays(p, today, { count: need });
     }
     const laid = allocate(p, left, days.length);
-    sched = days.map((d, i) => ({ date: d, units: laid[i].flatMap((g) => g.units) }));
+    sched = days.map((d, i) => ({ date: d, units: finalize(laid[i]) }));
   }
   const todayEntry = sched.find((x) => x.date === today) || null;
   const next = sched.filter((x) => x.date > today && x.units.length);
   const end = sched.length ? sched[sched.length - 1].date : p.start;
   const dayIndex = dates.indexOf(today);
   const elapsed = readingDays(p, p.start, { until: today }).length;
+  // what is needed from today on to still finish on the original date
+  const rest = readingDays(p, today, { until: dates[dates.length - 1] });
+  const leftW = wAll - wDone;
   return {
-    total, done, pct: total ? done / total : 0, finished: total > 0 && done === total,
+    total, done, pct: wAll ? wDone / wAll : 0, finished: total > 0 && done === total,
+    chapters: [chD, chT], messages: [msgD, msgs.size],
     notStarted: today < p.start, end, originalEnd: dates[dates.length - 1],
     daysTotal: dates.length, dayNum: dayIndex >= 0 ? dayIndex + 1 : null, elapsed,
     today: todayEntry, isReadingDay: !!todayEntry || (p.week || []).includes(dateOf(today).getDay()),
     catchUp, upcoming: next.slice(0, 7), schedule: sched, behind, ahead,
-    perDay: summarizePace(fixed, p),
+    perDay: summarizePace(fixedDays, p),
+    needed: rest.length && leftW > 0 && today >= p.start ? { per: leftW / rest.length, days: rest.length, unit: p.ls === 'only' ? 'message' : 'chapter' } : null,
   };
 }
-function summarizePace(fixed, p) {
-  const counts = fixed.map((d) => d.flatMap((g) => g.units).filter((u) => (p.ls === 'only' ? true : u.t === 'c')).length).filter((n) => n > 0);
-  if (!counts.length) return { lo: 0, hi: 0 };
-  const avg = counts.reduce((a, b) => a + b, 0) / counts.length;
-  const msgs = p.ls === 'paired' ? fixed.flat().reduce((a, g) => a + g.units.length - 1, 0) / counts.length : 0;
-  return { lo: Math.max(1, Math.floor(avg)), hi: Math.max(1, Math.ceil(avg)), avg, msgs };
+// Average reading per day: chapters, messages (or parts of them), and minutes.
+const CH_MIN = 3.6; // minutes for an average chapter
+const lsMin = (len) => len / 10; // about 1,000 characters a minute
+function summarizePace(days, p) {
+  const per = days.filter((us) => us.length).map((us) => {
+    let ch = 0, msg = 0, min = 0;
+    for (const u of us) {
+      if (u.t === 'c') { ch++; min += CH_MIN; } else { msg += u.t === 'p' ? u.frac : 1; min += lsMin(u.len || MSG_AVG); }
+    }
+    return { ch, msg, min };
+  });
+  if (!per.length) return { lo: 0, hi: 0, avg: 0, msgs: 0, mins: 0 };
+  const main = per.map((x) => (p.ls === 'only' ? x.msg : x.ch));
+  const avg = main.reduce((a, b) => a + b, 0) / main.length;
+  const msgs = per.reduce((a, x) => a + x.msg, 0) / per.length;
+  const mins = per.reduce((a, x) => a + x.min, 0) / per.length;
+  const whole = p.ls !== 'only' || !p.split;
+  return {
+    lo: whole ? Math.max(1, Math.round(Math.min(...main))) : avg, hi: whole ? Math.max(1, Math.round(Math.max(...main))) : avg,
+    avg, msgs, mins, split: !whole,
+    secs: p.split ? days.flat().filter((u) => u.t === 'p').length : 0,
+  };
 }
+
+// "1½", "⅓", "2" style amounts
+export function amount(x) {
+  if (x >= 9.75) return String(Math.round(x));
+  let whole = Math.floor(x + 1e-9);
+  const f = x - whole;
+  const fr = [[0, ''], [0.25, '¼'], [1 / 3, '⅓'], [0.5, '½'], [2 / 3, '⅔'], [0.75, '¾'], [1, '']];
+  let best = fr.reduce((b, c) => (Math.abs(f - c[0]) < Math.abs(f - b[0]) ? c : b));
+  if (best[0] === 1) { whole++; best = fr[0]; }
+  if (!whole && !best[1]) return x > 0 ? '¼' : '0';
+  return (whole || '') + best[1];
+}
+export const fmtMins = (m) => (m < 55 ? `about ${Math.max(5, Math.round(m / 5) * 5)} min` : `about ${String(Math.round((m / 60) * 2) / 2).replace('.5', '½')} hr`);
 
 // A quick look at a plan being edited (no id yet): how much per day and when it ends.
 export async function previewPlan(p) {
   const groups = await planGroups({ ...p, id: null });
   const dates = planDays(p, groups);
-  const fixed = allocate(p, groups, dates.length);
-  const msgs = groups.flatMap((g) => g.units).filter((u) => u.t === 'm').length;
-  return { chapters: groups.filter((g) => g.units[0]?.t === 'c').length, messages: msgs, days: dates.length, end: dates[dates.length - 1], perDay: summarizePace(fixed, p) };
+  const fixed = allocate(p, groups, dates.length).map(finalize);
+  const units = groups.flatMap((g) => g.units);
+  const msgs = new Set(units.filter((u) => u.t !== 'c').map((u) => u.slug + '.' + u.n)).size;
+  return { chapters: units.filter((u) => u.t === 'c').length, messages: msgs, days: dates.length, end: dates[dates.length - 1], perDay: summarizePace(fixed, p), first: fixed.find((d) => d.length) || [] };
 }
 
 // Today's units across every plan, so the reader can offer "next in your plan".
@@ -249,7 +427,8 @@ export function runs(units) {
   }
   return out;
 }
+export const partLabel = (u) => (u.s1 === u.s2 ? `section ${u.s1 + 1} of ${u.of}` : `sections ${u.s1 + 1}–${u.s2 + 1} of ${u.of}`);
 export const runLabel = (r) => (r.t === 'c'
   ? `${getBook(r.book).name} ${r.c1}${r.c2 !== r.c1 ? '–' + r.c2 : ''}`
-  : `${(r.lsTitle || '').replace(/^Life-Study of /i, 'Life-study of ')} · ${r.n}`);
+  : `LS ${lsShort(r.lsTitle)} ${r.n}${r.t === 'p' ? ` (${r.s1 === r.s2 ? '§' + (r.s1 + 1) : '§' + (r.s1 + 1) + '–' + (r.s2 + 1)})` : ''}`);
 export { lsBook };

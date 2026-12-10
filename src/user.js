@@ -1,13 +1,20 @@
 // On-device user data: highlights, notes, reading tracker. Stored in localStorage.
-const KEYS = { hl: 'u.highlights', notes: 'u.notes', read: 'u.read', lsread: 'u.lsread', topics: 'u.topics', lshl: 'u.lshl', prayers: 'u.prayers', plans: 'u.plans' };
+const KEYS = { hl: 'u.highlights', notes: 'u.notes', read: 'u.read', lsread: 'u.lsread', topics: 'u.topics', lshl: 'u.lshl', prayers: 'u.prayers', plans: 'u.plans', lsprog: 'u.lsprog' };
 const load = (k) => { try { return JSON.parse(localStorage.getItem(k) || '{}'); } catch { return {}; } };
-const store = { hl: load(KEYS.hl), notes: load(KEYS.notes), read: load(KEYS.read), lsread: load(KEYS.lsread), topics: load(KEYS.topics), lshl: load(KEYS.lshl), prayers: load(KEYS.prayers), plans: load(KEYS.plans) };
+const store = { hl: load(KEYS.hl), notes: load(KEYS.notes), read: load(KEYS.read), lsread: load(KEYS.lsread), topics: load(KEYS.topics), lshl: load(KEYS.lshl), prayers: load(KEYS.prayers), plans: load(KEYS.plans), lsprog: load(KEYS.lsprog) };
 // plans.js keeps its data here too, so Back up / Restore covers them
 export const getStore = (k) => store[k];
 export const saveStore = (k) => save(k);
 const listeners = new Set();
 export const onReadChange = (fn) => listeners.add(fn);
 const readChanged = () => listeners.forEach((fn) => { try { fn(); } catch {} });
+// another tab or window of the app changed the reading data: pick it up and refresh
+window.addEventListener('storage', (e) => {
+  const k = Object.keys(KEYS).find((x) => KEYS[x] === e.key);
+  if (!k) return;
+  store[k] = load(KEYS[k]);
+  if (k === 'read' || k === 'lsread' || k === 'lsprog' || k === 'plans') readChanged();
+});
 const save = (k) => localStorage.setItem(KEYS[k], JSON.stringify(store[k]));
 
 export const COLORS = ['yellow', 'green', 'blue', 'pink', 'violet'];
@@ -74,9 +81,37 @@ export function toggleLsRead(slug, n, on) {
   if (next) store.lsread[k] = new Date().toISOString();
   else delete store.lsread[k];
   save('lsread');
+  if (!next && store.lsprog[k]) { delete store.lsprog[k]; save('lsprog'); }
   readChanged();
   return next;
 }
+// Sections of a message read so far (for plans that split long messages): { "john.3": { sectionIndex: isoDate } }
+export const lsSecDates = (slug, n) => store.lsprog[`${slug}.${n}`] || {};
+export const lsSecDone = (slug, n, i) => store.lsprog[`${slug}.${n}`]?.[i] || store.lsread[`${slug}.${n}`] || null;
+// Mark sections a..b of a message (of `total`) read or not. When every section is read, the whole
+// message counts as read in the tracker; un-marking a section of a read message makes it partly read.
+export function setLsSections(slug, n, a, b, total, on) {
+  const k = `${slug}.${n}`;
+  const now = new Date().toISOString();
+  const m = (store.lsprog[k] ||= {});
+  if (on) {
+    for (let i = a; i <= b; i++) m[i] ||= now;
+    let all = true;
+    for (let i = 0; i < total; i++) if (!m[i]) { all = false; break; }
+    if (all && !store.lsread[k]) { store.lsread[k] = now; save('lsread'); }
+  } else {
+    const was = store.lsread[k];
+    if (was) {
+      for (let i = 0; i < total; i++) m[i] ||= was;
+      delete store.lsread[k]; save('lsread');
+    }
+    for (let i = a; i <= b; i++) delete m[i];
+  }
+  if (!Object.keys(m).length) delete store.lsprog[k];
+  save('lsprog');
+  readChanged();
+}
+export const lsPartly = (slug, n) => !store.lsread[`${slug}.${n}`] && !!store.lsprog[`${slug}.${n}`];
 export const lsReadCount = (slug) => Object.keys(store.lsread).filter((k) => k.startsWith(slug + '.')).length;
 export const lsReadTotal = () => Object.keys(store.lsread).length;
 
@@ -157,6 +192,7 @@ export function importAll(json) {
   if (d.app !== 'holy-bible') throw new Error('This is not a backup from this app.');
   // a backup made before a kind of data existed leaves that data as it is
   for (const k of Object.keys(KEYS)) { if (k in d) { store[k] = d[k] || {}; save(k); } }
+  readChanged();
 }
 
 export const fmtDate = (iso, long) => new Date(iso).toLocaleDateString(undefined, long

@@ -11,7 +11,7 @@ export const GROUPS = [
   ['notes', 'Footnotes & cross references', 'Every note for all 66 books', (f) => f.startsWith('notes/')],
   ['orig', 'Greek & Hebrew', 'Tap-a-word interlinear and lexicon', (f) => f.startsWith('orig/') || f.startsWith('lex/')],
   ['idx', 'Greek & Hebrew search', 'Search by original word', (f) => f.startsWith('idx/')],
-  ['ls', 'Life-study', '1,985 messages', (f) => f === 'ls-map.json' || f.startsWith('ls/')],
+  ['ls', 'Life-study', '1,985 messages', (f) => f === 'ls-map.json' || f === 'ls-sec.json' || f.startsWith('ls/')],
 ];
 const cacheFor = (f) => (f.startsWith('ls') ? 'ls-v1' : 'bible-data-v1');
 export const urlOf = (f) => new URL(BASE + f, location.href).href;
