@@ -14,6 +14,7 @@ import {
   todayCard, nextInPlan, unitText, openUnit, FONTS,
 } from './views.js';
 import { SECTIONS, sectionOf, verseOfTheDay } from './meta.js';
+import { autoSync } from './offline.js';
 import { lsMap, lsBook, lsForChapter, loadMessage, parseRef, parseMsg, renderBlocks, spans } from './ls.js';
 
 const $ = (s, el = document) => el.querySelector(s);
@@ -1267,6 +1268,7 @@ function parseHash() {
   if (!getBook(pos.book)) pos = { book: 'Jhn', ch: 1 };
   const hp = parseHash();
   await show(hp?.book || pos.book, hp?.ch || pos.ch, hp?.v);
+  autoSync();
   addEventListener('hashchange', () => { const p = parseHash(); if (p && (p.book !== pos.book || p.ch !== pos.ch)) show(p.book, p.ch, p.v); });
 })();
 

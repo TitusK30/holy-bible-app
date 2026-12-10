@@ -6,6 +6,7 @@ import {
   plansList, getPlan, savePlan, deletePlan, PRESETS, SCOPES, newPlan, scopeLabel, planStatus, previewPlan,
   unitDone, runs, runLabel, ymd, addDays, fmtDay, dateOf, dayDiff,
 } from './plans.js';
+import { GROUPS, appShell, checkAll, mb, sync, onSync, startSync } from './offline.js';
 import { memList, addMem, removeMem, setMemorized, reviewMem, isDue, memLabel, parseReference, INTERVALS, getMem, findMem } from './memory.js';
 
 const $ = (s, el = document) => el.querySelector(s);
@@ -743,146 +744,93 @@ export const resetSettingsView = () => { setView = 'main'; };
 // ======================================================================
 // Offline check
 // ======================================================================
-const BASE = import.meta.env.BASE_URL + 'data/';
-const GROUPS = [
-  ['text', 'Bible text', 'Recovery Version and KJV', (f) => f === 'books.json' || f.startsWith('rv/') || f.startsWith('text/')],
-  ['notes', 'Footnotes & cross references', 'Every note for all 66 books', (f) => f.startsWith('notes/')],
-  ['orig', 'Greek & Hebrew', 'Tap-a-word interlinear and lexicon', (f) => f.startsWith('orig/') || f.startsWith('lex/')],
-  ['idx', 'Greek & Hebrew search', 'Search by original word', (f) => f.startsWith('idx/')],
-  ['ls', 'Life-study', '1,985 messages', (f) => f === 'ls-map.json' || f.startsWith('ls/')],
-];
-const cacheFor = (f) => (f.startsWith('ls') ? 'ls-v1' : 'bible-data-v1');
-let manifestP = null;
-const getManifest = () => (manifestP ||= fetch(BASE + 'manifest.json', { cache: 'no-store' }).then((r) => r.json()).catch(() => { manifestP = null; return null; }));
-const urlOf = (f) => new URL(BASE + f, location.href).href;
-async function cachedSet() {
-  const set = new Set();
-  if (!('caches' in window)) return set;
-  for (const name of await caches.keys()) {
-    const c = await caches.open(name);
-    for (const r of await c.keys()) set.add(new URL(r.url).pathname);
-  }
-  return set;
-}
-async function appShell() {
-  if (!('serviceWorker' in navigator) || !('caches' in window)) return { ok: false, why: 'This browser can’t keep the app offline.' };
-  const names = await caches.keys();
-  const pre = names.find((n) => n.includes('precache'));
-  const n = pre ? (await (await caches.open(pre)).keys()).length : 0;
-  const ctl = !!navigator.serviceWorker.controller;
-  return { ok: ctl && n > 5, n, ctl };
-}
-async function checkAll() {
-  const m = await getManifest();
-  if (!m) return null;
-  const have = await cachedSet();
-  const out = {};
-  for (const [k, , , test] of GROUPS) {
-    const files = m.files.filter(([f]) => test(f));
-    const missing = files.filter(([f]) => !have.has(new URL(urlOf(f)).pathname));
-    out[k] = { files, missing, bytes: files.reduce((a, [, b]) => a + b, 0), missingBytes: missing.reduce((a, [, b]) => a + b, 0) };
-  }
-  return out;
-}
-const mb = (b) => (b >= 1e6 ? `${(b / 1e6).toFixed(b >= 1e7 ? 0 : 1)} MB` : `${Math.max(1, Math.round(b / 1e3))} KB`);
+const pct = () => (sync.totalBytes ? Math.min(99, Math.floor((sync.bytes / sync.totalBytes) * 100)) : 0);
 async function offlineSummary() {
   try {
+    if (sync.phase === 'running') return `Saving for offline in the background · ${pct()}%`;
+    if (sync.phase === 'paused' && sync.total) return `${sync.why} · ${pct()}% saved`;
     const [shell, st] = await Promise.all([appShell(), checkAll()]);
     if (!st) return 'Not available until the app is installed';
-    const miss = GROUPS.filter(([k]) => st[k].missing.length).map(([, n]) => n);
     if (!shell.ok) return 'App not saved for offline yet';
-    if (!miss.length) return 'Everything is on this phone';
-    return miss.length > 2 ? `${miss.length} parts not downloaded yet` : `${miss.join(' and ')} not downloaded`;
+    const left = GROUPS.reduce((a, [k]) => a + st[k].missingBytes, 0);
+    if (!left) return 'Everything is on this phone';
+    return `Saving automatically · ${mb(left)} to go`;
   } catch { return 'Tap to check'; }
 }
-let downloading = null;
-async function download(files, onProgress) {
-  let done = 0, failed = 0;
-  const queue = files.slice();
-  const work = async () => {
-    while (queue.length) {
-      const [f] = queue.shift();
-      try {
-        const url = urlOf(f);
-        const r = await fetch(url, { cache: 'no-cache' });
-        if (!r.ok) throw new Error(r.status);
-        const c = await caches.open(cacheFor(f));
-        await c.put(url, r);
-      } catch { failed++; }
-      done++;
-      onProgress(done, failed);
-    }
-  };
-  await Promise.all(Array.from({ length: 6 }, work));
-  return failed;
-}
+let offUnsub = null;
 async function renderOffline(body) {
+  offUnsub?.();
   const frag = document.createDocumentFragment();
-  frag.append(backBtn('Settings', () => { setView = 'main'; renderSettings(body); }));
-  frag.append(h('div', 'off-hero', `${I.cloud}<b>Offline reading</b><span>Check that everything you need is saved on this phone, so the Bible, notes, Greek and Hebrew, and Life-study open without a connection.</span>`));
+  frag.append(backBtn('Settings', () => { offUnsub?.(); offUnsub = null; setView = 'main'; renderSettings(body); }));
+  frag.append(h('div', 'off-hero', `${I.cloud}<b>Offline reading</b><span>The Bible, notes, Greek and Hebrew, and Life-study save to this phone automatically in the background, so everything opens without a connection.</span>`));
+  const status = h('div', 'off-status');
+  frag.append(status);
   const listEl = h('div', 'set-card off-list');
   const shellRow = h('div', 'off-row', '<i class="st"></i><div><b>App</b><span>Checking…</span></div>');
   listEl.append(shellRow);
   const rows = {};
   for (const [k, n, sub] of GROUPS) {
-    rows[k] = h('div', 'off-row', `<i class="st"></i><div><b>${esc(n)}</b><span>${esc(sub)}</span><div class="off-bar"><i></i></div></div><button class="pill off-get" hidden>Download</button>`);
+    rows[k] = h('div', 'off-row', `<i class="st"></i><div><b>${esc(n)}</b><span>${esc(sub)}</span><div class="off-bar"><i></i></div></div>`);
     listEl.append(rows[k]);
   }
   frag.append(listEl);
-  const all = h('button', 'pill solid wide off-all', 'Download everything missing');
-  all.hidden = true;
-  frag.append(all);
+  const now = h('button', 'pill solid wide off-all', 'Download now');
+  now.hidden = true;
+  now.onclick = () => { startSync({ force: true }); ctx.toast('Downloading everything that’s missing'); };
+  frag.append(now);
   const store = h('div', 'off-store');
   frag.append(store);
   body.replaceChildren(frag);
 
+  let st = null, seq = 0;
+  const paintStatus = () => {
+    const p = sync.phase;
+    status.className = 'off-status ' + p;
+    status.innerHTML = p === 'running' ? `<i class="spin"></i><span>Saving in the background · ${sync.done.toLocaleString()} of ${sync.total.toLocaleString()} files (${pct()}%). Keep reading, it won’t get in the way.</span>`
+      : p === 'paused' ? `<i></i><span>${esc(sync.why)}. It picks up again on its own.</span>`
+      : p === 'error' ? `<i></i><span>${esc(sync.why)}</span>`
+      : p === 'waiting' ? '<i class="spin"></i><span>Getting ready to save for offline…</span>'
+      : '';
+    now.hidden = !st || p === 'running' || p === 'waiting' || !GROUPS.some(([k]) => st[k].missing.length);
+    if (!now.hidden) now.textContent = `Download now · ${mb(GROUPS.reduce((a, [k]) => a + st[k].missingBytes, 0))}`;
+  };
   const paint = async () => {
-    const [shell, st] = await Promise.all([appShell(), checkAll()]);
-    shellRow.classList.toggle('ok', shell.ok);
-    shellRow.classList.toggle('bad', !shell.ok);
-    $('span', shellRow).textContent = shell.ok ? 'Saved · opens without a connection' : shell.why || (shell.ctl ? 'Still saving… open the app again in a minute' : 'Add to Home Screen and open it once while online');
-    if (!st) { all.hidden = true; for (const k in rows) $('span', rows[k]).textContent = 'Can’t check here'; return; }
-    let missing = [];
-    for (const [k, , sub] of GROUPS) {
-      const r = rows[k], s = st[k];
-      const have = s.files.length - s.missing.length;
-      r.classList.toggle('ok', !s.missing.length);
-      r.classList.toggle('part', !!s.missing.length && have > 0);
-      r.classList.toggle('bad', !!s.missing.length && !have);
-      $('span', r).textContent = !s.missing.length ? `${sub} · ${mb(s.bytes)} saved` : have ? `${have} of ${s.files.length} files · ${mb(s.missingBytes)} to download` : `Not saved · ${mb(s.bytes)}`;
-      $('.off-bar i', r).style.width = (have / s.files.length) * 100 + '%';
-      const btn = $('.off-get', r);
-      btn.hidden = !s.missing.length || !!downloading;
-      btn.onclick = () => run([k]);
-      missing = missing.concat(s.missing);
+    const my = ++seq;
+    {
+      const [shell, fresh] = await Promise.all([appShell(), checkAll()]);
+      if (my !== seq) return; // a newer check is on its way
+      st = fresh;
+      shellRow.classList.toggle('ok', shell.ok);
+      shellRow.classList.toggle('bad', !shell.ok);
+      $('span', shellRow).textContent = shell.ok ? 'Saved · opens without a connection' : shell.why || (shell.ctl ? 'Still saving… open the app again in a minute' : 'Add to Home Screen and open it once while online');
+      if (!st) { for (const k in rows) $('span', rows[k]).textContent = 'Can’t check here'; paintStatus(); return; }
+      if (!GROUPS.some(([k]) => st[k].missing.length)) { status.className = 'off-status done'; }
+      for (const [k, , sub] of GROUPS) {
+        const r = rows[k], s = st[k];
+        const have = s.files.length - s.missing.length;
+        r.classList.toggle('ok', !s.missing.length);
+        r.classList.toggle('part', !!s.missing.length && have > 0);
+        r.classList.toggle('bad', !!s.missing.length && !have);
+        r.classList.toggle('busy', !!s.missing.length && sync.phase === 'running' && sync.group === k);
+        $('span', r).textContent = !s.missing.length ? `${sub} · ${mb(s.bytes)} saved` : `${have.toLocaleString()} of ${s.files.length.toLocaleString()} files · ${mb(s.missingBytes)} to go`;
+        $('.off-bar i', r).style.width = (have / s.files.length) * 100 + '%';
+      }
+      paintStatus();
+      const est = await navigator.storage?.estimate?.().catch(() => null);
+      const persisted = await navigator.storage?.persisted?.().catch(() => false);
+      store.innerHTML = `${est ? `<p>Using ${mb(est.usage || 0)} on this device.</p>` : ''}<p>${persisted ? 'Your saved data is protected from automatic clean-up.' : 'The browser may clear saved files if storage runs low. Opening the app from the Home Screen helps keep them.'}</p>`;
     }
-    all.hidden = !missing.length || !!downloading;
-    all.textContent = `Download everything missing · ${mb(missing.reduce((a, [, b]) => a + b, 0))}`;
-    all.onclick = () => run(GROUPS.map(([k]) => k).filter((k) => st[k].missing.length));
-    const est = await navigator.storage?.estimate?.().catch(() => null);
-    const persisted = await navigator.storage?.persisted?.().catch(() => false);
-    store.innerHTML = `${est ? `<p>Using ${mb(est.usage || 0)} on this device.</p>` : ''}<p>${persisted ? 'Your saved data is protected from automatic clean-up.' : 'The browser may clear saved files if storage runs low. Opening the app from the Home Screen helps keep them.'}</p>`;
   };
-  const run = async (keys) => {
-    if (downloading) return;
-    const st = await checkAll();
-    downloading = true;
-    navigator.storage?.persist?.().catch(() => {});
-    body.querySelectorAll('.off-get').forEach((b) => { b.hidden = true; });
-    all.hidden = true;
-    for (const k of keys) {
-      const r = rows[k], s = st[k];
-      r.classList.add('busy');
-      const base = s.files.length - s.missing.length;
-      const failed = await download(s.missing, (d) => {
-        $('.off-bar i', r).style.width = ((base + d) / s.files.length) * 100 + '%';
-        $('span', r).textContent = `Downloading… ${base + d} of ${s.files.length}`;
-      });
-      r.classList.remove('busy');
-      if (failed) ctx.toast(`${failed} files could not be downloaded. Check your connection.`);
-    }
-    downloading = null;
-    paint();
-  };
-  paint();
+  // Live progress while the screen is open (re-check the cache at most every ~1.5 s).
+  let last = 0, t = 0;
+  offUnsub = onSync(() => {
+    if (!body.isConnected || !body.contains(status)) { offUnsub?.(); offUnsub = null; return; }
+    paintStatus();
+    const wait = 1500 - (Date.now() - last);
+    clearTimeout(t);
+    t = setTimeout(() => { last = Date.now(); paint(); }, Math.max(0, wait));
+  });
+  paintStatus();
+  await paint();
+  if (sync.phase === 'idle' || sync.phase === 'error' || (sync.phase === 'done' && GROUPS.some(([k]) => st?.[k].missing.length))) startSync();
 }
