@@ -224,3 +224,94 @@ svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width:
 }
 .book-info { font-size: 0.78em; color: var(--ink-2); line-height: 1.5; margin: -6px 6px 22px; text-align: center; }
 .book-info p { margin: 0 0 4px; }
+
+/* ---------- Highlights ---------- */
+:root { --hl-yellow: rgba(238, 200, 80, 0.32); --hl-green: rgba(120, 185, 110, 0.28); --hl-blue: rgba(95, 150, 215, 0.24); --hl-pink: rgba(225, 120, 140, 0.24); --hl-violet: rgba(150, 120, 205, 0.26); }
+:root[data-theme='night'] { --hl-yellow: rgba(230, 190, 80, 0.22); --hl-green: rgba(120, 185, 110, 0.2); --hl-blue: rgba(100, 155, 225, 0.22); --hl-pink: rgba(225, 120, 140, 0.2); --hl-violet: rgba(160, 130, 215, 0.22); }
+.chapter { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.verse.hl-yellow { background: var(--hl-yellow); } .verse.hl-green { background: var(--hl-green); }
+.verse.hl-blue { background: var(--hl-blue); } .verse.hl-pink { background: var(--hl-pink); } .verse.hl-violet { background: var(--hl-violet); }
+.verse.pressed { transform: scale(0.99); box-shadow: 0 0 0 2px var(--accent-soft); transition: transform 0.2s var(--ease), box-shadow 0.2s, background 0.3s; }
+#scrim.light { background: rgba(0, 0, 0, 0.04); }
+.vmenu {
+  position: fixed; z-index: 33; left: 50%; width: min(340px, calc(100vw - 28px)); transform: translate(-50%, 6px) scale(0.96); opacity: 0; pointer-events: none;
+  background: var(--card); border-radius: 20px; box-shadow: 0 14px 50px rgba(30, 20, 10, 0.22); padding: 12px 14px 10px; transition: transform 0.28s var(--ease), opacity 0.2s;
+}
+.vmenu.on { transform: translate(-50%, 0) scale(1); opacity: 1; pointer-events: auto; }
+.vm-ref { font-size: 12px; color: var(--ink-3); letter-spacing: 0.05em; text-transform: uppercase; text-align: center; margin-bottom: 10px; }
+.vm-colors { display: flex; justify-content: space-between; padding: 0 4px; }
+.dot { width: 38px; height: 38px; border-radius: 50%; position: relative; transition: transform 0.15s; }
+.dot:active { transform: scale(0.88); }
+.dot.on::after { content: ''; position: absolute; inset: -4px; border-radius: 50%; border: 2px solid var(--accent); }
+.c-yellow { background: #efd67a; } .c-green { background: #a9d39d; } .c-blue { background: #a5c6ea; } .c-pink { background: #ecb0bb; } .c-violet { background: #c6b5e6; }
+.dot.clear { background: transparent; border: 1.5px solid var(--ink-3); }
+.dot.clear::before { content: ''; position: absolute; left: 50%; top: 6px; bottom: 6px; width: 1.5px; background: var(--ink-3); transform: rotate(45deg); }
+.vm-actions { display: flex; border-top: 0.5px solid var(--line); margin-top: 12px; padding-top: 6px; }
+.vm-actions button { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 12px; color: var(--ink-2); padding: 6px 0; border-radius: 10px; }
+.vm-actions button:active { background: var(--accent-soft); color: var(--accent); }
+.vm-actions svg { width: 20px; height: 20px; }
+
+/* ---------- Notes ---------- */
+.note-badge { display: inline-flex; align-items: center; gap: 2px; vertical-align: 0.1em; margin-left: 6px; padding: 2px 7px; border-radius: 12px; background: var(--accent-soft); color: var(--accent); font: 600 11px var(--ui); line-height: 1; }
+.note-badge svg { width: 13px; height: 13px; fill: var(--accent); stroke: none; }
+.add-note { width: 100%; margin: 14px 0 4px; color: var(--accent); }
+.note-form { max-height: 0; overflow: hidden; transition: max-height 0.35s var(--ease); }
+.note-form.on { max-height: 320px; }
+.note-form textarea { width: 100%; margin-top: 10px; border: 0.5px solid var(--line); border-radius: 14px; background: var(--bg); color: var(--ink); font: 17px/1.5 var(--serif); padding: 12px 14px; resize: none; outline: none; }
+.note-form textarea:focus { border-color: var(--accent); }
+.nf-row { display: flex; gap: 10px; margin: 10px 0 6px; }
+.pill.solid { background: var(--accent); color: var(--bg); }
+.pill.ghost { background: transparent; color: var(--ink-2); }
+.note-list { margin-top: 10px; }
+.note-card { position: relative; padding: 12px 14px 8px 16px; margin: 10px 0; border-radius: 14px; background: var(--bg); border-left: 3px solid var(--gold); }
+.nc-date { font-size: 12px; color: var(--ink-3); margin-bottom: 4px; }
+.nc-text { font: 17px/1.5 var(--serif); color: var(--ink); white-space: normal; }
+.nc-actions { display: flex; gap: 16px; justify-content: flex-end; margin-top: 4px; }
+.nc-actions button { font-size: 13px; color: var(--ink-3); padding: 4px 0; }
+.nc-actions button.warn { color: var(--accent); }
+
+/* ---------- Mark as read ---------- */
+.mark-read { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 36px auto 0; padding: 12px 20px; border-radius: 24px; background: var(--bg-2); font: 15px var(--ui); color: var(--ink-2); transition: background 0.3s, color 0.3s; }
+.mark-read .ring { width: 18px; height: 18px; border-radius: 50%; border: 1.5px solid var(--ink-3); }
+.mark-read.done { background: var(--accent-soft); color: var(--accent); }
+.mark-read svg { width: 18px; height: 18px; stroke-width: 2.2; }
+.chap-end { margin-top: 18px; }
+
+/* ---------- Panel tabs / tracker / all notes ---------- */
+.seg.sub { margin: 14px 18px 8px; }
+.tracker-top { display: flex; gap: 12px; padding: 22px 18px 6px; }
+.ring-card { flex: 1; position: relative; background: var(--card); border: 0.5px solid var(--line); border-radius: 20px; padding: 16px 8px 14px; text-align: center; }
+.ring-svg { width: 96px; height: 96px; transform: rotate(-90deg); }
+.ring-svg circle { fill: none; stroke-width: 6; }
+.ring-svg .track { stroke: var(--bg-2); }
+.ring-svg .fill { stroke: var(--accent); stroke-linecap: round; transition: stroke-dashoffset 0.8s var(--ease); }
+.ring-pct { position: absolute; top: 50px; left: 0; right: 0; font: 500 26px var(--serif); color: var(--ink); }
+.ring-pct small { font-size: 14px; color: var(--ink-3); }
+.ring-label { font: 17px var(--serif); margin-top: 6px; }
+.ring-sub { font-size: 12px; color: var(--ink-3); margin-top: 2px; }
+.tracker-total { text-align: center; font-size: 13px; color: var(--ink-3); padding: 10px 0 4px; }
+.recent { padding: 0 18px; }
+.recent-row { display: flex; justify-content: space-between; width: 100%; padding: 10px 2px; border-bottom: 0.5px solid var(--line); font: 17px var(--serif); }
+.recent-row .d { font: 13px var(--ui); color: var(--ink-3); }
+.trk-row { border-bottom: 0.5px solid var(--line); }
+.trk-head { display: flex; align-items: center; gap: 12px; width: 100%; padding: 14px 22px; }
+.trk-head .nm { flex: 0 0 38%; text-align: left; font: 19px var(--serif); }
+.trk-head .bar { flex: 1; height: 5px; border-radius: 3px; background: var(--bg-2); overflow: hidden; }
+.trk-head .bar i { display: block; height: 100%; background: var(--accent); border-radius: 3px; transition: width 0.5s var(--ease); }
+.trk-head .ct { flex: 0 0 48px; text-align: right; font-size: 12.5px; color: var(--ink-3); }
+.trk-grid { display: none; grid-template-columns: repeat(6, 1fr); gap: 9px; padding: 2px 18px 16px; }
+.trk-row.open .trk-grid { display: grid; }
+.trk-c { aspect-ratio: 1; border-radius: 50%; border: 1.5px solid var(--line); border-color: color-mix(in srgb, var(--ink) 18%, transparent); font: 17px var(--serif); color: var(--ink-2); transition: background 0.25s, color 0.25s, transform 0.15s, border-color 0.25s; }
+.trk-c:active { transform: scale(0.9); }
+.trk-c.done { background: var(--accent); border-color: var(--accent); color: var(--bg); }
+.read-info { grid-column: 1 / -1; font-size: 13px; color: var(--ink-2); text-align: center; padding-top: 6px; min-height: 1.4em; }
+.read-info b { color: var(--ink); font-weight: 600; }
+.empty { text-align: center; color: var(--ink-3); padding: 80px 30px; }
+.empty svg { width: 34px; height: 34px; opacity: 0.6; }
+.empty p { font: 19px var(--serif); color: var(--ink-2); margin: 12px 0 0; }
+.empty p.sub { font: 14px var(--ui); color: var(--ink-3); margin-top: 6px; }
+.all-note { display: block; width: 100%; text-align: left; padding: 14px 22px; border-bottom: 0.5px solid var(--line); }
+.all-note .r { display: flex; justify-content: space-between; font-size: 13px; font-weight: 600; color: var(--accent); margin-bottom: 4px; }
+.all-note .r span { font-weight: 400; color: var(--ink-3); }
+.all-note .x { font: 17px/1.45 var(--serif); color: var(--ink); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.ring-svg .fill.zero { opacity: 0; }

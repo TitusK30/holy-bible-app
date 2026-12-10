@@ -4,6 +4,10 @@ import {
   safeInline, plainText, approxTokens, hasRV,
 } from './data.js';
 import { describeMorph } from './morph.js';
+import {
+  COLORS, getHL, setHL, getNotes, addNote, editNote, deleteNote, allNotes,
+  readDate, toggleRead, recentReads, readCount, exportAll, importAll, fmtDate,
+} from './user.js';
 
 const $ = (s, el = document) => el.querySelector(s);
 const h = (tag, cls, html) => {
@@ -95,11 +99,39 @@ async function renderChapter(book, ch) {
     if (settings.inline && words[i]?.length) {
       ve.append(h('span', 'inline-orig' + (isHeb ? ' heb' : ''), esc(words[i].filter((w) => w[5] !== 2).map((w) => w[0]).join(' '))));
     }
+    decorateVerse(ve, book, ch, v);
     el.append(ve);
   });
   const nx = step(book, ch, 1);
+  const mark = h('button', 'mark-read');
+  mark.dataset.book = book; mark.dataset.ch = ch;
+  paintMark(mark);
+  el.append(mark);
   el.append(h('div', 'chap-end', nx ? `Swipe for ${esc(refLabel(nx.book, nx.ch))}` : 'The end of the Bible'));
   return el;
+}
+
+function decorateVerse(ve, book, ch, v) {
+  const c = getHL(book, ch, v);
+  COLORS.forEach((x) => ve.classList.toggle('hl-' + x, x === c));
+  ve.querySelector('.note-badge')?.remove();
+  const n = getNotes(book, ch, v).length;
+  if (n) {
+    const b = h('button', 'note-badge', `<svg viewBox="0 0 24 24"><path d="M5 4h14v12H9l-4 4z"/></svg>${n > 1 ? `<span>${n}</span>` : ''}`);
+    b.setAttribute('aria-label', `${n} note${n > 1 ? 's' : ''}`);
+    const inl = ve.querySelector('.inline-orig');
+    inl ? inl.before(b) : ve.append(b);
+  }
+}
+function refreshVerse(book, ch, v) {
+  document.querySelectorAll(`.chapter[data-book="${book}"][data-ch="${ch}"] .verse[data-v="${v}"]`).forEach((ve) => decorateVerse(ve, book, ch, v));
+}
+function paintMark(btn) {
+  const d = readDate(btn.dataset.book, +btn.dataset.ch);
+  btn.classList.toggle('done', !!d);
+  btn.innerHTML = d
+    ? `<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Read · ${esc(fmtDate(d))}`
+    : '<span class="ring"></span>Mark chapter as read';
 }
 
 // ---------- Pager (swipe between chapters) ----------
@@ -350,10 +382,20 @@ async function showVerse(book, ch, v, active = -1) {
 
 // taps in the reader
 pager.addEventListener('click', (e) => {
+  if (suppressClick) { suppressClick = false; e.preventDefault(); return; }
   const chap = e.target.closest('.chapter');
   if (!chap) return;
   const book = chap.dataset.book, ch = +chap.dataset.ch;
+  const mk = e.target.closest('.mark-read');
+  if (mk) {
+    const on = toggleRead(book, ch);
+    paintMark(mk);
+    if (on) mk.animate([{ transform: 'scale(0.96)' }, { transform: 'scale(1)' }], { duration: 260, easing: 'ease-out' });
+    return;
+  }
   const verseEl = e.target.closest('.verse');
+  const nb = e.target.closest('.note-badge');
+  if (nb && verseEl) { openNotes(book, ch, +verseEl.dataset.v); return; }
   document.querySelectorAll('.w.on, .verse.sel').forEach((x) => x.classList.remove('on', 'sel'));
   const wEl = e.target.closest('.w');
   if (wEl && verseEl) {
@@ -376,13 +418,131 @@ pager.addEventListener('click', (e) => {
   }
 });
 
+// ---------- Long-press verse menu (highlight, note, copy) ----------
+let suppressClick = false;
+const vmenu = h('div', 'vmenu');
+document.body.append(vmenu);
+let pressTimer = null, pressStart = null;
+pager.addEventListener('pointerdown', (e) => {
+  const ve = e.target.closest('.verse');
+  if (!ve || e.target.closest('.note-badge')) return;
+  pressStart = { x: e.clientX, y: e.clientY };
+  clearTimeout(pressTimer);
+  pressTimer = setTimeout(() => {
+    pressTimer = null;
+    suppressClick = true;
+    setTimeout(() => { suppressClick = false; }, 900);
+    openVerseMenu(ve);
+  }, 480);
+});
+const cancelPress = () => { clearTimeout(pressTimer); pressTimer = null; };
+pager.addEventListener('pointermove', (e) => {
+  if (pressTimer && pressStart && Math.hypot(e.clientX - pressStart.x, e.clientY - pressStart.y) > 9) cancelPress();
+});
+['pointerup', 'pointercancel', 'scroll'].forEach((ev) => pager.addEventListener(ev, cancelPress, true));
+pager.addEventListener('contextmenu', (e) => { if (e.target.closest('.verse')) e.preventDefault(); });
+
+function openVerseMenu(ve) {
+  const chap = ve.closest('.chapter');
+  const book = chap.dataset.book, ch = +chap.dataset.ch, v = +ve.dataset.v;
+  document.querySelectorAll('.verse.pressed').forEach((x) => x.classList.remove('pressed'));
+  ve.classList.add('pressed');
+  const cur = getHL(book, ch, v);
+  vmenu.innerHTML = `<div class="vm-ref">${esc(refLabel(book, ch, v))}</div>
+    <div class="vm-colors">${COLORS.map((c) => `<button class="dot c-${c}${cur === c ? ' on' : ''}" data-c="${c}" aria-label="${c}"></button>`).join('')}
+      <button class="dot clear${cur ? '' : ' on'}" data-c="" aria-label="No highlight"></button></div>
+    <div class="vm-actions">
+      <button data-a="note"><svg viewBox="0 0 24 24"><path d="M5 4h14v12H9l-4 4z"/></svg>Note</button>
+      <button data-a="il"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h10M4 17h7"/></svg>Interlinear</button>
+      <button data-a="copy"><svg viewBox="0 0 24 24"><rect x="8" y="8" width="11" height="12" rx="2"/><path d="M5 15V5a1 1 0 0 1 1-1h9"/></svg>Copy</button>
+    </div>`;
+  const r = ve.getBoundingClientRect();
+  const mh = 132;
+  const top = r.top > mh + 70 ? r.top - mh - 8 : Math.min(r.bottom + 8, innerHeight - mh - 20);
+  vmenu.style.top = top + 'px';
+  vmenu.classList.add('on');
+  scrim.classList.add('on', 'light');
+  vmenu.querySelectorAll('[data-c]').forEach((b) => {
+    b.onclick = () => { setHL(book, ch, v, b.dataset.c || null); refreshVerse(book, ch, v); closeVerseMenu(); };
+  });
+  vmenu.querySelector('[data-a="note"]').onclick = () => { closeVerseMenu(); openNotes(book, ch, v, true); };
+  vmenu.querySelector('[data-a="il"]').onclick = () => { closeVerseMenu(); showVerse(book, ch, v); };
+  vmenu.querySelector('[data-a="copy"]').onclick = async (e) => {
+    const { verse } = await verseContext(book, ch, v);
+    try { await navigator.clipboard.writeText(`${plainText(verse)} — ${refLabel(book, ch, v)}`); e.currentTarget.lastChild.textContent = 'Copied'; } catch {}
+    setTimeout(closeVerseMenu, 500);
+  };
+}
+function closeVerseMenu() {
+  vmenu.classList.remove('on');
+  document.querySelectorAll('.verse.pressed').forEach((x) => x.classList.remove('pressed'));
+  if (sheetState === 'closed') scrim.classList.remove('on');
+  scrim.classList.remove('light');
+}
+scrim.addEventListener('click', closeVerseMenu);
+pager.addEventListener('scroll', closeVerseMenu, true);
+
+// ---------- Notes sheet ----------
+async function openNotes(book, ch, v, compose = false) {
+  const { verse } = await verseContext(book, ch, v);
+  const box = h('div', 'notes');
+  box.append(h('div', 'sh-ref', `<span>${esc(refLabel(book, ch, v))}</span><span class="lang">My notes</span>`));
+  box.append(h('div', 'verse-en', safeInline(verse.replace(/\[[GH]\d+\]/g, ''))));
+  const list = h('div', 'note-list');
+  const form = h('div', 'note-form', `<textarea rows="3" placeholder="Write a note, a prayer, a thought…"></textarea><div class="nf-row"><button class="pill ghost" data-x>Cancel</button><button class="pill solid" data-s>Save note</button></div>`);
+  const ta = $('textarea', form);
+  let editing = null;
+  const paint = () => {
+    list.replaceChildren();
+    const notes = getNotes(book, ch, v).slice().reverse();
+    if (!notes.length) list.append(h('div', 'legend', 'No notes yet for this verse.'));
+    for (const n of notes) {
+      const card = h('div', 'note-card');
+      card.innerHTML = `<div class="nc-date">${esc(fmtDate(n.at, true))}${n.edited ? ' · edited' : ''}</div><div class="nc-text">${esc(n.text).replace(/\n/g, '<br>')}</div>
+        <div class="nc-actions"><button data-e>Edit</button><button data-d>Delete</button></div>`;
+      $('[data-e]', card).onclick = () => { editing = n.id; ta.value = n.text; form.classList.add('on'); $('[data-s]', form).textContent = 'Save changes'; ta.focus(); };
+      const del = $('[data-d]', card);
+      del.onclick = () => {
+        if (del.dataset.sure) { deleteNote(book, ch, v, n.id); refreshVerse(book, ch, v); paint(); }
+        else { del.dataset.sure = 1; del.textContent = 'Tap again to delete'; del.classList.add('warn'); }
+      };
+      list.append(card);
+    }
+  };
+  const addBtn = h('button', 'pill add-note', '+ Add a note');
+  addBtn.onclick = () => { editing = null; ta.value = ''; $('[data-s]', form).textContent = 'Save note'; form.classList.add('on'); setSheet('full'); setTimeout(() => ta.focus(), 250); };
+  $('[data-x]', form).onclick = () => { form.classList.remove('on'); ta.blur(); };
+  $('[data-s]', form).onclick = () => {
+    const t = ta.value.trim();
+    if (!t) return;
+    editing ? editNote(book, ch, v, editing, t) : addNote(book, ch, v, t);
+    editing = null; ta.value = ''; form.classList.remove('on'); ta.blur();
+    refreshVerse(book, ch, v); paint();
+  };
+  box.append(addBtn, form, list);
+  paint();
+  openSheet(box, compose ? 'full' : 'half');
+  if (compose) addBtn.click();
+}
+
 // ---------- Books panel ----------
 const booksPanel = $('#books-panel');
 let testament = 'NT';
+let panelTab = 'books';
+function renderPanel() {
+  booksPanel.querySelectorAll('.tabs button').forEach((b) => b.classList.toggle('on', b.dataset.tab === panelTab));
+  if (panelTab === 'books') renderBooks();
+  else if (panelTab === 'reading') renderTracker();
+  else renderAllNotes();
+  $('#book-list').scrollTop = 0;
+}
+booksPanel.querySelectorAll('.tabs button').forEach((b) => { b.onclick = () => { panelTab = b.dataset.tab; renderPanel(); }; });
 function renderBooks() {
   const list = $('#book-list');
   list.replaceChildren();
-  booksPanel.querySelectorAll('.seg button').forEach((b) => b.classList.toggle('on', b.dataset.t === testament));
+  const seg = h('div', 'seg sub', ['OT', 'NT'].map((t) => `<button data-t="${t}" class="${t === testament ? 'on' : ''}">${t === 'OT' ? 'Old Testament' : 'New Testament'}</button>`).join(''));
+  seg.querySelectorAll('button').forEach((b) => { b.onclick = () => { testament = b.dataset.t; renderBooks(); }; });
+  list.append(seg);
   for (const b of getBooks().filter((x) => x.t === testament)) {
     const row = h('div', 'book-row' + (b.id === pos.book ? ' cur open' : ''));
     const btn = h('button', null, `<span>${esc(b.name)}</span><span class="n">${b.chapters}</span>`);
@@ -403,18 +563,113 @@ function renderBooks() {
     if (row.classList.contains('open')) requestAnimationFrame(() => { grid.style.maxHeight = grid.scrollHeight + 40 + 'px'; });
   }
 }
-booksPanel.querySelectorAll('.seg button').forEach((b) => { b.onclick = () => { testament = b.dataset.t; renderBooks(); $('#book-list').scrollTop = 0; }; });
+
+// ---------- Reading tracker ----------
+function ring(pct, label, sub) {
+  const r = 34, c = 2 * Math.PI * r;
+  return `<div class="ring-card"><svg viewBox="0 0 80 80" class="ring-svg"><circle cx="40" cy="40" r="${r}" class="track"/><circle cx="40" cy="40" r="${r}" class="fill${pct ? '' : ' zero'}" stroke-dasharray="${c}" stroke-dashoffset="${c * (1 - pct)}"/></svg>
+    <div class="ring-pct">${Math.round(pct * 100)}<small>%</small></div><div class="ring-label">${label}</div><div class="ring-sub">${sub}</div></div>`;
+}
+function renderTracker() {
+  const list = $('#book-list');
+  list.replaceChildren();
+  const bs = getBooks();
+  const summary = h('div');
+  list.append(summary);
+  paintSummary(summary);
+  const seg = h('div', 'seg sub', ['OT', 'NT'].map((t) => `<button data-t="${t}" class="${t === testament ? 'on' : ''}">${t === 'OT' ? 'Old Testament' : 'New Testament'}</button>`).join(''));
+  seg.querySelectorAll('button').forEach((b) => { b.onclick = () => { testament = b.dataset.t; renderTracker(); }; });
+  list.append(seg);
+  trackerRows(list, bs, () => paintSummary(summary));
+}
+function paintSummary(list) {
+  list.replaceChildren();
+  const bs = getBooks();
+  const sum = (t) => bs.filter((b) => b.t === t).reduce((a, b) => [a[0] + readCount(b.id), a[1] + b.chapters], [0, 0]);
+  const [or, ot] = sum('OT'), [nr, nt] = sum('NT');
+  const top = h('div', 'tracker-top', ring(or / ot, 'Old Testament', `${or} of ${ot} chapters`) + ring(nr / nt, 'New Testament', `${nr} of ${nt} chapters`));
+  list.append(top);
+  list.append(h('div', 'tracker-total', `Whole Bible · ${or + nr} of ${ot + nt} chapters · ${Math.round(((or + nr) / (ot + nt)) * 1000) / 10}%`));
+  const recent = recentReads();
+  if (recent.length) {
+    const rc = h('div', 'recent');
+    rc.append(h('div', 'strip-label', 'Recently read'));
+    for (const r of recent) {
+      const b = h('button', 'recent-row', `<span>${esc(refLabel(r.book, r.ch))}</span><span class="d">${esc(fmtDate(r.at))}</span>`);
+      b.onclick = () => { closePanel(booksPanel); show(r.book, r.ch); };
+      rc.append(b);
+    }
+    list.append(rc);
+  }
+}
+function trackerRows(list, bs, onChange) {
+  const info = h('div', 'read-info');
+  for (const b of bs.filter((x) => x.t === testament)) {
+    const row = h('div', 'trk-row');
+    const n = readCount(b.id);
+    const head = h('button', 'trk-head', `<span class="nm">${esc(b.name)}</span><span class="bar"><i style="width:${(n / b.chapters) * 100}%"></i></span><span class="ct">${n}/${b.chapters}</span>`);
+    const grid = h('div', 'trk-grid');
+    head.onclick = () => {
+      const open = !row.classList.contains('open');
+      list.querySelectorAll('.trk-row.open').forEach((x) => x.classList.remove('open'));
+      if (open) {
+        row.classList.add('open');
+        grid.replaceChildren();
+        for (let c = 1; c <= b.chapters; c++) {
+          const cb = h('button', 'trk-c' + (readDate(b.id, c) ? ' done' : ''), String(c));
+          cb.onclick = () => {
+            const on = toggleRead(b.id, c);
+            cb.classList.toggle('done', on);
+            const k = readCount(b.id);
+            $('.ct', head).textContent = `${k}/${b.chapters}`;
+            $('.bar i', head).style.width = (k / b.chapters) * 100 + '%';
+            showReadInfo(b.id, c, cb);
+            onChange();
+          };
+          cb.oncontextmenu = (e) => e.preventDefault();
+          grid.append(cb);
+        }
+        grid.append(info);
+        info.textContent = 'Tap a circle when you finish a chapter. The date is saved.';
+      }
+    };
+    row.append(head, grid);
+    list.append(row);
+  }
+  function showReadInfo(book, c, cb) {
+    const d = readDate(book, c);
+    info.innerHTML = d ? `<b>${esc(refLabel(book, c))}</b> · read ${esc(fmtDate(d, true))}` : `<b>${esc(refLabel(book, c))}</b> · marked unread`;
+  }
+}
+
+// ---------- All notes ----------
+function renderAllNotes() {
+  const list = $('#book-list');
+  list.replaceChildren();
+  const notes = allNotes();
+  if (!notes.length) {
+    list.append(h('div', 'empty', '<svg viewBox="0 0 24 24"><path d="M5 4h14v12H9l-4 4z"/></svg><p>Your notes will gather here.</p><p class="sub">Hold any verse and choose Note.</p>'));
+    return;
+  }
+  list.append(h('div', 's-status', `${notes.length} note${notes.length > 1 ? 's' : ''}`));
+  for (const n of notes) {
+    const b = h('button', 'all-note', `<div class="r">${esc(refLabel(n.book, n.ch, n.v))}<span>${esc(fmtDate(n.edited || n.at))}</span></div><div class="x">${esc(n.text)}</div>`);
+    b.onclick = () => { closePanel(booksPanel); show(n.book, n.ch, n.v).then(() => openNotes(n.book, n.ch, n.v)); };
+    list.append(b);
+  }
+}
 function openPanel(p) { p.classList.add('on'); p.setAttribute('aria-hidden', 'false'); }
 function closePanel(p) { p.classList.remove('on'); p.setAttribute('aria-hidden', 'true'); }
 document.querySelectorAll('.panel .close-btn').forEach((b) => { b.onclick = () => closePanel(b.closest('.panel')); });
-function openBooks() {
+function openBooks(tab = 'books') {
   testament = getBook(pos.book).t;
-  renderBooks();
+  panelTab = tab;
+  renderPanel();
   openPanel(booksPanel);
-  requestAnimationFrame(() => $('.book-row.cur', booksPanel)?.scrollIntoView({ block: 'center' }));
+  if (tab === 'books') requestAnimationFrame(() => $('.book-row.cur', booksPanel)?.scrollIntoView({ block: 'center' }));
 }
-$('#btn-books').onclick = openBooks;
-$('#title').onclick = openBooks;
+$('#btn-books').onclick = () => openBooks(panelTab === 'books' ? 'books' : panelTab);
+$('#title').onclick = () => openBooks('books');
 
 // ---------- Search & concordance ----------
 const searchPanel = $('#search-panel');
@@ -510,7 +765,20 @@ async function renderSettings() {
     <div class="set-row"><span>Spacing</span><div class="stepper"><button data-lh="-1">Tight</button><button data-lh="1">Airy</button></div></div>
     <div class="set-row"><span>Underline tappable words</span><button class="toggle${settings.hints ? ' on' : ''}" data-tog="hints" aria-label="Underline tappable words"></button></div>
     <div class="set-row"><span>Greek/Hebrew under each verse</span><button class="toggle${settings.inline ? ' on' : ''}" data-tog="inline" aria-label="Original under each verse"></button></div>
-    <div class="set-note">Tap any word for its Greek or Hebrew. Tap a verse number or empty space in a verse for the whole interlinear. Swipe sideways to change chapters. Original-language text and lexicons: <a href="https://www.stepbible.org" target="_blank" rel="noopener">STEP Bible</a> (CC BY 4.0). English: ${settings.source === 'rcv' ? 'Holy Bible Recovery Version © Living Stream Ministry' : 'King James Version (public domain)'}.</div>`;
+    <div class="set-row"><span>Highlights, notes &amp; reading</span><span><button class="link-btn" id="bk-export">Back up</button> · <button class="link-btn" id="bk-import">Restore</button></span><input type="file" id="bk-file" accept=".json,application/json" hidden></div>
+    <div class="set-note">Hold a verse to highlight it or add a note. Tap any word for its Greek or Hebrew. Tap a verse number or empty space in a verse for the whole interlinear. Swipe sideways to change chapters. Original-language text and lexicons: <a href="https://www.stepbible.org" target="_blank" rel="noopener">STEP Bible</a> (CC BY 4.0). English: ${settings.source === 'rcv' ? 'Holy Bible Recovery Version © Living Stream Ministry' : 'King James Version (public domain)'}.</div>`;
+  $('#bk-export', pop).onclick = async () => {
+    const data = exportAll();
+    const file = new File([data], `bible-backup-${new Date().toISOString().slice(0, 10)}.json`, { type: 'application/json' });
+    if (navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file], title: 'Bible backup' }); return; } catch { return; } }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name; a.click();
+  };
+  $('#bk-import', pop).onclick = () => $('#bk-file', pop).click();
+  $('#bk-file', pop).onchange = async (e) => {
+    const f = e.target.files[0]; if (!f) return;
+    try { importAll(await f.text()); show(pos.book, pos.ch); $('#bk-import', pop).textContent = 'Restored'; }
+    catch (err) { $('#bk-import', pop).textContent = 'Not a backup file'; }
+  };
   pop.querySelectorAll('[data-fs]').forEach((b) => { b.onclick = () => { settings.fs = Math.max(15, Math.min(30, settings.fs + +b.dataset.fs)); saveSettings(); applySettings(); }; });
   pop.querySelectorAll('[data-lh]').forEach((b) => { b.onclick = () => { settings.lh = Math.max(1.35, Math.min(2.1, +(settings.lh + 0.12 * b.dataset.lh).toFixed(2))); saveSettings(); applySettings(); }; });
   pop.querySelectorAll('[data-theme]').forEach((b) => { b.onclick = () => { settings.theme = b.dataset.theme; saveSettings(); applySettings(); renderSettings(); }; });
