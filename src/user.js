@@ -1,7 +1,7 @@
 // On-device user data: highlights, notes, reading tracker. Stored in localStorage.
-const KEYS = { hl: 'u.highlights', notes: 'u.notes', read: 'u.read', lsread: 'u.lsread', topics: 'u.topics', lshl: 'u.lshl' };
+const KEYS = { hl: 'u.highlights', notes: 'u.notes', read: 'u.read', lsread: 'u.lsread', topics: 'u.topics', lshl: 'u.lshl', prayers: 'u.prayers' };
 const load = (k) => { try { return JSON.parse(localStorage.getItem(k) || '{}'); } catch { return {}; } };
-const store = { hl: load(KEYS.hl), notes: load(KEYS.notes), read: load(KEYS.read), lsread: load(KEYS.lsread), topics: load(KEYS.topics), lshl: load(KEYS.lshl) };
+const store = { hl: load(KEYS.hl), notes: load(KEYS.notes), read: load(KEYS.read), lsread: load(KEYS.lsread), topics: load(KEYS.topics), lshl: load(KEYS.lshl), prayers: load(KEYS.prayers) };
 const save = (k) => localStorage.setItem(KEYS[k], JSON.stringify(store[k]));
 
 export const COLORS = ['yellow', 'green', 'blue', 'pink', 'violet'];
@@ -109,6 +109,37 @@ export function removeFromTopic(id, itemId) {
   t.items = t.items.filter((x) => x.id !== itemId); save('topics');
 }
 
+// Prayers: { id: { id, text, at, edited?, amen?: isoDate, notes: [{ id, text, at, edited? }] } }
+const now = () => new Date().toISOString();
+export const prayersList = () => Object.values(store.prayers).sort((a, b) => b.at.localeCompare(a.at));
+export const getPrayer = (id) => store.prayers[id] || null;
+export function addPrayer(text) {
+  const p = { id: uid(), text: text.trim(), at: now(), notes: [] };
+  store.prayers[p.id] = p; save('prayers'); return p;
+}
+export function editPrayer(id, text) {
+  const p = store.prayers[id]; if (!p || p.text === text.trim()) return;
+  p.text = text.trim(); p.edited = now(); save('prayers');
+}
+export function toggleAmen(id) {
+  const p = store.prayers[id]; if (!p) return false;
+  if (p.amen) delete p.amen; else p.amen = now();
+  save('prayers'); return !!p.amen;
+}
+export function deletePrayer(id) { delete store.prayers[id]; save('prayers'); }
+export function addPrayerNote(id, text) {
+  const p = store.prayers[id]; if (!p) return;
+  (p.notes ||= []).push({ id: uid(), text: text.trim(), at: now() }); save('prayers');
+}
+export function editPrayerNote(id, nid, text) {
+  const n = store.prayers[id]?.notes?.find((x) => x.id === nid); if (!n || n.text === text.trim()) return;
+  n.text = text.trim(); n.edited = now(); save('prayers');
+}
+export function deletePrayerNote(id, nid) {
+  const p = store.prayers[id]; if (!p) return;
+  p.notes = (p.notes || []).filter((x) => x.id !== nid); save('prayers');
+}
+
 // Backup
 export function exportAll() {
   return JSON.stringify({ app: 'holy-bible', version: 1, exported: new Date().toISOString(), ...store }, null, 1);
@@ -116,7 +147,8 @@ export function exportAll() {
 export function importAll(json) {
   const d = JSON.parse(json);
   if (d.app !== 'holy-bible') throw new Error('This is not a backup from this app.');
-  for (const k of ['hl', 'notes', 'read', 'lsread', 'topics', 'lshl']) { store[k] = d[k] || {}; save(k); }
+  // a backup made before a kind of data existed leaves that data as it is
+  for (const k of Object.keys(KEYS)) { if (k in d) { store[k] = d[k] || {}; save(k); } }
 }
 
 export const fmtDate = (iso, long) => new Date(iso).toLocaleDateString(undefined, long

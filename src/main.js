@@ -7,6 +7,7 @@ import { describeMorph } from './morph.js';
 import {
   COLORS, getHL, setHL, getNotes, addNote, editNote, deleteNote, allNotes,
   readDate, toggleRead, readCount, lsReadDate, toggleLsRead, lsReadCount, lsReadTotal, getLsHL, setLsHL, topicsList, getTopic, createTopic, updateTopic, deleteTopic, addToTopic, removeFromTopic, exportAll, importAll, fmtDate,
+  prayersList, getPrayer, addPrayer, editPrayer, toggleAmen, deletePrayer, addPrayerNote, editPrayerNote, deletePrayerNote,
 } from './user.js';
 import { SECTIONS, sectionOf, verseOfTheDay } from './meta.js';
 import { lsMap, lsBook, lsForChapter, loadMessage, parseRef, parseMsg, renderBlocks, spans } from './ls.js';
@@ -70,6 +71,7 @@ async function renderChapter(book, ch) {
   const kjvVerses = kjv?.chapters[ch - 1] || [];
   const words = orig?.chapters[ch - 1] || [];
   const title = ch === 1 && text.title ? text.title : b.name;
+  el.append(verseStrip(verses.length));
   const head = h('div', 'chap-head', `<div class="book">${esc(title)}</div><div class="num">${ch}</div><div class="rule"></div>`);
   el.append(head);
   if (ch === 1 && text.info?.length) el.append(h('div', 'book-info', text.info.map((x) => `<p>${safeInline(x)}</p>`).join('')));
@@ -120,8 +122,33 @@ async function renderChapter(book, ch) {
   mark.dataset.book = book; mark.dataset.ch = ch;
   paintMark(mark);
   el.append(mark);
-  el.append(h('div', 'chap-end', nx ? `Swipe for ${esc(refLabel(nx.book, nx.ch))}` : 'The end of the Bible'));
+  el.append(chapNav(book, ch));
   return el;
+}
+
+// "1 • • • 5 • • • • 10 …": one marker per verse, a number on 1 and every 5th. Tap to jump.
+function verseStrip(n) {
+  const s = h('nav', 'vstrip');
+  s.setAttribute('aria-label', 'Verses');
+  let html = '';
+  for (let v = 1; v <= n; v++) {
+    html += v === 1 || v % 5 === 0
+      ? `<button class="vs-n" data-jump="${v}" aria-label="Verse ${v}">${v}</button>`
+      : `<button class="vs-d" data-jump="${v}" aria-label="Verse ${v}"><i></i></button>`;
+  }
+  s.innerHTML = html;
+  return s;
+}
+
+// End of chapter:  ‹ (3) James (5) ›
+function chapNav(book, ch) {
+  const pv = step(book, ch, -1), nx = step(book, ch, 1);
+  const chev = (d, t) => `<button class="cn-chev" data-go="${d}" aria-label="${d < 0 ? 'Previous' : 'Next'} chapter"${t ? '' : ' disabled'}><svg viewBox="0 0 24 24"><path d="${d < 0 ? 'M15 5l-7 7 7 7' : 'M9 5l7 7-7 7'}"/></svg></button>`;
+  const circ = (d, t) => t
+    ? `<button class="cn-num" data-go="${d}" aria-label="${esc(refLabel(t.book, t.ch))}">${t.ch}${t.book !== book ? `<small>${esc(getBook(t.book).name)}</small>` : ''}</button>`
+    : '<span class="cn-num ghost"></span>';
+  const name = getBook(book).name;
+  return h('nav', 'chap-nav', `${chev(-1, pv)}${circ(-1, pv)}<span class="cn-book${name.length > 9 ? ' long' : ''}">${esc(name)}</span>${circ(1, nx)}${chev(1, nx)}`);
 }
 
 // Put each footnote / cross-reference letter just before the word it belongs to.
@@ -297,7 +324,7 @@ async function show(book, ch, verse, opts = {}) {
   pos = { book, ch };
   savePos();
   history.replaceState(null, '', `#/${book}/${ch}${verse ? '/' + verse : ''}`);
-  $('#title').textContent = refLabel(book, ch);
+  setTitle(book, ch);
   const prev = step(book, ch, -1);
   const next = step(book, ch, 1);
   const cur = await renderChapter(book, ch);
@@ -320,10 +347,16 @@ async function show(book, ch, verse, opts = {}) {
   panes[2].scrollTop = 0;
 }
 
-function focusVerse(v) {
-  const ve = panes[1].querySelector(`.verse[data-v="${v}"]`);
+function setTitle(book, ch) {
+  const t = $('#title');
+  t.textContent = refLabel(book, ch);
+  t.classList.toggle('long', t.textContent.length > 12);
+}
+
+function focusVerse(v, pane = panes[1], smooth) {
+  const ve = pane.querySelector(`.verse[data-v="${v}"]`);
   if (!ve) return;
-  panes[1].scrollTop = ve.offsetTop - 110;
+  pane.scrollTo({ top: ve.offsetTop - 110, behavior: smooth ? 'smooth' : 'instant' });
   ve.classList.add('flash');
   setTimeout(() => ve.classList.remove('flash'), 1600);
 }
@@ -348,7 +381,7 @@ function settle() {
   pos = target;
   savePos();
   history.replaceState(null, '', `#/${target.book}/${target.ch}`);
-  $('#title').textContent = refLabel(target.book, target.ch);
+  setTitle(target.book, target.ch);
   panes[1].replaceChildren(moved);
   panes[1].scrollTop = scrollTop;
   panes[idx === 0 ? 2 : 0].replaceChildren(curEl);
@@ -551,6 +584,10 @@ pager.addEventListener('click', (e) => {
   const chap = e.target.closest('.chapter');
   if (!chap) return;
   const book = chap.dataset.book, ch = +chap.dataset.ch;
+  const jump = e.target.closest('[data-jump]');
+  if (jump) { focusVerse(+jump.dataset.jump, jump.closest('.pane'), true); return; }
+  const go = e.target.closest('[data-go]');
+  if (go) { pager.scrollTo({ left: go.dataset.go < 0 ? 0 : pager.clientWidth * 2, behavior: 'smooth' }); return; }
   const mk = e.target.closest('.mark-read');
   if (mk) {
     const on = toggleRead(book, ch);
@@ -703,10 +740,12 @@ let testament = 'NT';
 let panelTab = 'books';
 function renderPanel() {
   booksPanel.querySelectorAll('.tabs button').forEach((b) => b.classList.toggle('on', b.dataset.tab === panelTab));
+  booksPanel.querySelector('.tabs button.on')?.scrollIntoView({ inline: 'nearest', block: 'nearest', behavior: 'smooth' });
   if (panelTab === 'books') renderBooks();
   else if (panelTab === 'reading') renderTracker();
   else if (panelTab === 'study') renderStudy();
   else if (panelTab === 'topics') renderTopics();
+  else if (panelTab === 'prayers') renderPrayers();
   else renderAllNotes();
   $('#book-list').scrollTop = 0;
 }
@@ -1142,7 +1181,7 @@ async function renderSettings() {
     <div class="set-row"><span>Underline tappable words</span><button class="toggle${settings.hints ? ' on' : ''}" data-tog="hints" aria-label="Underline tappable words"></button></div>
     <div class="set-row"><span>Footnotes &amp; cross references</span><button class="toggle${settings.fn !== false ? ' on' : ''}" data-tog="fn" aria-label="Footnotes and cross references"></button></div>
     <div class="set-row"><span>Greek/Hebrew under each verse</span><button class="toggle${settings.inline ? ' on' : ''}" data-tog="inline" aria-label="Original under each verse"></button></div>
-    <div class="set-row"><span>Highlights, notes &amp; reading</span><span><button class="link-btn" id="bk-export">Back up</button> · <button class="link-btn" id="bk-import">Restore</button></span><input type="file" id="bk-file" accept=".json,application/json" hidden></div>
+    <div class="set-row"><span>Highlights, notes, prayers &amp; reading</span><span><button class="link-btn" id="bk-export">Back up</button> · <button class="link-btn" id="bk-import">Restore</button></span><input type="file" id="bk-file" accept=".json,application/json" hidden></div>
     <div class="set-note">Hold a verse to highlight it or add a note. Tap any word for its Greek or Hebrew. Tap a verse number or empty space in a verse for the whole interlinear. Swipe sideways to change chapters. Original-language text and lexicons: <a href="https://www.stepbible.org" target="_blank" rel="noopener">STEP Bible</a> (CC BY 4.0). English: ${settings.source === 'rcv' ? 'Holy Bible Recovery Version © Living Stream Ministry' : 'King James Version (public domain)'}.</div>`;
   $('#bk-export', pop).onclick = async () => {
     const data = exportAll();
@@ -1655,4 +1694,133 @@ async function renderTopicDetail(list, t) {
     }
     wrap.append(card);
   }
+}
+
+// ---------- Prayers ----------
+let prFilter = 'all', prOpen = null, prEdit = null; // prEdit: { id, what: 'text' | 'note' | 'new', nid? }
+const fmtTime = (iso) => new Date(iso).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+function autosize(ta, min = 0) {
+  const fit = () => { ta.style.height = 'auto'; ta.style.height = Math.max(min, ta.scrollHeight) + 'px'; };
+  ta.addEventListener('input', fit);
+  requestAnimationFrame(fit);
+}
+function renderPrayers(keepScroll = true) {
+  const list = $('#book-list');
+  const top = list.scrollTop;
+  list.replaceChildren();
+  const all = prayersList();
+  // composer
+  const comp = h('div', 'pr-compose', `<textarea placeholder="Write a prayer…" rows="2"></textarea><div class="pr-crow"><span>${esc(fmtDate(new Date().toISOString(), true))}</span><button class="pill solid">Add prayer</button></div>`);
+  const ta = $('textarea', comp);
+  autosize(ta, 52);
+  ta.value = sessionStorage.getItem('prDraft') || '';
+  ta.oninput = () => sessionStorage.setItem('prDraft', ta.value);
+  $('button', comp).onclick = () => {
+    const v = ta.value.trim();
+    if (!v) { ta.focus(); return; }
+    const p = addPrayer(v);
+    sessionStorage.removeItem('prDraft');
+    if (prFilter === 'amen') prFilter = 'all';
+    prOpen = null; prEdit = null;
+    renderPrayers(false);
+    $(`.pr-card[data-id="${p.id}"]`)?.animate([{ opacity: 0, transform: 'translateY(-8px)' }, { opacity: 1, transform: 'none' }], { duration: 320, easing: 'ease-out' });
+  };
+  list.append(comp);
+  if (!all.length) {
+    list.append(h('div', 'empty', '<svg viewBox="0 0 24 24"><path d="M12 21s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.6-7 10-7 10z"/></svg><p>Your prayer book.</p><p class="sub">Write a prayer above. Hold a prayer to mark it Amen! when it is answered. Tap a prayer to edit it or add a note.</p>'));
+    return;
+  }
+  const amenN = all.filter((p) => p.amen).length;
+  const seg = h('div', 'seg sub pr-seg', [['all', `All ${all.length}`], ['open', `Praying ${all.length - amenN}`], ['amen', `Amen! ${amenN}`]]
+    .map(([k, t]) => `<button data-f="${k}" class="${k === prFilter ? 'on' : ''}">${t}</button>`).join(''));
+  seg.querySelectorAll('button').forEach((b) => { b.onclick = () => { prFilter = b.dataset.f; prOpen = null; prEdit = null; renderPrayers(false); }; });
+  list.append(seg);
+  list.append(h('div', 'pr-hint', 'Hold a prayer to mark it Amen! · Tap to edit or add a note'));
+  const shown = all.filter((p) => prFilter === 'all' || (prFilter === 'amen' ? p.amen : !p.amen));
+  if (!shown.length) list.append(h('div', 'pr-none', prFilter === 'amen' ? 'No answered prayers yet.' : 'Every prayer here is marked Amen!'));
+  for (const p of shown) list.append(prayerCard(p));
+  if (keepScroll) list.scrollTop = top;
+}
+function prEditor(value, placeholder, onSave, onCancel, onDelete) {
+  const box = h('div', 'pr-editor', `<textarea placeholder="${esc(placeholder)}"></textarea><div class="pr-erow">${onDelete ? '<button class="pr-del">Delete</button>' : ''}<span></span><button class="pill ghost pr-cancel">Cancel</button><button class="pill solid pr-save">Save</button></div>`);
+  const ta = $('textarea', box);
+  ta.value = value;
+  autosize(ta, 70);
+  $('.pr-save', box).onclick = (e) => { e.stopPropagation(); const v = ta.value.trim(); if (v) onSave(v); else ta.focus(); };
+  $('.pr-cancel', box).onclick = (e) => { e.stopPropagation(); onCancel(); };
+  const del = $('.pr-del', box);
+  if (del) del.onclick = (e) => {
+    e.stopPropagation();
+    if (del.dataset.sure) onDelete();
+    else { del.dataset.sure = 1; del.textContent = 'Delete?'; del.classList.add('warn'); setTimeout(() => { if (del.isConnected) { delete del.dataset.sure; del.textContent = 'Delete'; del.classList.remove('warn'); } }, 2500); }
+  };
+  box.addEventListener('click', (e) => e.stopPropagation());
+  requestAnimationFrame(() => { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); });
+  return box;
+}
+function prayerCard(p) {
+  const open = prOpen === p.id;
+  const card = h('div', 'pr-card' + (p.amen ? ' amen' : '') + (open ? ' open' : ''));
+  card.dataset.id = p.id;
+  const done = () => { prEdit = null; renderPrayers(); };
+  card.append(h('div', 'pr-date', `<span>${esc(fmtDate(p.at, true))}</span><i>${esc(fmtTime(p.at))}${p.edited ? ' · edited' : ''}</i>`));
+  if (p.amen) card.append(h('div', 'pr-stamp', 'Amen!'));
+  if (prEdit?.id === p.id && prEdit.what === 'text') {
+    card.append(prEditor(p.text, 'Your prayer', (v) => { editPrayer(p.id, v); done(); }, done, () => { deletePrayer(p.id); prOpen = null; done(); }));
+  } else card.append(h('div', 'pr-text', esc(p.text)));
+  if (p.amen) card.append(h('div', 'pr-amen-at', `Amen! · ${esc(fmtDate(p.amen))}`));
+  const notes = p.notes || [];
+  if (notes.length || (prEdit?.id === p.id && prEdit.what === 'new')) {
+    const wrap = h('div', 'pr-notes');
+    for (const n of notes) {
+      if (prEdit?.id === p.id && prEdit.nid === n.id) {
+        wrap.append(prEditor(n.text, 'Note', (v) => { editPrayerNote(p.id, n.id, v); done(); }, done, () => { deletePrayerNote(p.id, n.id); done(); }));
+        continue;
+      }
+      const ne = h('div', 'pr-note', `<div class="pr-ndate">${esc(fmtDate(n.at))}${n.edited ? ' · edited' : ''}</div><div class="pr-ntext">${esc(n.text)}</div>`);
+      if (open) ne.onclick = (e) => { e.stopPropagation(); prEdit = { id: p.id, what: 'note', nid: n.id }; renderPrayers(); };
+      wrap.append(ne);
+    }
+    if (prEdit?.id === p.id && prEdit.what === 'new') {
+      wrap.append(prEditor('', 'Add a note to this prayer…', (v) => { addPrayerNote(p.id, v); done(); }, done));
+    }
+    card.append(wrap);
+  }
+  if (open && !prEdit) {
+    const acts = h('div', 'pr-acts', `<button data-a="note"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Add note</button><button data-a="edit"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>Edit</button><button data-a="amen">${p.amen ? 'Still praying' : 'Amen!'}</button>`);
+    acts.onclick = (e) => {
+      const a = e.target.closest('button')?.dataset.a;
+      if (!a) return;
+      e.stopPropagation();
+      if (a === 'note') prEdit = { id: p.id, what: 'new' };
+      else if (a === 'edit') prEdit = { id: p.id, what: 'text' };
+      else { markAmen(p.id); return; }
+      renderPrayers();
+    };
+    card.append(acts);
+  }
+  card.onclick = () => { if (prEdit) return; prOpen = open ? null : p.id; renderPrayers(); };
+  // hold to mark Amen!
+  let t = null, start = null, fired = false;
+  const clear = () => { clearTimeout(t); t = null; card.classList.remove('pressing'); };
+  card.addEventListener('pointerdown', (e) => {
+    if (prEdit || e.target.closest('textarea, button')) return;
+    fired = false; start = { x: e.clientX, y: e.clientY };
+    card.classList.add('pressing');
+    t = setTimeout(() => { t = null; fired = true; card.classList.remove('pressing'); markAmen(p.id); }, 520);
+  });
+  card.addEventListener('pointermove', (e) => { if (t && Math.hypot(e.clientX - start.x, e.clientY - start.y) > 9) clear(); });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach((ev) => card.addEventListener(ev, clear));
+  card.addEventListener('click', (e) => { if (fired) { fired = false; e.stopImmediatePropagation(); } }, true);
+  return card;
+}
+function markAmen(id) {
+  const on = toggleAmen(id);
+  navigator.vibrate?.(on ? [10, 40, 10] : 8);
+  prEdit = null;
+  renderPrayers();
+  const card = $(`.pr-card[data-id="${id}"]`);
+  if (on) $('.pr-stamp', card)?.animate([{ opacity: 0, transform: 'scale(1.6) rotate(-14deg)' }, { opacity: 1, transform: 'scale(1) rotate(-8deg)' }], { duration: 380, easing: 'cubic-bezier(.2,.9,.3,1.3)' });
+  else card?.animate([{ opacity: 0.5 }, { opacity: 1 }], { duration: 250 });
+  toast(on ? 'Amen!' : 'Marked as still praying');
 }
