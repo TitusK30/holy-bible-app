@@ -10,7 +10,7 @@ import {
   prayersList, getPrayer, addPrayer, editPrayer, toggleAmen, deletePrayer, addPrayerNote, editPrayerNote, deletePrayerNote, onReadChange,
 } from './user.js';
 import {
-  initViews, renderPlans, resetPlansView, renderMemory, memorizeVerse, renderSettings as renderSettingsView, resetSettingsView,
+  initViews, renderPlans, resetPlansView, renderSettings as renderSettingsView, resetSettingsView,
   todayCard, nextInPlan, unitText, openUnit, FONTS,
 } from './views.js';
 import { SECTIONS, sectionOf, verseOfTheDay } from './meta.js';
@@ -677,7 +677,6 @@ function openVerseMenu(ve) {
     <div class="vm-actions">
       <button data-a="note"><svg viewBox="0 0 24 24"><path d="M5 4h14v12H9l-4 4z"/></svg>Note</button>
       <button data-a="topic"><svg viewBox="0 0 24 24"><path d="M6 4h12v16l-6-4-6 4z"/></svg>Topic</button>
-      <button data-a="mem"><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.3-7-9.6A4 4 0 0 1 12 8a4 4 0 0 1 7 2.4C19 15.7 12 20 12 20z"/></svg>Memorize</button>
       <button data-a="il"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h10M4 17h7"/></svg>Interlinear</button>
       <button data-a="copy"><svg viewBox="0 0 24 24"><rect x="8" y="8" width="11" height="12" rx="2"/><path d="M5 15V5a1 1 0 0 1 1-1h9"/></svg>Copy</button>
     </div>`;
@@ -692,7 +691,6 @@ function openVerseMenu(ve) {
   });
   vmenu.querySelector('[data-a="note"]').onclick = () => { closeVerseMenu(); openNotes(book, ch, v, true); };
   vmenu.querySelector('[data-a="topic"]').onclick = () => { closeVerseMenu(); openTopicPicker({ type: 'v', book, ch, v }); };
-  vmenu.querySelector('[data-a="mem"]').onclick = () => { closeVerseMenu(); memorizeVerse(book, ch, v); };
   vmenu.querySelector('[data-a="il"]').onclick = () => { closeVerseMenu(); showVerse(book, ch, v); };
   vmenu.querySelector('[data-a="copy"]').onclick = async (e) => {
     const { verse } = await verseContext(book, ch, v);
@@ -757,19 +755,16 @@ const booksPanel = $('#books-panel');
 let testament = 'NT';
 let panelTab = 'books';
 function renderPanel() {
-  booksPanel.querySelectorAll('.tabs button').forEach((b) => b.classList.toggle('on', b.dataset.tab === panelTab));
-  booksPanel.querySelector('.tabs button.on')?.scrollIntoView({ inline: 'nearest', block: 'nearest', behavior: 'smooth' });
+  $('#books-title').textContent = PAGES.find((p) => p.tab === panelTab)?.title || 'Bible';
   if (panelTab === 'books') renderBooks();
   else if (panelTab === 'reading') renderTracker();
   else if (panelTab === 'study') renderStudy();
   else if (panelTab === 'topics') renderTopics();
   else if (panelTab === 'prayers') renderPrayers();
   else if (panelTab === 'plans') renderPlans($('#book-list'));
-  else if (panelTab === 'memory') renderMemory($('#book-list'));
   else renderAllNotes();
   $('#book-list').scrollTop = 0;
 }
-booksPanel.querySelectorAll('.tabs button').forEach((b) => { b.onclick = () => { if (b.dataset.tab === 'plans' && panelTab === 'plans') resetPlansView(); panelTab = b.dataset.tab; renderPanel(); }; });
 function renderBooks() {
   const list = $('#book-list');
   list.replaceChildren();
@@ -966,7 +961,6 @@ function openBooks(tab = 'books') {
   openPanel(booksPanel);
   if (tab === 'books') requestAnimationFrame(() => $('.book-row.cur', booksPanel)?.scrollIntoView({ block: 'center' }));
 }
-$('#btn-books').onclick = () => openBooks(panelTab === 'books' ? 'books' : panelTab);
 $('#title').onclick = () => openBooks('books');
 
 // ---------- Search & concordance ----------
@@ -1200,15 +1194,128 @@ function openSettings() {
   openPanel(setPanel);
 }
 $('#btn-settings').onclick = openSettings;
-// verse text as plain words, for the memory verse cards and practice ("[2]" marks a new verse in a range)
-async function verseText(m, marks) {
-  const t = await loadText(settings.source, m.book);
-  const out = [];
-  for (let v = m.v; v <= (m.v2 || m.v); v++) {
-    const x = plainText(t.chapters[m.ch - 1]?.[v - 1] || '').trim();
-    if (x) out.push((marks && v > m.v ? `[${v}] ` : '') + x);
+
+// ---------- Side menu (the ≡ button) ----------
+// One block per page. Tapping one opens that page and slides the menu away.
+const PAGES = [
+  { id: 'read', title: 'Read', icon: '<path d="M12 6.5C10.2 5.2 7.6 4.6 4 4.6v13.2c3.6 0 6.2.6 8 1.9 1.8-1.3 4.4-1.9 8-1.9V4.6c-3.6 0-6.2.6-8 1.9zM12 6.5v13.2"/>' },
+  { id: 'books', tab: 'books', title: 'Bible', sub: 'Books and chapters', icon: '<rect x="4" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.6"/>' },
+  { id: 'plans', tab: 'plans', title: 'Plans', sub: 'Reading plans', icon: '<rect x="4" y="5.5" width="16" height="14.5" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4M8.5 14l2 2 4-4"/>' },
+  { id: 'study', tab: 'study', title: 'Life-Study', sub: 'Messages by chapter', icon: '<path d="M6 4h9.5L19 7.5V20H6z"/><path d="M9 10h7M9 13.5h7M9 17h4.5"/>' },
+  { id: 'reading', tab: 'reading', title: 'Tracker', sub: 'Chapters you’ve read', icon: '<circle cx="12" cy="12" r="8"/><path d="M8.5 12.3l2.4 2.4 4.8-5"/>' },
+  { id: 'notes', tab: 'notes', title: 'Notes', sub: 'Everything you’ve written', icon: '<path d="M5 4h14v12H9l-4 4z"/>' },
+  { id: 'topics', tab: 'topics', title: 'Topics', sub: 'Verses gathered by theme', icon: '<path d="M6 4h12v16l-6-4-6 4z"/>' },
+  { id: 'prayers', tab: 'prayers', title: 'Prayers', sub: 'Requests and answers', icon: '<path d="M12 3.5c2.6 3 4.6 5.6 4.6 8.7a4.6 4.6 0 0 1-9.2 0c0-1.6.6-3 1.6-4.3.3 1.4 1 2.3 2 2.7-.5-2.6.1-4.9 1-7.1z"/><path d="M6 20.5h12"/>' },
+  { id: 'search', title: 'Search', sub: 'Words, phrases, Greek & Hebrew', icon: '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>' },
+  { id: 'settings', title: 'Settings', sub: 'Text, themes, offline, backup', icon: $('#btn-settings svg').innerHTML, gear: true },
+];
+const drawer = $('#drawer');
+const drawerScrim = $('#drawer-scrim');
+const drList = $('.dr-list', drawer);
+function currentPage() {
+  if (setPanel.classList.contains('on')) return 'settings';
+  if (searchPanel.classList.contains('on')) return 'search';
+  if (lsPanel.classList.contains('on')) return 'study';
+  if (booksPanel.classList.contains('on')) return panelTab;
+  return 'read';
+}
+function paintDrawer() {
+  const cur = currentPage();
+  drList.replaceChildren();
+  for (const pg of PAGES) {
+    if (pg.id === 'settings') drList.append(h('div', 'dr-sep'));
+    const sub = pg.id === 'read' ? refLabel(pos.book, pos.ch) : pg.sub;
+    const b = h('button', `dr-item${pg.id === cur ? ' on' : ''}`, `<span class="dr-ico"><svg viewBox="0 0 24 24"${pg.gear ? ' class="gear"' : ''}>${pg.icon}</svg></span><span class="dr-txt"><b>${esc(pg.title)}</b><small>${esc(sub)}</small></span>`);
+    if (pg.id === cur) b.setAttribute('aria-current', 'page');
+    b.onclick = () => goPage(pg.id);
+    drList.append(b);
   }
-  return out.join(' ');
+}
+function openDrawer() {
+  paintDrawer();
+  drawer.style.transform = '';
+  drawer.classList.add('on');
+  drawerScrim.classList.add('on');
+  drawer.setAttribute('aria-hidden', 'false');
+  $('#btn-menu').setAttribute('aria-expanded', 'true');
+  requestAnimationFrame(() => $('.dr-item.on', drawer)?.scrollIntoView({ block: 'nearest' }));
+}
+function closeDrawer() {
+  drawer.style.transform = '';
+  drawerScrim.style.opacity = '';
+  drawer.classList.remove('on');
+  drawerScrim.classList.remove('on');
+  drawer.setAttribute('aria-hidden', 'true');
+  $('#btn-menu').setAttribute('aria-expanded', 'false');
+}
+// Switching from one full page to another happens behind the menu, without the slide-up.
+function swapPanels(keep) {
+  for (const p of [booksPanel, searchPanel, setPanel, lsPanel]) {
+    if (p === keep || !p.classList.contains('on')) continue;
+    p.classList.add('instant');
+    closePanel(p);
+    setTimeout(() => p.classList.remove('instant'), 60);
+  }
+}
+function instantOpen(p, open) {
+  const was = [booksPanel, searchPanel, setPanel, lsPanel].some((x) => x.classList.contains('on'));
+  if (was) p.classList.add('instant');
+  open();
+  swapPanels(p);
+  if (was) setTimeout(() => p.classList.remove('instant'), 60);
+}
+function goPage(id) {
+  const pg = PAGES.find((x) => x.id === id);
+  if (id === currentPage()) { closeDrawer(); return; }
+  closeDrawer();
+  closeVerseMenu();
+  if (id === 'read') { for (const p of [booksPanel, searchPanel, setPanel, lsPanel]) closePanel(p); return; }
+  if (id === 'search') return instantOpen(searchPanel, () => openSearch());
+  if (id === 'settings') return instantOpen(setPanel, openSettings);
+  if (id === 'plans') resetPlansView();
+  if (booksPanel.classList.contains('on')) {
+    swapPanels(booksPanel);
+    panelTab = pg.tab;
+    renderPanel();
+    $('#book-list').animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: 'ease-out' });
+    return;
+  }
+  instantOpen(booksPanel, () => openBooks(pg.tab));
+}
+$('#btn-menu').onclick = openDrawer;
+document.querySelectorAll('.panel .menu-btn').forEach((b) => { b.onclick = openDrawer; });
+drawerScrim.onclick = closeDrawer;
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && drawer.classList.contains('on')) closeDrawer(); });
+// Swipe the menu back to the left to close it. It follows the finger, and the
+// reader underneath never sees these touches, so chapter swiping isn't affected.
+{
+  let x0 = null, y0 = 0, dx = 0, horiz = null;
+  const start = (e) => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; dx = 0; horiz = null; };
+  const move = (e) => {
+    if (x0 == null) return;
+    const t = e.touches[0];
+    const mx = t.clientX - x0, my = t.clientY - y0;
+    if (horiz == null && Math.abs(mx) + Math.abs(my) > 8) horiz = Math.abs(mx) > Math.abs(my);
+    if (!horiz) return;
+    e.preventDefault();
+    dx = Math.min(0, mx);
+    drawer.classList.add('drag');
+    drawer.style.transform = `translateX(${dx}px)`;
+    drawerScrim.style.opacity = String(Math.max(0, 1 + dx / drawer.offsetWidth));
+  };
+  const end = () => {
+    if (x0 == null) return;
+    drawer.classList.remove('drag');
+    if (horiz && dx < -Math.min(80, drawer.offsetWidth * 0.25)) closeDrawer();
+    else { drawer.style.transform = ''; drawerScrim.style.opacity = ''; }
+    x0 = null;
+  };
+  for (const el of [drawer, drawerScrim]) {
+    el.addEventListener('touchstart', start, { passive: true });
+    el.addEventListener('touchmove', move, { passive: false });
+    el.addEventListener('touchend', end);
+    el.addEventListener('touchcancel', end);
+  }
 }
 async function sampleText() {
   try { const t = await loadText(settings.source, 'Jhn'); return t.chapters[0].slice(0, 2).map((v) => safeInline(plainText(v))); } catch { return null; }
@@ -1216,7 +1323,7 @@ async function sampleText() {
 initViews({
   settings, saveSettings, applySettings, toast, show: (b, c, v) => show(b, c, v), openMessage: (s, n) => openMessage(s, n),
   closeBooks: () => closePanel(booksPanel), rerenderPanel: () => renderPanel(), rerenderReader: () => show(pos.book, pos.ch),
-  verseText, sampleText,
+  sampleText,
 });
 
 // Under "Mark chapter as read": the next reading in today's plan, when this chapter is part of it.

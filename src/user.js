@@ -1,8 +1,8 @@
 // On-device user data: highlights, notes, reading tracker. Stored in localStorage.
-const KEYS = { hl: 'u.highlights', notes: 'u.notes', read: 'u.read', lsread: 'u.lsread', topics: 'u.topics', lshl: 'u.lshl', prayers: 'u.prayers', plans: 'u.plans', memory: 'u.memory' };
+const KEYS = { hl: 'u.highlights', notes: 'u.notes', read: 'u.read', lsread: 'u.lsread', topics: 'u.topics', lshl: 'u.lshl', prayers: 'u.prayers', plans: 'u.plans' };
 const load = (k) => { try { return JSON.parse(localStorage.getItem(k) || '{}'); } catch { return {}; } };
-const store = { hl: load(KEYS.hl), notes: load(KEYS.notes), read: load(KEYS.read), lsread: load(KEYS.lsread), topics: load(KEYS.topics), lshl: load(KEYS.lshl), prayers: load(KEYS.prayers), plans: load(KEYS.plans), memory: load(KEYS.memory) };
-// plans.js and memory.js keep their data here too, so Back up / Restore covers them
+const store = { hl: load(KEYS.hl), notes: load(KEYS.notes), read: load(KEYS.read), lsread: load(KEYS.lsread), topics: load(KEYS.topics), lshl: load(KEYS.lshl), prayers: load(KEYS.prayers), plans: load(KEYS.plans) };
+// plans.js keeps its data here too, so Back up / Restore covers them
 export const getStore = (k) => store[k];
 export const saveStore = (k) => save(k);
 const listeners = new Set();

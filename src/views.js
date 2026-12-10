@@ -1,4 +1,4 @@
-// Reading plans, memory verses, settings and the offline check.
+// Reading plans, settings and the offline check.
 import { getBook, getBooks } from './data.js';
 import { SECTIONS } from './meta.js';
 import { toggleRead, toggleLsRead, exportAll, importAll } from './user.js';
@@ -7,7 +7,6 @@ import {
   unitDone, runs, runLabel, ymd, addDays, fmtDay, dateOf, dayDiff,
 } from './plans.js';
 import { GROUPS, appShell, checkAll, mb, sync, onSync, startSync } from './offline.js';
-import { memList, addMem, removeMem, setMemorized, reviewMem, isDue, memLabel, parseReference, INTERVALS, getMem, findMem } from './memory.js';
 
 const $ = (s, el = document) => el.querySelector(s);
 const h = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
@@ -21,7 +20,6 @@ const I = {
   close: '<svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17"/></svg>',
   plan: '<svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4M8.5 14.5l2 2 4-4"/></svg>',
   book: '<svg viewBox="0 0 24 24"><path d="M5 5.5C7.5 4.5 10 4.7 12 6.2c2-1.5 4.5-1.7 7-.7V18c-2.5-1-5-.8-7 .7-2-1.5-4.5-1.7-7-.7z M12 6.2V18.7"/></svg>',
-  heart: '<svg viewBox="0 0 24 24"><path d="M12 20s-7-4.3-7-9.6A4 4 0 0 1 12 8a4 4 0 0 1 7 2.4C19 15.7 12 20 12 20z"/></svg>',
   cloud: '<svg viewBox="0 0 24 24"><path d="M7 18a4.5 4.5 0 0 1-.6-9A6 6 0 0 1 18 10.5 3.8 3.8 0 0 1 17.5 18z"/><path d="M12 11v5M9.8 13.8 12 16l2.2-2.2"/></svg>',
 };
 let ctx;
@@ -476,147 +474,6 @@ export const unitText = (u) => (u.t === 'c' ? `${getBook(u.book).name} ${u.ch}` 
 export { openUnit };
 
 // ======================================================================
-// Memory verses
-// ======================================================================
-let memFilter = 'due';
-export async function renderMemory(list) {
-  const t = ymd();
-  const all = memList();
-  const due = all.filter((m) => isDue(m, t));
-  const learning = all.filter((m) => !m.memorized);
-  const known = all.filter((m) => m.memorized);
-  if (memFilter === 'due' && !due.length) memFilter = all.length ? 'learning' : 'due';
-  if (memFilter === 'learning' && !learning.length && known.length) memFilter = 'memorized';
-  const frag = document.createDocumentFragment();
-
-  const add = h('div', 'tp-new top mem-add', '<input type="text" placeholder="Add a verse, like John 3:16" autocomplete="off" autocorrect="off" enterkeyhint="done" /><button class="pill solid">Add</button>');
-  const inp = $('input', add);
-  const doAdd = () => {
-    const r = parseReference(inp.value);
-    if (!r) { ctx.toast('Try a reference like John 3:16'); inp.focus(); return; }
-    const { added } = addMem(r);
-    ctx.toast(added ? `Added ${memLabel(r)}` : `${memLabel(r)} is already here`);
-    inp.value = ''; inp.blur();
-    memFilter = 'due';
-    renderMemory(list);
-  };
-  $('button', add).onclick = doAdd;
-  inp.onkeydown = (e) => { if (e.key === 'Enter') doAdd(); };
-  frag.append(add);
-
-  if (!all.length) {
-    frag.append(h('div', 'empty', `${I.heart}<p>Hide the word in your heart.</p><p class="sub">Add a verse above, or hold any verse while reading and choose Memorize. Short daily reviews space themselves out as a verse sticks.</p>`));
-    list.replaceChildren(frag);
-    return;
-  }
-  if (due.length) {
-    const hero = h('button', 'mem-hero', `<div><b>${plural(due.length, 'verse')} to review</b><span>About ${Math.max(1, Math.round(due.length * 1.5))} min · today</span></div><i>Start</i>`);
-    hero.onclick = () => practice(due.map((m) => m.id), () => renderMemory(list));
-    frag.append(hero);
-  } else {
-    const next = all.filter((m) => m.due > t).sort((a, b) => a.due.localeCompare(b.due))[0];
-    frag.append(h('div', 'mem-calm', `<b>All caught up.</b><span>${next ? `Next review ${esc(dayLabel(next.due).toLowerCase() === 'tomorrow' ? 'tomorrow' : 'on ' + fmtDay(next.due))}` : ''}</span>`));
-  }
-  frag.append(seg([['due', `Due ${due.length}`], ['learning', `Learning ${learning.length}`], ['memorized', `Memorized ${known.length}`]], memFilter, (k) => { memFilter = k; renderMemory(list); }));
-  const shown = memFilter === 'due' ? due : memFilter === 'learning' ? learning : known;
-  if (!shown.length) frag.append(h('div', 'pr-none', memFilter === 'memorized' ? 'Verses you know by heart will gather here.' : 'Nothing here right now.'));
-  const wrap = h('div', 'mem-list');
-  for (const m of shown) {
-    const card = h('button', 'mem-card');
-    const dots = Array.from({ length: 5 }, (_, i) => `<i class="${i < Math.min(5, m.box) ? 'on' : ''}"></i>`).join('');
-    const when = isDue(m, t) ? 'Due today' : `Review ${dayLabel(m.due) === 'Tomorrow' ? 'tomorrow' : 'in ' + plural(dayDiff(t, m.due), 'day')}`;
-    card.innerHTML = `<div class="mc-ref">${esc(memLabel(m))}${m.memorized ? '<span class="chip good">Memorized</span>' : ''}</div><div class="mc-text"></div><div class="mc-foot"><span class="mc-dots" aria-label="Strength">${dots}</span><span>${esc(when)}</span></div>`;
-    ctx.verseText(m).then((tx) => { $('.mc-text', card).textContent = tx; });
-    card.onclick = () => practice([m.id], () => renderMemory(list));
-    wrap.append(card);
-  }
-  frag.append(wrap);
-  list.replaceChildren(frag);
-}
-export function memorizeVerse(book, ch, v) {
-  const { m, added } = addMem({ book, ch, v });
-  ctx.toast(added ? `Added ${memLabel(m)} to Memory verses` : `${memLabel(m)} is already in Memory verses`);
-}
-export const isMemorized = (book, ch, v) => !!findMem({ book, ch, v });
-
-// ---------- Practice ----------
-const LEVELS = ['Read', 'Some hidden', 'Most hidden', 'First letters'];
-function practice(ids, done) {
-  let i = 0, level = 0;
-  const wrap = h('div', 'mp-wrap');
-  const card = h('div', 'mp');
-  wrap.append(card);
-  document.body.append(wrap);
-  requestAnimationFrame(() => wrap.classList.add('on'));
-  const close = () => { wrap.classList.remove('on'); setTimeout(() => wrap.remove(), 320); done?.(); };
-  const paint = async () => {
-    const m = getMem(ids[i]);
-    if (!m) { close(); return; }
-    const text = await ctx.verseText(m, true);
-    const words = text.split(/(\s+)/);
-    let wi = 0;
-    const html = words.map((w) => {
-      if (/^\s+$/.test(w) || !w) return w;
-      if (/^\[\d+\]$/.test(w)) return `<sup>${w.slice(1, -1)}</sup>`;
-      const k = wi++;
-      const core = w.match(/^([“‘"(]*)(.*?)([.,;:!?”’")]*)$/);
-      const [_, pre, body, post] = core || [null, '', w, ''];
-      const hide = level === 3 || (level === 2 && k % 3 !== 0) || (level === 1 && k % 3 === 1);
-      if (!hide || !body) return esc(w);
-      const shown = level === 3 ? esc(body[0]) : '';
-      return `${esc(pre)}<span class="mp-h${level === 3 ? ' fl' : ''}" data-w="${esc(body)}"><span>${esc(body)}</span>${shown ? `<b>${shown}</b>` : ''}</span>${esc(post)}`;
-    }).join('');
-    const intervals = (g) => {
-      const top = INTERVALS.length - 1;
-      const box = g === 'again' ? Math.min(m.box, 1) : g === 'good' ? Math.min(top, m.box + 1) : g === 'easy' ? Math.min(top, m.box + 2) : m.box;
-      const n = g === 'again' ? 1 : g === 'hard' ? Math.max(1, Math.round(INTERVALS[box] / 2)) : Math.max(1, INTERVALS[box]);
-      return n === 1 ? 'tomorrow' : n < 30 ? `${n} days` : n < 60 ? '1 month' : `${Math.round(n / 30)} months`;
-    };
-    card.innerHTML = `
-      <div class="mp-top"><button class="mp-x" aria-label="Close">${I.close}</button><div class="mp-count">${ids.length > 1 ? `${i + 1} of ${ids.length}` : ''}</div><button class="mp-menu link-btn">${m.memorized ? 'Memorized ✓' : 'Mark memorized'}</button></div>
-      <div class="mp-ref">${esc(memLabel(m))}</div>
-      <div class="mp-levels">${LEVELS.map((l, k) => `<button data-l="${k}" class="${k === level ? 'on' : ''}${k < level ? ' past' : ''}"><i></i><span>${l}</span></button>`).join('')}</div>
-      <div class="mp-text">${html}</div>
-      <div class="mp-hint">${level === 0 ? 'Read it slowly, aloud if you can.' : 'Say it from memory. Tap a word to peek.'}</div>
-      <div class="mp-foot">${level < 3
-        ? `<button class="pill ghost mp-peek">Hold to see all</button><button class="pill solid mp-next">${level === 0 ? 'Start hiding words' : 'Hide more'}</button>`
-        : `<div class="mp-grades">${[['again', 'Again'], ['hard', 'Hard'], ['good', 'Good'], ['easy', 'Easy']].map(([g, l]) => `<button data-g="${g}"><b>${l}</b><span>${intervals(g)}</span></button>`).join('')}</div>`}</div>
-      <button class="mp-remove">Remove from Memory verses</button>`;
-    $('.mp-x', card).onclick = close;
-    card.querySelectorAll('[data-l]').forEach((b) => { b.onclick = () => { level = +b.dataset.l; paint(); }; });
-    card.querySelectorAll('.mp-h').forEach((s) => { s.onclick = () => s.classList.toggle('peek'); });
-    $('.mp-next', card)?.addEventListener('click', () => { level++; paint(); });
-    const peek = $('.mp-peek', card);
-    if (peek) {
-      const on = (x) => card.querySelectorAll('.mp-h').forEach((s) => s.classList.toggle('peek', x));
-      peek.addEventListener('pointerdown', () => on(true));
-      ['pointerup', 'pointerleave', 'pointercancel'].forEach((ev) => peek.addEventListener(ev, () => on(false)));
-    }
-    card.querySelectorAll('[data-g]').forEach((b) => {
-      b.onclick = () => {
-        const r = reviewMem(m.id, b.dataset.g);
-        navigator.vibrate?.(8);
-        if (r?.memorized && !m.memorized) ctx.toast('Memorized! It will still come back now and then.');
-        i++; level = 0;
-        if (i >= ids.length) finish(); else paint();
-      };
-    });
-    $('.mp-menu', card).onclick = () => { setMemorized(m.id, !m.memorized); paint(); };
-    const rm = $('.mp-remove', card);
-    rm.onclick = () => {
-      if (!rm.dataset.sure) { rm.dataset.sure = 1; rm.textContent = 'Tap again to remove'; rm.classList.add('warn'); return; }
-      removeMem(m.id); ids.splice(i, 1);
-      if (i >= ids.length) close(); else { level = 0; paint(); }
-    };
-  };
-  const finish = () => {
-    card.innerHTML = `<div class="mp-top"><button class="mp-x" aria-label="Close">${I.close}</button></div><div class="mp-finish">${I.heart}<b>Done for now.</b><span>“Your word I have treasured up in my heart.”<br><small>Psalm 119:11</small></span></div><div class="mp-foot"><button class="pill solid mp-close">Close</button></div>`;
-    $('.mp-x', card).onclick = close; $('.mp-close', card).onclick = close;
-  };
-  paint();
-}
-
-// ======================================================================
 // Settings
 // ======================================================================
 export const THEMES = [
@@ -713,7 +570,7 @@ export async function renderSettings(body) {
   frag.append(group('Offline', off));
 
   // data
-  const data = h('div', 'set-data', `<p>Highlights, notes, topics, prayers, reading plans, memory verses, and your reading tracker live on this phone. Save a backup now and then.</p><div class="sd-btns"><button class="pill" data-x="export">Back up</button><button class="pill" data-x="import">Restore</button></div><input type="file" accept=".json,application/json" hidden>`);
+  const data = h('div', 'set-data', `<p>Highlights, notes, topics, prayers, reading plans, and your reading tracker live on this phone. Save a backup now and then.</p><div class="sd-btns"><button class="pill" data-x="export">Back up</button><button class="pill" data-x="import">Restore</button></div><input type="file" accept=".json,application/json" hidden>`);
   $('[data-x="export"]', data).onclick = async () => {
     const file = new File([exportAll()], `bible-backup-${ymd()}.json`, { type: 'application/json' });
     if (navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file], title: 'Bible backup' }); } catch {} return; }
