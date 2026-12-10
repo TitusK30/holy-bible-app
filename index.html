@@ -54,11 +54,19 @@
         <div class="panel-head">
           <div class="search-box">
             <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>
-            <input id="search-input" type="search" placeholder="Search words, or a Strong's number like G26" autocomplete="off" enterkeyhint="search" />
+            <input id="search-input" type="text" placeholder="Search the Bible" autocomplete="off" autocorrect="off" enterkeyhint="search" />
+            <button id="search-clear" class="clear-x" aria-label="Clear search"><svg viewBox="0 0 24 24"><path d="M8 8l8 8M16 8l-8 8"/></svg></button>
           </div>
+          <button id="filter-btn" class="icon-btn filter-btn" aria-label="Filters"><svg viewBox="0 0 24 24"><path d="M4 6h16M7 12h10M10 18h4"/></svg><span class="fcount"></span></button>
           <button class="close-btn" aria-label="Close">Cancel</button>
         </div>
+        <div class="search-sub">
+          <div class="seg mode"><button data-m="en" class="on">English</button><button data-m="orig">Greek &amp; Hebrew</button></div>
+          <div class="fchips"></div>
+        </div>
+        <div class="filters" id="filters"></div>
         <div class="panel-body" id="search-results"></div>
+        <button class="to-top" aria-label="Back to top"><svg viewBox="0 0 24 24"><path d="M6 14l6-6 6 6"/></svg></button>
       </section>
 
       <section class="popover" id="settings-pop" aria-hidden="true"></section>

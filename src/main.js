@@ -334,7 +334,7 @@ async function showWord(book, ch, v, wi, strongs, approx) {
   const b1 = h('button', 'pill', 'Whole verse');
   b1.onclick = () => showVerse(book, ch, v, wi);
   const b2 = h('button', 'pill', 'Every occurrence');
-  b2.onclick = () => { setSheet('closed'); openSearch(strong.replace(/[A-Za-z]$/, '')); };
+  b2.onclick = () => { setSheet('closed'); openSearch(strong.replace(/[A-Za-z]$/, ''), 'orig'); };
   actions.append(b1);
   if (strong) actions.append(b2);
   box.append(actions);
@@ -678,6 +678,7 @@ $('#title').onclick = () => openBooks('books');
 const searchPanel = $('#search-panel');
 const sInput = $('#search-input');
 const sResults = $('#search-results');
+const filtersEl = $('#filters');
 const allCache = {};
 async function loadAll(progress, source = settings.source) {
   if (allCache[source]) return allCache[source];
@@ -691,69 +692,192 @@ async function loadAll(progress, source = settings.source) {
   allCache[source] = data;
   return data;
 }
-function openSearch(q) {
+const BASE_URL = import.meta.env.BASE_URL + 'data/';
+const jcache = {};
+const getData = (p) => (jcache[p] ||= fetch(BASE_URL + p).then((r) => r.json()));
+const stripMarks = (s) => s.normalize('NFD').replace(/[̀-֑ͯ-ׇ]/g, '').toLowerCase();
+
+const search = { mode: 'en', testament: 'all', books: new Set(), chapters: '', pos: 'any', verseNum: '', lemma: null };
+function parseRanges(str) {
+  const out = [];
+  for (const part of str.split(/[,\s]+/).filter(Boolean)) {
+    const m = /^(\d+)(?:-(\d+))?$/.exec(part);
+    if (m) out.push([+m[1], +(m[2] || m[1])]);
+  }
+  return out;
+}
+function filterCount() {
+  return (search.testament !== 'all') + (search.books.size > 0) + (!!search.chapters.trim()) + (search.pos !== 'any');
+}
+function makeFilter() {
+  const ranges = parseRanges(search.chapters);
+  const vn = parseInt(search.verseNum, 10);
+  return (bid, ch, v, nVerses, isLastChapter) => {
+    const b = getBook(bid);
+    if (search.testament !== 'all' && b.t !== search.testament) return false;
+    if (search.books.size && !search.books.has(bid)) return false;
+    if (ranges.length && !ranges.some(([a, z]) => ch >= a && ch <= z)) return false;
+    switch (search.pos) {
+      case 'bookFirst': return ch === 1 && v === 1;
+      case 'bookLast': return isLastChapter && v === nVerses;
+      case 'chFirst': return v === 1;
+      case 'chLast': return v === nVerses;
+      case 'num': return !vn || v === vn;
+      default: return true;
+    }
+  };
+}
+const POS = [['any', 'Any verse'], ['bookFirst', 'First verse of each book'], ['bookLast', 'Last verse of each book'], ['chFirst', 'First verse of each chapter'], ['chLast', 'Last verse of each chapter'], ['num', 'Verse number…']];
+function renderFilters() {
+  const bs = getBooks();
+  filtersEl.innerHTML = `
+    <div class="f-sec"><div class="f-h">Testament</div>
+      <div class="seg f-t">${[['all', 'Whole Bible'], ['OT', 'Old'], ['NT', 'New']].map(([k, l]) => `<button data-t="${k}" class="${search.testament === k ? 'on' : ''}">${l}</button>`).join('')}</div></div>
+    <div class="f-sec"><div class="f-h">Books <button class="f-clear" data-clear="books">${search.books.size ? 'Clear' : ''}</button></div>
+      <div class="f-books">${bs.filter((b) => search.testament === 'all' || b.t === search.testament).map((b) => `<button data-b="${b.id}" class="chip${search.books.has(b.id) ? ' on' : ''}">${esc(b.name)}</button>`).join('')}</div></div>
+    <div class="f-sec"><div class="f-h">Chapters</div>
+      <input class="f-in" id="f-ch" inputmode="text" placeholder="e.g. 1-3, 8" value="${esc(search.chapters)}"></div>
+    <div class="f-sec"><div class="f-h">Which verses</div>
+      <div class="f-pos">${POS.map(([k, l]) => `<button data-p="${k}" class="radio${search.pos === k ? ' on' : ''}"><i></i>${l}</button>`).join('')}</div>
+      <input class="f-in${search.pos === 'num' ? '' : ' hide'}" id="f-vn" inputmode="numeric" placeholder="Verse number, e.g. 16" value="${esc(search.verseNum)}"></div>
+    <div class="f-foot"><button class="pill ghost" id="f-reset">Reset</button><button class="pill solid" id="f-done">Show results</button></div>`;
+  filtersEl.querySelectorAll('[data-t]').forEach((b) => { b.onclick = () => { search.testament = b.dataset.t; renderFilters(); }; });
+  filtersEl.querySelectorAll('[data-b]').forEach((b) => { b.onclick = () => { const id = b.dataset.b; search.books.has(id) ? search.books.delete(id) : search.books.add(id); b.classList.toggle('on'); $('[data-clear]', filtersEl).textContent = search.books.size ? 'Clear' : ''; }; });
+  $('[data-clear]', filtersEl).onclick = () => { search.books.clear(); renderFilters(); };
+  filtersEl.querySelectorAll('[data-p]').forEach((b) => { b.onclick = () => { search.pos = b.dataset.p; renderFilters(); if (search.pos === 'num') $('#f-vn').focus(); }; });
+  $('#f-ch').oninput = (e) => { search.chapters = e.target.value; };
+  $('#f-vn').oninput = (e) => { search.verseNum = e.target.value; };
+  $('#f-reset').onclick = () => { Object.assign(search, { testament: 'all', chapters: '', pos: 'any', verseNum: '' }); search.books.clear(); renderFilters(); };
+  $('#f-done').onclick = () => { toggleFilters(false); runSearch(); };
+}
+function toggleFilters(on) {
+  if (on) renderFilters();
+  filtersEl.classList.toggle('on', on);
+  $('#filter-btn').classList.toggle('active', on);
+  if (!on) paintChips();
+}
+function paintChips() {
+  const n = filterCount();
+  $('.fcount', searchPanel).textContent = n ? n : '';
+  const chips = [];
+  if (search.testament !== 'all') chips.push(search.testament === 'OT' ? 'Old Testament' : 'New Testament');
+  if (search.books.size) chips.push(search.books.size <= 2 ? [...search.books].map((id) => getBook(id).name).join(', ') : `${search.books.size} books`);
+  if (search.chapters.trim()) chips.push(`Ch. ${search.chapters.trim()}`);
+  if (search.pos !== 'any') chips.push(search.pos === 'num' ? `Verse ${search.verseNum || '?'}` : POS.find((x) => x[0] === search.pos)[1]);
+  const fc = $('.fchips', searchPanel);
+  fc.innerHTML = chips.map((c) => `<span class="fchip">${esc(c)}</span>`).join('') + (chips.length ? '<button class="fchip clear">Clear filters</button>' : '');
+  const cl = $('.fchip.clear', fc);
+  if (cl) cl.onclick = () => { Object.assign(search, { testament: 'all', chapters: '', pos: 'any', verseNum: '' }); search.books.clear(); paintChips(); runSearch(); };
+}
+$('#filter-btn').onclick = () => toggleFilters(!filtersEl.classList.contains('on'));
+searchPanel.querySelectorAll('.mode button').forEach((b) => {
+  b.onclick = () => {
+    search.mode = b.dataset.m; search.lemma = null;
+    searchPanel.querySelectorAll('.mode button').forEach((x) => x.classList.toggle('on', x === b));
+    sInput.placeholder = search.mode === 'en' ? 'Search the Bible' : 'Greek or Hebrew word, e.g. logos, rhema, λόγος, G3056';
+    runSearch();
+  };
+});
+$('#search-clear').onclick = () => { sInput.value = ''; search.lemma = null; sInput.focus(); runSearch(); };
+const toTop = $('.to-top', searchPanel);
+toTop.onclick = () => sResults.scrollTo({ top: 0, behavior: 'smooth' });
+
+function openSearch(q, mode) {
   openPanel(searchPanel);
+  paintChips();
+  if (mode) searchPanel.querySelector(`.mode [data-m="${mode}"]`).click();
   if (q != null) { sInput.value = q; runSearch(); } else setTimeout(() => sInput.focus(), 300);
 }
 $('#btn-search').onclick = () => openSearch();
 let searchToken = 0;
+function verseRef(bid, c, v) { return refLabel(bid, c, v); }
+
 async function runSearch() {
   const q = sInput.value.trim();
+  $('#search-clear').classList.toggle('on', !!q);
   const token = ++searchToken;
   sResults.replaceChildren();
-  if (q.length < 2) return;
+  sResults.scrollTop = 0;
+  const posOnly = search.pos !== 'any' && (search.pos !== 'num' || search.verseNum);
+  if (q.length < 2 && !(posOnly && search.mode === 'en')) return;
   const status = h('div', 's-status', 'Searching…');
   sResults.append(status);
   const data = await loadAll((p) => { status.textContent = `Loading the Bible… ${Math.round(p * 100)}%`; });
   if (token !== searchToken) return;
-  const strongM = /^([GHgh])0*(\d{1,5})$/.exec(q);
+  const textOf = new Map(data);
+  const keep = makeFilter();
   const hits = [];
-  let re;
-  if (strongM) {
-    const tag = `[${strongM[1].toUpperCase()}${strongM[2]}]`;
-    const lex = await lookupLex(strongM[1].toUpperCase() + strongM[2]);
-    if (lex) {
-      const card = h('div', 's-lex', `<div class="o${strongM[1].toUpperCase() === 'H' ? ' heb' : ''}">${esc(lex.lemma)}</div><div class="g"><i>${esc(lex.translit)}</i> · ${esc(lex.gloss)} · ${esc(tag.slice(1, -1))}</div>`);
-      sResults.prepend(card);
+  const strongM = /^([GHgh])0*(\d{1,5})$/.exec(q);
+  if (search.mode === 'orig' || strongM) {
+    // find lemma(s)
+    const L = strongM ? strongM[1].toUpperCase() : null;
+    const lists = await Promise.all((L ? [L] : ['G', 'H']).map((x) => getData(`idx/${x}-lemmas.json`)));
+    let cands;
+    if (strongM) cands = lists[0].filter((x) => x[0] === `${L}${strongM[2]}`);
+    else {
+      const nq = stripMarks(q).replace(/[.'’]/g, '');
+      const all = lists.flat();
+      const exact = all.filter((x) => x[5] === nq || x[6] === nq);
+      const pref = all.filter((x) => !exact.includes(x) && (x[5].startsWith(nq) || x[6].startsWith(nq)));
+      cands = [...exact, ...pref].slice(0, 12);
     }
-    const kjvData = settings.source === 'kjv' ? data : await loadAll(null, 'kjv');
-    const own = new Map(data);
-    for (const [bid, t] of kjvData) t.chapters.forEach((vs, ci) => vs.forEach((v, vi) => {
-      if (v.includes(tag)) {
-        let html;
-        const mine = own.get(bid)?.chapters[ci]?.[vi];
-        if (settings.source !== 'kjv' && mine) html = safeInline(plainText(mine));
-        else html = tokenize(v).map((k) => (k.strongs?.includes(tag.slice(1, -1)) ? `<mark>${safeInline(k.text)}</mark>` : safeInline(k.text))).join('');
-        hits.push([bid, ci + 1, vi + 1, html]);
-      }
-    }));
+    if (token !== searchToken) return;
+    if (!cands.length) { status.textContent = 'No Greek or Hebrew word found. Try a transliteration like logos, agape, ruach, or a Strong\'s number.'; return; }
+    const lem = cands.find((x) => x[0] === search.lemma) || cands[0];
+    search.lemma = lem[0];
+    const pick = h('div', 'lemma-row');
+    for (const c of cands) {
+      const b = h('button', 'lemma' + (c === lem ? ' on' : ''), `<span class="lo${c[0][0] === 'H' ? ' heb' : ''}">${esc(c[1])}</span><span class="lt">${esc(c[2])} · ${esc(c[3])}</span><span class="lc">${c[0]} · ${c[4]}×</span>`);
+      b.onclick = () => { search.lemma = c[0]; runSearch(); };
+      pick.append(b);
+    }
+    sResults.prepend(pick);
+    const idx = await getData(`idx/${lem[0][0]}${Math.floor(+lem[0].slice(1) / 1000)}.json`);
+    if (token !== searchToken) return;
+    const bs = getBooks();
+    for (const r of idx[lem[0]] || []) {
+      const [bi, c, v, form] = r.split('.');
+      const bid = bs[+bi].id;
+      const t = textOf.get(bid);
+      const vs = t?.chapters[+c - 1] || [];
+      if (!keep(bid, +c, +v, vs.length, +c === t.chapters.length)) continue;
+      hits.push([bid, +c, +v, safeInline(plainText(vs[+v - 1] || '')), form, lem[0][0] === 'H']);
+    }
   } else {
     const terms = q.toLowerCase().split(/\s+/).filter(Boolean);
-    re = new RegExp(`(${terms.map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})`, 'gi');
-    for (const [bid, t] of data) t.chapters.forEach((vs, ci) => vs.forEach((v, vi) => {
-      const p = plainText(v);
-      const lp = p.toLowerCase();
-      if (terms.every((t) => lp.includes(t))) hits.push([bid, ci + 1, vi + 1, esc(p).replace(re, '<mark>$1</mark>')]);
-    }));
+    const re = terms.length ? new RegExp(`(${terms.map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})`, 'gi') : null;
+    for (const [bid, t] of data) {
+      const lastC = t.chapters.length;
+      t.chapters.forEach((vs, ci) => vs.forEach((v, vi) => {
+        if (!keep(bid, ci + 1, vi + 1, vs.length, ci + 1 === lastC)) return;
+        const p = plainText(v);
+        const lp = p.toLowerCase();
+        if (terms.every((x) => lp.includes(x))) hits.push([bid, ci + 1, vi + 1, re ? esc(p).replace(re, '<mark>$1</mark>') : esc(p)]);
+      }));
+    }
   }
   status.textContent = hits.length ? `${hits.length.toLocaleString()} verse${hits.length === 1 ? '' : 's'}` : 'No verses found';
-  const frag = document.createDocumentFragment();
+  if (search.mode === 'orig' || strongM) sResults.firstChild.after(status);
   let shown = 0;
   const more = () => {
+    const frag = document.createDocumentFragment();
     const end = Math.min(hits.length, shown + 150);
     for (; shown < end; shown++) {
-      const [bid, c, v, html] = hits[shown];
-      const b = h('button', 's-hit', `<div class="r">${esc(refLabel(bid, c, v))}</div><div class="x">${html}</div>`);
+      const [bid, c, v, html, form, heb] = hits[shown];
+      const b = h('button', 's-hit', `<div class="r">${esc(verseRef(bid, c, v))}${form ? `<span class="form${heb ? ' heb' : ''}">${esc(form)}</span>` : ''}</div><div class="x">${html}</div>`);
       b.onclick = () => { closePanel(searchPanel); show(bid, c, v); };
       frag.append(b);
     }
     sResults.append(frag);
   };
   more();
-  sResults.onscroll = () => { if (sResults.scrollTop + sResults.clientHeight > sResults.scrollHeight - 600 && shown < hits.length) more(); };
+  sResults.onscroll = () => {
+    toTop.classList.toggle('on', sResults.scrollTop > 900);
+    if (sResults.scrollTop + sResults.clientHeight > sResults.scrollHeight - 600 && shown < hits.length) more();
+  };
 }
 let sTimer;
-sInput.addEventListener('input', () => { clearTimeout(sTimer); sTimer = setTimeout(runSearch, 350); });
+sInput.addEventListener('input', () => { clearTimeout(sTimer); search.lemma = null; $('#search-clear').classList.toggle('on', !!sInput.value); sTimer = setTimeout(runSearch, 350); });
 sInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') { sInput.blur(); runSearch(); } });
 
 // ---------- Settings popover ----------
@@ -814,3 +938,10 @@ function parseHash() {
   await show(hp?.book || pos.book, hp?.ch || pos.ch, hp?.v);
   addEventListener('hashchange', () => { const p = parseHash(); if (p && (p.book !== pos.book || p.ch !== pos.ch)) show(p.book, p.ch, p.v); });
 })();
+
+// Tap the bar at the top (outside its buttons) to glide back to the top, like tapping the status bar.
+$('#topbar').addEventListener('click', (e) => { if (!e.target.closest('button')) panes[1].scrollTo({ top: 0, behavior: 'smooth' }); });
+document.querySelectorAll('.panel-head').forEach((hd) => hd.addEventListener('click', (e) => {
+  if (e.target.closest('button, input')) return;
+  hd.parentElement.querySelector('.panel-body')?.scrollTo({ top: 0, behavior: 'smooth' });
+}));
