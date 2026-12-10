@@ -60,3 +60,28 @@ export function secsOf(sec, slug, n) {
   return out;
 }
 export const lsShort = (title) => String(title || '').replace(/^Life-Study of /i, '');
+
+// What a reference link in a message points at, from its path ("slug/ch/v") and its text
+// ("Lev. 1:1", "27:34", "3:13-14", "1:1-2:3", "Esth. 1", "13-14"):
+// { book, c1, v1, c2, v2, whole } where whole = whole chapter(s), v2 = null means to the end of c2.
+export function refSpec(m, path, label) {
+  const r = parseRef(m, path);
+  if (!r) return null;
+  const t = String(label || '').replace(/ /g, ' ').replace(/[–—]/g, '-').trim();
+  const lead = /^((?:[1-3]\s*)?[A-Za-z][A-Za-z.]*(?:\s+of\s+[A-Za-z.]+)?\.?)\s*(?=\d)/.exec(t);
+  const rest = lead ? t.slice(lead[0].length) : t;
+  const v = r.v || 1;
+  let x = /^(\d+):(\d+)[a-z]?(?:\s*-\s*(\d+)(?::(\d+))?)?/.exec(rest);
+  if (x) {
+    if (x[4]) return { book: r.book, c1: r.ch, v1: v, c2: Math.max(r.ch, +x[3]), v2: +x[4], whole: false };
+    return { book: r.book, c1: r.ch, v1: v, c2: r.ch, v2: x[3] && +x[3] > v ? +x[3] : v, whole: false };
+  }
+  x = /^(\d+)[a-z]?(?:\s*-\s*(\d+))?/.exec(rest);
+  if (x) {
+    const a = +x[1], b = x[2] ? +x[2] : a;
+    const chapters = lead || (a !== r.v && a === r.ch);
+    if (chapters) return { book: r.book, c1: r.ch, v1: 1, c2: Math.max(r.ch, b), v2: null, whole: true };
+    return { book: r.book, c1: r.ch, v1: v, c2: r.ch, v2: b > v ? b : v, whole: false };
+  }
+  return { book: r.book, c1: r.ch, v1: v, c2: r.ch, v2: v, whole: false };
+}

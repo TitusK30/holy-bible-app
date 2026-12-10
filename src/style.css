@@ -583,6 +583,25 @@ input, textarea { -webkit-user-select: text; user-select: text; -webkit-touch-ca
 .peek-go { display: inline-flex; align-items: center; gap: 8px; font: 600 16px var(--ui); color: var(--accent); padding: 10px 18px; border-radius: 14px; }
 .peek-go:active { background: var(--accent-soft); }
 .peek-go svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+/* Life-study link pop-ups: one or more passages, or another message */
+.peek-kicker { font: 600 12px var(--ui); letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-3); margin: 2px 0 8px; }
+.pp-sec { padding: 4px 0 6px; }
+.pp-sec + .pp-sec { border-top: 0.5px solid var(--line); padding-top: 12px; }
+.pp-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.pp-head .peek-title { margin-bottom: 8px; }
+.pp-sec.on .peek-title { color: var(--accent); }
+.pp-go { flex: none; display: inline-flex; align-items: center; gap: 4px; font: 600 14px var(--ui); color: var(--accent); padding: 4px 8px; border-radius: 10px; }
+.pp-go:active { background: var(--accent-soft); }
+.pp-go svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.pp-ch { font: 600 13px var(--ui); color: var(--ink-3); margin: 10px 0 6px; }
+.peek-verse.muted { color: var(--ink-3); font-style: italic; }
+.peek-sub-line { font: 14px var(--ui); color: var(--ink-3); margin: -4px 0 10px; }
+.pm-lead { font-size: 16.5px; color: var(--ink-2); }
+.ls-back-pill { position: fixed; z-index: 24; left: 50%; top: calc(var(--top) + 8px); transform: translate(-50%, -16px); opacity: 0; pointer-events: none; display: flex; align-items: center; max-width: calc(100vw - 28px); background: var(--card); border: 0.5px solid var(--line); border-radius: 22px; box-shadow: 0 8px 30px rgba(0,0,0,0.18); transition: transform 0.4s var(--ease), opacity 0.3s; }
+.ls-back-pill.on { transform: translate(-50%, 0); opacity: 1; pointer-events: auto; }
+.lbp-go { display: inline-flex; align-items: center; gap: 6px; padding: 10px 6px 10px 12px; font: 600 14px var(--ui); color: var(--accent); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.lbp-go svg { flex: none; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.lbp-x { flex: none; padding: 8px 14px 8px 8px; font-size: 20px; line-height: 1; color: var(--ink-3); }
 
 /* ---------- Top bar: ≡   ‹ 🔈 James 4 ›   🔍 Aa ---------- */
 .menu-ico .dot { fill: currentColor; stroke: none; }

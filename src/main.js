@@ -15,7 +15,7 @@ import {
 } from './views.js';
 import { SECTIONS, sectionOf, verseOfTheDay } from './meta.js';
 import { autoSync } from './offline.js';
-import { lsMap, lsBook, lsForChapter, loadMessage, parseRef, parseMsg, renderBlocks, spans, lsSec, secsOf } from './ls.js';
+import { lsMap, lsBook, lsForChapter, loadMessage, parseRef, parseMsg, refSpec, renderBlocks, spans, lsSec, secsOf } from './ls.js';
 import { partLabel } from './plans.js';
 
 const $ = (s, el = document) => el.querySelector(s);
@@ -235,6 +235,18 @@ function openPeek(content, foot) {
   grab.addEventListener('touchmove', (e) => { if (y0 == null) return; dy = Math.max(0, e.touches[0].clientY - y0); p.style.transform = `translateY(${dy}px)`; }, { passive: true });
   grab.addEventListener('touchend', () => { p.classList.remove('dragging'); p.style.transform = ''; if (dy > 60) closePeek(); y0 = null; });
   grab.addEventListener('click', () => { if (dy < 5) closePeek(); });
+  let by = null, pulling = false;
+  body.addEventListener('touchstart', (e) => { by = body.scrollTop <= 0 ? e.touches[0].clientY : null; pulling = false; dy = 0; }, { passive: true });
+  body.addEventListener('touchmove', (e) => {
+    if (by == null) return;
+    const d = e.touches[0].clientY - by;
+    if (!pulling && d > 8 && body.scrollTop <= 0) { pulling = true; p.classList.add('dragging'); }
+    if (!pulling) { if (d < 0) by = null; return; }
+    e.preventDefault();
+    dy = Math.max(0, d - 8);
+    p.style.transform = `translateY(${dy}px)`;
+  }, { passive: false });
+  body.addEventListener('touchend', () => { if (!pulling) return; pulling = false; by = null; p.classList.remove('dragging'); p.style.transform = ''; if (dy > 70) closePeek(); });
   body.addEventListener('click', fnLinkClick);
   document.body.append(p);
   peeks.push(p);
@@ -1577,6 +1589,7 @@ async function openMessage(slug, n, opts = {}) {
   const b = lsBook(m, slug);
   if (!b) return;
   lsCur = { slug, n };
+  hideLsBack();
   const sp = spans(m, slug, n);
   $('.ls-title', lsPanel).innerHTML = `<b>${esc(b.title)}</b><span>Message ${n}${sp[0] ? ' · ' + esc(spanLabel(sp[0])) : ''}</span>`;
   const i = b.nums.indexOf(n);
@@ -1681,19 +1694,132 @@ lsPanel.querySelectorAll('.ls-nav').forEach((bt) => {
     if (n != null) openMessage(lsCur.slug, n);
   };
 });
+// Links inside a message open a pop-up over it (never navigate away); the pop-up has a "Go to" button.
 lsBodyEl.addEventListener('click', async (e) => {
   const a = e.target.closest('a');
   if (!a) return;
   e.preventDefault();
   const m = await lsMap();
   if (a.dataset.r) {
-    const r = parseRef(m, a.dataset.r);
-    if (r) { closePanel(lsPanel); closePanel(booksPanel); show(r.book, r.ch, r.v); }
+    // In a "Scripture Reading:" line, show every passage of the line in one card, starting at the one tapped.
+    const par = a.closest('p');
+    const group = par && /^\s*Scripture Reading/i.test(par.textContent) ? [...par.querySelectorAll('a[data-r]')] : [a];
+    const list = group.map((x) => ({ spec: refSpec(m, x.dataset.r, x.textContent), label: x.textContent.trim(), el: x })).filter((x) => x.spec);
+    labelPassages(list);
+    const k = list.findIndex((x) => x.el === a);
+    if (list.length) peekPassages(list, Math.max(0, k), group.length > 1 ? 'Scripture Reading' : '');
   } else if (a.dataset.m) {
     const r = parseMsg(m, a.dataset.m);
-    if (r) openMessage(r.slug, r.n);
+    if (r) peekMessage(r.slug, r.n);
   }
 });
+// "27:34" after "Lev. 1:1" should be titled "Leviticus 27:34"
+function labelPassages(list) {
+  for (const x of list) {
+    const s = x.spec;
+    const name = getBook(s.book)?.name || '';
+    x.title = s.whole
+      ? `${name} ${s.c1}${s.c2 > s.c1 ? '–' + s.c2 : ''}`
+      : `${name} ${s.c1}:${s.v1}${s.c2 > s.c1 ? `–${s.c2}:${s.v2}` : s.v2 > s.v1 ? '–' + s.v2 : ''}`;
+  }
+}
+const goSvg = '<svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
+// From the Life-study to the Bible reader, leaving a pill to come back to the same place in the message.
+function goFromLs(book, ch, v) {
+  closePeek(true);
+  setSheet('closed');
+  const back = lsCur ? { ...lsCur, top: lsBodyEl.scrollTop } : null;
+  closePanel(lsPanel);
+  closePanel(booksPanel);
+  show(book, ch, v);
+  if (back) showLsBack(back);
+}
+let lsBackEl = null;
+function hideLsBack() { if (lsBackEl) { const el = lsBackEl; lsBackEl = null; el.classList.remove('on'); setTimeout(() => el.remove(), 300); } }
+function showLsBack(back) {
+  hideLsBack();
+  const title = lsBook(lsMapCache, back.slug)?.title?.replace(/^Life-Study of /i, '') || 'Life-study';
+  const el = h('div', 'ls-back-pill', `<button class="lbp-go"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>Back to ${esc(title)} · Message ${back.n}</button><button class="lbp-x" aria-label="Dismiss">×</button>`);
+  el.querySelector('.lbp-go').onclick = () => {
+    hideLsBack();
+    if (lsCur && lsCur.slug === back.slug && lsCur.n === back.n) { openPanel(lsPanel); lsBodyEl.scrollTop = back.top; }
+    else openMessage(back.slug, back.n).then(() => { lsBodyEl.scrollTop = back.top; });
+  };
+  el.querySelector('.lbp-x').onclick = hideLsBack;
+  document.body.append(el);
+  lsBackEl = el;
+  requestAnimationFrame(() => el.classList.add('on'));
+}
+// One card holding one or more passages; each is shown in full (a chapter reference shows the chapter).
+async function peekPassages(list, k = 0, heading = '') {
+  const MAX = 220; // verses in one card at most
+  const box = h('div', 'peek-verses peek-passages');
+  if (heading) box.append(h('div', 'peek-kicker', esc(heading)));
+  let budget = MAX, focusEl = null;
+  for (const [i, x] of list.entries()) {
+    const s = x.spec;
+    const sec = h('section', 'pp-sec' + (i === k && list.length > 1 ? ' on' : ''));
+    const head = h('div', 'pp-head', `<span class="peek-title">${esc(x.title)}</span>`);
+    if (list.length > 1) {
+      const g = h('button', 'pp-go', `Go ${goSvg}`);
+      g.setAttribute('aria-label', 'Go to ' + x.title);
+      g.onclick = () => goFromLs(s.book, s.c1, s.whole ? null : s.v1);
+      head.append(g);
+    }
+    sec.append(head);
+    let text = null;
+    try { text = await loadText(settings.source, s.book); } catch {}
+    let shown = 0;
+    for (let c = s.c1; c <= s.c2 && text; c++) {
+      const verses = text.chapters[c - 1] || [];
+      const from = c === s.c1 ? s.v1 : 1;
+      const to = s.v2 == null || c < s.c2 ? verses.length : Math.min(s.v2, verses.length);
+      if (c > s.c1) sec.append(h('div', 'pp-ch', `Chapter ${c}`));
+      const many = s.whole || s.c2 > s.c1 || to > from;
+      for (let v = from; v <= to; v++) {
+        const vt = verses[v - 1];
+        if (vt == null) continue;
+        if (budget-- <= 0) break;
+        shown++;
+        sec.append(h('p', 'peek-verse', `${many ? `<span class="pv-n">${v}</span>` : ''}${safeInline(vt.replace(/\[[GH]\d+\]/g, ''))}`));
+      }
+    }
+    if (!shown) sec.append(h('p', 'peek-verse muted', budget <= 0 ? 'Tap Go to read this passage.' : 'This passage could not be found.'));
+    if (i === k) focusEl = sec;
+    box.append(sec);
+  }
+  const cur = list[k].spec;
+  const foot = h('div', 'peek-foot');
+  const what = list.length > 1 ? list[k].title : cur.whole ? `chapter${cur.c2 > cur.c1 ? 's' : ''}` : cur.v2 > cur.v1 || cur.c2 > cur.c1 ? 'verses' : 'verse';
+  const go = h('button', 'peek-go', `Go to ${esc(what)} ${goSvg}`);
+  go.onclick = () => goFromLs(cur.book, cur.c1, cur.whole ? null : cur.v1);
+  foot.append(go);
+  openPeek(box, foot);
+  if (focusEl && k > 0) requestAnimationFrame(() => { const b = box.parentElement; b.scrollTop = focusEl.offsetTop - b.offsetTop - 4; });
+}
+// A link to another Life-study message: its title, and a button to open it.
+async function peekMessage(slug, n) {
+  const m = await lsMap();
+  const b = lsBook(m, slug);
+  if (!b) return;
+  const sp = spans(m, slug, n)[0];
+  const box = h('div', 'peek-msg');
+  box.append(h('div', 'peek-kicker', `${esc(b.title)} · Message ${n}`));
+  box.append(h('div', 'peek-title', esc(b.titles[n] || 'Message ' + n)));
+  if (sp) box.append(h('div', 'peek-sub-line', esc(spanLabel(sp))));
+  try {
+    const msg = await loadMessage(slug, n);
+    const strip = (x) => x.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+    const first = msg.b.find(([t, html]) => t === 'p' && !/^Scripture Reading/i.test(strip(html)));
+    const lead = first ? strip(first[1]) : '';
+    if (lead) box.append(h('p', 'peek-verse pm-lead', esc(lead.length > 320 ? lead.slice(0, 320).replace(/\s+\S*$/, '') + '…' : lead)));
+  } catch {}
+  const foot = h('div', 'peek-foot');
+  const go = h('button', 'peek-go', `Open message ${goSvg}`);
+  go.onclick = () => { closePeek(true); openMessage(slug, n); };
+  foot.append(go);
+  openPeek(box, foot);
+}
 let studyBook = null;
 async function renderStudy() {
   const list = $('#book-list');
