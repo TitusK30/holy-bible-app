@@ -1,5 +1,2 @@
 node_modules
 dist
-# Never commit copyrighted personal texts
-private/
-*.rv.json

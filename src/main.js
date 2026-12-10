@@ -1,7 +1,7 @@
 import './style.css';
 import {
   loadBooks, getBooks, getBook, loadText, loadOrig, lookupLex, tokenize, alignTokens,
-  safeInline, plainText, listSources, importSource, removeSource, approxTokens,
+  safeInline, plainText, approxTokens, hasRV,
 } from './data.js';
 import { describeMorph } from './morph.js';
 
@@ -15,7 +15,7 @@ const h = (tag, cls, html) => {
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 // ---------- State ----------
-const DEFAULTS = { fs: 20, theme: 'auto', source: 'kjv', hints: false, inline: false, lh: 1.62 };
+const DEFAULTS = { fs: 20, theme: 'auto', source: 'rcv', hints: false, inline: false, lh: 1.62 };
 const settings = { ...DEFAULTS, ...JSON.parse(localStorage.getItem('settings') || '{}') };
 const saveSettings = () => localStorage.setItem('settings', JSON.stringify(settings));
 let pos = JSON.parse(localStorage.getItem('pos') || 'null') || { book: 'Jhn', ch: 1 };
@@ -501,7 +501,6 @@ sInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') { sInput.blur
 // ---------- Settings popover ----------
 const pop = $('#settings-pop');
 async function renderSettings() {
-  const sources = await listSources();
   pop.innerHTML = `
     <div class="set-row"><span>Text size</span><div class="stepper"><button data-fs="-1" style="font-size:15px">A</button><button data-fs="1" style="font-size:22px">A</button></div></div>
     <div class="set-row"><span>Theme</span><div class="swatches">
@@ -511,9 +510,7 @@ async function renderSettings() {
     <div class="set-row"><span>Spacing</span><div class="stepper"><button data-lh="-1">Tight</button><button data-lh="1">Airy</button></div></div>
     <div class="set-row"><span>Underline tappable words</span><button class="toggle${settings.hints ? ' on' : ''}" data-tog="hints" aria-label="Underline tappable words"></button></div>
     <div class="set-row"><span>Greek/Hebrew under each verse</span><button class="toggle${settings.inline ? ' on' : ''}" data-tog="inline" aria-label="Original under each verse"></button></div>
-    <div class="set-row"><span>Text</span><select id="src-select">${sources.map((s) => `<option value="${esc(s.id)}"${s.id === settings.source ? ' selected' : ''}>${esc(s.name)}</option>`).join('')}</select></div>
-    <div class="set-row"><button class="link-btn" id="import-btn">Import a text file…</button>${settings.source !== 'kjv' ? '<button class="link-btn" id="remove-src">Remove</button>' : ''}<input type="file" id="import-file" accept=".json,application/json" hidden></div>
-    <div class="set-note">Tap any word for its Greek or Hebrew. Tap a verse number or empty space in a verse for the whole interlinear. Swipe sideways to change chapters. Original-language text and lexicons: <a href="https://www.stepbible.org" target="_blank" rel="noopener">STEP Bible</a> (CC BY 4.0). English: King James Version (public domain).</div>`;
+    <div class="set-note">Tap any word for its Greek or Hebrew. Tap a verse number or empty space in a verse for the whole interlinear. Swipe sideways to change chapters. Original-language text and lexicons: <a href="https://www.stepbible.org" target="_blank" rel="noopener">STEP Bible</a> (CC BY 4.0). English: ${settings.source === 'rcv' ? 'Holy Bible Recovery Version © Living Stream Ministry' : 'King James Version (public domain)'}.</div>`;
   pop.querySelectorAll('[data-fs]').forEach((b) => { b.onclick = () => { settings.fs = Math.max(15, Math.min(30, settings.fs + +b.dataset.fs)); saveSettings(); applySettings(); }; });
   pop.querySelectorAll('[data-lh]').forEach((b) => { b.onclick = () => { settings.lh = Math.max(1.35, Math.min(2.1, +(settings.lh + 0.12 * b.dataset.lh).toFixed(2))); saveSettings(); applySettings(); }; });
   pop.querySelectorAll('[data-theme]').forEach((b) => { b.onclick = () => { settings.theme = b.dataset.theme; saveSettings(); applySettings(); renderSettings(); }; });
@@ -523,16 +520,6 @@ async function renderSettings() {
       if (k === 'inline') show(pos.book, pos.ch);
     };
   });
-  $('#src-select', pop).onchange = (e) => { settings.source = e.target.value; saveSettings(); show(pos.book, pos.ch); renderSettings(); };
-  $('#import-btn', pop).onclick = () => $('#import-file', pop).click();
-  $('#import-file', pop).onchange = async (e) => {
-    const f = e.target.files[0];
-    if (!f) return;
-    try { const meta = await importSource(f); settings.source = meta.id; saveSettings(); show(pos.book, pos.ch); renderSettings(); }
-    catch (err) { alert('Could not import: ' + err.message); }
-  };
-  const rm = $('#remove-src', pop);
-  if (rm) rm.onclick = async () => { await removeSource(settings.source); settings.source = 'kjv'; saveSettings(); show(pos.book, pos.ch); renderSettings(); };
 }
 $('#btn-settings').onclick = (e) => {
   e.stopPropagation();
@@ -550,8 +537,7 @@ function parseHash() {
 (async function boot() {
   applySettings();
   await loadBooks();
-  const sources = await listSources();
-  if (!sources.some((s) => s.id === settings.source)) settings.source = 'kjv';
+  settings.source = (await hasRV()) ? 'rcv' : 'kjv';
   if (!getBook(pos.book)) pos = { book: 'Jhn', ch: 1 };
   const hp = parseHash();
   await show(hp?.book || pos.book, hp?.ch || pos.ch, hp?.v);

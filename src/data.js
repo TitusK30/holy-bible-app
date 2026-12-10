@@ -72,11 +72,17 @@ export async function removeSource(id) {
   await tx('books', 'readwrite', (s) => keys.filter((k) => k.startsWith(id + '/')).forEach((k) => s.delete(k)));
 }
 
+// The Recovery Version file the user keeps in the repo at public/data/rv/recovery-version.rv.json
+const RV_PATH = 'rv/recovery-version.rv.json';
+export async function hasRV() {
+  try { return !!(await getJSON(RV_PATH)).books; } catch { return false; }
+}
 export async function loadText(sourceId, bookId) {
   const key = `text:${sourceId}/${bookId}`;
   if (cache.has(key)) return cache.get(key);
   let p;
   if (sourceId === 'kjv') p = getJSON(`text/kjv/${bookId}.json`);
+  else if (sourceId === 'rcv') p = getJSON(RV_PATH).then((d) => d.books[bookId] || getJSON(`text/kjv/${bookId}.json`));
   else {
     p = tx('books', 'readonly', (s) => s.get(`${sourceId}/${bookId}`)).then(async (d) => d || getJSON(`text/kjv/${bookId}.json`));
   }
