@@ -372,3 +372,5 @@ input, textarea { -webkit-user-select: text; user-select: text; -webkit-touch-ca
 .close-btn { flex: 0 0 auto; }
 .chip.on { color: #fff; }
 :root[data-theme='night'] .chip.on { color: #1b1712; }
+#sheet > .to-top { position: absolute; }
+.to-top.for-filters { z-index: 4; }

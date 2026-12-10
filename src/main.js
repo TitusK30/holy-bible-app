@@ -875,7 +875,6 @@ async function runSearch() {
   };
   more();
   sResults.onscroll = () => {
-    toTop.classList.toggle('on', sResults.scrollTop > 900);
     if (sResults.scrollTop + sResults.clientHeight > sResults.scrollHeight - 600 && shown < hits.length) more();
   };
 }
@@ -943,8 +942,19 @@ function parseHash() {
 })();
 
 // Tap the bar at the top (outside its buttons) to glide back to the top, like tapping the status bar.
-$('#topbar').addEventListener('click', (e) => { if (!e.target.closest('button')) panes[1].scrollTo({ top: 0, behavior: 'smooth' }); });
 document.querySelectorAll('.panel-head').forEach((hd) => hd.addEventListener('click', (e) => {
   if (e.target.closest('button, input')) return;
   hd.parentElement.querySelector('.panel-body')?.scrollTo({ top: 0, behavior: 'smooth' });
 }));
+
+// Round ^ button on every list screen (not the reader), shown once you've scrolled down.
+function addToTop(scroller, host) {
+  let btn = host.querySelector(':scope > .to-top');
+  if (!btn) { btn = h('button', 'to-top', '<svg viewBox="0 0 24 24"><path d="M6 14l6-6 6 6"/></svg>'); btn.setAttribute('aria-label', 'Back to top'); host.append(btn); }
+  btn.onclick = () => scroller.scrollTo({ top: 0, behavior: 'smooth' });
+  scroller.addEventListener('scroll', () => btn.classList.toggle('on', scroller.scrollTop > 700), { passive: true });
+  return btn;
+}
+document.querySelectorAll('.panel').forEach((pn) => addToTop(pn.querySelector('.panel-body'), pn));
+addToTop(filtersEl, searchPanel).classList.add('for-filters');
+addToTop(sheetBody, sheet);
