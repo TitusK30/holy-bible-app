@@ -433,3 +433,12 @@ input, textarea { -webkit-user-select: text; user-select: text; -webkit-touch-ca
 .chip.bk { box-shadow: none; display: inline-flex; align-items: center; gap: 7px; }
 .chip.bk::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--sec); }
 .chip.bk.on::before { background: rgba(255, 255, 255, 0.8); }
+/* the page itself is 2px taller than the screen so iPhone's tap-the-status-bar gesture can be detected */
+html { height: 100%; overflow-y: scroll; scrollbar-width: none; }
+html::-webkit-scrollbar { display: none; }
+body { height: calc(100% + 2px); overflow: visible; }
+/* hidden player stays fully off-screen */
+#player { transform: translateY(calc(100% + 80px + env(safe-area-inset-bottom))); visibility: hidden; transition: transform 0.45s var(--ease), visibility 0s 0.45s; }
+#player.on { visibility: visible; transition: transform 0.45s var(--ease); }
+/* bigger handle area at the top of pop-ups */
+.grab { padding: 12px 0 12px; margin-bottom: -4px; }
