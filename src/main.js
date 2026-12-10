@@ -236,6 +236,8 @@ const HALF = () => sheet.offsetHeight - Math.min(window.innerHeight * 0.58, 520)
 function setSheet(state) {
   sheetState = state;
   sheet.style.transform = state === 'closed' ? 'translateY(100%)' : state === 'half' ? `translateY(${HALF()}px)` : 'translateY(0)';
+  // at half height, the lower part of the sheet is off screen: pad it so everything can still scroll into view
+  sheetBody.style.paddingBottom = state === 'half' ? `calc(${HALF()}px + env(safe-area-inset-bottom) + 28px)` : '';
   sheet.setAttribute('aria-hidden', state === 'closed');
   scrim.classList.toggle('on', state !== 'closed');
   if (state === 'closed') document.querySelectorAll('.w.on, .verse.sel').forEach((e) => e.classList.remove('on', 'sel'));
@@ -272,6 +274,7 @@ scrim.onclick = () => setSheet('closed');
   sheetBody.addEventListener('touchmove', (e) => {
     if (touchY == null) return;
     const y = e.touches[0].clientY;
+    if (!dragging && sheetState === 'half' && touchY - y > 12 && sheetBody.scrollTop <= 0) { touchY = null; setSheet('full'); return; }
     if (!dragging && y - touchY > 8 && sheetBody.scrollTop <= 0) begin(touchY);
     if (dragging) { e.preventDefault(); move(y); }
   }, { passive: false });
@@ -349,7 +352,7 @@ function interlinear(words, isOT, book, ch, v, active) {
   const il = h('div', 'il' + (isOT ? ' heb' : ''));
   words.forEach((w, i) => {
     const b = h('button', 'il-w' + (i === active ? ' on' : '') + (!isOT && w[5] ? ' var' : ''));
-    b.innerHTML = `<div class="o">${esc(w[0])}</div><div class="t">${esc(w[1])}</div><div class="e">${esc(w[2])}</div><div class="s">${esc(w[3])}</div>`;
+    b.innerHTML = `<div class="o">${esc(w[0].replace(/¶/g, ""))}</div><div class="t">${esc(w[1])}</div><div class="e">${esc(w[2])}</div><div class="s">${esc(w[3])}</div>`;
     b.onclick = () => showWord(book, ch, v, i);
     il.append(b);
   });
