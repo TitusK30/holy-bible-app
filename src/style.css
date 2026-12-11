@@ -112,6 +112,7 @@ svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width:
 .ol-1 .ol-t { font-size: 0.93em; color: var(--ink); }
 .ol-3 .ol-t, .ol-4 .ol-t { font-size: 0.82em; font-style: italic; }
 .ol-head + .verse { margin-top: 0; }
+.ol-x .ol-t { font-style: italic; font-size: 0.82em; }
 .verse { position: relative; margin: 0 0 0.42em; padding: 3px 6px 3px 30px; border-radius: 10px; transition: background 0.5s var(--ease); }
 .verse .vn {
   position: absolute; left: 0; top: 0.46em; width: 26px; text-align: right; padding-right: 2px;

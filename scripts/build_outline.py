@@ -10,6 +10,7 @@ Each line looks like:
     * I.   The King's antecedents and status — [1:1 —](...#Mat1-1) [2:23](...#Mat2-23)
        1. A.   His genealogy and office — called Christ — [1:1-17](...#Mat1-1)
           1. 1.   Sought ... — [vv. 1-12](...#Mat2-1)
+A whole line in parentheses, "(Denied by Peter — [vv. 54b-62](...))", is kept as an aside under the heading above it.
 Levels come from indentation (or, if the paste lost it, from the label style I. A. 1. a. (1) (a)).
 "vv. 1-12" / "v. 44" take their chapter from the link (#Mat2-1), else the parent heading.
 
@@ -72,6 +73,11 @@ def parse_ref(txt, link_ch, parent_ch):
     """'1:1 — 2:23', '1:1-17', 'vv. 1-12', 'v. 44', '10:5b-15', '19:2' -> (c, v, p, ec, ev, ep)"""
     t = txt.replace('–', '-').replace(DASH, '~').replace(' ', '')
     t = re.sub(r'^vv?\.', '', t)
+    if ',' in t:            # "20:1-13, 17": starts at the first piece, ends at the last
+        first, *more = t.split(',')
+        c, v, p, ec, ev, ep = parse_ref(first, link_ch, parent_ch)
+        _, _, _, lec, lev, lep = parse_ref(more[-1], ec, ec)
+        return c, v, p, lec, lev, lep
     a, _, b = t.partition('~') if '~' in t else t.partition('-')
     m = REF.match(a)
     if not m:
@@ -100,27 +106,35 @@ def parse(md, bid):
         indent = len(raw) - len(raw.lstrip(' \t'))
         line = raw.strip()
         line = re.sub(r'^(?:[*+-]|\d+\.)\s+', '', line)        # markdown list marker
-        m = re.match(r'^(\(?[0-9A-Za-z]+\)?\.?)\s+(.*)$', line)
+        note = re.match(r'^\((?!\w{1,3}\)\s)(.*)\)$', line)    # "(Denied by Peter — [vv. 54b-62](...))"
+        if note:
+            line = '~ ' + note.group(1)
+        m = re.match(r'^(\(?[0-9A-Za-z]+\)?\.?|~)\s+(.*)$', line)
         if not m:
             raise ValueError(f'no outline label: {raw!r}')
         label, rest = m.group(1), m.group(2)
         links = LINK.findall(rest)
         if links:
             title = rest[:rest.index('[')]
-            ref_txt = ' '.join(x[0] for x in links)
+            ref_txt = LINK.sub(lambda k: k.group(1), rest[rest.index('['):])   # keeps ", " between links
             lm = re.search(r'#\D*(\d+)-(\d+)', links[0][1])
             link_ch = int(lm.group(1)) if lm else None
         else:
             title, _, ref_txt = rest.rpartition(f' {DASH} ')
             link_ch = None
         title = re.sub(r'\s*' + DASH + r'\s*$', '', title.strip()).strip()
-        rows.append(dict(indent=indent, label=label, title=title, ref=ref_txt, link_ch=link_ch, raw=raw))
+        if note:
+            label = ''
+        rows.append(dict(note=bool(note), indent=indent, label=label, title=title, ref=ref_txt, link_ch=link_ch, raw=raw))
 
-    indents = sorted({r['indent'] for r in rows})
+    indents = sorted({r['indent'] for r in rows if not r['note']})
     use_indent = len(indents) > 1
     items, stack, last_roman = [], [], 0      # stack: (level, chapter)
     for r in rows:
-        if use_indent:
+        if r['note']:
+            # a parenthetical aside: one level under the heading it follows
+            lvl = (items[-1]['l'] + 1) if items else 0
+        elif use_indent:
             lvl = indents.index(r['indent'])
         else:
             lvl = kind(r['label'], last_roman)
@@ -132,9 +146,13 @@ def parse(md, bid):
         if r['ref'].strip().startswith('v') and not r['link_ch'] and not parent_ch:
             raise ValueError(f'can\'t tell the chapter for {r["raw"]!r}')
         c, v, p, ec, ev, ep = parse_ref(r['ref'], r['link_ch'], parent_ch)
-        stack.append((lvl, c))
-        items.append({'l': lvl, 'n': r['label'], 't': r['title'], 'r': nice_range(r['ref']),
-                      'c': c, 'v': v, 'p': p, 'ec': ec, 'ev': ev})
+        it = {'l': lvl, 'n': r['label'], 't': r['title'], 'r': nice_range(r['ref']),
+              'c': c, 'v': v, 'p': p, 'ec': ec, 'ev': ev}
+        if r['note']:
+            it['x'] = 1     # aside, shown in parentheses; doesn't open a new level
+        else:
+            stack.append((lvl, c))
+        items.append(it)
     return items
 
 

@@ -66,8 +66,13 @@ const refLabel = (book, ch, v) => `${getBook(book).name} ${ch}${v ? ':' + v : ''
 
 // ---------- Chapter rendering ----------
 // One book-outline heading: "I. God's Creation" with its range under it, sized by level.
-const outlineHead = (it) => h('div', `ol-head ol-${Math.min(it.l, 4)}`,
-  `<div class="ol-t"><span class="ol-n">${esc(it.n)}</span> ${esc(it.t).replace(/ — /g, '\u00a0— ')}</div><div class="ol-r">${esc(it.r)}</div>`);
+// An aside (it.x), like Luke's "(Denied by Peter)", has no label and sits in parentheses.
+const outlineHead = (it) => {
+  const t = esc(it.t).replace(/ — /g, '\u00a0— ');
+  return h('div', `ol-head ol-${Math.min(it.l, 4)}${it.x ? ' ol-x' : ''}`, it.x
+    ? `<div class="ol-t">(${t})</div><div class="ol-r">${esc(it.r)}</div>`
+    : `<div class="ol-t"><span class="ol-n">${esc(it.n)}</span> ${t}</div><div class="ol-r">${esc(it.r)}</div>`);
+};
 async function renderChapter(book, ch) {
   const el = h('article', 'chapter');
   el.dataset.book = book;
