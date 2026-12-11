@@ -15,6 +15,7 @@ import {
 } from './views.js';
 import { SECTIONS, sectionOf, verseOfTheDay } from './meta.js';
 import { autoSync } from './offline.js';
+import { linkRefs } from './reflink.js';
 import { lsMap, lsBook, lsForChapter, loadMessage, parseRef, parseMsg, refSpec, renderBlocks, spans, lsSec, secsOf, lsShort } from './ls.js';
 import { partLabel } from './plans.js';
 
@@ -95,7 +96,7 @@ async function renderChapter(book, ch) {
   el.append(verseStrip(verses.length));
   const head = h('div', 'chap-head', `<div class="book">${esc(title)}</div><div class="num">${ch}</div><div class="rule"></div>`);
   el.append(head);
-  if (ch === 1 && text.info?.length) el.append(h('div', 'book-info', text.info.map((x) => `<p>${safeInline(x)}</p>`).join('')));
+  if (ch === 1 && text.info?.length) el.append(h('div', 'book-info', text.info.map((x) => `<p>${linkRefs(safeInline(x), book)}</p>`).join('')));
   if (lsList.length) {
     const pill = h('button', 'ls-pill', `<svg viewBox="0 0 24 24"><path d="M5 5.5C7.5 4.5 10 4.7 12 6.2c2-1.5 4.5-1.7 7-.7V18c-2.5-1-5-.8-7 .7-2-1.5-4.5-1.7-7-.7z M12 6.2V18.7"/></svg>Life-study · ${lsList.length === 1 ? 'Message ' + lsList[0].n : lsList.length + ' messages'}`);
     pill.onclick = () => openLsList(book, ch, lsList);
@@ -332,7 +333,7 @@ function fnLinkClick(e) {
   if (a.dataset.r) {
     const [b, c, vv] = a.dataset.r.split('.');
     if (!getBook(b)) return;
-    const [v1, v2] = refRange(a.textContent, +vv);
+    const [v1, v2] = vv ? refRange(a.textContent, +vv) : [1, 999]; // no verse: the whole chapter
     peekVerses(b, +c, v1, v2);
   } else {
     const [b, , anc] = a.dataset.n.split('.');
@@ -718,6 +719,8 @@ pager.addEventListener('click', (e) => {
   const chap = e.target.closest('.chapter');
   if (!chap) return;
   const book = chap.dataset.book, ch = +chap.dataset.ch;
+  // references in a book's introduction peek like the ones in footnotes
+  if (e.target.closest('.book-info a[data-r], .book-info a[data-n]')) { fnLinkClick(e); return; }
   const jump = e.target.closest('[data-jump]');
   if (jump) { focusVerse(+jump.dataset.jump, jump.closest('.pane'), true); return; }
   const go = e.target.closest('[data-go]');

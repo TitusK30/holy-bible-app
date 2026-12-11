@@ -251,6 +251,7 @@ svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width:
 }
 .book-info { font-size: 0.78em; color: var(--ink-2); line-height: 1.5; margin: -6px 6px 22px; text-align: center; }
 .book-info p { margin: 0 0 4px; }
+.book-info a[data-r], .book-info a[data-n] { color: var(--accent); text-decoration: none; border-bottom: 1px solid var(--accent-soft); cursor: pointer; -webkit-tap-highlight-color: transparent; }
 
 /* ---------- Highlights ---------- */
 :root { --hl-yellow: rgba(238, 200, 80, 0.32); --hl-green: rgba(120, 185, 110, 0.28); --hl-blue: rgba(95, 150, 215, 0.24); --hl-pink: rgba(225, 120, 140, 0.24); --hl-violet: rgba(150, 120, 205, 0.26); }
