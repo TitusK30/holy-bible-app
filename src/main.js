@@ -15,7 +15,7 @@ import {
 } from './views.js';
 import { SECTIONS, sectionOf, verseOfTheDay } from './meta.js';
 import { autoSync } from './offline.js';
-import { lsMap, lsBook, lsForChapter, loadMessage, parseRef, parseMsg, refSpec, renderBlocks, spans, lsSec, secsOf } from './ls.js';
+import { lsMap, lsBook, lsForChapter, loadMessage, parseRef, parseMsg, refSpec, renderBlocks, spans, lsSec, secsOf, lsShort } from './ls.js';
 import { partLabel } from './plans.js';
 
 const $ = (s, el = document) => el.querySelector(s);
@@ -1537,45 +1537,112 @@ function maybeDailyVerse() {
 }
 
 // ---------- Read aloud ----------
+const lsPanel = $('#ls-panel');
+const lsBodyEl = $('#ls-body');
+let lsCur = null;
+// One player for the Bible (verse by verse) and for Life-study messages (sentence by sentence).
 const player = $('#player');
 const synth = window.speechSynthesis;
-const pl = { on: false, playing: false, book: null, ch: 0, v: 1, left: 1, token: 0 };
+const pl = { on: false, playing: false, mode: 'bible', book: null, ch: 0, v: 1, left: 1, token: 0, slug: null, n: 0, i: 0, title: '' };
 const PLAY_ICON = '<svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg>';
 const PAUSE_ICON = '<svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="3"/></svg>';
 function voices() { return (synth?.getVoices() || []).filter((v) => /^en/i.test(v.lang)); }
+const isLs = () => pl.mode === 'ls';
+// The sentences of the message being read, when it is the one on screen
+function plSents() {
+  if (!lsCur || lsCur.slug !== pl.slug || lsCur.n !== pl.n) return null;
+  const s = lsBodyEl.querySelectorAll('.ls-text .s');
+  return s.length ? [...s] : null;
+}
 function plPaint() {
   $('[data-pl="toggle"]', player).innerHTML = pl.playing ? PAUSE_ICON : PLAY_ICON;
-  $('.pl-ref', player).textContent = pl.book ? refLabel(pl.book, pl.ch, pl.v) : '';
+  player.classList.toggle('ls', isLs() && pl.on);
+  lsPanel.classList.toggle('listening', isLs() && pl.on);
+  $('[data-pl="back"]', player).setAttribute('aria-label', isLs() ? 'Previous paragraph' : 'Previous verse');
+  $('[data-pl="fwd"]', player).setAttribute('aria-label', isLs() ? 'Next paragraph' : 'Next verse');
   const n = pl.left;
-  $('.pl-sub', player).textContent = `${settings.rate || 1}× · ${n === 'book' ? 'to end of book' : n > 1 ? `${n} chapters` : 'this chapter'}`;
-  document.querySelectorAll('.verse.speaking').forEach((x) => x.classList.remove('speaking'));
-  if (pl.on) {
-    const ve = panes[1].querySelector(`.chapter[data-book="${pl.book}"][data-ch="${pl.ch}"] .verse[data-v="${pl.v}"]`);
-    if (ve) {
-      ve.classList.add('speaking');
-      const r = ve.getBoundingClientRect();
-      if (pl.playing && (r.top < 90 || r.bottom > innerHeight - 140)) panes[1].scrollTo({ top: ve.offsetTop - 140, behavior: 'smooth' });
+  if (isLs()) {
+    $('.pl-ref', player).textContent = pl.title;
+    $('.pl-sub', player).textContent = `${settings.rate || 1}× · ${n === 'book' ? 'to end of book' : n > 1 ? `${n} messages` : 'this message'}`;
+  } else {
+    $('.pl-ref', player).textContent = pl.book ? refLabel(pl.book, pl.ch, pl.v) : '';
+    $('.pl-sub', player).textContent = `${settings.rate || 1}× · ${n === 'book' ? 'to end of book' : n > 1 ? `${n} chapters` : 'this chapter'}`;
+  }
+  document.querySelectorAll('.verse.speaking, .ls-text .s.speaking').forEach((x) => x.classList.remove('speaking'));
+  if (!pl.on) return;
+  let el = null, sc = null;
+  if (isLs()) { el = plSents()?.[pl.i]; sc = lsBodyEl; }
+  else { el = panes[1].querySelector(`.chapter[data-book="${pl.book}"][data-ch="${pl.ch}"] .verse[data-v="${pl.v}"]`); sc = panes[1]; }
+  if (el) {
+    el.classList.add('speaking');
+    const r = el.getBoundingClientRect();
+    if (pl.playing && (r.top < 90 || r.bottom > innerHeight - 140)) {
+      const top = isLs() ? r.top - sc.getBoundingClientRect().top + sc.scrollTop - 140 : el.offsetTop - 140;
+      sc.scrollTo({ top, behavior: 'smooth' });
     }
   }
+}
+// Say "Col. 3:4" and "Gen. 2:7-9" naturally
+const BOOK_ABBR = { Gen: 'Genesis', Exo: 'Exodus', Lev: 'Leviticus', Num: 'Numbers', Deut: 'Deuteronomy', Josh: 'Joshua', Judg: 'Judges', Sam: 'Samuel', Kings: 'Kings', Chron: 'Chronicles', Neh: 'Nehemiah', Esth: 'Esther', Psa: 'Psalm', Prov: 'Proverbs', Eccl: 'Ecclesiastes', Isa: 'Isaiah', Jer: 'Jeremiah', Lam: 'Lamentations', Ezek: 'Ezekiel', Dan: 'Daniel', Hos: 'Hosea', Obad: 'Obadiah', Mic: 'Micah', Nah: 'Nahum', Hab: 'Habakkuk', Zeph: 'Zephaniah', Hag: 'Haggai', Zech: 'Zechariah', Mal: 'Malachi', Matt: 'Matthew', Rom: 'Romans', Cor: 'Corinthians', Gal: 'Galatians', Eph: 'Ephesians', Phil: 'Philippians', Col: 'Colossians', Thes: 'Thessalonians', Tim: 'Timothy', Philem: 'Philemon', Heb: 'Hebrews', Pet: 'Peter', Rev: 'Revelation', Jas: 'James' };
+function speakable(t) {
+  return t
+    .replace(/\b(1|2|3|I|II|III)?\s?([A-Z][a-z]+)\.(?=\s*\d)/g, (m, num, ab) => (BOOK_ABBR[ab] ? `${num ? num + ' ' : ''}${BOOK_ABBR[ab]}` : m))
+    .replace(/(\d+):(\d+)\s*[-–]\s*(\d+)(?!:)/g, '$1:$2 to $3')
+    .replace(/\bvv?\.\s*(?=\d)/g, 'verse ');
+}
+function utter(text, token, onend) {
+  const u = new SpeechSynthesisUtterance(text);
+  u.rate = settings.rate || 1;
+  const vc = voices().find((v) => v.voiceURI === settings.voice);
+  if (vc) u.voice = vc;
+  u.lang = vc?.lang || 'en-US';
+  u.onend = () => { if (token === pl.token && pl.playing) onend(); };
+  u.onerror = () => {};
+  plPaint();
+  synth.speak(u);
 }
 async function speakCurrent() {
   const token = ++pl.token;
   synth.cancel();
+  if (isLs()) return speakLs(token);
   const t = await loadText(settings.source, pl.book);
   if (token !== pl.token) return;
   const verses = t.chapters[pl.ch - 1] || [];
   if (pl.v > verses.length) return nextChapter(token);
   let text = plainText(verses[pl.v - 1]);
   if (pl.v === 1) text = `${getBook(pl.book).name}, chapter ${pl.ch}. ` + text;
-  const u = new SpeechSynthesisUtterance(text);
-  u.rate = settings.rate || 1;
-  const vc = voices().find((v) => v.voiceURI === settings.voice);
-  if (vc) u.voice = vc;
-  u.lang = vc?.lang || 'en-US';
-  u.onend = () => { if (token === pl.token && pl.playing) { pl.v++; plPaint(); speakCurrent(); } };
-  u.onerror = () => {};
-  plPaint();
-  synth.speak(u);
+  utter(text, token, () => { pl.v++; plPaint(); speakCurrent(); });
+}
+async function speakLs(token) {
+  let ss = plSents();
+  if (!ss) {
+    await openMessage(pl.slug, pl.n, { keepAudio: true });
+    if (token !== pl.token) return;
+    ss = plSents();
+    if (!ss) { pl.playing = false; plPaint(); return; }
+  }
+  if (pl.i >= ss.length) return nextMessage(token);
+  let text = speakable(ss[pl.i].textContent.trim());
+  if (pl.i === 0) text = `${pl.title}. ` + text;
+  if (!text) { pl.i++; return speakCurrent(); }
+  utter(text, token, () => { pl.i++; plPaint(); speakCurrent(); });
+}
+async function nextMessage(token) {
+  const b = lsBook(await lsMap(), pl.slug);
+  const k = b ? b.nums.indexOf(pl.n) : -1;
+  const more = pl.left === 'book' || pl.left > 1;
+  const nx = more && k >= 0 ? b.nums[k + 1] : null;
+  if (nx == null) { pl.playing = false; pl.i = 0; plPaint(); return; }
+  if (pl.left !== 'book') pl.left--;
+  await plSetMessage(pl.slug, nx);
+  pl.i = 0;
+  await openMessage(pl.slug, nx, { keepAudio: true });
+  if (token === pl.token && pl.playing) speakCurrent();
+}
+async function plSetMessage(slug, n) {
+  const b = lsBook(await lsMap(), slug);
+  pl.slug = slug; pl.n = n;
+  pl.title = `${b ? lsShort(b.title) + ', ' : ''}Message ${n}`;
 }
 async function nextChapter(token) {
   const more = pl.left === 'book' ? pl.ch < getBook(pl.book).chapters : pl.left > 1;
@@ -1586,43 +1653,68 @@ async function nextChapter(token) {
   await show(nx.book, nx.ch);
   if (token === pl.token && pl.playing) speakCurrent();
 }
+function plOpen() { player.classList.add('on'); player.setAttribute('aria-hidden', 'false'); pl.playing = true; speakCurrent(); }
 function plStart() {
   if (!synth) { alert('Read aloud is not available on this device.'); return; }
-  pl.on = true; pl.book = pos.book; pl.ch = pos.ch;
+  pl.on = true; pl.mode = 'bible'; pl.book = pos.book; pl.ch = pos.ch;
   const firstVisible = [...panes[1].querySelectorAll('.verse')].find((ve) => ve.getBoundingClientRect().bottom > 110);
   pl.v = firstVisible ? +firstVisible.dataset.v : 1;
   pl.left = settings.chapters || 1;
-  player.classList.add('on'); player.setAttribute('aria-hidden', 'false');
-  pl.playing = true; speakCurrent();
+  plOpen();
+}
+async function plStartLs() {
+  if (!synth) { alert('Read aloud is not available on this device.'); return; }
+  if (!lsCur) return;
+  await plSetMessage(lsCur.slug, lsCur.n);
+  pl.on = true; pl.mode = 'ls';
+  const top = lsBodyEl.getBoundingClientRect().top + 8;
+  const ss = plSents() || [];
+  const k = ss.findIndex((x) => x.getBoundingClientRect().bottom > top);
+  pl.i = Math.max(0, k);
+  pl.left = settings.lsMsgs || 1;
+  plOpen();
 }
 function plStop() { pl.on = false; pl.playing = false; pl.token++; synth?.cancel(); player.classList.remove('on', 'open'); plPaint(); }
+// First sentence of the paragraph before / after the one being read
+function lsParaJump(d) {
+  const ss = plSents();
+  if (!ss) return;
+  const cur = ss[pl.i]?.closest('p, h3');
+  const firsts = ss.map((x, i) => [x.closest('p, h3'), i]).filter(([b], i, a) => i === 0 || a[i - 1][0] !== b);
+  let k = firsts.findIndex(([b]) => b === cur);
+  if (d < 0 && ss[pl.i] && firsts[k]?.[1] < pl.i) k++; // back from mid-paragraph = start of this one
+  const t = firsts[Math.max(0, Math.min(firsts.length - 1, k + d))];
+  if (t) pl.i = t[1];
+}
 function renderPlMore() {
   const vs = voices();
   const rates = [0.75, 0.9, 1, 1.15, 1.3, 1.5, 2];
   const counts = [1, 2, 3, 5, 10, 'book'];
+  const key = isLs() ? 'lsMsgs' : 'chapters';
   $('.pl-more', player).innerHTML = `
     <div class="pm-row"><span>Speed</span><div class="pm-chips">${rates.map((r) => `<button data-rate="${r}" class="${(settings.rate || 1) === r ? 'on' : ''}">${r}×</button>`).join('')}</div></div>
-    <div class="pm-row"><span>Chapters</span><div class="pm-chips">${counts.map((c) => `<button data-cnt="${c}" class="${String(settings.chapters || 1) === String(c) ? 'on' : ''}">${c === 'book' ? 'Whole book' : c}</button>`).join('')}</div></div>
+    <div class="pm-row"><span>${isLs() ? 'Messages' : 'Chapters'}</span><div class="pm-chips">${counts.map((c) => `<button data-cnt="${c}" class="${String(settings[key] || 1) === String(c) ? 'on' : ''}">${c === 'book' ? 'Whole book' : c}</button>`).join('')}</div></div>
     <div class="pm-row"><span>Voice</span><select id="pm-voice"><option value="">Default</option>${vs.map((v) => `<option value="${esc(v.voiceURI)}"${v.voiceURI === settings.voice ? ' selected' : ''}>${esc(v.name)} (${esc(v.lang)})</option>`).join('')}</select></div>
     <div class="pm-note">More voices: iPhone Settings › Accessibility › Spoken Content › Voices › English. Reading stops if the screen locks.</div>`;
   $('.pl-more', player).querySelectorAll('[data-rate]').forEach((b) => { b.onclick = () => { settings.rate = +b.dataset.rate; saveSettings(); renderPlMore(); plPaint(); if (pl.playing) speakCurrent(); }; });
-  $('.pl-more', player).querySelectorAll('[data-cnt]').forEach((b) => { b.onclick = () => { const c = b.dataset.cnt; settings.chapters = c === 'book' ? 'book' : +c; pl.left = settings.chapters; saveSettings(); renderPlMore(); plPaint(); }; });
+  $('.pl-more', player).querySelectorAll('[data-cnt]').forEach((b) => { b.onclick = () => { const c = b.dataset.cnt; settings[key] = c === 'book' ? 'book' : +c; pl.left = settings[key]; saveSettings(); renderPlMore(); plPaint(); }; });
   $('#pm-voice').onchange = (e) => { settings.voice = e.target.value; saveSettings(); if (pl.playing) speakCurrent(); };
 }
 synth?.addEventListener?.('voiceschanged', () => { if (player.classList.contains('open')) renderPlMore(); });
-$('#btn-listen').onclick = () => (pl.on ? (player.classList.add('on')) : plStart());
+$('#btn-listen').onclick = () => (pl.on && !isLs() ? (player.classList.add('on')) : plStart());
+$('#ls-listen').onclick = () => (pl.on && isLs() && plSents() ? (player.classList.add('on')) : plStartLs());
 player.addEventListener('click', (e) => {
   const b = e.target.closest('[data-pl]');
   if (!b) return;
   const a = b.dataset.pl;
   if (a === 'toggle') { if (pl.playing) { pl.playing = false; pl.token++; synth.cancel(); plPaint(); } else { pl.playing = true; speakCurrent(); } }
-  if (a === 'back') { pl.v = Math.max(1, pl.v - 1); if (pl.playing) speakCurrent(); else plPaint(); }
-  if (a === 'fwd') { pl.v++; if (pl.playing) speakCurrent(); else plPaint(); }
+  if (a === 'back') { if (isLs()) lsParaJump(-1); else pl.v = Math.max(1, pl.v - 1); if (pl.playing) speakCurrent(); else plPaint(); }
+  if (a === 'fwd') { if (isLs()) lsParaJump(1); else pl.v++; if (pl.playing) speakCurrent(); else plPaint(); }
   if (a === 'more') { player.classList.toggle('open'); if (player.classList.contains('open')) renderPlMore(); }
   if (a === 'close') plStop();
 });
 // keep the highlight when chapters re-render
-new MutationObserver(() => { if (pl.on) plPaint(); }).observe(panes[1], { childList: true });
+new MutationObserver(() => { if (pl.on && !isLs()) plPaint(); }).observe(panes[1], { childList: true });
 setTimeout(maybeDailyVerse, 400);
 
 // Round ^ button on every list screen (not the reading page), shown once you've scrolled down.
@@ -1639,9 +1731,6 @@ addToTop(filtersEl, searchPanel).classList.add('for-filters');
 addToTop(sheetBody, sheet);
 
 // ---------- Life-study ----------
-const lsPanel = $('#ls-panel');
-const lsBodyEl = $('#ls-body');
-let lsCur = null;
 const spanLabel = (sp) => `${getBook(sp.book).name} ${sp.c1}${sp.c2 !== sp.c1 ? '–' + sp.c2 : ''}`;
 function openLsList(book, ch, list) {
   if (list.length === 1) { openMessage(list[0].slug, list[0].n); return; }
@@ -1658,6 +1747,7 @@ async function openMessage(slug, n, opts = {}) {
   const b = lsBook(m, slug);
   if (!b) return;
   lsCur = { slug, n };
+  if (pl.on && isLs() && !opts.keepAudio && (pl.slug !== slug || pl.n !== n)) plStop();
   hideLsBack();
   const sp = spans(m, slug, n);
   $('.ls-title', lsPanel).innerHTML = `<b>${esc(b.title)}</b><span>Message ${n}${sp[0] ? ' · ' + esc(spanLabel(sp[0])) : ''}</span>`;
@@ -1674,6 +1764,7 @@ async function openMessage(slug, n, opts = {}) {
     lsSpans = [...lsBodyEl.querySelectorAll('.s')];
     lsClearSel();
     paintLsHL();
+    if (pl.on && isLs()) plPaint();
     if (opts.focus != null && lsSpans[opts.focus]) {
       const el = lsSpans[opts.focus];
       requestAnimationFrame(() => { lsBodyEl.scrollTop = el.offsetTop - 120; });

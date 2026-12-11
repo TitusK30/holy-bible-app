@@ -1023,3 +1023,13 @@ details.pfr > summary i { flex: 1; text-align: right; font: 12.5px var(--ui); fo
 .ls-part-end { display: flex; justify-content: center; margin: 14px 0 22px; }
 .ls-part-end .pill { padding: 10px 18px; }
 .ls-plan-slot { padding: 0 22px 18px; }
+
+/* Listening to a Life-study message: player sits over the message reader */
+#player.ls { z-index: 45; }
+.ls-text .s.speaking { background: var(--accent-soft); box-shadow: 0 0 0 2px var(--accent-soft); }
+#ls-panel.listening #ls-body { padding-bottom: calc(env(safe-area-inset-bottom) + 110px); }
+#ls-panel.listening .ls-spk { color: var(--accent); }
+#ls-panel.on:has(#ls-bar.on) ~ #player.ls { transform: translateY(calc(100% + 80px + env(safe-area-inset-bottom))); }
+.ls-spk { width: 38px; height: 38px; display: grid; place-items: center; border-radius: 50%; color: var(--ink-2); flex: none; }
+.ls-spk svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.ls-spk:active { background: var(--accent-soft); }
