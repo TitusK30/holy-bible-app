@@ -104,6 +104,19 @@ export const loadFootnotes = (bookId) => getJSON(`notes/${bookId}.json`).catch((
 // flag: 0 = in NA & TR (Greek) / Hebrew, 1 = NA only, 2 = TR only, 3 = Aramaic
 export const loadOrig = (bookId) => getJSON(`orig/${bookId}.json`);
 
+// STEPBible Hebrew transliteration marks syllables with dots and the stressed syllable
+// with a capital ("tas.Kil"). Show it as "tas·kíl": middle dots and an accent on the stress.
+export function fmtTranslit(t) {
+  const syl = String(t || '').split('.');
+  let st = -1;
+  syl.forEach((x, i) => { if (/[A-Z]/.test(x)) st = i; });
+  if (syl.length < 2 && st < 0) return syl[0];
+  return syl.map((x, i) => {
+    x = x.toLowerCase();
+    return i === st && syl.length > 1 ? x.replace(/[aeiou]/, (v) => (v + '\u0301').normalize('NFC')) : x;
+  }).join('·');
+}
+
 export async function lookupLex(strong) {
   const m = /^([GH])(\d+)([A-Za-z]?)$/.exec(strong);
   if (!m) return null;

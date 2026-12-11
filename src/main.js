@@ -1,7 +1,7 @@
 import './style.css';
 import {
   loadBooks, getBooks, getBook, loadText, loadOrig, lookupLex, tokenize, alignTokens,
-  safeInline, plainText, approxTokens, hasRV, loadFootnotes,
+  safeInline, plainText, approxTokens, hasRV, loadFootnotes, fmtTranslit,
 } from './data.js';
 import { describeMorph } from './morph.js';
 import {
@@ -529,12 +529,12 @@ async function showWord(book, ch, v, wi, strongs, approx) {
   box.append(h('div', 'sh-ref', `<span>${esc(refLabel(book, ch, v))}</span><span class="lang">${LANG[lang]}</span>`));
   const hero = h('div', 'word-hero');
   hero.innerHTML = w
-    ? `<div class="orig${heb ? ' heb' : ''}" lang="${heb ? 'he' : 'grc'}">${esc(bare(w[0]))}</div><div class="tr">${esc(bare(w[1]))}</div><div class="eng">“${esc(bare(w[2]))}”</div>`
-    : `<div class="orig${heb ? ' heb' : ''}">${esc(lex?.lemma || strong || '')}</div><div class="tr">${esc(lex?.translit || '')}</div>`;
+    ? `<div class="orig${heb ? ' heb' : ''}" lang="${heb ? 'he' : 'grc'}">${esc(bare(w[0]))}</div><div class="tr">${esc(heb ? fmtTranslit(bare(w[1])) : bare(w[1]))}</div><div class="eng">“${esc(bare(w[2]))}”</div>`
+    : `<div class="orig${heb ? ' heb' : ''}">${esc(lex?.lemma || strong || '')}</div><div class="tr">${esc(heb ? fmtTranslit(lex?.translit) : lex?.translit || '')}</div>`;
   box.append(hero);
   const facts = h('div', 'facts');
   const fact = (k, v) => { const f = h('div', 'fact', `<div class="k">${k}</div><div class="v">${v}</div>`); facts.append(f); return f; };
-  if (lex) fact('Dictionary', `<span class="lemma${heb ? ' heb' : ''}">${esc(lex.lemma)}</span> <span class="sub">${esc(lex.translit)}</span><br>${esc(lex.gloss)}`);
+  if (lex) fact('Dictionary', `<span class="lemma${heb ? ' heb' : ''}">${esc(lex.lemma)}</span> <span class="sub">${esc(heb ? fmtTranslit(lex.translit) : lex.translit)}</span><br>${esc(lex.gloss)}`);
   if (strong) fact("Strong's", `${esc(strong.replace(/([GH])(\d+)/, '$1$2'))}`);
   if (w?.[4]) fact('Parsing', esc(describeMorph(w[4], lang === 'G' ? 'G' : 'H')));
   const vn = w ? variantNote(w, isOT) : '';
@@ -572,7 +572,7 @@ function interlinear(words, isOT, book, ch, v, active) {
   const il = h('div', 'il' + (isOT ? ' heb' : ''));
   words.forEach((w, i) => {
     const b = h('button', 'il-w' + (i === active ? ' on' : '') + (!isOT && w[5] ? ' var' : ''));
-    b.innerHTML = `<div class="o">${esc(w[0].replace(/¶/g, ""))}</div><div class="t">${esc(w[1])}</div><div class="e">${esc(w[2])}</div><div class="s">${esc(w[3])}</div>`;
+    b.innerHTML = `<div class="o">${esc(w[0].replace(/¶/g, ""))}</div><div class="t">${esc(isOT ? fmtTranslit(w[1]) : w[1])}</div><div class="e">${esc(w[2])}</div><div class="s">${esc(w[3])}</div>`;
     b.onclick = () => showWord(book, ch, v, i);
     il.append(b);
   });
