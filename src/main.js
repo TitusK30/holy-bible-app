@@ -864,6 +864,7 @@ let testament = 'NT';
 let panelTab = 'books';
 function renderPanel() {
   $('#books-title').textContent = PAGES.find((p) => p.tab === panelTab)?.title || 'Bible';
+  $('#books-top').hidden = !(panelTab === 'books' || panelTab === 'study');
   if (panelTab === 'books') renderBooks();
   else if (panelTab === 'reading') renderTracker();
   else if (panelTab === 'study') renderStudy();
@@ -1208,6 +1209,7 @@ function openSearch(q, mode) {
   if (q != null) { sInput.value = q; runSearch(); } else setTimeout(() => sInput.focus(), 300);
 }
 $('#btn-search').onclick = () => openSearch();
+$('#books-top').onclick = () => $('#book-list').scrollTo({ top: 0, behavior: 'smooth' });
 $('#btn-top').onclick = () => panes[1].scrollTo({ top: 0, behavior: 'smooth' });
 let searchToken = 0;
 function verseRef(bid, c, v) { return refLabel(bid, c, v); }
@@ -1318,9 +1320,9 @@ $('#btn-settings').onclick = openSettings;
 const PAGES = [
   { id: 'read', title: 'Read', icon: '<path d="M12 6.5C10.2 5.2 7.6 4.6 4 4.6v13.2c3.6 0 6.2.6 8 1.9 1.8-1.3 4.4-1.9 8-1.9V4.6c-3.6 0-6.2.6-8 1.9zM12 6.5v13.2"/>' },
   { id: 'books', tab: 'books', title: 'Bible', sub: 'Books and chapters', icon: '<rect x="4" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.6"/>' },
-  { id: 'plans', tab: 'plans', title: 'Plans', sub: 'Reading plans', icon: '<rect x="4" y="5.5" width="16" height="14.5" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4M8.5 14l2 2 4-4"/>' },
   { id: 'study', tab: 'study', title: 'Life-Study', sub: 'Messages by chapter', icon: '<path d="M6 4h9.5L19 7.5V20H6z"/><path d="M9 10h7M9 13.5h7M9 17h4.5"/>' },
   { id: 'reading', tab: 'reading', title: 'Tracker', sub: 'Chapters you’ve read', icon: '<circle cx="12" cy="12" r="8"/><path d="M8.5 12.3l2.4 2.4 4.8-5"/>' },
+  { id: 'plans', tab: 'plans', title: 'Plans', sub: 'Reading plans', icon: '<rect x="4" y="5.5" width="16" height="14.5" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4M8.5 14l2 2 4-4"/>' },
   { id: 'notes', tab: 'notes', title: 'Notes', sub: 'Everything you’ve written', icon: '<path d="M5 4h14v12H9l-4 4z"/>' },
   { id: 'topics', tab: 'topics', title: 'Topics', sub: 'Verses gathered by theme', icon: '<path d="M6 4h12v16l-6-4-6 4z"/>' },
   { id: 'prayers', tab: 'prayers', title: 'Prayers', sub: 'Requests and answers', icon: '<path d="M12 3.5c2.6 3 4.6 5.6 4.6 8.7a4.6 4.6 0 0 1-9.2 0c0-1.6.6-3 1.6-4.3.3 1.4 1 2.3 2 2.7-.5-2.6.1-4.9 1-7.1z"/><path d="M6 20.5h12"/>' },
@@ -2031,7 +2033,6 @@ async function renderStudy() {
   const seg = h('div', 'seg sub', ['OT', 'NT'].map((t) => `<button data-t="${t}" class="${t === lsT ? 'on' : ''}">${t === 'OT' ? 'Old Testament' : 'New Testament'}</button>`).join(''));
   seg.querySelectorAll('button').forEach((x) => { x.onclick = () => { if (lsT === x.dataset.t) return; lsT = x.dataset.t; renderStudy(); list.scrollTop = 0; }; });
   list.append(seg);
-  list.append(h('div', 'ls-intro', 'Messages from the Life-study of the Bible, linked to the chapters they cover.'));
   const fold = (row) => { row.classList.remove('open'); const w = $('.ls-msgs', row); w.style.maxHeight = w.scrollHeight + 'px'; requestAnimationFrame(() => { w.style.maxHeight = '0'; }); };
   for (const b of books.filter((x) => lsTestOf(x) === lsT)) {
     const row = h('div', 'book-row ls-book');
