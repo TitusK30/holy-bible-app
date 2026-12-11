@@ -11,7 +11,7 @@ import {
 } from './user.js';
 import {
   initViews, renderPlans, resetPlansView, renderSettings as renderSettingsView, resetSettingsView,
-  todayCard, nextInPlan, unitText, openUnit, FONTS, plansEditing,
+  nextInPlan, unitText, openUnit, FONTS, plansEditing,
 } from './views.js';
 import { SECTIONS, sectionOf, verseOfTheDay } from './meta.js';
 import { autoSync } from './offline.js';
@@ -879,9 +879,6 @@ function renderBooks() {
   const seg = h('div', 'seg sub', ['OT', 'NT'].map((t) => `<button data-t="${t}" class="${t === testament ? 'on' : ''}">${t === 'OT' ? 'Old Testament' : 'New Testament'}</button>`).join(''));
   seg.querySelectorAll('button').forEach((b) => { b.onclick = () => { testament = b.dataset.t; renderBooks(); }; });
   list.append(seg);
-  const tc = h('div', 'pl-mini-slot');
-  list.append(tc);
-  todayCard(() => { resetPlansView(); panelTab = 'plans'; renderPanel(); }).then((c) => { if (c) tc.replaceWith(c); });
   list.append(votdCard());
   let lastSec = null;
   for (const b of getBooks().filter((x) => x.t === testament)) {
@@ -897,7 +894,6 @@ function renderBooks() {
       grid.append(cb);
     }
     btn.onclick = () => {
-      if (b.chapters === 1) { closePanel(booksPanel); show(b.id, 1); return; }
       const open = !row.classList.contains('open');
       list.querySelectorAll('.book-row.open').forEach((r) => { r.classList.remove('open'); $('.chap-grid', r).style.maxHeight = '0'; });
       if (open) { row.classList.add('open'); grid.style.maxHeight = grid.scrollHeight + 40 + 'px'; setTimeout(() => row.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 120); }
@@ -1491,10 +1487,7 @@ function refreshReadViews() {
   if (!booksPanel.classList.contains('on')) return;
   const lb = $('#book-list'), top = lb.scrollTop;
   if (panelTab === 'plans' && !plansEditing()) renderPlans(lb).then(() => { lb.scrollTop = top; });
-  else if (panelTab === 'books') {
-    const old = lb.querySelector('.pl-mini, .pl-mini-slot');
-    if (old) todayCard(() => { resetPlansView(); panelTab = 'plans'; renderPanel(); }).then((c) => old.replaceWith(c || h('div', 'pl-mini-slot')));
-  } else if (panelTab === 'reading') {
+  else if (panelTab === 'reading') {
     // repaint tracker circles and counts in place, so open books stay open
     if (trackMode === 'ls') {
       lb.querySelectorAll('.trk-c[data-slug]').forEach((cb) => {
