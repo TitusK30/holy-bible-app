@@ -1,0 +1,175 @@
+#!/usr/bin/env python3
+"""Turn a pasted Recovery Version book outline (markdown) into public/data/outlines/<id>.json.
+
+Usage:
+    python3 scripts/build_outline.py scripts/outline-src/Matthew.md [more.md ...]
+    python3 scripts/build_outline.py --all          # every file in scripts/outline-src/
+
+The file name is the book's name or id (Matthew.md, Mat.md, 1 Corinthians.md, 1Co.md).
+Each line looks like:
+    * I.   The King's antecedents and status — [1:1 —](...#Mat1-1) [2:23](...#Mat2-23)
+       1. A.   His genealogy and office — called Christ — [1:1-17](...#Mat1-1)
+          1. 1.   Sought ... — [vv. 1-12](...#Mat2-1)
+Levels come from indentation (or, if the paste lost it, from the label style I. A. 1. a. (1) (a)).
+"vv. 1-12" / "v. 44" take their chapter from the link (#Mat2-1), else the parent heading.
+
+Output: {"book": id, "items": [{"l": level, "n": label, "t": title, "r": range text,
+         "c": ch, "v": verse, "p": "a"|"b"|"", "ec": end ch, "ev": end verse}]}
+The reader shows each item right before verse c:v.
+"""
+import json, re, sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+DATA = ROOT / 'public' / 'data'
+SRC = Path(__file__).resolve().parent / 'outline-src'
+BOOKS = json.loads((DATA / 'books.json').read_text())
+DASH = '—'
+
+LINK = re.compile(r'\[([^\]]*)\]\(([^)]*)\)')
+REF = re.compile(r'^(?:(\d+):)?(\d+)([ab]?)$')
+
+
+def book_for(stem):
+    s = stem.strip().lower().replace('_', ' ')
+    for b in BOOKS:
+        if s in (b['id'].lower(), b['name'].lower(), b['name'].lower().replace(' ', '')):
+            return b
+    aliases = {'psalm': 'Psa', 'song of solomon': 'Sng', 'songs': 'Sng', 'revelations': 'Rev'}
+    if s in aliases:
+        return next(b for b in BOOKS if b['id'] == aliases[s])
+    raise SystemExit(f'Unknown book for file name "{stem}"')
+
+
+def verse_counts(bid):
+    try:
+        rv = json.loads((DATA / 'rv' / 'recovery-version.rv.json').read_text())
+        return [len(c) for c in rv['books'][bid]['chapters']]
+    except Exception:
+        return None
+
+
+ROMAN = {'I': 1, 'II': 2, 'III': 3, 'IV': 4, 'V': 5, 'VI': 6, 'VII': 7, 'VIII': 8, 'IX': 9, 'X': 10,
+         'XI': 11, 'XII': 12, 'XIII': 13, 'XIV': 14, 'XV': 15, 'XVI': 16, 'XVII': 17, 'XVIII': 18,
+         'XIX': 19, 'XX': 20}
+
+
+def kind(label, last_roman):
+    core = label.rstrip('.')
+    if core.startswith('('):
+        return 4 if core[1:-1].isdigit() else 5
+    if core.isdigit():
+        return 2
+    if core.isupper():
+        # "I." / "V." / "X." could be roman or a letter: roman if it continues the roman count
+        if core in ROMAN and (len(core) > 1 or ROMAN[core] == last_roman + 1):
+            return 0
+        return 1
+    return 3
+
+
+def parse_ref(txt, link_ch, parent_ch):
+    """'1:1 — 2:23', '1:1-17', 'vv. 1-12', 'v. 44', '10:5b-15', '19:2' -> (c, v, p, ec, ev, ep)"""
+    t = txt.replace('–', '-').replace(DASH, '~').replace(' ', '')
+    t = re.sub(r'^vv?\.', '', t)
+    a, _, b = t.partition('~') if '~' in t else t.partition('-')
+    m = REF.match(a)
+    if not m:
+        raise ValueError(f'bad reference "{txt}"')
+    c = int(m.group(1)) if m.group(1) else (link_ch or parent_ch)
+    v, p = int(m.group(2)), m.group(3)
+    if not b:
+        return c, v, p, c, v, p
+    m2 = REF.match(b)
+    if not m2:
+        raise ValueError(f'bad reference "{txt}"')
+    ec = int(m2.group(1)) if m2.group(1) else c
+    return c, v, p, ec, int(m2.group(2)), m2.group(3)
+
+
+def nice_range(txt):
+    t = re.sub(r'\s*' + DASH + r'\s*', f' {DASH} ', txt.strip())
+    return re.sub(r'\s+', ' ', t).strip()
+
+
+def parse(md, bid):
+    rows = []
+    for raw in md.splitlines():
+        if not raw.strip():
+            continue
+        indent = len(raw) - len(raw.lstrip(' \t'))
+        line = raw.strip()
+        line = re.sub(r'^(?:[*+-]|\d+\.)\s+', '', line)        # markdown list marker
+        m = re.match(r'^(\(?[0-9A-Za-z]+\)?\.?)\s+(.*)$', line)
+        if not m:
+            raise ValueError(f'no outline label: {raw!r}')
+        label, rest = m.group(1), m.group(2)
+        links = LINK.findall(rest)
+        if links:
+            title = rest[:rest.index('[')]
+            ref_txt = ' '.join(x[0] for x in links)
+            lm = re.search(r'#\D*(\d+)-(\d+)', links[0][1])
+            link_ch = int(lm.group(1)) if lm else None
+        else:
+            title, _, ref_txt = rest.rpartition(f' {DASH} ')
+            link_ch = None
+        title = re.sub(r'\s*' + DASH + r'\s*$', '', title.strip()).strip()
+        rows.append(dict(indent=indent, label=label, title=title, ref=ref_txt, link_ch=link_ch, raw=raw))
+
+    indents = sorted({r['indent'] for r in rows})
+    use_indent = len(indents) > 1
+    items, stack, last_roman = [], [], 0      # stack: (level, chapter)
+    for r in rows:
+        if use_indent:
+            lvl = indents.index(r['indent'])
+        else:
+            lvl = kind(r['label'], last_roman)
+        if lvl == 0 and r['label'].rstrip('.') in ROMAN:
+            last_roman = ROMAN[r['label'].rstrip('.')]
+        while stack and stack[-1][0] >= lvl:
+            stack.pop()
+        parent_ch = stack[-1][1] if stack else None
+        if r['ref'].strip().startswith('v') and not r['link_ch'] and not parent_ch:
+            raise ValueError(f'can\'t tell the chapter for {r["raw"]!r}')
+        c, v, p, ec, ev, ep = parse_ref(r['ref'], r['link_ch'], parent_ch)
+        stack.append((lvl, c))
+        items.append({'l': lvl, 'n': r['label'], 't': r['title'], 'r': nice_range(r['ref']),
+                      'c': c, 'v': v, 'p': p, 'ec': ec, 'ev': ev})
+    return items
+
+
+def check(items, bid):
+    warn = []
+    counts = verse_counts(bid)
+    for it in items:
+        where = f'{it["n"]} {it["t"][:40]}'
+        if (it['ec'], it['ev']) < (it['c'], it['v']):
+            warn.append(f'end before start: {where}')
+        if counts:
+            for c, v in ((it['c'], it['v']), (it['ec'], it['ev'])):
+                if not (1 <= c <= len(counts) and 1 <= v <= counts[c - 1]):
+                    warn.append(f'{c}:{v} is not in the book: {where}')
+    return warn
+
+
+def build(path):
+    path = Path(path)
+    b = book_for(path.stem)
+    items = parse(path.read_text(encoding='utf-8'), b['id'])
+    out = DATA / 'outlines' / f'{b["id"]}.json'
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps({'book': b['id'], 'items': items}, ensure_ascii=False, separators=(',', ':')))
+    warns = check(items, b['id'])
+    print(f'{b["name"]}: {len(items)} headings -> {out.relative_to(ROOT)}')
+    for w in warns:
+        print('  ! ' + w)
+    return not warns
+
+
+if __name__ == '__main__':
+    args = sys.argv[1:]
+    files = sorted(SRC.glob('*.md')) if args == ['--all'] else args
+    if not files:
+        raise SystemExit(__doc__)
+    ok = all([build(f) for f in files])
+    sys.exit(0 if ok else 1)

@@ -7,7 +7,7 @@
 
 export const BASE = import.meta.env.BASE_URL + 'data/';
 export const GROUPS = [
-  ['text', 'Bible text', 'Recovery Version and KJV', (f) => f === 'books.json' || f.startsWith('rv/') || f.startsWith('text/')],
+  ['text', 'Bible text', 'Recovery Version and KJV', (f) => f === 'books.json' || f.startsWith('rv/') || f.startsWith('text/') || f.startsWith('outlines/')],
   ['notes', 'Footnotes & cross references', 'Every note for all 66 books', (f) => f.startsWith('notes/')],
   ['orig', 'Greek & Hebrew', 'Tap-a-word interlinear and lexicon', (f) => f.startsWith('orig/') || f.startsWith('lex/')],
   ['idx', 'Greek & Hebrew search', 'Search by original word', (f) => f.startsWith('idx/')],

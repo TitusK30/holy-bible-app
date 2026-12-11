@@ -773,8 +773,8 @@ export async function renderSettings(body) {
     const b = h('button', 'toggle' + (on ? ' on' : ''));
     b.setAttribute('aria-label', label); b.setAttribute('role', 'switch'); b.setAttribute('aria-checked', on);
     r.onclick = () => {
-      S[k] = k === 'fn' || k === 'votd' ? S[k] === false : !S[k];
-      const v = k === 'fn' || k === 'votd' ? S[k] !== false : !!S[k];
+      S[k] = k === 'fn' || k === 'votd' || k === 'outline' ? S[k] === false : !S[k];
+      const v = k === 'fn' || k === 'votd' || k === 'outline' ? S[k] !== false : !!S[k];
       b.classList.toggle('on', v); b.setAttribute('aria-checked', v);
       apply(); if (rerender) ctx.rerenderReader();
     };
@@ -783,6 +783,7 @@ export async function renderSettings(body) {
     return r;
   };
   frag.append(group('While reading',
+    tog('outline', 'Outline headings', 'The book outline (I. A. 1. a.) between the verses', S.outline !== false, true),
     tog('fn', 'Footnotes & cross references', 'Small letters in the text; tap one to open it', S.fn !== false, true),
     tog('hints', 'Underline tappable words', 'A faint line under words with Greek or Hebrew', !!S.hints),
     tog('inline', 'Greek & Hebrew under each verse', 'The original text beneath the English', !!S.inline, true),

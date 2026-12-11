@@ -102,6 +102,16 @@ svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width:
 .subject { text-align: center; font-size: 0.92em; color: var(--ink-2); margin: 0 12px 24px; line-height: 1.45; }
 .outline { text-align: center; color: var(--ink-2); font-size: 0.86em; line-height: 1.4; margin: 22px 8px 14px; }
 .outline + .outline { margin-top: -6px; }
+/* book outline headings between verses (I. / A. / 1. / a. / (1) / (a)) */
+.ol-head { text-align: center; color: var(--ink-2); line-height: 1.35; margin: 1.5em 10px 0.9em; text-wrap: balance; }
+.ol-head + .ol-head { margin-top: 0.4em; }
+.ol-t { font-size: 0.86em; }
+.ol-n { color: var(--accent); }
+.ol-r { font-size: 0.74em; opacity: 0.8; margin-top: 2px; font-variant-numeric: tabular-nums; letter-spacing: 0.02em; }
+.ol-0 .ol-t { font-size: 1em; color: var(--ink); letter-spacing: 0.01em; }
+.ol-1 .ol-t { font-size: 0.93em; color: var(--ink); }
+.ol-3 .ol-t, .ol-4 .ol-t { font-size: 0.82em; font-style: italic; }
+.ol-head + .verse { margin-top: 0; }
 .verse { position: relative; margin: 0 0 0.42em; padding: 3px 6px 3px 30px; border-radius: 10px; transition: background 0.5s var(--ease); }
 .verse .vn {
   position: absolute; left: 0; top: 0.46em; width: 26px; text-align: right; padding-right: 2px;

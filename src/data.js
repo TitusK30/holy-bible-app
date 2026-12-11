@@ -97,6 +97,8 @@ export async function loadText(sourceId, bookId) {
 
 // ---------- Recovery Version footnotes & cross references ----------
 // notes/<Book>.json: {"c:v": [{m: "1a", w: "word", r?: refsHtml, t?: noteHtml}]}
+// Book outline headings (I. A. 1. a. ...), from scripts/build_outline.py. Books without one give null.
+export const loadOutline = (bookId) => getJSON(`outlines/${bookId}.json`).catch(() => null);
 export const loadFootnotes = (bookId) => getJSON(`notes/${bookId}.json`).catch(() => ({}));
 
 // ---------- Original language ----------

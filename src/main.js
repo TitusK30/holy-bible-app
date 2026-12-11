@@ -1,7 +1,7 @@
 import './style.css';
 import {
   loadBooks, getBooks, getBook, loadText, loadOrig, lookupLex, tokenize, alignTokens,
-  safeInline, plainText, approxTokens, hasRV, loadFootnotes, fmtTranslit,
+  safeInline, plainText, approxTokens, hasRV, loadFootnotes, loadOutline, fmtTranslit,
 } from './data.js';
 import { describeMorph } from './morph.js';
 import {
@@ -65,17 +65,22 @@ function step(book, ch, dir) {
 const refLabel = (book, ch, v) => `${getBook(book).name} ${ch}${v ? ':' + v : ''}`;
 
 // ---------- Chapter rendering ----------
+// One book-outline heading: "I. God's Creation" with its range under it, sized by level.
+const outlineHead = (it) => h('div', `ol-head ol-${Math.min(it.l, 4)}`,
+  `<div class="ol-t"><span class="ol-n">${esc(it.n)}</span> ${esc(it.t).replace(/ — /g, '\u00a0— ')}</div><div class="ol-r">${esc(it.r)}</div>`);
 async function renderChapter(book, ch) {
   const el = h('article', 'chapter');
   el.dataset.book = book;
   el.dataset.ch = ch;
   const b = getBook(book);
   const wantFn = settings.source === 'rcv' && settings.fn !== false;
-  const [text, orig, kjv, lsList, fns] = await Promise.all([
+  const wantOl = settings.outline !== false;
+  const [text, orig, kjv, lsList, fns, outline] = await Promise.all([
     loadText(settings.source, book), loadOrig(book).catch(() => null),
     settings.source === 'kjv' ? null : loadText('kjv', book),
     lsForChapter(book, ch).catch(() => []),
     wantFn ? loadFootnotes(book) : null,
+    wantOl ? loadOutline(book) : null,
   ]);
   const verses = text.chapters[ch - 1] || [];
   const kjvVerses = kjv?.chapters[ch - 1] || [];
@@ -95,8 +100,11 @@ async function renderChapter(book, ch) {
   if (ch === 1 && text.subject) el.append(h('div', 'subject', safeInline(text.subject)));
   if (text.subjects?.[ch]) el.append(h('div', 'subject', safeInline(text.subjects[ch])));
   const isHeb = b.t === 'OT';
+  const olAt = {};
+  for (const it of outline?.items || []) if (it.c === ch) (olAt[it.v] ||= []).push(it);
   verses.forEach((vt, i) => {
     const v = i + 1;
+    for (const it of olAt[v] || []) el.append(outlineHead(it));
     for (const line of headings[`${ch}:${v}`] || []) el.append(h('div', 'outline', safeInline(line)));
     const ve = h('p', 'verse');
     ve.dataset.v = v;
