@@ -1,0 +1,7 @@
+* I.   Introduction — [1:1-2](https://text.recoveryversion.bible/53_2Thessalonians_1.htm#STh1-1)
+* II.   The content — encouragement and correction concerning the holy life for the church — [1:3 —](https://text.recoveryversion.bible/53_2Thessalonians_1.htm#STh1-3) [3:15](https://text.recoveryversion.bible/53_2Thessalonians_3.htm#STh3-15)
+   1. A.   Encouragement — a life worthy of the kingdom of God — [1:3-12](https://text.recoveryversion.bible/53_2Thessalonians_1.htm#STh1-3)
+   2. B.   Correction — the misconception concerning the day of the Lord’s coming — [2:1-12](https://text.recoveryversion.bible/53_2Thessalonians_2.htm#STh2-1)
+   3. C.   Further encouragement — [2:13 —](https://text.recoveryversion.bible/53_2Thessalonians_2.htm#STh2-13) [3:5](https://text.recoveryversion.bible/53_2Thessalonians_3.htm#STh3-5)
+   4. D.   Correction concerning those walking disorderly — [3:6-15](https://text.recoveryversion.bible/53_2Thessalonians_3.htm#STh3-6)
+* III.   Conclusion — [3:16-18](https://text.recoveryversion.bible/53_2Thessalonians_3.htm#STh3-16)

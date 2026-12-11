@@ -98,7 +98,7 @@ def nice_range(txt):
     return re.sub(r'\s+', ' ', t).strip()
 
 
-def parse(md, bid):
+def parse(md, bid, chapters=0):
     rows = []
     for raw in md.splitlines():
         if not raw.strip():
@@ -120,7 +120,9 @@ def parse(md, bid):
             lm = re.search(r'#\D*(\d+)-(\d+)', links[0][1])
             link_ch = int(lm.group(1)) if lm else None
         else:
-            title, _, ref_txt = rest.rpartition(f' {DASH} ')
+            title, _, ref_txt = rest.rpartition(f' {DASH} ')       # plain "Introduction — 1:1-2"
+            if not re.match(r'^(vv?\.\s*)?\d', ref_txt.strip()):
+                title, ref_txt = rest, ''                         # no reference at all (Rev 1:9-20 A-C)
             link_ch = None
         title = re.sub(r'\s*' + DASH + r'\s*$', '', title.strip()).strip()
         if note:
@@ -129,7 +131,8 @@ def parse(md, bid):
 
     indents = sorted({r['indent'] for r in rows if not r['note']})
     use_indent = len(indents) > 1
-    items, stack, last_roman = [], [], 0      # stack: (level, chapter)
+    items, stack, last_roman = [], [], 0      # stack: (level, chapter, item index)
+    parents, pending = [], []
     for r in rows:
         if r['note']:
             # a parenthetical aside: one level under the heading it follows
@@ -142,17 +145,32 @@ def parse(md, bid):
             last_roman = ROMAN[r['label'].rstrip('.')]
         while stack and stack[-1][0] >= lvl:
             stack.pop()
-        parent_ch = stack[-1][1] if stack else None
-        if r['ref'].strip().startswith('v') and not r['link_ch'] and not parent_ch:
-            raise ValueError(f'can\'t tell the chapter for {r["raw"]!r}')
-        c, v, p, ec, ev, ep = parse_ref(r['ref'], r['link_ch'], parent_ch)
-        it = {'l': lvl, 'n': r['label'], 't': r['title'], 'r': nice_range(r['ref']),
+        parent_ch = stack[-1][1] if stack else (1 if chapters == 1 else None)
+        parents.append(stack[-1][2] if stack else None)
+        if not r['ref'].strip():
+            # no reference: resolved below from the next sibling that has one, else the parent's start
+            pending.append(len(items))
+            c = v = ec = ev = 0; p = ''
+        else:
+            if r['ref'].strip().startswith('v') and not r['link_ch'] and not parent_ch:
+                raise ValueError(f'can\'t tell the chapter for {r["raw"]!r}')
+            c, v, p, ec, ev, ep = parse_ref(r['ref'], r['link_ch'], parent_ch)
+        it = {'l': lvl, 'n': r['label'], 't': r['title'], 'r': nice_range(r['ref']) if r['ref'] else '',
               'c': c, 'v': v, 'p': p, 'ec': ec, 'ev': ev}
         if r['note']:
             it['x'] = 1     # aside, shown in parentheses; doesn't open a new level
         else:
-            stack.append((lvl, c))
+            stack.append((lvl, c or parent_ch, len(items)))
         items.append(it)
+    for i in pending:
+        it, par = items[i], parents[i]
+        sib = next((items[j] for j in range(i + 1, len(items))
+                    if parents[j] == par and items[j]['l'] == it['l'] and items[j]['r']), None)
+        if sib is None or (par is not None and any(parents[j] != par and items[j]['l'] <= it['l'] for j in range(i + 1, items.index(sib)))):
+            sib = items[par] if par is not None else None
+        if sib is None:
+            raise ValueError(f'can\'t place "{it["t"]}" (no reference)')
+        it.update(c=sib['c'], v=sib['v'], p=sib['p'], ec=sib['c'], ev=sib['v'])
     return items
 
 
@@ -173,7 +191,7 @@ def check(items, bid):
 def build(path):
     path = Path(path)
     b = book_for(path.stem)
-    items = parse(path.read_text(encoding='utf-8'), b['id'])
+    items = parse(path.read_text(encoding='utf-8'), b['id'], b['chapters'])
     out = DATA / 'outlines' / f'{b["id"]}.json'
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps({'book': b['id'], 'items': items}, ensure_ascii=False, separators=(',', ':')))

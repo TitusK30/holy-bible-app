@@ -69,9 +69,10 @@ const refLabel = (book, ch, v) => `${getBook(book).name} ${ch}${v ? ':' + v : ''
 // An aside (it.x), like Luke's "(Denied by Peter)", has no label and sits in parentheses.
 const outlineHead = (it) => {
   const t = esc(it.t).replace(/ — /g, '\u00a0— ');
+  const r = it.r ? `<div class="ol-r">${esc(it.r)}</div>` : '';
   return h('div', `ol-head ol-${Math.min(it.l, 4)}${it.x ? ' ol-x' : ''}`, it.x
-    ? `<div class="ol-t">(${t})</div><div class="ol-r">${esc(it.r)}</div>`
-    : `<div class="ol-t"><span class="ol-n">${esc(it.n)}</span> ${t}</div><div class="ol-r">${esc(it.r)}</div>`);
+    ? `<div class="ol-t">(${t})</div>${r}`
+    : `<div class="ol-t"><span class="ol-n">${esc(it.n)}</span> ${t}</div>${r}`);
 };
 async function renderChapter(book, ch) {
   const el = h('article', 'chapter');
