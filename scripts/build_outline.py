@@ -6,6 +6,7 @@ Usage:
     python3 scripts/build_outline.py --all          # every file in scripts/outline-src/
 
 The file name is the book's name or id (Matthew.md, Mat.md, 1 Corinthians.md, 1Co.md).
+A file named "1 Samuel & 2 Samuel.md" holds one outline for both books (refs like "1 Sam. 16:1 — 2 Sam. 24:25").
 Each line looks like:
     * I.   The King's antecedents and status — [1:1 —](...#Mat1-1) [2:23](...#Mat2-23)
        1. A.   His genealogy and office — called Christ — [1:1-17](...#Mat1-1)
@@ -107,6 +108,10 @@ def parse(md, bid, chapters=0):
     for raw in md.splitlines():
         if not raw.strip():
             continue
+        disp = None
+        dm = re.search(r'\s*⟦(.*?)⟧', raw)     # display text for the range (two-book outlines)
+        if dm:
+            disp, raw = dm.group(1), raw[:dm.start()] + raw[dm.end():]
         indent = len(raw) - len(raw.lstrip(' \t'))
         line = raw.strip()
         line = re.sub(r'^(?:[*+-]|\d+\.)\s+', '', line)        # markdown list marker
@@ -134,7 +139,7 @@ def parse(md, bid, chapters=0):
         title = re.sub(r'\s*' + DASH + r'\s*$', '', title.strip()).strip()
         if note:
             label = ''
-        rows.append(dict(note=bool(note), indent=indent, label=label, title=title, ref=ref_txt, link_ch=link_ch, raw=raw))
+        rows.append(dict(note=bool(note), indent=indent, label=label, title=title, ref=ref_txt, link_ch=link_ch, raw=raw, disp=disp))
 
     indents = sorted({r['indent'] for r in rows if not r['note']})
     use_indent = len(indents) > 1
@@ -162,7 +167,7 @@ def parse(md, bid, chapters=0):
             if r['ref'].strip().startswith('v') and not r['link_ch'] and not parent_ch:
                 raise ValueError(f'can\'t tell the chapter for {r["raw"]!r}')
             c, v, p, ec, ev, ep = parse_ref(r['ref'], r['link_ch'], parent_ch)
-        it = {'l': lvl, 'n': r['label'], 't': r['title'], 'r': nice_range(r['ref']) if r['ref'] else '',
+        it = {'l': lvl, 'n': r['label'], 't': r['title'], 'r': nice_range(r['disp'] or r['ref']) if r['ref'] else '',
               'c': c, 'v': v, 'p': p, 'ec': ec, 'ev': ev}
         if r['note']:
             it['x'] = 1     # aside, shown in parentheses; doesn't open a new level
@@ -195,10 +200,77 @@ def check(items, bid):
     return warn
 
 
+_BK = r'(?:[123]\s*[A-Z][a-z]+\.?\s*)'
+_REFONLY = re.compile(r'(?:' + _BK + r'|vv?\.\s*|[\d:ab]+|\s*[-,;' + DASH + r']\s*)+')
+_ENDPT = re.compile(r'^(?:([123])\s*[A-Z][a-z]+\.?)?(?:vv?\.)?(?:(\d+):)?(\d+)([ab]?)$')
+
+
+def split_two_books(md, k, counts):
+    """An outline covering two books ("1 Sam. 16:1 — 2 Sam. 24:25") -> plain outline text for book k (1 or 2).
+    Headings outside book k are dropped; a heading reaching into book k from the other book starts at
+    k's first verse (or ends at its last); the original range is kept for display."""
+    out, stack = [], []          # stack: (indent, book, chapter)
+    for raw in md.splitlines():
+        if not raw.strip():
+            continue
+        indent = len(raw) - len(raw.lstrip())
+        mk = re.match(r'^(?:[*+-]|\d+\.)\s+', raw.strip())
+        marker = mk.group(0) if mk else ''
+        body = raw.strip()[len(marker):]
+        paren = body.startswith('(') and body.endswith(')')
+        if paren:
+            body = body[1:-1]
+        ref = None
+        for m in re.finditer(r'\s' + DASH + r'\s', body):
+            tail = body[m.end():].strip()
+            if tail and tail[0] in '0123456789v' and _REFONLY.fullmatch(tail):
+                ref, head = tail, body[:m.start()]
+                break
+        while stack and stack[-1][0] >= indent:
+            stack.pop()
+        pb, pc = (stack[-1][1], stack[-1][2]) if stack else (1, 1)
+        if ref is None:
+            out.append(raw)
+            stack.append((indent, pb, pc))
+            continue
+        cur_b, cur_c, pts = pb, pc, []
+        t = ref.replace('–', '-')
+        for piece in re.split(r'[,;]', t):
+            for ep in re.split(r'\s*(?:-|' + DASH + r')\s*', piece.strip()):
+                m = _ENDPT.match(ep.replace(' ', ''))
+                if not m:
+                    raise ValueError(f'bad reference "{ref}" in {raw!r}')
+                if m.group(1):
+                    cur_b = int(m.group(1))
+                if m.group(2):
+                    cur_c = int(m.group(2))
+                pts.append((cur_b, cur_c, int(m.group(3)), m.group(4)))
+        (sb, sc, sv, sp), (eb, ec, ev, ep) = pts[0], pts[-1]
+        stack.append((indent, sb, sc))
+        if not (sb <= k <= eb):
+            continue
+        if sb != k:
+            sc, sv, sp = 1, 1, ''
+        if eb != k:
+            ec, ev, ep = len(counts), counts[-1], ''
+        plain = f'{sc}:{sv}{sp} {DASH} {ec}:{ev}{ep}'
+        line = f'{head} {DASH} {plain}'
+        out.append(' ' * indent + marker + (f'({line}) ⟦{ref}⟧' if paren else f'{line} ⟦{ref}⟧'))
+    return '\n'.join(out)
+
+
 def build(path):
     path = Path(path)
-    b = book_for(path.stem)
-    items = parse(path.read_text(encoding='utf-8'), b['id'], b['chapters'])
+    if '&' in path.stem:    # "1 Samuel & 2 Samuel.md": one outline for two books
+        return all([build_one(path, book_for(n), k) for k, n in enumerate(path.stem.split('&'), 1)])
+    return build_one(path, book_for(path.stem))
+
+
+def build_one(path, b, k=0):
+    md = path.read_text(encoding='utf-8')
+    if k:
+        md = split_two_books(md, k, verse_counts(b['id']))
+    items = parse(md, b['id'], b['chapters'])
     out = DATA / 'outlines' / f'{b["id"]}.json'
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps({'book': b['id'], 'items': items}, ensure_ascii=False, separators=(',', ':')))
