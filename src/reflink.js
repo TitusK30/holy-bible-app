@@ -39,10 +39,10 @@ function tables() {
     `|(?<cov>\\b(?:${names.join('|')})\\b)(?=\\scovers\\b)` +
     `|(?<notes>\\b[Nn]otes?\\s\\d+(?:(?:\\s?,\\s|,?\\sand\\s)\\d+)*)` +
     `|(?<bk>\\b(?:${names.join('|')})\\b\\.?)\\s(?<bc>\\d+)(?::(?<bv>\\d+)(?:${D}\\d+(?::\\d+)?)?[a-c]?|(?<bcr>${D}\\d+))?(?![\\d:])` +
-    `|\\b[Cc]hs?\\.\\s(?<ch>\\d+)(?:(?:${D}|\\s?\u2014\\s?)\\d+)?(?![\\d:])` +
+    `|\\b(?:[Cc]hs?\\.|[Cc]hapters?)\\s(?<ch>\\d+)(?:(?:${D}|\\s?\u2014\\s?)\\d+)?(?![\\d:])` +
     `|\\b[Vv]v?\\.\\s(?<vv>\\d+)(?:${D}\\d+)?[a-c]?(?:(?:,\\s|,?\\sand\\s)\\d+(?:${D}\\d+)?[a-c]?)*(?![\\d:])` +
     `|(?<![\\d.:])(?<c>\\d+):(?<v>\\d+)(?:${D}\\d+(?::\\d+)?)?[a-c]?(?![\\d:])` +
-    `|(?<![\\w.:\u2013-])(?<num>\\d+)(?:${D}\\d+)?[a-c]?(?![\\d:.\\w])`, 'g');
+    `|(?<![\\w.:\u2013-])(?<num>\\d+)(?:${D}\\d+|\\s?\u2014\\s?\\d+)?[a-c]?(?![\\d:.\\w])`, 'g');
   return (cache = { books, byName, chapters, rx });
 }
 
@@ -107,6 +107,13 @@ function scan(text, book) {
       continue;
     } else if (g.c) {
       here = { b: cur, c: +g.c, v: +g.v };
+    } else if (g.num && !(last?.v && /^\s*,\s*$/.test(gap))) {
+      // bare chapter numbers: Psalms "(3 — 9; 11 — 32; 89)", or more chapters after "chs. 1 — 9; 12"
+      const chList = last?.c && !last.v && /^\s*;\s*$/.test(gap);
+      if (!(chList || (book === 'Psa' && text[start - 1] === '('))) { last = null; continue; }
+      const b = chList ? last.b : book;
+      if (+g.num > chapters[b]) { last = null; continue; }
+      here = { b, c: +g.num, v: 0 };
     } else if (g.num) {
       // a bare number only counts right after a verse ref and a comma: "7:3, 11", "Acts 9:3-6, 15-16"
       if (!(last?.v && /^\s*,\s*$/.test(gap))) { last = null; continue; }
