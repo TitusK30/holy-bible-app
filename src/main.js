@@ -206,6 +206,18 @@ async function openFootnote(book, ch, v, k) {
 // ---------- Peek: a small card that slides up over the sheet for a reference or a footnote ----------
 const peeks = [];
 let peekScrim = null;
+// After a tap on a gray background closes a pop-up, the phone still sends a click to whatever was
+// underneath (a word, verse or footnote). Swallow that follow-up tap so the background only closes.
+let ghostUntil = 0;
+const swallowGhost = () => { ghostUntil = performance.now() + 500; };
+for (const ev of ['click', 'mousedown', 'mouseup', 'pointerdown', 'pointerup', 'touchend']) {
+  addEventListener(ev, (e) => {
+    if (performance.now() < ghostUntil && !e.target.closest?.('.peek-scrim.on, #scrim.on, #drawer-scrim.on, .tp-scrim')) {
+      e.preventDefault(); e.stopPropagation();
+      if (ev === 'click') ghostUntil = 0;
+    }
+  }, { capture: true, passive: false });
+}
 function closePeek(all = false) {
   do {
     const p = peeks.pop();
@@ -218,7 +230,7 @@ function closePeek(all = false) {
 function openPeek(content, foot) {
   if (!peekScrim) {
     peekScrim = h('div', 'peek-scrim');
-    peekScrim.addEventListener('pointerup', (e) => { e.preventDefault(); closePeek(); });
+    peekScrim.addEventListener('pointerup', (e) => { e.preventDefault(); swallowGhost(); closePeek(); });
     document.body.append(peekScrim);
   }
   const p = h('section', 'peek');
@@ -339,7 +351,7 @@ function paintMark(btn) {
     : '<span class="ring"></span>Mark chapter as read';
 }
 
-// ---------- Pager (swipe between chapters) ----------
+// ---------- Pager (chapters change only with the arrow buttons; no swiping) ----------
 const pager = $('#pager');
 const panes = [...pager.children];
 let rendering = 0;
@@ -455,7 +467,7 @@ function setSheet(state) {
   if (state === 'closed') document.querySelectorAll('.w.on, .verse.sel').forEach((e) => e.classList.remove('on', 'sel'));
 }
 // Close the sheet by tapping outside it. Use pointerup so iPhone responds right away.
-scrim.addEventListener('pointerup', (e) => { e.preventDefault(); if (sheetState !== 'closed') setSheet('closed'); });
+scrim.addEventListener('pointerup', (e) => { e.preventDefault(); swallowGhost(); if (sheetState !== 'closed') setSheet('closed'); if (vmenu.classList.contains('on')) closeVerseMenu(); });
 (function dragSheet() {
   let startY = 0, startT = 0, dy = 0, dragging = false, t0 = 0;
   const cur = () => (sheetState === 'half' ? HALF() : 0);
@@ -1185,6 +1197,7 @@ function openSearch(q, mode) {
   if (q != null) { sInput.value = q; runSearch(); } else setTimeout(() => sInput.focus(), 300);
 }
 $('#btn-search').onclick = () => openSearch();
+$('#btn-top').onclick = () => panes[1].scrollTo({ top: 0, behavior: 'smooth' });
 let searchToken = 0;
 function verseRef(bid, c, v) { return refLabel(bid, c, v); }
 
@@ -1379,6 +1392,7 @@ function goPage(id) {
 $('#btn-menu').onclick = openDrawer;
 document.querySelectorAll('.panel .menu-btn').forEach((b) => { b.onclick = openDrawer; });
 drawerScrim.onclick = closeDrawer;
+drawerScrim.addEventListener('pointerup', (e) => { if (drawerScrim.classList.contains('on') && !drawer.classList.contains('drag')) { e.preventDefault(); swallowGhost(); closeDrawer(); } });
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && drawer.classList.contains('on')) closeDrawer(); });
 // Swipe the menu back to the left to close it. It follows the finger, and the
 // reader underneath never sees these touches, so chapter swiping isn't affected.
@@ -2155,7 +2169,7 @@ function openTopicPicker(item, done) {
   inp.onkeydown = (e) => { if (e.key === 'Enter') make(); };
   card.append(list, form);
   const scr = h('div', 'tp-scrim');
-  scr.addEventListener('pointerup', close);
+  scr.addEventListener('pointerup', (e) => { e.preventDefault(); swallowGhost(); close(); });
   wrap.append(scr, card);
   document.body.append(wrap);
   requestAnimationFrame(() => wrap.classList.add('on'));
