@@ -104,7 +104,8 @@ async function renderChapter(book, ch) {
   }
   const headings = text.headings || {};
   const notes = text.notes || {};
-  if (ch === 1 && text.subject) el.append(h('div', 'subject', safeInline(text.subject)));
+  // a subject shared by two books ("Subject of 1 & 2 Samuel:") gets its label above it
+  if (ch === 1 && text.subject) el.append(h('div', 'subject', (text.subjectLabel ? `<span class="subject-of">${esc(text.subjectLabel)}</span>` : '') + safeInline(text.subject)));
   if (text.subjects?.[ch]) el.append(h('div', 'subject', safeInline(text.subjects[ch])));
   const isHeb = b.t === 'OT';
   const olAt = {};
@@ -721,6 +722,8 @@ pager.addEventListener('click', (e) => {
   const book = chap.dataset.book, ch = +chap.dataset.ch;
   // references in a book's introduction peek like the ones in footnotes
   if (e.target.closest('.book-info a[data-r], .book-info a[data-n]')) { fnLinkClick(e); return; }
+  const intro = e.target.closest('.book-info a[data-intro]');
+  if (intro) { if (getBook(intro.dataset.intro)) show(intro.dataset.intro, 1); return; } // opens at the top, where the intro is
   const jump = e.target.closest('[data-jump]');
   if (jump) { focusVerse(+jump.dataset.jump, jump.closest('.pane'), true); return; }
   const go = e.target.closest('[data-go]');

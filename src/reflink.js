@@ -3,6 +3,7 @@
 //   <a data-r="Luk.5.27">Luke 5:27</a>     a verse (or range: the range is read from the link text)
 //   <a data-r="2Pe.2">2 Pet. 2</a>          a whole chapter
 //   <a data-n="Luk..1_3_1">note 31</a>      a footnote (book . . chapter_verse_note)
+//   <a data-intro="1Sa">1 Samuel</a>        another book's introduction ("see introductory material in 1 Samuel")
 // Bare refs ("9:10", "ch. 2", "v. 5") belong to `book`. Only text outside HTML tags is touched,
 // and the visible text never changes. Works on any book's intro, so future ones link themselves.
 import { getBooks } from './data.js';
@@ -34,9 +35,11 @@ function tables() {
     .map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/ /g, '\\s'));
   const D = '[-\u2013]'; // hyphen or en dash
   const rx = new RegExp(
-    `(?<notes>\\b[Nn]otes?\\s\\d+(?:(?:\\s?,\\s|,?\\sand\\s)\\d+)*)` +
+    `(?<intro>\\bintro(?:ductory material in|duction to)\\s)(?<ib>${names.join('|')})\\b(?!\\.?\\s\\d)` +
+    `|(?<cov>\\b(?:${names.join('|')})\\b)(?=\\scovers\\b)` +
+    `|(?<notes>\\b[Nn]otes?\\s\\d+(?:(?:\\s?,\\s|,?\\sand\\s)\\d+)*)` +
     `|(?<bk>\\b(?:${names.join('|')})\\b\\.?)\\s(?<bc>\\d+)(?::(?<bv>\\d+)(?:${D}\\d+(?::\\d+)?)?[a-c]?|(?<bcr>${D}\\d+))?(?![\\d:])` +
-    `|\\b[Cc]hs?\\.\\s(?<ch>\\d+)(?:${D}\\d+)?(?![\\d:])` +
+    `|\\b[Cc]hs?\\.\\s(?<ch>\\d+)(?:(?:${D}|\\s?\u2014\\s?)\\d+)?(?![\\d:])` +
     `|\\b[Vv]v?\\.\\s(?<vv>\\d+)(?:${D}\\d+)?[a-c]?(?:(?:,\\s|,?\\sand\\s)\\d+(?:${D}\\d+)?[a-c]?)*(?![\\d:])` +
     `|(?<![\\d.:])(?<c>\\d+):(?<v>\\d+)(?:${D}\\d+(?::\\d+)?)?[a-c]?(?![\\d:])` +
     `|(?<![\\w.:\u2013-])(?<num>\\d+)(?:${D}\\d+)?[a-c]?(?![\\d:.\\w])`, 'g');
@@ -52,9 +55,21 @@ function scan(text, book) {
   const found = [];
   let last = null;           // previous ref: { end, b, c, v }
   let pendingNotes = [];     // "note 31 in ..." waiting for its place
+  const home = book;
   rx.lastIndex = 0;
   for (let m; (m = rx.exec(text));) {
     const g = m.groups, start = m.index, end = start + m[0].length;
+    if (g.intro) {
+      // "see introductory material in 1 Samuel": the book name opens that book's intro
+      const b = byName.get(g.ib.replace(/\s+/g, ' ').toLowerCase());
+      if (b) found.push({ start: start + g.intro.length, end, i: b });
+      continue;
+    }
+    if (g.cov) {
+      // "2 Kings covers ... (3:1-3)": in a shared intro, bare refs after this belong to that book
+      book = byName.get(g.cov.replace(/\s+/g, ' ').toLowerCase()) || home;
+      continue;
+    }
     const gap = last ? text.slice(last.end, start) : null;
     const inList = gap != null && LIST_GAP.test(gap);
     let cur = inList ? last.b : book;
@@ -122,7 +137,7 @@ export function linkRefs(html, book) {
     for (const x of refs) {
       if (x.start < at) continue;
       out += part.slice(at, x.start);
-      const a = x.r ? `data-r="${attr(x.r)}"` : `data-n="${attr(x.n)}"`;
+      const a = x.r ? `data-r="${attr(x.r)}"` : x.n ? `data-n="${attr(x.n)}"` : `data-intro="${attr(x.i)}"`;
       out += `<a class="xref" ${a}>${part.slice(x.start, x.end)}</a>`;
       at = x.end;
     }

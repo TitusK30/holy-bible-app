@@ -99,6 +99,7 @@ svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width:
 .chap-head .book { font-size: 0.78em; letter-spacing: 0.22em; text-transform: uppercase; color: var(--ink-2); }
 .chap-head .num { font-size: 2.6em; font-weight: 400; color: var(--accent); line-height: 1.1; margin-top: 2px; }
 .chap-head .rule { width: 36px; height: 1px; background: var(--gold); opacity: 0.6; margin: 14px auto 0; }
+.subject-of { display: block; font-size: 0.85em; letter-spacing: 0.02em; opacity: 0.8; margin-bottom: 4px; }
 .subject { text-align: center; font-size: 0.92em; color: var(--ink-2); margin: 0 12px 24px; line-height: 1.45; }
 .outline { text-align: center; color: var(--ink-2); font-size: 0.86em; line-height: 1.4; margin: 22px 8px 14px; }
 .outline + .outline { margin-top: -6px; }
