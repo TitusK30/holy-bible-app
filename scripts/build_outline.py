@@ -60,6 +60,8 @@ ROMAN = {'I': 1, 'II': 2, 'III': 3, 'IV': 4, 'V': 5, 'VI': 6, 'VII': 7, 'VIII': 
 
 def kind(label, last_roman):
     core = label.rstrip('.')
+    if core.startswith('Book '):
+        return 0
     if core.startswith('('):
         return 4 if core[1:-1].isdigit() else 5
     if core.isdigit():
@@ -118,7 +120,7 @@ def parse(md, bid, chapters=0):
         note = re.match(r'^\((?!\w{1,3}\)\s)(.*)\)$', line)    # "(Denied by Peter — [vv. 54b-62](...))"
         if note:
             line = '~ ' + note.group(1)
-        m = re.match(r'^(\(?[0-9A-Za-z]+\)?\.?|~)\s+(.*)$', line)
+        m = re.match(r'^(Book (?:One|Two|Three|Four|Five)|\(?[0-9A-Za-z]+\)?\.?|~)\s+(.*)$', line)   # "Book One" (Psalms)
         if not m:
             raise ValueError(f'no outline label: {raw!r}')
         label, rest = m.group(1), m.group(2)

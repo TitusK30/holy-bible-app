@@ -1,0 +1,5 @@
+* Book One   Indicating that God's intention is to turn the seeking saints from the law to Christ that they may enjoy the house of God — the church — 1:1 — 41:13 ⟦Psalms 1 — 41⟧
+* Book Two   Indicating that the saints experience God and His house and city through the suffering, exalted, and reigning Christ — 42:1 — 72:20 ⟦Psalms 42 — 72⟧
+* Book Three   Indicating that the saints, in their experiences, realize that the house and the city of God with all the enjoyments thereof can be preserved and maintained only with Christ properly appreciated and exalted by God's people — 73:1 — 89:52 ⟦Psalms 73 — 89⟧
+* Book Four   Indicating that the saints, being joined to Christ, are one with God so that He can recover His title over the earth through Christ in His house and city — 90:1 — 106:48 ⟦Psalms 90 — 106⟧
+* Book Five   Indicating that the house and the city of God become the praise, safety, and desire of the saints, and that Christ comes to reign over the whole earth through the house and the city of God — the church — 107:1 — 150:6 ⟦Psalms 107 — 150⟧
