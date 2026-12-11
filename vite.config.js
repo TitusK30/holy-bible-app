@@ -50,6 +50,8 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,woff2,png}', 'data/books.json'],
         globIgnores: ['data/**/!(books).json', 'data/ls/**'],
         maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
+        // The offline fill (src/offline.js) sends its downloads with an x-fill header so they skip
+        // these cache-first routes and really reach the network; it stores the result itself.
         runtimeCaching: [
           {
             urlPattern: ({ url }) => url.pathname.endsWith('/data/manifest.json'),
@@ -57,12 +59,12 @@ export default defineConfig({
             options: { cacheName: 'manifest-v1' },
           },
           {
-            urlPattern: ({ url }) => url.pathname.includes('/data/ls'),
+            urlPattern: ({ url, request }) => url.pathname.includes('/data/ls') && !request.headers.has('x-fill'),
             handler: 'CacheFirst',
             options: { cacheName: 'ls-v1', expiration: { maxEntries: 4000 } },
           },
           {
-            urlPattern: ({ url }) => url.pathname.includes('/data/'),
+            urlPattern: ({ url, request }) => url.pathname.includes('/data/') && !request.headers.has('x-fill'),
             handler: 'CacheFirst',
             options: { cacheName: 'bible-data-v1', expiration: { maxEntries: 1500 } },
           },

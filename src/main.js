@@ -1,7 +1,7 @@
 import './style.css';
 import {
   loadBooks, getBooks, getBook, loadText, loadOrig, lookupLex, tokenize, alignTokens,
-  safeInline, plainText, approxTokens, hasRV, loadFootnotes, loadOutline, fmtTranslit,
+  safeInline, plainText, approxTokens, hasRV, loadFootnotes, loadOutline, fmtTranslit, forgetData,
 } from './data.js';
 import { describeMorph } from './morph.js';
 import {
@@ -1523,6 +1523,11 @@ function parseHash() {
   const hp = parseHash();
   await show(hp?.book || pos.book, hp?.ch || pos.ch, hp?.v);
   autoSync();
+  // newer data files arrived (a new build): reload the chapter on screen if the reader is at its top
+  addEventListener('data-updated', () => {
+    forgetData();
+    if (pos && panes[1].scrollTop < 40) show(pos.book, pos.ch);
+  });
   addEventListener('hashchange', () => { const p = parseHash(); if (p && (p.book !== pos.book || p.ch !== pos.ch)) show(p.book, p.ch, p.v); });
 })();
 

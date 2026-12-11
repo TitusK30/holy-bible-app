@@ -58,6 +58,16 @@ export async function checkAll() {
   if (!m) return null;
   const have = await cachedSet();
   const known = (saved ||= savedSizes());
+  // A file the reader cached on its own (before the fill got to it) has no saved size, so a
+  // newer build of it would never be noticed. Measure the saved copy once and remember it.
+  const unknown = m.files.filter(([f]) => known[f] == null && have.has(pathOf(f)));
+  for (const [f] of unknown) {
+    try {
+      const r = await caches.match(urlOf(f));
+      if (r) known[f] = (await r.blob()).size;
+    } catch {}
+  }
+  if (unknown.length) { saved = known; try { localStorage.setItem(SAVED_KEY, JSON.stringify(known)); } catch {} }
   const out = {};
   for (const [k, , , test] of GROUPS) {
     const files = m.files.filter(([f]) => test(f));
@@ -84,6 +94,7 @@ const conn = () => navigator.connection || {};
 let forced = false;   // the person tapped "Download now": ignore Data Saver
 let loop = null;
 let retryTimer = 0;
+let updated = [], updTimer = 0;
 
 function blocker() {
   if (!navigator.onLine) return 'Waiting for a connection';
@@ -111,9 +122,17 @@ async function fetchOne(f, size) {
     await whenClear();
     if (sync.phase !== 'running') { sync.phase = 'running'; sync.why = ''; emit(); }
     try {
-      const r = await fetch(url, { cache: 'no-cache' });
+      const r = await fetch(url, { cache: 'no-cache', headers: { 'x-fill': '1' } }); // straight to the network, past the service worker's cache
       if (!r.ok) throw new Error(r.status);
-      await (await caches.open(cacheFor(f))).put(url, r);
+      const c = await caches.open(cacheFor(f));
+      const isUpdate = !!(await c.match(url)); // a newer build of a file this phone already had
+      await c.put(url, r);
+      if (isUpdate) {
+        updated.push(f);
+        // let the reader drop what it already loaded, so the new file shows without a restart
+        clearTimeout(updTimer);
+        updTimer = setTimeout(() => dispatchEvent(new CustomEvent('data-updated', { detail: updated.slice() })), 800);
+      }
       noteSaved(f, size);
       return true;
     } catch {
@@ -145,8 +164,10 @@ async function runFill() {
       emit();
     }
   };
+  updated = [];
   await Promise.all([worker(), worker()]);
   try { localStorage.setItem(SAVED_KEY, JSON.stringify(saved)); } catch {}
+
   sync.group = null;
   if (sync.failed) { sync.phase = 'error'; sync.why = `${sync.failed} files couldn’t be saved yet. Trying again soon.`; emit(); return false; }
   sync.phase = 'done'; sync.why = ''; emit();

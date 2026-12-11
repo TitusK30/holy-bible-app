@@ -13,6 +13,9 @@ async function getJSON(path) {
   return p;
 }
 
+// Forget loaded data after the offline fill saved newer copies of some files.
+export const forgetData = () => cache.clear();
+
 let books = [];
 let bookIndex = {};
 export async function loadBooks() {
