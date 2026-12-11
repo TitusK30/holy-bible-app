@@ -28,6 +28,8 @@ BOOKS = json.loads((DATA / 'books.json').read_text())
 DASH = '—'
 
 LINK = re.compile(r'\[([^\]]*)\]\(([^)]*)\)')
+_R1 = r'\d+(?::\d+)?[ab]?'
+PLAIN_REF = re.compile(r'\s' + DASH + r'\s((?:vv?\.\s*)?' + _R1 + r'(?:\s*(?:-|' + DASH + r'|,|;)\s*' + _R1 + r')*)\s*$')
 REF = re.compile(r'^(?:(\d+):)?(\d+)([ab]?)$')
 
 
@@ -73,8 +75,8 @@ def parse_ref(txt, link_ch, parent_ch):
     """'1:1 — 2:23', '1:1-17', 'vv. 1-12', 'v. 44', '10:5b-15', '19:2' -> (c, v, p, ec, ev, ep)"""
     t = txt.replace('–', '-').replace(DASH, '~').replace(' ', '')
     t = re.sub(r'^vv?\.', '', t)
-    if ',' in t:            # "20:1-13, 17": starts at the first piece, ends at the last
-        first, *more = t.split(',')
+    if ',' in t or ';' in t:   # "20:1-13, 17" / "47:11-27; 50:14-26": starts at the first piece, ends at the last
+        first, *more = re.split(r'[,;]', t)
         c, v, p, ec, ev, ep = parse_ref(first, link_ch, parent_ch)
         _, _, _, lec, lev, lep = parse_ref(more[-1], ec, ec)
         return c, v, p, lec, lev, lep
@@ -120,8 +122,11 @@ def parse(md, bid, chapters=0):
             lm = re.search(r'#\D*(\d+)-(\d+)', links[0][1])
             link_ch = int(lm.group(1)) if lm else None
         else:
-            title, _, ref_txt = rest.rpartition(f' {DASH} ')       # plain "Introduction — 1:1-2"
-            if not re.match(r'^(vv?\.\s*)?\d', ref_txt.strip()):
+            # plain "Introduction — 1:1-2" or "Living by faith — 12:7b — 14:24; 15:1-3"
+            pm = PLAIN_REF.search(rest)
+            if pm:
+                title, ref_txt = rest[:pm.start()], pm.group(1)
+            else:
                 title, ref_txt = rest, ''                         # no reference at all (Rev 1:9-20 A-C)
             link_ch = None
         title = re.sub(r'\s*' + DASH + r'\s*$', '', title.strip()).strip()
