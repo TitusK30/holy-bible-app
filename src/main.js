@@ -1322,7 +1322,7 @@ const drList = $('.dr-list', drawer);
 function currentPage() {
   if (setPanel.classList.contains('on')) return 'settings';
   if (searchPanel.classList.contains('on')) return 'search';
-  if (lsPanel.classList.contains('on')) return 'study';
+  if (lsPanel.classList.contains('on')) return 'lsmsg';
   if (booksPanel.classList.contains('on')) return panelTab;
   return 'read';
 }
@@ -1332,8 +1332,9 @@ function paintDrawer() {
   for (const pg of PAGES) {
     if (pg.id === 'settings') drList.append(h('div', 'dr-sep'));
     const sub = pg.id === 'read' ? refLabel(pos.book, pos.ch) : pg.sub;
-    const b = h('button', `dr-item${pg.id === cur ? ' on' : ''}`, `<span class="dr-ico"><svg viewBox="0 0 24 24"${pg.gear ? ' class="gear"' : ''}>${pg.icon}</svg></span><span class="dr-txt"><b>${esc(pg.title)}</b><small>${esc(sub)}</small></span>`);
-    if (pg.id === cur) b.setAttribute('aria-current', 'page');
+    const on = pg.id === cur || (cur === 'lsmsg' && pg.id === 'study');
+    const b = h('button', `dr-item${on ? ' on' : ''}`, `<span class="dr-ico"><svg viewBox="0 0 24 24"${pg.gear ? ' class="gear"' : ''}>${pg.icon}</svg></span><span class="dr-txt"><b>${esc(pg.title)}</b><small>${esc(sub)}</small></span>`);
+    if (on) b.setAttribute('aria-current', 'page');
     b.onclick = () => goPage(pg.id);
     drList.append(b);
   }
@@ -1377,6 +1378,7 @@ function goPage(id) {
   closeDrawer();
   closeVerseMenu();
   if (id === 'read') { for (const p of [booksPanel, searchPanel, setPanel, lsPanel]) closePanel(p); return; }
+  if (id === 'study' && lsPanel.classList.contains('on')) { lsToList(); return; }
   if (id === 'search') return instantOpen(searchPanel, () => openSearch());
   if (id === 'settings') return instantOpen(setPanel, openSettings);
   if (id === 'plans') resetPlansView();
@@ -1994,36 +1996,74 @@ async function peekMessage(slug, n) {
   foot.append(go);
   openPeek(box, foot);
 }
+// The Life-Study page: one list of books; tapping a book opens its messages right under it
+// (tap the book again to fold them back up).
 let studyBook = null;
+function lsMsgRows(m, b, wrap) {
+  for (const n of b.nums) {
+    const sp = spans(m, b.slug, n)[0];
+    const it = h('button', 'ls-item' + (lsCur && lsCur.slug === b.slug && lsCur.n === n ? ' cur' : ''), `<span class="n">${n}</span><span class="t">${esc(b.titles[n] || 'Message ' + n)}${sp ? `<small>${esc(spanLabel(sp))}</small>` : ''}</span>`);
+    it.dataset.n = n;
+    it.onclick = () => openMessage(b.slug, n);
+    wrap.append(it);
+  }
+}
 async function renderStudy() {
   const list = $('#book-list');
   list.replaceChildren();
   const m = await lsMap();
   if (!m) { list.append(h('div', 'ls-intro', 'The Life-study library is not available.')); return; }
-  if (studyBook) {
-    const b = lsBook(m, studyBook);
-    const back = h('button', 'ls-back', '<svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>All Life-studies');
-    back.onclick = () => { studyBook = null; renderStudy(); };
-    list.append(back, h('div', 'ls-list-head big', esc(b.title)));
-    for (const n of b.nums) {
-      const sp = spans(m, b.slug, n)[0];
-      const it = h('button', 'ls-item', `<span class="n">${n}</span><span class="t">${esc(b.titles[n] || '')}${sp ? `<small>${esc(spanLabel(sp))}</small>` : ''}</span>`);
-      it.onclick = () => openMessage(b.slug, n);
-      list.append(it);
-    }
-    return;
-  }
   list.append(h('div', 'ls-intro', 'Messages from the Life-study of the Bible, linked to the chapters they cover.'));
+  const fold = (row) => { row.classList.remove('open'); const w = $('.ls-msgs', row); w.style.maxHeight = w.scrollHeight + 'px'; requestAnimationFrame(() => { w.style.maxHeight = '0'; }); };
   for (const b of m.books) {
-    const row = h('div', 'book-row');
+    const row = h('div', 'book-row ls-book');
     const firstId = m.rng[b.slug]?.[b.nums[0]]?.[0]?.[0];
     row.style.setProperty('--sec', (firstId && sectionOf(firstId)?.color) || 'var(--gold)');
-    const btn = h('button', '', `<span>${esc(b.title)}</span><span class="n">${b.nums.length}</span>`);
-    btn.onclick = () => { studyBook = b.slug; renderStudy(); };
-    row.append(btn);
+    const btn = h('button', '', `<span>${esc(b.title)}</span><span class="n">${b.nums.length}<svg viewBox="0 0 24 24" class="chev"><path d="M9 6l6 6-6 6"/></svg></span>`);
+    btn.setAttribute('aria-expanded', 'false');
+    const wrap = h('div', 'ls-msgs');
+    btn.onclick = () => {
+      const opening = !row.classList.contains('open');
+      list.querySelectorAll('.ls-book.open').forEach((r) => { fold(r); $('button', r).setAttribute('aria-expanded', 'false'); });
+      studyBook = opening ? b.slug : null;
+      if (!opening) return;
+      if (!wrap.childElementCount) lsMsgRows(m, b, wrap);
+      row.classList.add('open');
+      btn.setAttribute('aria-expanded', 'true');
+      wrap.style.maxHeight = wrap.scrollHeight + 'px';
+      // Once it has opened, let it size itself (so long books aren't cut off).
+      setTimeout(() => { if (row.classList.contains('open')) wrap.style.maxHeight = 'none'; }, 420);
+      setTimeout(() => row.scrollIntoView({ block: 'start', behavior: 'smooth' }), 160);
+    };
+    row.append(btn, wrap);
     list.append(row);
+    if (b.slug === studyBook) {
+      lsMsgRows(m, b, wrap);
+      row.classList.add('open');
+      btn.setAttribute('aria-expanded', 'true');
+      wrap.style.maxHeight = 'none';
+    }
   }
 }
+// From a message back to the Life-Study list, with its book open at that message.
+function lsToList() {
+  if (lsCur) studyBook = lsCur.slug;
+  closePeek(true);
+  lsClearSel();
+  if (!booksPanel.classList.contains('on') || panelTab !== 'study') {
+    booksPanel.classList.add('instant');
+    openBooks('study');
+    setTimeout(() => booksPanel.classList.remove('instant'), 60);
+  } else renderStudy();
+  closePanel(lsPanel);
+  setTimeout(() => {
+    const it = lsCur && $(`.ls-book.open .ls-item[data-n="${lsCur.n}"]`, booksPanel);
+    $('#book-list').querySelectorAll('.ls-item.cur').forEach((x) => x.classList.remove('cur'));
+    if (it) { it.classList.add('cur'); it.scrollIntoView({ block: 'center' }); }
+  }, 30);
+}
+$('#ls-up').onclick = lsToList;
+$('#ls-title').onclick = lsToList;
 
 // ---------- Life-study: hold to select, highlight, save to a topic ----------
 let lsSpans = [];
