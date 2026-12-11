@@ -2,6 +2,7 @@ import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 import { readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
+import { VERSION } from './src/version.js';
 
 // data/manifest.json: every data file and its size, for the in-app offline check
 function dataManifest() {
@@ -28,6 +29,7 @@ export default defineConfig({
   base: './',
   plugins: [
     dataManifest(),
+    { name: 'app-version', generateBundle() { this.emitFile({ type: 'asset', fileName: 'version.json', source: JSON.stringify({ version: VERSION }) }); } },
     VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['icons/*.png'],
@@ -35,6 +37,7 @@ export default defineConfig({
         name: 'Holy Bible · Interlinear',
         short_name: 'Bible',
         description: 'A calm Bible reader with tap-a-word Greek and Hebrew.',
+        version: VERSION,
         start_url: './',
         scope: './',
         display: 'standalone',
@@ -47,6 +50,8 @@ export default defineConfig({
         ],
       },
       workbox: {
+        // Stamps the version into sw.js, so a new VERSION always ships a new service worker.
+        additionalManifestEntries: [{ url: 'version.json', revision: VERSION }],
         globPatterns: ['**/*.{js,css,html,woff2,png}', 'data/books.json'],
         globIgnores: ['data/**/!(books).json', 'data/ls/**'],
         maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,

@@ -8,6 +8,7 @@ import {
   unitDone, runs, runLabel, partLabel, ymd, addDays, fmtDay, dateOf, dayDiff, kindOf, picksMessages, amount, fmtMins,
   parseRanges, fmtRanges, inRanges,
 } from './plans.js';
+import { VERSION } from './version.js';
 import { GROUPS, appShell, checkAll, mb, sync, onSync, startSync } from './offline.js';
 
 const $ = (s, el = document) => el.querySelector(s);
@@ -812,6 +813,8 @@ export async function renderSettings(body) {
     fileIn.value = '';
   };
   frag.append(group('Your data', data));
+
+  frag.append(h('div', 'set-version', `<span>Version</span><b>${esc(VERSION)}</b>`));
 
   body.replaceChildren(frag);
   body.scrollTop = keep;

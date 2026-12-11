@@ -716,6 +716,8 @@ input, textarea { -webkit-user-select: text; user-select: text; -webkit-touch-ca
 .set-preview .sp-chapter { pointer-events: none; transition: font-size 0.2s var(--ease), line-height 0.25s var(--ease), padding 0.25s var(--ease); }
 .set-group { margin: 22px 16px 0; }
 .set-gt { font: 600 12px var(--ui); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-3); margin: 0 6px 8px; }
+.set-version { display: flex; align-items: center; justify-content: center; gap: 8px; width: max-content; margin: 30px auto calc(env(safe-area-inset-bottom) + 28px); padding: 7px 14px; border-radius: 999px; background: var(--accent-soft); border: 0.5px solid var(--line); font: 12px var(--ui); letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-3); }
+.set-version b { font: 600 13px var(--serif); letter-spacing: 0.02em; text-transform: none; color: var(--accent); }
 .set-card { background: var(--card); border: 0.5px solid var(--line); border-radius: 18px; overflow: hidden; }
 .set-row2 { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 13px 16px; border-bottom: 0.5px solid var(--line); }
 .set-row2:last-child { border-bottom: 0; }
