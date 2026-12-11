@@ -78,7 +78,9 @@ def parse_ref(txt, link_ch, parent_ch):
     if ',' in t or ';' in t:   # "20:1-13, 17" / "47:11-27; 50:14-26": starts at the first piece, ends at the last
         first, *more = re.split(r'[,;]', t)
         c, v, p, ec, ev, ep = parse_ref(first, link_ch, parent_ch)
-        _, _, _, lec, lev, lep = parse_ref(more[-1], ec, ec)
+        lec, lev, lep = ec, ev, ep
+        for piece in more:   # carry the chapter along: "25:1-3, 5-16"
+            _, _, _, lec, lev, lep = parse_ref(piece, lec, lec)
         return c, v, p, lec, lev, lep
     a, _, b = t.partition('~') if '~' in t else t.partition('-')
     m = REF.match(a)
