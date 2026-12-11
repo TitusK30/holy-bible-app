@@ -284,7 +284,7 @@ function openPeek(content, foot) {
 // Verse range from a reference label like "John 2:1-11", "vv. 32-33" or "21"
 function refRange(label, v) {
   const t = label.replace(/\u00a0/g, ' ').trim();
-  if (/\d+:\d+\s*[-–]\s*\d+:\d+/.test(t)) return [v, v + 29];
+  if (/\d+:\d+\s*[-–—]\s*\d+:\d+/.test(t)) return [v, v + 29];
   const m = /(\d+)\s*[-–]\s*(\d+)\s*[a-z]?$/.exec(t);
   return m && +m[2] > v ? [v, Math.min(+m[2], v + 59)] : [v, v];
 }
