@@ -23,6 +23,7 @@ for slug in sorted(os.listdir(f"{D}/ls")):
     ip = f"{D}/ls/{slug}/index.json"
     if not os.path.exists(ip): continue
     meta = json.load(open(ip)); span = {}
+    if not meta["nums"]: continue  # e.g. 2 Samuel/2 Kings/2 Chronicles: covered by the "1" book's Life-study
     sid = names.get(slug.replace("-", " "))
     allowed = {"1-samuel": ["1Sa", "2Sa"], "1-kings": ["1Ki", "2Ki"], "1-chronicles": ["1Ch", "2Ch", "Ezr", "Neh", "Est"]}.get(slug) or ([sid["id"]] if sid else [])
     for n in meta["nums"]:
