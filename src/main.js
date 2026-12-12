@@ -32,7 +32,7 @@ const h = (tag, cls, html) => {
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 // ---------- State ----------
-const DEFAULTS = { votd: true, fs: 20, theme: 'auto', source: 'rcv', hints: false, tapOrig: true, inline: false, lh: 1.62, font: 'garamond', margin: 'medium', align: 'left' };
+const DEFAULTS = { votd: true, fs: 20, theme: 'night', source: 'rcv', hints: false, tapOrig: true, inline: false, lh: 1.62, font: 'garamond', margin: 'medium', align: 'left' };
 const settings = { ...DEFAULTS, ...JSON.parse(localStorage.getItem('settings') || '{}') };
 const saveSettings = () => localStorage.setItem('settings', JSON.stringify(settings));
 let pos = JSON.parse(localStorage.getItem('pos') || 'null') || { book: 'Jhn', ch: 1 };
@@ -1092,7 +1092,7 @@ function renderAllNotes() {
   list.replaceChildren();
   const notes = allNotes();
   if (!notes.length) {
-    list.append(h('div', 'empty', '<svg viewBox="0 0 24 24"><path d="M5 4h14v12H9l-4 4z"/></svg><p>Your notes will gather here.</p><p class="sub">Hold any verse and choose Note.</p>'));
+    list.append(h('div', 'empty', '<svg viewBox="0 0 24 24"><path d="M5 4h14v12H9l-4 4z"/></svg><p>Your notes will gather here.</p><p class="sub">Hold any verse, footnote, or life-study portion and choose Note.</p>'));
     return;
   }
   list.append(h('div', 's-status', `${notes.length} note${notes.length > 1 ? 's' : ''}`));
@@ -1358,11 +1358,11 @@ const PAGES = [
   { id: 'reading', tab: 'reading', title: 'Tracker', sub: 'Chapters you’ve read', icon: '<circle cx="12" cy="12" r="8"/><path d="M8.5 12.3l2.4 2.4 4.8-5"/>' },
   { id: 'plans', tab: 'plans', title: 'Plans', sub: 'Reading plans', icon: '<rect x="4" y="5.5" width="16" height="14.5" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4M8.5 14l2 2 4-4"/>' },
   { id: 'together', tab: 'together', title: 'Together', sub: 'Read a plan with others', icon: '<circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19c.6-3.3 2.8-5.2 5.5-5.2s4.9 1.9 5.5 5.2"/><circle cx="16.6" cy="9.3" r="2.6"/><path d="M15.4 13.9c2.6-.2 4.5 1.5 5.1 4.6"/>' },
-  { id: 'notes', tab: 'notes', title: 'Notes', sub: 'Everything you’ve written', icon: '<path d="M5 4h14v12H9l-4 4z"/>' },
+  { id: 'notes', tab: 'notes', title: 'Notes', sub: 'Your own comments', icon: '<path d="M5 4h14v12H9l-4 4z"/>' },
   { id: 'topics', tab: 'topics', title: 'Topics', sub: 'Verses gathered by theme', icon: '<path d="M6 4h12v16l-6-4-6 4z"/>' },
-  { id: 'prayers', tab: 'prayers', title: 'Prayers', sub: 'Requests and answers', icon: '<path d="M12 3.5c2.6 3 4.6 5.6 4.6 8.7a4.6 4.6 0 0 1-9.2 0c0-1.6.6-3 1.6-4.3.3 1.4 1 2.3 2 2.7-.5-2.6.1-4.9 1-7.1z"/><path d="M6 20.5h12"/>' },
+  { id: 'prayers', tab: 'prayers', title: 'Prayers', sub: 'Keep a prayer log', icon: '<path d="M12 3.5c2.6 3 4.6 5.6 4.6 8.7a4.6 4.6 0 0 1-9.2 0c0-1.6.6-3 1.6-4.3.3 1.4 1 2.3 2 2.7-.5-2.6.1-4.9 1-7.1z"/><path d="M6 20.5h12"/>' },
   { id: 'search', title: 'Search', sub: 'Words, phrases, Greek & Hebrew', icon: '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>' },
-  { id: 'settings', title: 'Settings', sub: 'Text, themes, offline, backup', icon: $('#btn-settings svg').innerHTML, gear: true },
+  { id: 'settings', title: 'Settings', sub: 'Customize text, theme, preferences, save data', icon: $('#btn-settings svg').innerHTML, gear: true },
 ];
 const drawer = $('#drawer');
 const drawerScrim = $('#drawer-scrim');
@@ -2401,12 +2401,17 @@ function renderPrayers(keepScroll = true) {
   list.replaceChildren();
   const all = prayersList();
   // composer
-  const comp = h('div', 'pr-compose', `<textarea placeholder="Write a prayer…" rows="2"></textarea><div class="pr-crow"><span>${esc(fmtDate(new Date().toISOString(), true))}</span><button class="pill solid">Add prayer</button></div>`);
+  const comp = h('div', 'pr-compose', `<textarea placeholder="Write a prayer…" rows="2"></textarea><button class="pr-clear" aria-label="Clear prayer"><svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17"/></svg></button><div class="pr-crow"><span>${esc(fmtDate(new Date().toISOString(), true))}</span><button class="pill solid">Add prayer</button></div>`);
   const ta = $('textarea', comp);
   autosize(ta, 52);
   ta.value = sessionStorage.getItem('prDraft') || '';
-  ta.oninput = () => sessionStorage.setItem('prDraft', ta.value);
-  $('button', comp).onclick = () => {
+  const clr = $('.pr-clear', comp);
+  const showClr = () => clr.classList.toggle('on', ta.value.length > 0);
+  showClr();
+  ta.oninput = () => { sessionStorage.setItem('prDraft', ta.value); showClr(); };
+  clr.onpointerdown = (e) => e.preventDefault();
+  clr.onclick = () => { ta.value = ''; sessionStorage.removeItem('prDraft'); ta.dispatchEvent(new Event('input')); ta.blur(); };
+  $('.pill', comp).onclick = () => {
     const v = ta.value.trim();
     if (!v) { ta.focus(); return; }
     const p = addPrayer(v);
@@ -2418,7 +2423,7 @@ function renderPrayers(keepScroll = true) {
   };
   list.append(comp);
   if (!all.length) {
-    list.append(h('div', 'empty', '<svg viewBox="0 0 24 24"><path d="M12 21s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.6-7 10-7 10z"/></svg><p>Your prayer book.</p><p class="sub">Write a prayer above. Hold a prayer to mark it Amen! when it is answered. Tap a prayer to edit it or add a note.</p>'));
+    list.append(h('div', 'empty', '<svg viewBox="0 0 24 24"><path d="M12 21s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.6-7 10-7 10z"/></svg><p>Your prayer book.</p><p class="sub">Write a prayer above. Hold a prayer to mark it Amen! Tap a prayer to edit it or add a note.</p>'));
     return;
   }
   const amenN = all.filter((p) => p.amen).length;
@@ -2428,7 +2433,7 @@ function renderPrayers(keepScroll = true) {
   list.append(seg);
   list.append(h('div', 'pr-hint', 'Hold a prayer to mark it Amen! · Tap to edit or add a note'));
   const shown = all.filter((p) => prFilter === 'all' || (prFilter === 'amen' ? p.amen : !p.amen));
-  if (!shown.length) list.append(h('div', 'pr-none', prFilter === 'amen' ? 'No answered prayers yet.' : 'Every prayer here is marked Amen!'));
+  if (!shown.length && prFilter !== 'amen') list.append(h('div', 'pr-none', 'Every prayer here is marked Amen!'));
   for (const p of shown) list.append(prayerCard(p));
   if (keepScroll) list.scrollTop = top;
 }

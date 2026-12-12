@@ -808,7 +808,7 @@ export async function renderSettings(body) {
   frag.append(group('Offline', off));
 
   // data
-  const data = h('div', 'set-data', `<p>Highlights, notes, topics, prayers, reading plans, and your reading tracker live on this phone. Save a backup now and then.</p><div class="sd-btns"><button class="pill" data-x="export">Back up</button><button class="pill" data-x="import">Restore</button></div><input type="file" accept=".json,application/json" hidden>`);
+  const data = h('div', 'set-data', `<p>Save/Upload a back up of your device’s highlights, notes, topics, prayers, plans, and reading tracker</p><div class="sd-btns"><button class="pill" data-x="export">Save</button><button class="pill" data-x="import">Upload</button></div><input type="file" accept=".json,application/json" hidden>`);
   $('[data-x="export"]', data).onclick = async () => {
     const file = new File([exportAll()], `bible-backup-${ymd()}.json`, { type: 'application/json' });
     if (navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file], title: 'Bible backup' }); } catch {} return; }
