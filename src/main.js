@@ -1116,13 +1116,13 @@ function renderAllNotes() {
 function openPanel(p) { p.classList.add('on'); p.setAttribute('aria-hidden', 'false'); }
 function closePanel(p) { p.classList.remove('on'); p.setAttribute('aria-hidden', 'true'); }
 document.querySelectorAll('.panel .close-btn').forEach((b) => { b.onclick = () => closePanel(b.closest('.panel')); });
-function openBooks(tab = 'books') {
+function openBooks(tab = 'books', keepScroll = false) {
   testament = getBook(pos.book).t;
-  if (tab === 'study') lsT = null;
   panelTab = tab;
   renderPanel();
   openPanel(booksPanel);
   if (tab === 'books') requestAnimationFrame(() => $('.book-row.cur', booksPanel)?.scrollIntoView({ block: 'center' }));
+  if (tab === 'study' && !keepScroll) lsMap().then(() => requestAnimationFrame(() => $('.ls-book.open', booksPanel)?.scrollIntoView({ block: 'start' })));
 }
 $('#title').onclick = () => openBooks('books');
 
@@ -2108,7 +2108,6 @@ async function peekMessage(slug, n) {
 // The Life-Study page: one list of books; tapping a book opens its messages right under it
 // (tap the book again to fold them back up).
 let studyBook = null;
-let lsT = null; // which testament tab the Life-Study list shows (null = pick from the last-opened book)
 const lsTestOf = (b) => (b.first < 39 ? 'OT' : 'NT');
 function lsMsgRows(m, b, wrap) {
   for (const n of b.nums) {
@@ -2125,18 +2124,18 @@ async function renderStudy() {
   const m = await lsMap();
   if (!m) { list.append(h('div', 'ls-intro', 'The Life-study library is not available.')); return; }
   const books = m.books.filter((b) => b.nums.length);
-  if (!lsT) {
-    const ob = books.find((b) => b.slug === (studyBook || lsCur?.slug));
-    lsT = ob ? lsTestOf(ob) : getBook(pos.book).t;
-  }
-  const seg = h('div', 'seg sub', ['OT', 'NT'].map((t) => `<button data-t="${t}" class="${t === lsT ? 'on' : ''}">${t === 'OT' ? 'Old Testament' : 'New Testament'}</button>`).join(''));
-  seg.querySelectorAll('button').forEach((x) => { x.onclick = () => { if (lsT === x.dataset.t) return; lsT = x.dataset.t; renderStudy(); list.scrollTop = 0; }; });
-  list.append(seg);
   const fold = (row) => { row.classList.remove('open'); const w = $('.ls-msgs', row); w.style.maxHeight = w.scrollHeight + 'px'; requestAnimationFrame(() => { w.style.maxHeight = '0'; }); };
-  for (const b of books.filter((x) => lsTestOf(x) === lsT)) {
+  // Same layout as the Bible list: Old Testament, then New, grouped under the same colored sections.
+  const bibleBooks = getBooks();
+  let lastSec = null, lastT = null;
+  for (const b of books) {
+    const bk = bibleBooks[b.first] || getBook(m.rng[b.slug]?.[b.nums[0]]?.[0]?.[0]);
+    const t = bk?.t || lsTestOf(b);
+    if (t !== lastT) { lastT = t; list.append(h('div', 'testament-head', `<span>${t === 'OT' ? 'Old Testament' : 'New Testament'}</span>`)); }
+    const sec = bk && sectionOf(bk.id);
+    if (sec && sec !== lastSec) { lastSec = sec; list.append(h('div', 'sec-head', `<i style="background:${sec.color}"></i>${esc(sec.name)}`)); }
     const row = h('div', 'book-row ls-book');
-    const firstId = m.rng[b.slug]?.[b.nums[0]]?.[0]?.[0];
-    row.style.setProperty('--sec', (firstId && sectionOf(firstId)?.color) || 'var(--gold)');
+    row.style.setProperty('--sec', sec?.color || 'var(--gold)');
     const btn = h('button', '', `<span>${esc(b.title)}</span><span class="n">${b.nums.length}<svg viewBox="0 0 24 24" class="chev"><path d="M9 6l6 6-6 6"/></svg></span>`);
     btn.setAttribute('aria-expanded', 'false');
     const wrap = h('div', 'ls-msgs');
@@ -2165,12 +2164,12 @@ async function renderStudy() {
 }
 // From a message back to the Life-Study list, with its book open at that message.
 function lsToList() {
-  if (lsCur) { studyBook = lsCur.slug; lsT = null; }
+  if (lsCur) studyBook = lsCur.slug;
   closePeek(true);
   lsClearSel();
   if (!booksPanel.classList.contains('on') || panelTab !== 'study') {
     booksPanel.classList.add('instant');
-    openBooks('study');
+    openBooks('study', true);
     setTimeout(() => booksPanel.classList.remove('instant'), 60);
   } else renderStudy();
   closePanel(lsPanel);
