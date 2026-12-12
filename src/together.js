@@ -225,7 +225,7 @@ const changedLocal = () => listeners.forEach((fn) => { try { fn(); } catch {} })
 export const syncState = { busy: false, offline: false, last: null };
 
 // What a group may share about a plan: its layout settings only
-const PLAN_FIELDS = ['name', 'start', 'scope', 'books', 'ranges', 'ls', 'lsBooks', 'lsRanges', 'split', 'pace', 'days', 'perDay', 'end', 'week', 'order'];
+const PLAN_FIELDS = ['name', 'start', 'scope', 'books', 'ranges', 'ls', 'lsBooks', 'lsRanges', 'split', 'pace', 'days', 'perDay', 'perWeek', 'end', 'week', 'order'];
 export const sharePlan = (p) => Object.fromEntries(PLAN_FIELDS.filter((k) => p[k] !== undefined).map((k) => [k, structuredClone(p[k])]));
 
 // Each group has its own copy of the shared plan in Plans, so it counts on the Plans page, in the streak,

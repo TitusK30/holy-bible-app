@@ -155,6 +155,22 @@ const out = await page.evaluate(async () => {
   mark('Mrk', 1, 8, '2026-12-08');
   st = await S.computePlanStreak(p, '2026-12-11');
   ok('streak history before the change keeps old fixed rules', st.count === 1 && st.today === 'rest', JSON.stringify(st));
+  // Per week: Mark (16 chapters), 5 a week, every day -> 3 full weeks + 2 days of the 4th = 23 reading days
+  reset();
+  p = plan({ scope: 'custom', books: ['Mrk'], pace: 'perWeek', perWeek: 5 });
+  s = await P.planStatus(p, '2027-01-01');
+  ok('per week: finish is Jan 23 (23 reading days)', s.originalEnd === '2027-01-23' && s.daysTotal === 23, `${s.originalEnd} ${s.daysTotal}`);
+  let wk = 0;
+  for (const d of s.schedule) if (d.date <= '2027-01-07') wk += chs(d.units);
+  ok('per week: the first 7 days hold 5 chapters', wk === 5, wk);
+  // weekdays only: 5 a week = 1 per reading day
+  p = plan({ scope: 'custom', books: ['Mrk'], pace: 'perWeek', perWeek: 5, week: [1, 2, 3, 4, 5] });
+  s = await P.planStatus(p, '2027-01-01');
+  ok('per week on weekdays: 1 chapter each reading day, 16 days', s.daysTotal === 16 && s.schedule.filter((d) => d.units.length).every((d) => chs(d.units) === 1), s.daysTotal);
+  // read ahead: finishes sooner at the same weekly pace
+  mark('Mrk', 1, 5, '2027-01-01');
+  s = await P.planStatus(p, '2027-01-04');
+  ok('per week: reading a week ahead finishes a week sooner', s.end < s.originalEnd, `${s.end} vs ${s.originalEnd}`);
   return results;
 });
 let fail = 0;

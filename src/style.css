@@ -1300,3 +1300,26 @@ body.sheet-over #sheet { z-index: 46; }
 .xn-peek .peek-sub { white-space: nowrap; }
 .xn-foot .pill { white-space: nowrap; padding: 11px 4px; }
 .all-note .q:empty { min-height: 1.4em; }
+
+/* Plan editor: pick chapters / messages with Tracker-style circles, one collapsible row per book */
+.pf-msgs:empty { display: none; }
+.pf-ls .pf-msgs { border-top: 0.5px solid var(--line); }
+.pf-ls .pf-msgs > .pfr { padding: 0; }
+.pfc-row { padding: 0; }
+.pfc-head { display: flex; align-items: center; gap: 10px; width: 100%; padding: 12px 0; text-align: left; }
+.pfc-head b { flex: 1; font: 500 17px var(--serif); color: var(--ink); }
+.pfc-head span { font: 12.5px var(--ui); color: var(--ink-3); }
+.pfc-row.some .pfc-head span { color: var(--sec, var(--accent)); font-weight: 500; }
+.pfc-row.none .pfc-head span { color: var(--ink-3); font-style: italic; }
+.pfc-chev { flex: none; width: 7px; height: 7px; border: solid var(--ink-3); border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); margin: -4px 2px 0 2px; transition: transform 0.25s var(--ease); }
+.pfc-row.open .pfc-chev { transform: rotate(-135deg); margin-top: 3px; }
+.pfc-body { display: none; padding: 0 0 14px; }
+.pfc-row.open .pfc-body { display: block; animation: pfcIn 0.25s var(--ease); }
+@keyframes pfcIn { from { opacity: 0; transform: translateY(-4px); } }
+.pfc-tools { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; }
+.pfc-tools button { padding: 5px 13px; border-radius: 999px; border: 0.5px solid var(--line); background: var(--bg); font: 500 13px var(--ui); color: var(--ink-2); }
+.pfc-tools button:active { transform: scale(0.95); }
+.pfc-tools span { flex: 1; text-align: right; font: 11.5px var(--ui); color: var(--ink-3); }
+.pfc-grid.trk-grid { display: grid; padding: 0; gap: 8px; -webkit-user-select: none; user-select: none; }
+.pfc-grid .trk-c { font-size: 16px; -webkit-tap-highlight-color: transparent; }
+.pfc-grid .trk-c.done { color: var(--bg); }

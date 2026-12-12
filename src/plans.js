@@ -84,6 +84,8 @@ export function parseRanges(text, max) {
   for (const r of out) { const l = merged[merged.length - 1]; if (l && r[0] <= l[1] + 1) l[1] = Math.max(l[1], r[1]); else merged.push(r); }
   return merged;
 }
+// [[-1,-1]]: a book with nothing picked yet in the plan editor (removed when the plan is saved)
+export const noneRanges = (rs) => rs?.length === 1 && rs[0][0] < 0;
 export const fmtRanges = (rs) => (rs || []).map(([a, b]) => (a === b ? `${a}` : `${a}–${b}`)).join(', ');
 
 const joinNames = (names, max = 4) => (names.length <= max ? names.join(', ') : `${names.slice(0, max - 1).join(', ')} + ${names.length - max + 1} more`);
@@ -91,7 +93,7 @@ let mapNow = null; // the Life-study map once loaded, for labels that can't wait
 lsMap().then((m) => { mapNow = m; });
 export const scopeLabel = (p) => {
   if (picksMessages(p)) {
-    const names = (p.lsBooks || []).map((s) => {
+    const names = (p.lsBooks || []).filter((s) => !noneRanges(p.lsRanges?.[s])).map((s) => {
       const b = lsBook(mapNow, s);
       const nm = b ? lsShort(b.title) : s;
       const rs = p.lsRanges?.[s];
@@ -100,7 +102,7 @@ export const scopeLabel = (p) => {
     return names.length ? 'Life-study of ' + joinNames(names) : 'No messages chosen';
   }
   if (p.scope !== 'custom') return SCOPES[p.scope].name;
-  const bs = p.books || [];
+  const bs = (p.books || []).filter((id) => !noneRanges(p.ranges?.[id]));
   const names = bs.map((id) => { const rs = p.ranges?.[id]; return `${getBook(id)?.name}${rs?.length ? ' ' + fmtRanges(rs) : ''}`; });
   if (bs.length <= 4) return names.join(', ');
   return `${bs.length} books`;
@@ -264,6 +266,14 @@ const paceTotal = (groups, p) => (p.ls === 'only'
   : groups.filter((g) => g.units[0].t === 'c').length);
 // Number of reading days and their dates for the plan as first laid out.
 function planDays(p, groups) {
+  if (p.pace === 'perWeek') {
+    // N a week: every 7 days from the start hold the same number of reading days, so spreading evenly over
+    // whole weeks (plus just enough days of the last one) gives each week its N.
+    const per = Math.max(0.5, p.perWeek || 1), wl = p.week?.length || 7, tot = paceTotal(groups, p);
+    const weeks = Math.max(1, Math.ceil(tot / per - 1e-6));
+    const n = Math.max(1, (weeks - 1) * wl + Math.ceil(((tot - (weeks - 1) * per) / per) * wl - 1e-6));
+    return readingDays(p, p.start, { count: n });
+  }
   if (p.pace === 'perDay') {
     const n = Math.max(1, Math.ceil(paceTotal(groups, p) / Math.max(0.1, p.perDay || 1) - 1e-6));
     return readingDays(p, p.start, { count: n });
@@ -281,7 +291,7 @@ function planDays(p, groups) {
 //   finishes sooner and missed days finish later.
 // A group's plan keeps one fixed schedule for everyone (missed readings wait in a catch-up list).
 export const ADAPT_FROM = '2026-12-12'; // streak days before this keep the old fixed portions (history isn't rewritten)
-export const adaptMode = (p) => (p.group ? null : p.pace === 'perDay' ? 'rate' : 'deadline');
+export const adaptMode = (p) => (p.group ? null : p.pace === 'perDay' || p.pace === 'perWeek' ? 'rate' : 'deadline');
 // how much of the "per day" amount a group is: chapters (Bible and paired plans) or messages (Life-study plans)
 const paceW = (g, p) => (p.ls === 'only' ? g.w : g.units[0].t === 'c' ? 1 : 0);
 // groups with some readings already done keep only the rest, and weigh only the rest
@@ -332,7 +342,7 @@ function relay(p, groups, dates, from, isDone) {
     if (days.length) return allocate(p, left, days.length).map((gs, i) => ({ date: days[i], gs }));
   }
   // a per-day plan, or a deadline that has passed: keep the plan's own pace and finish later
-  const rate = mode === 'rate' ? Math.max(0.1, p.perDay || 1) : Math.max(0.1, paceTotal(groups, p) / Math.max(1, dates.length));
+  const rate = mode === 'rate' ? (p.pace === 'perWeek' ? Math.max(0.05, (p.perWeek || 1) / (p.week?.length || 7)) : Math.max(0.1, p.perDay || 1)) : Math.max(0.1, paceTotal(groups, p) / Math.max(1, dates.length));
   const laid = chunkRate(p, left, rate, groups);
   const days = readingDays(p, from, { count: laid.length });
   return laid.map((gs, i) => ({ date: days[i], gs }));
@@ -367,7 +377,7 @@ export const unitTime = (p, u) => (unitDone(p, u) ? doneAt(u) : null);
 const layoutCache = new Map();
 export async function planLayout(p) {
   const groups = await planGroups(p);
-  const sig = JSON.stringify([p.start, p.end, p.pace, p.days, p.perDay, p.week, p.order]);
+  const sig = JSON.stringify([p.start, p.end, p.pace, p.days, p.perDay, p.perWeek, p.week, p.order]);
   const c = p.id && layoutCache.get(p.id);
   if (c && c.groups === groups && c.sig === sig) return c.days;
   const dates = planDays(p, groups);
@@ -476,7 +486,7 @@ export async function planPortions(p, dayOf, until) {
   const from = ADAPT_FROM > p.start ? ADAPT_FROM : p.start;
   for (const d of byDate.keys()) if (d >= from) byDate.delete(d);
   // a day's portion depends only on what was read before it, so it is kept while that stays the same
-  const sig = JSON.stringify([p.id, p.start, p.end, p.pace, p.days, p.perDay, p.week, p.order, p.created, p.countPrior, groups.length]);
+  const sig = JSON.stringify([p.id, p.start, p.end, p.pace, p.days, p.perDay, p.perWeek, p.week, p.order, p.created, p.countPrior, groups.length]);
   let sum = 0;
   for (const [x, c] of byDay) if (x < from) sum = (sum + c * 31 + x.length) % 4294967296;
   for (let d = from; d <= until; d = addDays(d, 1)) {

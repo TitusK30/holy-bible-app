@@ -6,7 +6,7 @@ import { lsMap, lsShort } from './ls.js';
 import {
   plansList, getPlan, savePlan, deletePlan, PRESETS, SCOPES, newPlan, scopeLabel, planStatus, previewPlan,
   unitDone, runs, runLabel, partLabel, ymd, addDays, fmtDay, dateOf, dayDiff, kindOf, picksMessages, amount, fmtMins,
-  parseRanges, fmtRanges, inRanges,
+  inRanges, noneRanges,
 } from './plans.js';
 import { VERSION } from './version.js';
 import { planStreakChip } from './streak.js';
@@ -108,6 +108,11 @@ function paceText(p, pd, long) {
       t = `${range(pd.lo, pd.hi)} chapter${pd.hi === 1 ? '' : 's'} a day`;
       if (p.ls === 'paired' && pd.msgs) t += ` + about ${amount(pd.msgs)} message${pd.msgs > 1.1 ? 's' : ''}`;
     }
+  }
+  if (p.pace === 'perWeek' && p.perWeek) {
+    const u = p.ls === 'only' ? 'message' : 'chapter';
+    const dy = p.perWeek / (p.week?.length || 7);
+    t = `${amount(p.perWeek)} ${u}${p.perWeek > 1 ? 's' : ''} a week (${Math.abs(dy - Math.round(dy)) > 0.12 ? 'about ' : ''}${amount(dy)} a reading day)`;
   }
   return long && pd.mins ? `${t} · ${fmtMins(pd.mins)}` : t;
 }
@@ -229,7 +234,7 @@ function paceLine(p, s) {
     line = `Finish by <b>${long(s.originalEnd)}</b> · ${today}`;
     sub = 'Read ahead and the days after get lighter; miss a day and they get a little longer. You still finish on time.';
   } else {
-    const per = s.mode === 'rate' ? `${amount(p.perDay)} ${p.ls === 'only' ? 'message' : 'chapter'}${p.perDay > 1 ? 's' : ''} a day` : today;
+    const per = s.mode === 'rate' ? (p.pace === 'perWeek' ? `${amount(p.perWeek)} ${p.ls === 'only' ? 'message' : 'chapter'}${p.perWeek > 1 ? 's' : ''} a week` : `${amount(p.perDay)} ${p.ls === 'only' ? 'message' : 'chapter'}${p.perDay > 1 ? 's' : ''} a day`) : today;
     const shift = s.end < s.originalEnd ? `, ${plural(dayDiff(s.end, s.originalEnd), 'day')} early` : s.end > s.originalEnd ? `, was ${esc(fmtDay(s.originalEnd, { month: 'short', day: 'numeric' }))}` : '';
     line = `${s.mode === 'rate' ? `<b>${esc(per)}</b> · ` : `${per} · `}finish <b>${long(s.end)}</b>${shift}`;
     sub = s.pastDeadline ? 'The finish date has passed, so the plan keeps its usual pace until you’re done.' : 'Each day is the next part from where you are. Read ahead and you finish sooner.';
@@ -258,7 +263,9 @@ async function renderDetail(list, p) {
     ? `<b>${chD}<small>/${chT}</small></b><span>chapters · ${mD}/${mT} msgs</span>`
     : mT ? `<b>${mD}<small>/${mT}</small></b><span>messages done</span>` : `<b>${chD.toLocaleString()}<small>/${chT.toLocaleString()}</small></b><span>chapters done</span>`;
   const pd = s.perDay;
-  const perStat = p.ls === 'only'
+  const perStat = p.pace === 'perWeek' && p.perWeek
+    ? `<b>${p.perWeek}</b><span>${p.ls === 'only' ? 'message' : 'chapter'}${p.perWeek > 1 ? 's' : ''} a week</span>`
+    : p.ls === 'only'
     ? `<b>${pd.split ? amount(pd.avg) : pd.lo === pd.hi ? pd.lo : `${pd.lo}–${pd.hi}`}</b><span>message${pd.avg > 1.1 ? 's' : ''} a day${pd.mins ? ' · ' + esc(fmtMins(pd.mins).replace('about ', '~')) : ''}</span>`
     : p.ls === 'paired' && pd.msgs && pd.avg < 0.9 ? `<b>${amount(pd.msgs)}</b><span>messages a day + chapters</span>`
     : `<b>${pd.lo === pd.hi ? pd.lo : `${pd.lo}–${pd.hi}`}</b><span>chapters a day${pd.msgs ? ` + ${amount(pd.msgs)} msg` : ''}</span>`;
@@ -419,8 +426,9 @@ async function renderEditor(list) {
 
   // pace
   const unitWord = kind === 'ls' ? 'message' : 'chapter';
-  const paceKids = [seg([['by', 'Finish by'], ['perDay', 'Per day'], ['days', 'Finish in']], d.pace, (k) => {
+  const paceKids = [seg([['by', 'Finish by'], ['perDay', 'Per day'], ['perWeek', 'Per week'], ['days', 'Finish in']], d.pace, (k) => {
     if (k === 'by' && d.pace !== 'by') { const pr = d.end > d.start ? d.end : addDays(d.start, 89); d.end = pr; }
+    if (k === 'perWeek' && d.pace !== 'perWeek') d.perWeek = Math.max(1, Math.round((d.perDay || 1) * (d.week?.length || 7)));
     d.pace = k; redraw();
   })];
   if (d.pace === 'days') {
@@ -447,6 +455,18 @@ async function renderEditor(list) {
       };
     });
     paceKids.push(st);
+  } else if (d.pace === 'perWeek') {
+    const steps = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 14, 15, 18, 20, 21, 25, 28, 30, 35, 40, 50, 60, 70, 100];
+    if (!steps.includes(d.perWeek)) d.perWeek = steps.reduce((a, b) => (Math.abs(b - d.perWeek) < Math.abs(a - d.perWeek) ? b : a));
+    const word = () => `${unitWord}${d.perWeek > 1 ? 's' : ''} a week${kind === 'both' ? ', each with its Life-study' : ''}`;
+    const st = h('div', 'pf-stepper', `<button data-d="-1" aria-label="Less">−</button><b>${d.perWeek}</b><button data-d="1" aria-label="More">+</button><span>${word()}</span>`);
+    st.querySelectorAll('[data-d]').forEach((b) => {
+      b.onclick = () => {
+        const i = Math.max(0, Math.min(steps.length - 1, steps.indexOf(d.perWeek) + +b.dataset.d));
+        d.perWeek = steps[i]; $('b', st).textContent = d.perWeek; $('span', st).textContent = word(); paintSum();
+      };
+    });
+    paceKids.push(st);
   } else {
     const r = h('div', 'pf-row');
     for (const [lbl, n] of [['1 month', 1], ['3 months', 3], ['6 months', 6], ['1 year', 12]]) {
@@ -460,7 +480,7 @@ async function renderEditor(list) {
     r.append(ed);
     paceKids.push(r);
   }
-  frag.append(field('Pace', d.pace === 'perDay' ? 'Read ahead to finish sooner' : 'Adjusts if you read ahead or miss a day', ...paceKids));
+  frag.append(field('Pace', d.pace === 'perDay' ? 'Read ahead to finish sooner' : d.pace === 'perWeek' ? 'Shared across your reading days each week · read ahead to finish sooner' : 'Adjusts if you read ahead or miss a day', ...paceKids));
 
   if (kind !== 'bible') {
     const sp = h('div', 'set-row pf-toggle solo', `<div><b>Even daily portions</b><span>Split long messages at their own section headings, so each day is about the same length</span></div><button class="toggle${d.split ? ' on' : ''}" aria-label="Even daily portions"></button>`);
@@ -541,6 +561,10 @@ async function renderEditor(list) {
     d.name = (d.name || '').trim() || (kind === 'ls' ? 'Life-study plan' : 'My reading plan');
     if (d.pace === 'days') d.end = addDays(d.start, d.days - 1);
     if (kind !== 'ls') d.lsBooks = d.ls === 'only' ? d.lsBooks : null;
+    // books left with nothing picked drop out of the plan
+    const noneB = (d.books || []).filter((id) => noneRanges(d.ranges?.[id]));
+    if (noneB.length) { d.books = d.books.filter((id) => !noneB.includes(id)); noneB.forEach((id) => delete d.ranges[id]); if (!d.books.length) d.scope = 'custom'; }
+    if (Array.isArray(d.lsBooks)) { const nl = d.lsBooks.filter((s) => noneRanges(d.lsRanges?.[s])); d.lsBooks = d.lsBooks.filter((s) => !nl.includes(s)); nl.forEach((s) => delete d.lsRanges[s]); }
     const fg = isNew && pv.forGroup;
     const p = savePlan(d);
     pv = fg ? { mode: 'list' } : { mode: 'detail', id: p.id };
@@ -593,61 +617,117 @@ function bookChooser(d, changed) {
   }
   return box;
 }
-// One row per chosen book: "All" or ranges like "1–11, 22"
-function rangeRow(name, max, unit, rs, onSet, list) {
-  const row = h('div', 'pfr-row');
-  const count = () => (rs()?.length ? rs().reduce((a, [x, y]) => a + y - x + 1, 0) : max);
-  const head = h('div', 'pfr-head', `<b>${esc(name)}</b><span></span>`);
-  const paintHead = () => { $('span', head).textContent = rs()?.length ? `${count()} of ${max} ${unit}s` : `All ${max} ${unit}${max === 1 ? '' : 's'}`; };
-  paintHead();
-  const inp = h('input', 'pfr-in');
-  inp.placeholder = `All, or e.g. 1–${Math.min(max, 12)}${max > 20 ? ', 20' : ''}`;
-  inp.value = fmtRanges(rs());
-  inp.setAttribute('inputmode', 'text');
-  inp.setAttribute('aria-label', `${name} ${unit}s`);
-  const apply = () => { const r = parseRanges(inp.value, max); onSet(r.length && !(r.length === 1 && r[0][0] === 1 && r[0][1] === max) ? r : null); inp.value = fmtRanges(rs()); paintHead(); syncList(); };
-  inp.onchange = apply;
-  inp.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); inp.blur(); } };
-  row.append(head, inp);
-  let syncList = () => {};
-  if (list) {
-    // tick messages one by one
-    const fl = h('details', 'pfr-list');
-    fl.append(h('summary', null, 'Choose from the list'));
-    const fill = () => {
-      if (fl.children.length > 1) return;
-      const box = h('div', 'pfr-items');
-      for (const [n, title] of list) {
-        const it = h('label', 'pfr-item', `<input type="checkbox"><span><b>${n}</b> ${esc(title || '')}</span>`);
-        it.firstChild.dataset.n = n;
-        it.firstChild.onchange = () => {
-          const on = new Set();
-          box.querySelectorAll('input').forEach((c) => { if (c.checked) on.add(+c.dataset.n); });
-          if (!on.size) { it.firstChild.checked = true; ctx.toast('Keep at least one, or remove the book above'); return; }
-          const nums = list.map(([x]) => x).filter((x) => on.has(x));
-          const r = [];
-          for (const x of nums) { const l = r[r.length - 1]; if (l && x === l[1] + 1) l[1] = x; else r.push([x, x]); }
-          onSet(nums.length === list.length ? null : r);
-          inp.value = fmtRanges(rs()); paintHead();
-        };
-        box.append(it);
-      }
-      fl.append(box);
-      syncList();
+// One collapsible row per chosen book: tap circles (like the Tracker) to pick chapters or messages.
+// Stored as ranges: null = all, [[-1,-1]] = none picked yet (dropped when the plan is saved).
+const secColor = (id) => SECTIONS.find((x) => x.books.includes(id))?.color;
+function pickRow(key, name, nums, unit, color, get, set) {
+  const row = h('div', 'pfr-row pfc-row');
+  if (color) row.style.setProperty('--sec', color);
+  const max = nums.length;
+  const units = (k) => `${unit}${k === 1 ? '' : 's'}`;
+  const chosen = () => { const rs = get(); return noneRanges(rs) ? new Set() : new Set(nums.filter((n) => inRanges(rs, n))); };
+  const head = h('button', 'pfc-head', `<b>${esc(name)}</b><span></span><i class="pfc-chev"></i>`);
+  head.setAttribute('aria-expanded', 'false');
+  const body = h('div', 'pfc-body');
+  const paintHead = () => {
+    const k = chosen().size;
+    $('span', head).textContent = k === max ? `All ${max} ${units(max)}` : k ? `${k} of ${max} ${units(max)}` : `None chosen`;
+    row.classList.toggle('some', k < max);
+    row.classList.toggle('none', !k);
+  };
+  const store = (on) => {
+    const list = nums.filter((n) => on.has(n));
+    if (list.length === max) set(null);
+    else if (!list.length) set([[-1, -1]]);
+    else {
+      const r = [];
+      for (const x of list) { const l = r[r.length - 1]; if (l && x === l[1] + 1) l[1] = x; else r.push([x, x]); }
+      set(r);
+    }
+    paintHead();
+  };
+  const readGrid = () => { const on = new Set(); body.querySelectorAll('.trk-c.done').forEach((c) => on.add(+c.dataset.n)); return on; };
+  const build = () => {
+    if (body.childElementCount) return;
+    const on = chosen();
+    const tools = h('div', 'pfc-tools', `<button data-a="all">All</button><button data-a="none">None</button><span>Tap, or hold and slide</span>`);
+    const grid = h('div', 'trk-grid pfc-grid');
+    for (const n of nums) {
+      const c = h('button', 'trk-c' + (on.has(n) ? ' done' : ''), String(n));
+      c.dataset.n = n;
+      c.setAttribute('aria-label', `${unit} ${n}`);
+      grid.append(c);
+    }
+    tools.querySelectorAll('[data-a]').forEach((b) => {
+      b.onclick = () => { const all = b.dataset.a === 'all'; grid.querySelectorAll('.trk-c').forEach((c) => c.classList.toggle('done', all)); store(readGrid()); };
+    });
+    // tap toggles one; hold (about a quarter second) then slide paints several the same way
+    let drag = null, timer = null, sx = 0, sy = 0, eat = false;
+    const paint = (c) => { if (c && grid.contains(c) && c.classList.contains('done') !== drag) c.classList.toggle('done', drag); };
+    grid.addEventListener('touchstart', (e) => {
+      const c = e.target.closest('.trk-c');
+      if (!c || e.touches.length > 1) return;
+      sx = e.touches[0].clientX; sy = e.touches[0].clientY;
+      clearTimeout(timer);
+      timer = setTimeout(() => { drag = !c.classList.contains('done'); navigator.vibrate?.(8); paint(c); store(readGrid()); }, 260);
+    }, { passive: true });
+    grid.addEventListener('touchmove', (e) => {
+      const t = e.touches[0];
+      if (drag === null) { if (Math.hypot(t.clientX - sx, t.clientY - sy) > 8) clearTimeout(timer); return; }
+      e.preventDefault();
+      paint(document.elementFromPoint(t.clientX, t.clientY)?.closest?.('.trk-c'));
+    }, { passive: false });
+    const end = () => {
+      clearTimeout(timer);
+      if (drag !== null) { drag = null; eat = true; setTimeout(() => { eat = false; }, 450); store(readGrid()); }
     };
-    syncList = () => { fl.querySelectorAll('input').forEach((c) => { c.checked = inRanges(rs(), +c.dataset.n); }); };
-    fl.addEventListener('toggle', () => { if (fl.open) fill(); });
-    row.append(fl);
-  }
+    grid.addEventListener('touchend', end);
+    grid.addEventListener('touchcancel', end);
+    grid.addEventListener('contextmenu', (e) => e.preventDefault());
+    grid.addEventListener('click', (e) => {
+      const c = e.target.closest('.trk-c');
+      if (!c) return;
+      if (eat) { eat = false; return; }
+      c.classList.toggle('done');
+      store(readGrid());
+    });
+    body.append(tools, grid);
+  };
+  const setOpen = (o) => {
+    if (o) build();
+    row.classList.toggle('open', o);
+    head.setAttribute('aria-expanded', String(o));
+    pv.rows ||= {};
+    if (o) pv.rows[key] = true; else delete pv.rows[key];
+  };
+  head.onclick = () => setOpen(!row.classList.contains('open'));
+  paintHead();
+  row.append(head, body);
+  if (pv.rows?.[key]) setOpen(true);
   return row;
 }
-function chapterRanges(d, changed) {
+// A collapsible section inside "What to read" (Chapters, Messages); remembers open/closed while editing.
+function pickSection(key, title, note, custom) {
   const f = h('details', 'pfr');
-  f.open = Object.keys(d.ranges || {}).length > 0;
-  f.append(h('summary', null, '<span>Only some chapters?</span><i>Optional</i>'));
+  pv.secs ||= {};
+  f.open = pv.secs[key] ?? custom;
+  f.addEventListener('toggle', () => { pv.secs[key] = f.open; });
+  const sm = h('summary', null, `<span>${esc(title)}</span><i></i>`);
+  f.append(sm);
+  f.setNote = (t) => { $('i', sm).textContent = t; };
+  f.setNote(note);
+  return f;
+}
+function chapterRanges(d, changed) {
+  const note = () => {
+    const ids = Object.keys(d.ranges || {}).filter((id) => d.books.includes(id));
+    return ids.length ? `Some chosen in ${plural(ids.length, 'book')}` : 'All chapters';
+  };
+  const f = pickSection('ch', 'Only some chapters?', note(), Object.keys(d.ranges || {}).length > 0);
   for (const id of d.books) {
     const b = getBook(id);
-    f.append(rangeRow(b.name, b.chapters, 'chapter', () => d.ranges[id], (r) => { if (r) d.ranges[id] = r; else delete d.ranges[id]; changed(); }));
+    const nums = Array.from({ length: b.chapters }, (_, i) => i + 1);
+    f.append(pickRow('c:' + id, b.name, nums, 'chapter', secColor(id), () => d.ranges[id], (r) => { if (r) d.ranges[id] = r; else delete d.ranges[id]; f.setNote(note()); changed(); }));
   }
   return f;
 }
@@ -656,7 +736,7 @@ function lsChooser(d, m, changed) {
   if (!m) { box.append(h('div', 'pf-note', 'The Life-study library could not be loaded. Check your connection and try again.')); return box; }
   const books = m.books.filter((b) => b.nums.some((n) => n > 0 || b.titles?.[n]));
   const set = new Set(d.lsBooks || []);
-  const rows = h('div', 'pfr pfr-open');
+  const rows = h('div', 'pf-msgs');
   const commit = () => {
     d.lsBooks = books.map((b) => b.slug).filter((s) => set.has(s));
     for (const s of Object.keys(d.lsRanges)) if (!set.has(s)) delete d.lsRanges[s];
@@ -690,14 +770,20 @@ function lsChooser(d, m, changed) {
     rows.replaceChildren();
     const chosen = books.filter((b) => set.has(b.slug));
     if (!chosen.length) return;
-    rows.append(h('div', 'pf-l', `Messages<span>All, a range like 1–20, or single ones like 35, 40</span>`));
+    const note = () => {
+      const n = chosen.filter((b) => d.lsRanges[b.slug]).length;
+      return n ? `Some chosen in ${plural(n, 'book')}` : 'All messages';
+    };
+    const sec = pickSection('msg', 'Messages', note(), chosen.some((b) => d.lsRanges[b.slug]));
     for (const b of chosen) {
-      const max = b.nums[b.nums.length - 1];
-      rows.append(rangeRow(lsShort(b.title), b.nums.length, 'message', () => d.lsRanges[b.slug], (r) => {
-        if (r) d.lsRanges[b.slug] = r.map(([x, y]) => [x, Math.min(y, max)]); else delete d.lsRanges[b.slug];
+      const fid = m.rng?.[b.slug]?.[String(b.nums[0])]?.[0]?.[0];
+      sec.append(pickRow('m:' + b.slug, lsShort(b.title), b.nums, 'message', (fid && secColor(fid)) || 'var(--gold)', () => d.lsRanges[b.slug], (r) => {
+        if (r) d.lsRanges[b.slug] = r; else delete d.lsRanges[b.slug];
+        sec.setNote(note());
         changed();
-      }, b.nums.map((n) => [n, b.titles?.[n]])));
+      }));
     }
+    rows.append(sec);
   }
   paintRows();
   box.append(rows);
