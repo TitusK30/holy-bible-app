@@ -15,6 +15,7 @@
   "dependencies": {
     "@fontsource/eb-garamond": "^5.3.1",
     "@fontsource/literata": "^5.3.1",
-    "@fontsource/noto-serif-hebrew": "^5.3.1"
+    "@fontsource/noto-serif-hebrew": "^5.3.1",
+    "@fontsource/nunito": "^5.3.1"
   }
 }

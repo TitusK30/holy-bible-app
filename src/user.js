@@ -7,6 +7,7 @@ export const getStore = (k) => store[k];
 export const saveStore = (k) => save(k);
 const listeners = new Set();
 export const onReadChange = (fn) => listeners.add(fn);
+const marked = () => { try { window.dispatchEvent(new CustomEvent('reading-marked')); } catch {} };
 const readChanged = () => listeners.forEach((fn) => { try { fn(); } catch {} });
 // another tab or window of the app changed the reading data: pick it up and refresh
 window.addEventListener('storage', (e) => {
@@ -72,6 +73,7 @@ export function toggleRead(book, ch, on) {
   else delete store.read[k];
   save('read');
   readChanged();
+  if (next) marked();
   return next;
 }
 export function recentReads(n = 6) {
@@ -90,6 +92,7 @@ export function toggleLsRead(slug, n, on) {
   save('lsread');
   if (!next && store.lsprog[k]) { delete store.lsprog[k]; save('lsprog'); }
   readChanged();
+  if (next) marked();
   return next;
 }
 // Sections of a message read so far (for plans that split long messages): { "john.3": { sectionIndex: isoDate } }
@@ -117,6 +120,7 @@ export function setLsSections(slug, n, a, b, total, on) {
   if (!Object.keys(m).length) delete store.lsprog[k];
   save('lsprog');
   readChanged();
+  if (on) marked();
 }
 export const lsPartly = (slug, n) => !store.lsread[`${slug}.${n}`] && !!store.lsprog[`${slug}.${n}`];
 export const lsReadCount = (slug) => Object.keys(store.lsread).filter((k) => k.startsWith(slug + '.')).length;

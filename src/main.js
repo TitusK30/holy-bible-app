@@ -1,4 +1,6 @@
 import './style.css';
+import './theme-bright.css';
+import './celebrate.js';
 import {
   loadBooks, getBooks, getBook, loadText, loadOrig, lookupLex, tokenize, alignTokens,
   safeInline, plainText, approxTokens, hasRV, loadFootnotes, loadOutline, fmtTranslit, forgetData,
@@ -1761,6 +1763,7 @@ function paintDrawer() {
     const sub = pg.id === 'read' ? refLabel(pos.book, pos.ch) : pg.sub;
     const on = pg.id === cur || (cur === 'lsmsg' && pg.id === 'study');
     const b = h('button', `dr-item${on ? ' on' : ''}`, `<span class="dr-ico"><svg viewBox="0 0 24 24"${pg.gear ? ' class="gear"' : ''}>${pg.icon}</svg></span><span class="dr-txt"><b>${esc(pg.title)}</b><small>${esc(sub)}</small></span>`);
+    b.dataset.pg = pg.id;
     if (on) b.setAttribute('aria-current', 'page');
     b.onclick = () => goPage(pg.id);
     drList.append(b);

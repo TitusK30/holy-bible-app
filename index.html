@@ -8,7 +8,7 @@
       // Set the saved theme before anything paints. On the iPhone home-screen app (iOS 26+)
       // iOS paints the strip behind the clock from the solid top bar under it (see main.js).
       (function () {
-        var C = { paper: '#fbf8f3', sepia: '#f3e9d7', mist: '#eef1f0', dusk: '#1d2228', night: '#15130f' };
+        var C = { paper: '#fbf8f3', sepia: '#f3e9d7', mist: '#eef1f0', dusk: '#1d2228', night: '#15130f', bright: '#ffffff' };
         var t = 'auto';
         try { t = (JSON.parse(localStorage.getItem('settings') || '{}').theme) || 'auto'; } catch (e) {}
         if (t === 'auto' || !C[t]) t = matchMedia('(prefers-color-scheme: dark)').matches ? 'night' : 'paper';

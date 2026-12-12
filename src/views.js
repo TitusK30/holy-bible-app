@@ -71,7 +71,13 @@ function unitRow(p, u) {
     row.classList.toggle('done', on);
     chk.setAttribute('aria-label', on ? 'Mark as not read' : 'Mark as read');
     navigator.vibrate?.(on ? 10 : 6);
-    if (on) chk.animate([{ transform: 'scale(.7)' }, { transform: 'scale(1.12)' }, { transform: 'scale(1)' }], { duration: 320, easing: 'ease-out' });
+    if (on) chk.animate([{ transform: 'scale(.7)' }, { transform: 'scale(1.12)' }, { transform: 'scale(1)' }], { duration: 320, easing: 'ease-out' });    // Bright theme: a bigger cheer when this ticks off the last of today's list
+    if (on) {
+      const list = row.parentElement;
+      const rows = list ? [...list.children].filter((x) => x.classList.contains('pu-row')) : [];
+      const today = list?.classList.contains('pl-today') && /^Today/.test(list.querySelector(':scope > .pl-sec')?.textContent || '');
+      if (today && rows.length && rows.every((x) => x.classList.contains('done')) && !list.querySelector(':scope > .pl-more')) window.dispatchEvent(new CustomEvent('plan-day-done'));
+    }
   };
   lbl.onclick = () => openUnit(u);
   row.append(chk, lbl);
@@ -838,6 +844,7 @@ export const THEMES = [
   ['mist', 'Mist', '#eef1f0', '#25302d'],
   ['dusk', 'Dusk', '#1d2228', '#d9dee3'],
   ['night', 'Night', '#16140f', '#e6dfd2'],
+  ['bright', 'Bright', 'linear-gradient(135deg,#58cc02 0 34%,#ffc800 34% 67%,#1cb0f6 67%)', '#fff'],
 ];
 export const FONTS = [
   ['garamond', 'Garamond', "'EB Garamond', Georgia, serif"],
