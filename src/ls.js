@@ -13,10 +13,15 @@ export function loadMessage(slug, n) {
   const k = slug + '/' + n;
   return (msgCache[k] ||= dataFetch(`ls/${slug}/${n}.json`).then((r) => { if (!r.ok) throw new Error('missing'); return r.json(); }));
 }
+// Books with a single chapter: "Jude 6" means verse 6.
+export const ONE_CHAPTER = new Set(['Oba', 'Phm', '2Jn', '3Jn', 'Jud']);
 export function parseRef(m, path) { // "slug/3/16" -> { book, ch, v }
   const [slug, ch, v] = path.split('/');
   const book = m?.slugs?.[slug];
-  return book ? { book, ch: +ch || 1, v: v ? +v : null } : null;
+  if (!book) return null;
+  // a one-chapter book linked as "chapter N" really means verse N
+  if (ONE_CHAPTER.has(book) && +ch > 1) return { book, ch: 1, v: !v || +v === 1 ? +ch : +v };
+  return { book, ch: +ch || 1, v: v ? +v : null };
 }
 export function parseMsg(m, path) { // "life-study-of-john/3/" -> { slug, n }
   const x = /^life-study-of-([^/]+)\/(\d+)/.exec(path);
@@ -86,6 +91,10 @@ export function refSpec(m, path, label) {
     return { book: r.book, c1: r.ch, v1: v, c2: r.ch, v2: x[3] && +x[3] > v ? +x[3] : v, whole: false };
   }
   x = /^(\d+)[a-z]?(?:\s*-\s*(\d+))?/.exec(rest);
+  if (x && ONE_CHAPTER.has(r.book)) { // "Jude 4-19", "2 John 7": verses of the only chapter
+    const a = +x[1], b = x[2] ? +x[2] : a;
+    return { book: r.book, c1: 1, v1: a, c2: 1, v2: Math.max(a, b), whole: false };
+  }
   if (x) {
     const a = +x[1], b = x[2] ? +x[2] : a;
     const chapters = lead || (a !== r.v && a === r.ch);

@@ -148,7 +148,11 @@ async function renderChapter(book, ch) {
   verses.forEach((vt, i) => {
     const v = i + 1;
     for (const it of olAt[v] || []) el.append(outlineHead(it));
-    for (const line of headings[`${ch}:${v}`] || []) el.append(h('div', 'outline', safeInline(line)));
+    const heads = headings[`${ch}:${v}`] || [];
+    // a Psalm's title carries its own footnotes (stored as verse 0); Psalm 119 has only the "Aleph" note
+    const fn0 = v === 1 ? fns?.[`${ch}:0`] : null;
+    if (fn0?.length) el.append(psalmTitle(heads[0] ?? fn0[0].w, fn0));
+    for (const line of fn0?.length ? heads.slice(1) : heads) el.append(h('div', 'outline', safeInline(line)));
     const ve = h('p', 'verse');
     ve.dataset.v = v;
     const vn = h('span', 'vn', String(v));
@@ -233,6 +237,15 @@ function placeFootnotes(toks, list) {
     if (found < 0) add(-1, k); else { add(found, k); from = found; }
   });
   return at;
+}
+// A Psalm title line with its footnote letters placed before their words, like a verse.
+function psalmTitle(line, list) {
+  const toks = String(line).split(/\s+/).filter(Boolean).map((text) => ({ text }));
+  const at = placeFootnotes(toks, list);
+  // a note whose word isn't found (Psalm 119's "א (Aleph)") goes at the start of the line
+  let html = (at.get(-1) || []).map((k) => fnMark(list[k], k)).join('');
+  toks.forEach((t, i) => { html += (i ? ' ' : '') + (at.get(i) || []).map((k) => fnMark(list[k], k)).join('') + safeInline(t.text); });
+  return h('div', 'outline ps-title', html);
 }
 const fnMark = (n, k) => `<sup class="fn${n.t ? '' : ' ref-only'}" data-k="${k}">${esc(n.m)}</sup>`;
 
@@ -581,7 +594,7 @@ fnBar.querySelector('[data-a="copy"]').onclick = async (e) => {
   const f = fnSel.item._fn, lab = e.currentTarget.querySelector('span');
   try {
     const t = fnSelText(true);
-    await navigator.clipboard.writeText(f.fmt ? f.fmt(t, fnSel.a, fnSel.b) : `${t}${fnCiteSep(t)}— ${f.cite()}`);
+    await navigator.clipboard.writeText(f.fmt ? f.fmt(t, fnSel.a, fnSel.b) : `"${t}"${fnCiteSep(t)}— ${f.cite()}`); // same format as Share
     lab.textContent = 'Copied'; setTimeout(() => { lab.textContent = 'Copy'; }, 900);
   } catch {}
 };
@@ -865,6 +878,12 @@ const panes = [...pager.children];
 let rendering = 0;
 
 async function show(book, ch, verse, opts = {}) {
+  // never open a chapter the book doesn't have (e.g. a bad link to "Jude 6")
+  const bk = getBook(book);
+  if (bk && (ch > bk.chapters || ch < 1)) {
+    if (bk.chapters === 1 && ch > 1 && !verse) verse = ch;
+    ch = Math.min(Math.max(1, ch), bk.chapters);
+  }
   const token = ++rendering;
   pos = { book, ch };
   savePos();
@@ -1132,13 +1151,14 @@ async function showVerse(book, ch, v, active = -1) {
   if (!isOT && words.some((w) => w[5])) box.append(h('div', 'legend', 'Faded words differ between the critical text (NA28) and the Textus Receptus.'));
   const actions = h('div', 'actions');
   const copy = h('button', 'pill', 'Copy verse');
+  const shared = verseShareText(verse, book, ch, v); // same format as the verse menu's Share
   copy.onclick = async () => {
-    try { await navigator.clipboard.writeText(`${plainText(verse)} — ${refLabel(book, ch, v)}`); copy.textContent = 'Copied'; } catch { copy.textContent = 'Copy failed'; }
+    try { await navigator.clipboard.writeText(shared); copy.textContent = 'Copied'; } catch { copy.textContent = 'Copy failed'; }
   };
   actions.append(copy);
   if (navigator.share) {
     const sh = h('button', 'pill', 'Share');
-    sh.onclick = () => navigator.share({ text: `${plainText(verse)} — ${refLabel(book, ch, v)}` }).catch(() => {});
+    sh.onclick = () => navigator.share({ text: shared }).catch(() => {});
     actions.append(sh);
   }
   box.append(actions);
@@ -1148,6 +1168,11 @@ async function showVerse(book, ch, v, active = -1) {
 
 // Open a word, footnote / cross-reference marker, or imported note.
 function activateTarget(el) {
+  if (el.classList.contains('fn') && el.closest('.ps-title')) { // a Psalm title's footnote (verse 0)
+    const c = el.closest('.chapter');
+    if (c) openFootnote(c.dataset.book, +c.dataset.ch, 0, +el.dataset.k);
+    return;
+  }
   const verseEl = el.closest('.verse'), chap = el.closest('.chapter');
   if (!verseEl || !chap) return;
   const book = chap.dataset.book, ch = +chap.dataset.ch, v = +verseEl.dataset.v;
@@ -1181,6 +1206,7 @@ const rectDist = (x, y, el) => {
 };
 function resolveTap(chap, x, y) {
   let mk = null, md = Infinity, wd = null, wdd = Infinity;
+  for (const el of chap.querySelectorAll('.ps-title .fn')) { const d = rectDist(x, y, el); if (d < md) { md = d; mk = el; } }
   for (const ve of chap.querySelectorAll('.verse')) {
     const r = ve.getBoundingClientRect();
     if (r.bottom < y - MARK_R || r.top > y + MARK_R) continue;
@@ -1254,6 +1280,8 @@ pager.addEventListener('click', (e) => {
     if (on) mk.animate([{ transform: 'scale(0.96)' }, { transform: 'scale(1)' }], { duration: 260, easing: 'ease-out' });
     return;
   }
+  const tfn = e.target.closest('.ps-title .fn');
+  if (tfn) { activateTarget(tfn); return; }
   const verseEl = e.target.closest('.verse');
   const nb = e.target.closest('.note-badge');
   if (nb && verseEl) { openNotes(book, ch, +verseEl.dataset.v); return; }
@@ -1336,9 +1364,13 @@ function openVerseMenu(ve) {
   vmenu.querySelector('[data-a="note"]').onclick = () => { closeVerseMenu(); openNotes(book, ch, v, true); };
   vmenu.querySelector('[data-a="topic"]').onclick = () => { closeVerseMenu(); openTopicPicker({ type: 'v', book, ch, v }); };
   vmenu.querySelector('[data-a="il"]').onclick = () => { closeVerseMenu(); showVerse(book, ch, v); };
-  vmenu.querySelector('[data-a="copy"]').onclick = async (e) => {
-    const { verse } = await verseContext(book, ch, v);
-    try { await navigator.clipboard.writeText(`${plainText(verse)} — ${refLabel(book, ch, v)}`); e.currentTarget.lastChild.textContent = 'Copied'; } catch {}
+  // Copy uses the same format as Share. The text is usually ready already, so the write stays in the tap.
+  const copyBtn = vmenu.querySelector('[data-a="copy"]');
+  copyBtn.onclick = async () => {
+    try {
+      await navigator.clipboard.writeText(vShare ?? await shareReady);
+      copyBtn.lastChild.textContent = 'Copied';
+    } catch { toast('Could not copy'); }
     setTimeout(closeVerseMenu, 500);
   };
   vmenu.querySelector('[data-a="share"]').onclick = async () => {
@@ -1759,13 +1791,15 @@ function renderFilters() {
   $('#f-ch').oninput = (e) => { search.chapters = e.target.value; };
   $('#f-vn').oninput = (e) => { search.verseNum = e.target.value; };
   $('#f-reset').onclick = () => { Object.assign(search, { testament: 'all', chapters: '', pos: 'any', verseNum: '' }); search.books.clear(); renderFilters(); };
-  $('#f-done').onclick = () => { toggleFilters(false); runSearch(); };
+  $('#f-done').onclick = () => toggleFilters(false);
 }
 function toggleFilters(on) {
+  const was = filtersEl.classList.contains('on');
   if (on) renderFilters();
   filtersEl.classList.toggle('on', on);
   $('#filter-btn').classList.toggle('active', on);
-  if (!on) paintChips();
+  // closing the filters any way (Show results or the filter button) shows results that match the chips
+  if (!on) { paintChips(); if (was) runSearch(); }
 }
 function paintChips() {
   const n = filterCount();
@@ -1843,7 +1877,7 @@ async function runSearch() {
     search.lemma = lem[0];
     const pick = h('div', 'lemma-row');
     for (const c of cands) {
-      const b = h('button', 'lemma' + (c === lem ? ' on' : ''), `<span class="lo${c[0][0] === 'H' ? ' heb' : ''}">${esc(c[1])}</span><span class="lt">${esc(c[2])} · ${esc(c[3])}</span><span class="lc">${c[0]} · ${c[4]}×</span>`);
+      const b = h('button', 'lemma' + (c === lem ? ' on' : ''), `<span class="lo${c[0][0] === 'H' ? ' heb' : ''}">${esc(c[1])}</span><span class="lt">${esc(c[0][0] === 'H' ? fmtTranslit(c[2]) : c[2])} · ${esc(c[3])}</span><span class="lc">${c[0]} · ${c[4]}×</span>`);
       b.onclick = () => { search.lemma = c[0]; runSearch(); };
       pick.append(b);
     }
@@ -1875,7 +1909,7 @@ async function runSearch() {
       }));
     }
   }
-  status.textContent = hits.length ? `${hits.length.toLocaleString()} verse${hits.length === 1 ? '' : 's'}` : 'No verses found';
+  status.textContent = hits.length ? `${hits.length.toLocaleString()} verse${hits.length === 1 ? '' : 's'}` : filterCount() ? 'No verses found with these filters' : 'No verses found';
   if (search.mode === 'orig' || strongM) sResults.firstChild.after(status);
   let shown = 0;
   const more = () => {

@@ -938,7 +938,7 @@ export async function renderSettings(body) {
   frag.append(group('Offline', off));
 
   // data
-  const data = h('div', 'set-data', `<p>Save/Upload a back up of your device’s highlights, notes, topics, prayers, plans, and reading tracker</p><div class="sd-btns"><button class="pill" data-x="export">Save</button><button class="pill" data-x="import">Upload</button></div><input type="file" accept=".json,application/json" hidden>`);
+  const data = h('div', 'set-data', `<p>Save or upload a backup of your device’s highlights, notes, topics, prayers, plans, and reading tracker</p><div class="sd-btns"><button class="pill" data-x="export">Save</button><button class="pill" data-x="import">Upload</button></div><input type="file" accept=".json,application/json" hidden>`);
   $('[data-x="export"]', data).onclick = async () => {
     const file = new File([exportAll()], `bible-backup-${ymd()}.json`, { type: 'application/json' });
     if (navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file], title: 'Bible backup' }); } catch {} return; }
@@ -946,10 +946,24 @@ export async function renderSettings(body) {
   };
   const fileIn = $('input', data);
   $('[data-x="import"]', data).onclick = () => fileIn.click();
+  // Upload asks first: it replaces everything on this phone. Undo puts back what was here before.
   fileIn.onchange = async (e) => {
-    const f = e.target.files[0]; if (!f) return;
-    try { importAll(await f.text()); ctx.rerenderReader(); ctx.toast('Backup restored'); } catch { ctx.toast('That is not a backup file from this app'); }
-    fileIn.value = '';
+    const f = e.target.files[0]; fileIn.value = ''; if (!f) return;
+    let text = '', d = null;
+    try { text = await f.text(); d = JSON.parse(text); } catch {}
+    if (!d || d.app !== 'holy-bible') { ctx.toast('That is not a backup file from this app'); return; }
+    $('.sd-confirm', data)?.remove();
+    const when = d.exported ? new Date(d.exported).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : '';
+    const box = h('div', 'sd-confirm', `<p>Replace everything on this phone with the backup${when ? ` from <b>${esc(when)}</b>` : ''}? Your highlights, notes, topics, prayers, plans, and reading tracker here will be swapped for the ones in the file.</p><div class="sd-btns"><button class="pill solid" data-x="yes">Replace</button><button class="pill" data-x="no">Cancel</button></div>`);
+    $('[data-x="no"]', box).onclick = () => box.remove();
+    $('[data-x="yes"]', box).onclick = () => {
+      const before = exportAll();
+      try { importAll(text); } catch { ctx.toast('That is not a backup file from this app'); return; }
+      box.remove();
+      ctx.rerenderReader();
+      ctx.toast('Backup restored', { label: 'Undo', fn: () => { importAll(before); ctx.rerenderReader(); ctx.toast('Your data is back as it was'); } });
+    };
+    data.append(box);
   };
   frag.append(group('Your data', data));
 
