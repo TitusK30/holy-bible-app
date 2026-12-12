@@ -9,6 +9,6 @@
 //  everything else in the app works as before. See docs/TOGETHER-SETUP.md.
 // ============================================================================
 export const TOGETHER = {
-  url: '',
-  anonKey: '',
+  url: 'https://xnljwcfcnyuashisshnq.supabase.co',
+  anonKey: 'sb_publishable_PA8L5GrBB13Jbks-bvAGVA_j6Fo1e6c',
 };
