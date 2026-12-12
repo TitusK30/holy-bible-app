@@ -2285,6 +2285,16 @@ addToTop(sheetBody, sheet);
 
 // ---------- Life-study ----------
 const spanLabel = (sp) => `${getBook(sp.book).name} ${sp.c1}${sp.c2 !== sp.c1 ? '–' + sp.c2 : ''}`;
+// Every chapter a message covers, e.g. "Exodus 28, 39" or "1 Samuel 31; 2 Samuel 1".
+const spansLabel = (sps) => {
+  const parts = [];
+  for (const sp of sps) {
+    const c = `${sp.c1}${sp.c2 !== sp.c1 ? '–' + sp.c2 : ''}`;
+    const last = parts[parts.length - 1];
+    if (last && last.book === sp.book) last.cs.push(c); else parts.push({ book: sp.book, cs: [c] });
+  }
+  return parts.map((x) => `${getBook(x.book).name} ${x.cs.join(', ')}`).join('; ');
+};
 function openLsList(book, ch, list) {
   if (list.length === 1) { openMessage(list[0].slug, list[0].n); return; }
   const box = h('div', 'ls-list', `<div class="ls-list-head">Life-study · ${esc(refLabel(book, ch))}</div>`);
@@ -2303,7 +2313,7 @@ async function openMessage(slug, n, opts = {}) {
   if (pl.on && isLs() && !opts.keepAudio && (pl.slug !== slug || pl.n !== n)) plStop();
   hideLsBack();
   const sp = spans(m, slug, n);
-  $('.ls-title', lsPanel).innerHTML = `<b>${esc(b.title)}</b><span>Message ${n}${sp[0] ? ' · ' + esc(spanLabel(sp[0])) : ''}</span>`;
+  $('.ls-title', lsPanel).innerHTML = `<b>${esc(b.title)}</b><span>Message ${n}${sp.length ? ' · ' + esc(spansLabel(sp)) : ''}</span>`;
   const i = b.nums.indexOf(n);
   lsPanel.querySelector('[data-d="-1"]').disabled = i <= 0;
   lsPanel.querySelector('[data-d="1"]').disabled = i < 0 || i >= b.nums.length - 1;
@@ -2547,11 +2557,11 @@ async function peekMessage(slug, n) {
   const m = await lsMap();
   const b = lsBook(m, slug);
   if (!b) return;
-  const sp = spans(m, slug, n)[0];
+  const sp = spans(m, slug, n);
   const box = h('div', 'peek-msg');
   box.append(h('div', 'peek-kicker', `${esc(b.title)} · Message ${n}`));
   box.append(h('div', 'peek-title', esc(b.titles[n] || 'Message ' + n)));
-  if (sp) box.append(h('div', 'peek-sub-line', esc(spanLabel(sp))));
+  if (sp.length) box.append(h('div', 'peek-sub-line', esc(spansLabel(sp))));
   try {
     const msg = await loadMessage(slug, n);
     const strip = (x) => x.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
@@ -2571,8 +2581,8 @@ let studyBook = null;
 const lsTestOf = (b) => (b.first < 39 ? 'OT' : 'NT');
 function lsMsgRows(m, b, wrap) {
   for (const n of b.nums) {
-    const sp = spans(m, b.slug, n)[0];
-    const it = h('button', 'ls-item' + (lsCur && lsCur.slug === b.slug && lsCur.n === n ? ' cur' : ''), `<span class="n">${n}</span><span class="t">${esc(b.titles[n] || 'Message ' + n)}${sp ? `<small>${esc(spanLabel(sp))}</small>` : ''}</span>`);
+    const sp = spans(m, b.slug, n);
+    const it = h('button', 'ls-item' + (lsCur && lsCur.slug === b.slug && lsCur.n === n ? ' cur' : ''), `<span class="n">${n}</span><span class="t">${esc(b.titles[n] || 'Message ' + n)}${sp.length ? `<small>${esc(spansLabel(sp))}</small>` : ''}</span>`);
     it.dataset.n = n;
     it.onclick = () => openMessage(b.slug, n);
     wrap.append(it);
