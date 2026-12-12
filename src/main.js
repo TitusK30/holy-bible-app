@@ -1306,7 +1306,10 @@ function renderAllNotes() {
       list.append(b);
       continue;
     }
-    const b = h('button', 'all-note', `<div class="r">${esc(refLabel(n.book, n.ch, n.v))}<span>${esc(fmtDate(n.edited || n.at))}</span></div><div class="x">${esc(n.text)}</div>`);
+    // verse notes look like footnote / Life-study notes: gold VERSE tag, then the verse (current text) in the quote bar
+    const b = h('button', 'all-note xn', `<div class="r"><span class="lbl"><i class="k">Verse</i>${esc(refLabel(n.book, n.ch, n.v))}</span><span>${esc(fmtDate(n.edited || n.at))}</span></div><div class="q"></div><div class="x">${esc(n.text)}</div>`);
+    const q = b.querySelector('.q');
+    loadText(settings.source, n.book).then((tx) => { const t = tx.chapters[n.ch - 1]?.[n.v - 1]; if (t) q.textContent = plainText(t); else q.remove(); }).catch(() => q.remove());
     b.onclick = () => { closePanel(booksPanel); show(n.book, n.ch, n.v).then(() => openNotes(n.book, n.ch, n.v)); };
     list.append(b);
   }

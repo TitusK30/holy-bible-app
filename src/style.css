@@ -1298,3 +1298,4 @@ body.sheet-over #sheet { z-index: 46; }
 .all-note .r i.k { white-space: nowrap; }
 .xn-peek .peek-sub { white-space: nowrap; }
 .xn-foot .pill { white-space: nowrap; padding: 11px 4px; }
+.all-note .q:empty { min-height: 1.4em; }
