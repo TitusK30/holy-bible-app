@@ -125,7 +125,10 @@ function mockAdapter() {
 // ---------- Supabase (free tier): only the public anon key, plain fetch + WebSocket ----------
 function supabaseAdapter(url, key) {
   url = url.replace(/\/+$/, '');
-  const headers = { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' };
+  // Newer projects give a "publishable" key (sb_publishable_…), which goes only in the apikey header;
+  // older anon keys are JWTs and also go in Authorization.
+  const headers = { apikey: key, 'Content-Type': 'application/json' };
+  if (/^eyJ/.test(key)) headers.Authorization = `Bearer ${key}`;
   async function rpc(fn, args) {
     let r;
     try { r = await fetch(`${url}/rest/v1/rpc/${fn}`, { method: 'POST', headers, body: JSON.stringify(args), cache: 'no-store' }); }
