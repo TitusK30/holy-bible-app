@@ -65,7 +65,8 @@ svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width:
 #topbar {
   position: fixed; inset: 0 0 auto 0; z-index: 20; height: var(--top); padding: env(safe-area-inset-top) 8px 0;
   display: flex; align-items: center; justify-content: space-between;
-  background: color-mix(in srgb, var(--bg) 82%, transparent);
+  /* the strip behind the iPhone clock is solid theme colour; the bar below it stays frosted */
+  background: linear-gradient(var(--bg), var(--bg)) top / 100% env(safe-area-inset-top) no-repeat, color-mix(in srgb, var(--bg) 82%, transparent);
   -webkit-backdrop-filter: saturate(1.4) blur(18px); backdrop-filter: saturate(1.4) blur(18px);
   border-bottom: 0.5px solid var(--line);
   transition: transform 0.35s var(--ease), background 0.4s;
@@ -1072,7 +1073,8 @@ details.pfr > summary i { flex: 1; text-align: right; font: 12.5px var(--ui); fo
 #ls-panel.page.on { transform: none; }
 #ls-panel .ls-head {
   height: var(--top); padding: env(safe-area-inset-top) 8px 0; gap: 0;
-  background: color-mix(in srgb, var(--bg) 82%, transparent);
+  /* the strip behind the iPhone clock is solid theme colour; the bar below it stays frosted */
+  background: linear-gradient(var(--bg), var(--bg)) top / 100% env(safe-area-inset-top) no-repeat, color-mix(in srgb, var(--bg) 82%, transparent);
   -webkit-backdrop-filter: saturate(1.4) blur(18px); backdrop-filter: saturate(1.4) blur(18px);
 }
 #ls-panel .ls-head .icon-btn { width: 40px; flex: none; }
