@@ -114,6 +114,7 @@ def features():
             msg = json.load(open(f"{D}/ls/{slug}/{n}.json")); cur = [own[0]]
             srtxt = ""; sr = []; ih = collections.Counter(); pc = 0; hist = collections.Counter(); chw = collections.Counter(); heads = []
             for i, (t, h) in enumerate(msg["b"]):
+                t = "h" if t in ("h", "hs", "k") else "p"  # title block types (clean_ls_headers.py) count as headings/paragraphs
                 plain = H.unescape(re.sub(r"<[^>]+>", "", h)).replace("\xa0", " ")
                 refs = parse(plain, own, cur)
                 if t == "h": heads.append(plain[:90])
