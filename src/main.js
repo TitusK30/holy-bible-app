@@ -912,12 +912,10 @@ function renderPanel() {
 function renderBooks() {
   const list = $('#book-list');
   list.replaceChildren();
-  const seg = h('div', 'seg sub', ['OT', 'NT'].map((t) => `<button data-t="${t}" class="${t === testament ? 'on' : ''}">${t === 'OT' ? 'Old Testament' : 'New Testament'}</button>`).join(''));
-  seg.querySelectorAll('button').forEach((b) => { b.onclick = () => { testament = b.dataset.t; renderBooks(); }; });
-  list.append(seg);
   list.append(votdCard());
-  let lastSec = null;
-  for (const b of getBooks().filter((x) => x.t === testament)) {
+  let lastSec = null, lastT = null;
+  for (const b of getBooks()) {
+    if (b.t !== lastT) { lastT = b.t; list.append(h('div', 'testament-head', `<span>${b.t === 'OT' ? 'Old Testament' : 'New Testament'}</span>`)); }
     const sec = sectionOf(b.id);
     if (sec !== lastSec) { lastSec = sec; list.append(h('div', 'sec-head', `<i style="background:${sec.color}"></i>${esc(sec.name)}`)); }
     const row = h('div', 'book-row' + (b.id === pos.book ? ' cur open' : ''));

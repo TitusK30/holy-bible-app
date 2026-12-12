@@ -407,6 +407,8 @@ input, textarea { -webkit-user-select: text; user-select: text; -webkit-touch-ca
 /* ---------- Sections ---------- */
 .sec-head { display: flex; align-items: center; gap: 8px; padding: 18px 22px 6px; font-size: 11.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-3); }
 .sec-head i { width: 8px; height: 8px; border-radius: 50%; }
+.testament-head { display: flex; align-items: center; gap: 14px; padding: 26px 22px 2px; font-family: var(--serif); font-size: 15px; letter-spacing: 0.04em; color: var(--ink-2); }
+.testament-head::before, .testament-head::after { content: ''; flex: 1; height: 0.5px; background: var(--line); }
 .book-row > button { position: relative; }
 .book-row > button::before { content: ''; position: absolute; left: 10px; top: 14px; bottom: 14px; width: 3px; border-radius: 2px; background: var(--sec); opacity: 0.75; }
 .trk-head .bar i { background: var(--sec, var(--accent)); }
