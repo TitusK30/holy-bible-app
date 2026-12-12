@@ -6,7 +6,7 @@ import {
 import { describeMorph } from './morph.js';
 import {
   COLORS, getHL, setHL, getNotes, addNote, editNote, deleteNote, restoreNote, allNotes,
-  readDate, toggleRead, readCount, lsReadDate, toggleLsRead, lsReadCount, lsReadTotal, getLsHL, setLsHL, topicsList, getTopic, createTopic, updateTopic, deleteTopic, restoreTopic, addToTopic, removeFromTopic, exportAll, importAll, fmtDate,
+  readDate, toggleRead, readCount, lsReadDate, toggleLsRead, lsReadCount, lsReadTotal, getLsHL, setLsHL, migrateLs, topicsList, getTopic, createTopic, updateTopic, deleteTopic, restoreTopic, addToTopic, removeFromTopic, exportAll, importAll, fmtDate,
   prayersList, getPrayer, addPrayer, editPrayer, toggleAmen, deletePrayer, addPrayerNote, editPrayerNote, deletePrayerNote, onReadChange, lsSecDates, setLsSections, lsPartly,
   fnKey, getFnHL, setFnHL, xnotesList, getXNote, addXNote, editXNote, deleteXNote, restoreXNote, xnotesFor,
 } from './user.js';
@@ -377,7 +377,19 @@ function fnLinkClick(e) {
 function fnSetup(item, src) {
   const tx = $('.fn-text', item);
   if (!tx) return;
-  const tw = document.createTreeWalker(tx, NodeFilter.SHOW_TEXT);
+  const key = fnKey(src.book, src.ch, src.v, src.m);
+  item._fn = {
+    tx, words: splitWords(tx),
+    getHL: () => getFnHL(key), setHL: (a, b, c) => setFnHL(key, a, b, c), notes: () => xnotesFor('fn', key),
+    src: (a, b) => ({ type: 'fn', book: src.book, ch: src.ch, v: src.v, m: src.m, a, b }),
+    cite: () => `${refLabel(src.book, src.ch, src.v)}, note ${src.m}`,
+  };
+  item.classList.add('fn-sel-ok');
+  paintFn(item);
+}
+// Wrap every word under el in a span (.fw) numbered in reading order; returns the spans.
+function splitWords(el) {
+  const tw = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
   const nodes = [];
   while (tw.nextNode()) nodes.push(tw.currentNode);
   let i = 0;
@@ -392,14 +404,12 @@ function fnSetup(item, src) {
     }
     tn.replaceWith(frag);
   }
-  item._fn = { ...src, key: fnKey(src.book, src.ch, src.v, src.m), words: [...tx.querySelectorAll('.fw')], tx };
-  item.classList.add('fn-sel-ok');
-  paintFn(item);
+  return [...el.querySelectorAll('.fw')];
 }
 function paintFn(item) {
   const f = item._fn;
   if (!f) return;
-  const hl = getFnHL(f.key);
+  const hl = f.getHL();
   f.words.forEach((el, i) => {
     COLORS.forEach((c) => el.classList.remove('hl-' + c));
     if (hl[i]) el.classList.add('hl-' + hl[i]);
@@ -407,7 +417,7 @@ function paintFn(item) {
     el.classList.toggle('hl-s', !!hl[i] && hl[i - 1] !== hl[i]);
     el.classList.toggle('hl-e', !!hl[i] && hl[i + 1] !== hl[i]);
   });
-  paintXNotes(f.words, xnotesFor('fn', f.key), f.tx);
+  paintXNotes(f.words, f.notes(), f.tx);
 }
 function fnFlash(item, a, b) {
   const ws = item._fn?.words || [];
@@ -489,14 +499,14 @@ function fnClearSel() {
 }
 function fnShowBar() {
   const f = fnSel.item._fn;
-  const hl = getFnHL(f.key);
+  const hl = f.getHL();
   const cur = new Set();
   for (let i = fnSel.a; i <= fnSel.b; i++) cur.add(hl[i] || '');
   const only = cur.size === 1 ? [...cur][0] : null;
   const box = $('.fb-colors', fnBar);
   box.innerHTML = COLORS.map((c) => `<button class="dot c-${c}${only === c ? ' on' : ''}" data-c="${c}" aria-label="${c}"></button>`).join('') + `<span class="fb-sep"></span><button class="dot clear${only === '' ? ' on' : ''}" data-c="" aria-label="No highlight"></button>`;
   box.querySelectorAll('[data-c]').forEach((b) => {
-    b.onclick = () => { setFnHL(f.key, fnSel.a, fnSel.b, b.dataset.c || null); repaintFns(); fnClearSel(); };
+    b.onclick = () => { f.setHL(fnSel.a, fnSel.b, b.dataset.c || null); repaintFns(); fnClearSel(); };
   });
   fnPaintSel();
   fnBar.classList.add('on');
@@ -523,13 +533,13 @@ function fnPlaceBar() {
 }
 addEventListener('scroll', () => { if (fnSel && !fnDrag) requestAnimationFrame(fnPlaceBar); }, { capture: true, passive: true });
 addEventListener('resize', () => { if (fnSel) { fnPaintSel(); fnPlaceBar(); } });
-const fnSrc = () => { const f = fnSel.item._fn; return { type: 'fn', book: f.book, ch: f.ch, v: f.v, m: f.m, a: fnSel.a, b: fnSel.b }; };
+const fnSrc = () => fnSel.item._fn.src(fnSel.a, fnSel.b);
 fnBar.querySelector('[data-a="done"]').onclick = fnClearSel;
 fnBar.querySelector('[data-a="note"]').onclick = () => { const src = { ...fnSrc(), quote: fnSelText() }; fnClearSel(); openXNote(src); };
 fnBar.querySelector('[data-a="topic"]').onclick = () => { openTopicPicker({ ...fnSrc(), text: fnSelText() }, fnClearSel); };
 fnBar.querySelector('[data-a="copy"]').onclick = async (e) => {
   const f = fnSel.item._fn, lab = e.currentTarget.querySelector('span');
-  try { await navigator.clipboard.writeText(`${fnSelText()}\n— ${refLabel(f.book, f.ch, f.v)}, note ${f.m}`); lab.textContent = 'Copied'; setTimeout(() => { lab.textContent = 'Copy'; }, 900); } catch {}
+  try { await navigator.clipboard.writeText(`${fnSelText()}\n— ${f.cite()}`); lab.textContent = 'Copied'; setTimeout(() => { lab.textContent = 'Copy'; }, 900); } catch {}
 };
 // Hold a word to start, then drag to extend. Afterwards drag either handle to fine-tune the ends.
 let fnPt = null, fnRaf = 0;
@@ -538,7 +548,7 @@ function fnStartDrag(mode, anchor, off = 0) {
   fnBar.classList.remove('on');
   document.body.classList.add('fn-dragging');
   const item = fnSel.item, f = item._fn;
-  const sc = item.closest('.sheet-body, .peek-body');
+  const sc = item.closest('.sheet-body, .peek-body, #ls-body');
   cancelAnimationFrame(fnRaf);
   const loop = () => {
     if (!fnDrag || !fnSel) return;
@@ -2324,15 +2334,14 @@ async function openMessage(slug, n, opts = {}) {
     const msg = await loadMessage(slug, n);
     if (!lsCur || lsCur.n !== n || lsCur.slug !== slug) return;
     lsBodyEl.innerHTML = `<article class="ls-text">${renderBlocks(msg)}</article>`;
-    lsSpans = [...lsBodyEl.querySelectorAll('.s')];
-    lsClearSel();
-    paintLsHL();
+    const sr = lsSetup($('.ls-text', lsBodyEl), slug, n);
     if (pl.on && isLs()) plPaint();
-    if (opts.focus != null && lsSpans[opts.focus]) {
-      const el = lsSpans[opts.focus];
-      requestAnimationFrame(() => { lsBodyEl.scrollTop = el.offsetTop - 120; });
-      for (let i = opts.focus; i <= (opts.to ?? opts.focus); i++) lsSpans[i]?.classList.add('flash');
-      setTimeout(() => lsSpans.forEach((x) => x.classList.remove('flash')), 2200);
+    if (opts.focus != null) {
+      // older saved passages count whole sentences rather than words
+      let a = opts.focus, b = opts.to ?? opts.focus;
+      if (!opts.w) { a = sr[a]?.[0]; b = sr[b]?.[1] ?? a; }
+      const ws = lsArt._fn.words;
+      if (ws[a]) fnFlash(lsArt, a, Math.max(a, b));
     }
     const go = h('div', 'ls-foot');
     for (const s of sp.slice(0, 2)) {
@@ -2495,7 +2504,7 @@ function backToPage(tab, top, topic) {
 async function goToSource(it, back) {
   closePeek(true);
   if (it.type === 'ls') {
-    await openMessage(it.slug, it.n, { focus: it.a, to: it.b });
+    await openMessage(it.slug, it.n, { focus: it.a, to: it.b, w: it.w });
   } else {
     setSheet('closed');
     closePanel(lsPanel);
@@ -2652,20 +2661,34 @@ function lsToList() {
 $('#ls-up').onclick = lsToList;
 $('#ls-title').onclick = lsToList;
 
-// ---------- Life-study: hold to select, highlight, save to a topic ----------
-let lsSpans = [];
-let lsSel = null; // { anchor, a, b }
-let lsDrag = false;
-const lsBar = $('#ls-bar');
-function paintLsHL() {
-  if (!lsCur) return;
-  const hl = getLsHL(lsCur.slug, lsCur.n);
-  lsSpans.forEach((el, i) => {
-    COLORS.forEach((c) => el.classList.remove('hl-' + c));
-    if (hl[i]) el.classList.add('hl-' + hl[i]);
+// ---------- Life-study: hold and drag over the words, exactly like the footnotes ----------
+// The message's words become .fw spans (numbered through the whole message) and the article
+// takes part in the footnote selection code above: handles, floating color bar, Note, Topic, Copy.
+let lsArt = null;
+function lsSetup(art, slug, n) {
+  const words = splitWords(art);
+  // word range of each sentence, for highlights, notes and topics saved before words could be picked
+  const sr = [...art.querySelectorAll('.s')].map((s) => {
+    const w = s.querySelectorAll('.fw');
+    return w.length ? [+w[0].dataset.i, +w[w.length - 1].dataset.i] : null;
   });
-  paintXNotes(lsSpans, xnotesFor('ls', `${lsCur.slug}.${lsCur.n}`), lsBodyEl);
+  migrateLs(slug, n, sr);
+  const title = () => lsBook(lsMapCache, slug)?.title || '';
+  art._fn = {
+    tx: art, words,
+    getHL: () => getLsHL(slug, n), setHL: (a, b, c) => setLsHL(slug, n, a, b, c), notes: () => xnotesFor('ls', `${slug}.${n}`),
+    src: (a, b) => ({ type: 'ls', slug, n, a, b, w: 1, title: title() }),
+    cite: () => `${title() || 'Life-study'}, message ${n}`,
+  };
+  art.classList.add('fn-sel-ok');
+  lsArt = art;
+  paintFn(art);
+  fnSelectable(lsBodyEl);
+  return sr;
 }
+function paintLsHL() { if (lsArt?.isConnected) paintFn(lsArt); }
+// leaving the message lets go of any selection in it
+new MutationObserver(() => { if (!lsPanel.classList.contains('on') && fnSel?.item === lsArt) fnClearSel(); }).observe(lsPanel, { attributes: true, attributeFilter: ['class'] });
 // Notes on part of a footnote or message: the words get a dotted underline and a small note button after them.
 function paintXNotes(units, notes, root) {
   root.querySelectorAll('.xn-badge').forEach((x) => x.remove());
@@ -2680,106 +2703,8 @@ function paintXNotes(units, notes, root) {
     last.after(b);
   }
 }
-function paintLsSel() {
-  lsSpans.forEach((el, i) => el.classList.toggle('sel', !!lsSel && i >= lsSel.a && i <= lsSel.b));
-  const c = $('.lsb-count', lsBar);
-  if (lsSel && c) c.textContent = lsSel.a === lsSel.b ? '1 sentence · drag or tap to extend' : `${lsSel.b - lsSel.a + 1} sentences`;
-}
-function lsClearSel() {
-  lsSel = null; lsDrag = false;
-  paintLsSel();
-  lsBar.classList.remove('on');
-  lsBar.setAttribute('aria-hidden', 'true');
-}
-function lsSelText() {
-  let out = '', prev = null;
-  for (let i = lsSel.a; i <= lsSel.b; i++) {
-    const el = lsSpans[i];
-    const par = el.parentElement;
-    out += (prev && prev !== par ? '\n\n' : out ? ' ' : '') + el.textContent.trim();
-    prev = par;
-  }
-  return out;
-}
-function lsShowBar() {
-  const cur = new Set();
-  const hl = getLsHL(lsCur.slug, lsCur.n);
-  for (let i = lsSel.a; i <= lsSel.b; i++) cur.add(hl[i] || '');
-  const only = cur.size === 1 ? [...cur][0] : null;
-  const box = $('.vm-colors', lsBar);
-  box.innerHTML = COLORS.map((c) => `<button class="dot c-${c}${only === c ? ' on' : ''}" data-c="${c}" aria-label="${c}"></button>`).join('') + `<button class="dot clear${only === '' ? ' on' : ''}" data-c="" aria-label="No highlight"></button>`;
-  box.querySelectorAll('[data-c]').forEach((b) => {
-    b.onclick = () => { setLsHL(lsCur.slug, lsCur.n, lsSel.a, lsSel.b, b.dataset.c || null); paintLsHL(); lsClearSel(); };
-  });
-  const ref = $('.lsb-count', lsBar) || lsBar.insertBefore(h('div', 'lsb-count'), box);
-  ref.textContent = lsSel.a === lsSel.b ? '1 sentence · drag or tap to extend' : `${lsSel.b - lsSel.a + 1} sentences`;
-  lsBar.classList.add('on');
-  lsBar.setAttribute('aria-hidden', 'false');
-}
-lsBar.querySelector('[data-a="done"]').onclick = lsClearSel;
-lsBar.querySelector('[data-a="note"]').onclick = () => {
-  const m = lsBook(lsMapCache, lsCur.slug);
-  openXNote({ type: 'ls', slug: lsCur.slug, n: lsCur.n, a: lsSel.a, b: lsSel.b, quote: lsSelText(), title: m?.title || '' });
-  lsClearSel();
-};
-lsBar.querySelector('[data-a="topic"]').onclick = () => {
-  const m = lsBook(lsMapCache, lsCur.slug);
-  openTopicPicker({ type: 'ls', slug: lsCur.slug, n: lsCur.n, a: lsSel.a, b: lsSel.b, text: lsSelText(), title: m?.title || '' }, lsClearSel);
-};
-lsBar.querySelector('[data-a="copy"]').onclick = async (e) => {
-  const t = lsSelText();
-  try { await navigator.clipboard.writeText(`${t}\n— ${lsBook(lsMapCache, lsCur.slug)?.title || 'Life-study'}, message ${lsCur.n}`); e.currentTarget.lastChild.textContent = 'Copied'; setTimeout(() => { e.currentTarget.lastChild.textContent = 'Copy'; }, 900); } catch {}
-};
 let lsMapCache = null;
 lsMap().then((m) => { lsMapCache = m; });
-let lsTimer = null, lsStart = null, lsHoldDone = false, lsPt = null, lsRaf = 0;
-const sOf = (t) => t?.closest?.('.s');
-lsBodyEl.addEventListener('pointerdown', (e) => {
-  const s = sOf(e.target);
-  if (!s) return;
-  lsStart = { x: e.clientX, y: e.clientY }; lsPt = { x: e.clientX, y: e.clientY };
-  clearTimeout(lsTimer);
-  lsTimer = setTimeout(() => {
-    lsTimer = null; lsHoldDone = true;
-    setTimeout(() => { lsHoldDone = false; }, 700);
-    const i = +s.dataset.i;
-    lsSel = { anchor: i, a: i, b: i }; lsDrag = true;
-    navigator.vibrate?.(8);
-    paintLsSel(); lsShowBar();
-    const loop = () => {
-      if (!lsDrag) return;
-      const r = lsBodyEl.getBoundingClientRect();
-      if (lsPt.y < r.top + 90) lsBodyEl.scrollTop -= 9; else if (lsPt.y > r.bottom - 130) lsBodyEl.scrollTop += 9;
-      const t = sOf(document.elementFromPoint(lsPt.x, lsPt.y));
-      if (t) {
-        const j = +t.dataset.i;
-        const a = Math.min(lsSel.anchor, j), b = Math.max(lsSel.anchor, j);
-        if (a !== lsSel.a || b !== lsSel.b) { lsSel.a = a; lsSel.b = b; paintLsSel(); }
-      }
-      lsRaf = requestAnimationFrame(loop);
-    };
-    lsRaf = requestAnimationFrame(loop);
-  }, 450);
-});
-lsBodyEl.addEventListener('pointermove', (e) => {
-  lsPt = { x: e.clientX, y: e.clientY };
-  if (lsTimer && lsStart && Math.hypot(e.clientX - lsStart.x, e.clientY - lsStart.y) > 9) { clearTimeout(lsTimer); lsTimer = null; }
-});
-const lsEnd = () => { clearTimeout(lsTimer); lsTimer = null; if (lsDrag) { lsDrag = false; cancelAnimationFrame(lsRaf); lsShowBar(); } };
-['pointerup', 'pointercancel'].forEach((ev) => lsBodyEl.addEventListener(ev, lsEnd));
-lsBodyEl.addEventListener('touchmove', (e) => { if (lsDrag) e.preventDefault(); }, { passive: false });
-lsBodyEl.addEventListener('contextmenu', (e) => e.preventDefault());
-// capture phase: while a selection exists a tap extends it instead of following a link
-lsBodyEl.addEventListener('click', (e) => {
-  if (lsHoldDone) { e.stopImmediatePropagation(); e.preventDefault(); return; }
-  if (!lsSel) return;
-  const t = sOf(e.target);
-  e.stopImmediatePropagation(); e.preventDefault();
-  if (!t) { lsClearSel(); return; }
-  const j = +t.dataset.i;
-  lsSel.a = Math.min(lsSel.anchor, j); lsSel.b = Math.max(lsSel.anchor, j);
-  paintLsSel(); lsShowBar();
-}, true);
 
 // ---------- Topics ----------
 function toast(msg, action) {

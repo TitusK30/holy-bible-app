@@ -1,7 +1,7 @@
 // On-device user data: highlights, notes, reading tracker. Stored in localStorage.
-const KEYS = { hl: 'u.highlights', notes: 'u.notes', read: 'u.read', lsread: 'u.lsread', topics: 'u.topics', lshl: 'u.lshl', prayers: 'u.prayers', plans: 'u.plans', lsprog: 'u.lsprog', streak: 'u.streak', together: 'u.together', fnhl: 'u.fnhl', xnotes: 'u.xnotes' };
+const KEYS = { hl: 'u.highlights', notes: 'u.notes', read: 'u.read', lsread: 'u.lsread', topics: 'u.topics', lshl: 'u.lshl', lswhl: 'u.lswhl', prayers: 'u.prayers', plans: 'u.plans', lsprog: 'u.lsprog', streak: 'u.streak', together: 'u.together', fnhl: 'u.fnhl', xnotes: 'u.xnotes' };
 const load = (k) => { try { return JSON.parse(localStorage.getItem(k) || '{}'); } catch { return {}; } };
-const store = { hl: load(KEYS.hl), notes: load(KEYS.notes), read: load(KEYS.read), lsread: load(KEYS.lsread), topics: load(KEYS.topics), lshl: load(KEYS.lshl), prayers: load(KEYS.prayers), plans: load(KEYS.plans), lsprog: load(KEYS.lsprog), streak: load(KEYS.streak), together: load(KEYS.together), fnhl: load(KEYS.fnhl), xnotes: load(KEYS.xnotes) };
+const store = { hl: load(KEYS.hl), notes: load(KEYS.notes), read: load(KEYS.read), lsread: load(KEYS.lsread), topics: load(KEYS.topics), lshl: load(KEYS.lshl), lswhl: load(KEYS.lswhl), prayers: load(KEYS.prayers), plans: load(KEYS.plans), lsprog: load(KEYS.lsprog), streak: load(KEYS.streak), together: load(KEYS.together), fnhl: load(KEYS.fnhl), xnotes: load(KEYS.xnotes) };
 // plans.js keeps its data here too, so Back up / Restore covers them
 export const getStore = (k) => store[k];
 export const saveStore = (k) => save(k);
@@ -122,14 +122,38 @@ export const lsPartly = (slug, n) => !store.lsread[`${slug}.${n}`] && !!store.ls
 export const lsReadCount = (slug) => Object.keys(store.lsread).filter((k) => k.startsWith(slug + '.')).length;
 export const lsReadTotal = () => Object.keys(store.lsread).length;
 
-// Life-study highlights: { "john.3": { sentenceIndex: color } }
-export const getLsHL = (slug, n) => store.lshl[`${slug}.${n}`] || {};
+// Life-study highlights, word by word: { "john.3": { wordIndex: color } }
+export const getLsHL = (slug, n) => store.lswhl[`${slug}.${n}`] || {};
 export function setLsHL(slug, n, a, b, color) {
   const k = `${slug}.${n}`;
-  const m = (store.lshl[k] ||= {});
+  const m = (store.lswhl[k] ||= {});
   for (let i = a; i <= b; i++) { if (color) m[i] = color; else delete m[i]; }
-  if (!Object.keys(m).length) delete store.lshl[k];
-  save('lshl');
+  if (!Object.keys(m).length) delete store.lswhl[k];
+  save('lswhl');
+}
+// Highlights, notes and topic passages saved before words could be picked counted whole sentences
+// (u.lshl, and notes/topic items without w). When a message opens, its own are turned into word ranges.
+// sr: [firstWord, lastWord] of each sentence of that message.
+export function migrateLs(slug, n, sr) {
+  const k = `${slug}.${n}`;
+  const old = store.lshl[k];
+  if (old) {
+    const m = (store.lswhl[k] ||= {});
+    for (const [i, c] of Object.entries(old)) { const r = sr[i]; if (r) for (let j = r[0]; j <= r[1]; j++) m[j] ||= c; }
+    if (!Object.keys(m).length) delete store.lswhl[k];
+    delete store.lshl[k];
+    save('lswhl'); save('lshl');
+  }
+  const mine = (x) => x.type === 'ls' && x.slug === slug && +x.n === +n && !x.w;
+  const conv = (x) => {
+    const ra = sr[x.a] || sr.slice(x.a).find(Boolean), rb = sr[x.b] || sr.slice(0, x.b + 1).reverse().find(Boolean);
+    if (ra && rb) { x.a = ra[0]; x.b = Math.max(ra[0], rb[1]); }
+    x.w = 1;
+  };
+  const xs = Object.values(store.xnotes).filter(mine);
+  if (xs.length) { xs.forEach(conv); save('xnotes'); }
+  const ts = Object.values(store.topics).flatMap((t) => t.items || []).filter(mine);
+  if (ts.length) { ts.forEach(conv); save('topics'); }
 }
 
 // Footnote highlights, word by word: { "Gen.1.26.3d": { wordIndex: color } }
