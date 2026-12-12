@@ -196,6 +196,13 @@ export async function renderPlans(list) {
 }
 // true while the plans screen shows editing (so a refresh from elsewhere doesn't wipe the form)
 export const plansEditing = () => pv.mode === 'edit' || pv.mode === 'pick';
+// The header Done acts like "Start plan" / "Save changes" only while the plan editor is showing.
+let editorSubmit = null, editorBusy = false;
+export function plansDoneSubmit() {
+  if (pv.mode !== 'edit') return false;
+  editorSubmit?.(); // form still drawing: ignore the tap rather than close
+  return true;
+}
 
 function backBtn(label, fn) {
   const b = h('button', 'ls-back', `${I.back}${esc(label)}`);
@@ -330,6 +337,7 @@ function setKind(d, k, m) {
   }
 }
 async function renderEditor(list) {
+  editorSubmit = null; // not ready until this form is drawn
   const d = pv.draft;
   const m = await lsMap();
   if (d.ls === 'only' && !Array.isArray(d.lsBooks)) setKind(d, 'ls', m); // an older Life-study plan: show it as picked messages
@@ -504,6 +512,12 @@ async function renderEditor(list) {
   const acts = h('div', 'pf-actions');
   const save = h('button', 'pill solid', isNew ? 'Start plan' : 'Save changes');
   save.onclick = async () => {
+    if (editorBusy) return; // one tap (on this or the header Done) makes one plan
+    editorBusy = true;
+    try { await submit(); } finally { editorBusy = false; }
+  };
+  editorSubmit = () => save.onclick();
+  const submit = async () => {
     if (empty()) { ctx.toast(kind === 'ls' ? 'Choose at least one Life-study book' : 'Choose at least one book'); what.open = true; return; }
     const pr = await previewPlan(d);
     if (!pr.chapters && !pr.messages) { ctx.toast('Nothing to read in that selection'); what.open = true; return; }

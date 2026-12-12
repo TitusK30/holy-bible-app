@@ -12,7 +12,7 @@ import {
 } from './user.js';
 import {
   initViews, renderPlans, resetPlansView, newPlanForGroup, renderSettings as renderSettingsView, resetSettingsView,
-  nextInPlan, unitText, openUnit, FONTS, plansEditing, showPlanDetail,
+  nextInPlan, unitText, openUnit, FONTS, plansEditing, plansDoneSubmit, showPlanDetail,
 } from './views.js';
 import { SECTIONS, sectionOf, verseOfTheDay } from './meta.js';
 import { autoSync } from './offline.js';
@@ -1337,7 +1337,16 @@ function renderAllNotes() {
 }
 function openPanel(p) { p.classList.add('on'); p.setAttribute('aria-hidden', 'false'); }
 function closePanel(p) { p.classList.remove('on'); p.setAttribute('aria-hidden', 'true'); }
-document.querySelectorAll('.panel .close-btn').forEach((b) => { b.onclick = () => closePanel(b.closest('.panel')); });
+let planDoneAt = 0;
+document.querySelectorAll('.panel .close-btn').forEach((b) => {
+  b.onclick = () => {
+    const p = b.closest('.panel');
+    // special case: on the plan editor, Done does what Start plan / Save changes does
+    if (p === booksPanel && panelTab === 'plans' && plansDoneSubmit()) { planDoneAt = Date.now(); return; }
+    if (p === booksPanel && Date.now() - planDoneAt < 800) return; // a double tap shouldn't also close the new plan
+    closePanel(p);
+  };
+});
 function openBooks(tab = 'books', keepScroll = false) {
   hideOverPill();
   testament = getBook(pos.book).t;
