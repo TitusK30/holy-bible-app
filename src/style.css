@@ -1329,3 +1329,47 @@ body.sheet-over #sheet { z-index: 46; }
 .pfc-grid.trk-grid { display: grid; padding: 0; gap: 8px; -webkit-user-select: none; user-select: none; }
 .pfc-grid .trk-c { font-size: 16px; -webkit-tap-highlight-color: transparent; }
 .pfc-grid .trk-c.done { color: var(--bg); }
+
+/* ---------- iPhone status-bar strip ----------
+   On iOS 26+ the home-screen app paints the strip behind the clock itself. It picks the colour
+   from the full-width fixed element found just under it (top centre), and only if that element
+   is a solid colour: a see-through or frosted (backdrop-filter) bar makes it fall back to the
+   page colour it saw at launch, which is why the strip stayed the launch theme's colour.
+   So: the top bars are solid, invisible scrims don't sit over them, and .ts-cover (a thin solid
+   strip made in main.js) makes iOS look again whenever the theme changes. */
+body:not(.tsm-frost) #topbar,
+body:not(.tsm-frost) #ls-panel .ls-head { background: var(--bg); -webkit-backdrop-filter: none; backdrop-filter: none; }
+body:not(.tsm-frost) #topbar { transition: transform 0.35s var(--ease); }
+#scrim:not(.on), #drawer-scrim:not(.on), .peek-scrim:not(.on) { visibility: hidden; }
+#scrim:not(.on) { transition: opacity 0.35s var(--ease), visibility 0s 0.35s; }
+#drawer-scrim:not(.on) { transition: opacity 0.35s var(--ease), visibility 0s 0.35s; }
+.peek-scrim:not(.on) { transition: opacity 0.3s var(--ease), visibility 0s 0.3s; }
+/* While something dims the page, a 12px solid cap at the very top carries the dimmed colour
+   (the theme colour under the scrim, worked out as one solid colour), so iOS dims the strip too. */
+:root, :root[data-theme='paper'] { --scrim-top: #d3cfca; --scrim-top-light: #f1eee9; --peek-top: #cecbc7; --peek-top-2: #adaaa6; }
+:root[data-theme='sepia'] { --scrim-top: #cdc3b3; --scrim-top-light: #e9e0ce; --peek-top: #c7bfb0; --peek-top-2: #a8a093; }
+:root[data-theme='mist'] { --scrim-top: #c7cbca; --scrim-top-light: #e4e7e6; --peek-top: #c3c6c5; --peek-top-2: #a3a6a6; }
+:root[data-theme='dusk'] { --scrim-top: #101316; --scrim-top-light: #1c2126; --peek-top: #181c21; --peek-top-2: #0d1012; }
+:root[data-theme='night'] { --scrim-top: #0c0a08; --scrim-top-light: #14120e; --peek-top: #11100c; --peek-top-2: #0a0807; }
+.scrim-cap { position: fixed; top: 0; left: 0; right: 0; height: 12px; background-color: var(--scrim-top); pointer-events: none; }
+#scrim.light .scrim-cap { background-color: var(--scrim-top-light); }
+.peek-scrim .scrim-cap { background-color: var(--peek-top); }
+body:has(#scrim.on) .peek-scrim .scrim-cap { background-color: var(--peek-top-2); }
+/* The side menu is narrower than the screen, so iOS would skip it: this full-width cap rides
+   along with it (theme colour over the menu, dimmed colour to its right). */
+#drawer .dr-cap { position: fixed; top: 0; left: 0; width: 100vw; height: 12px; z-index: 1; pointer-events: none;
+  background-color: var(--bg); background-image: linear-gradient(to right, transparent min(320px, 84vw), var(--scrim-top) min(320px, 84vw)); }
+body.tsm-frost .scrim-cap, body.tsm-frost .dr-cap { display: none; }
+.ts-cover { position: fixed; top: 0; left: 0; right: 0; height: 12px; background: var(--bg); z-index: 2147483000; pointer-events: none; transition: none; }
+
+/* Hidden "Top strip test" card (long-press the Version line in Settings) */
+.ts-test { position: fixed; z-index: 2147483001; left: 12px; right: 12px; bottom: calc(env(safe-area-inset-bottom) + 12px); max-width: 460px; margin: 0 auto; background: var(--card); color: var(--ink); border: 0.5px solid var(--line); border-radius: 20px; box-shadow: 0 12px 44px rgba(0, 0, 0, 0.3); padding: 14px 14px 12px; font: 14px var(--ui); }
+.ts-test h3 { margin: 0 0 4px; font: 600 16px var(--ui); display: flex; justify-content: space-between; align-items: center; }
+.ts-test h3 button { color: var(--accent); font-weight: 500; padding: 4px 2px; }
+.ts-test p { margin: 0 0 10px; color: var(--ink-2); font-size: 12.5px; line-height: 1.45; }
+.ts-test .ts-opts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.ts-test .ts-opts button { padding: 10px 8px; border-radius: 12px; background: var(--bg-2); border: 1px solid transparent; text-align: left; line-height: 1.3; }
+.ts-test .ts-opts button b { display: block; font-size: 14px; }
+.ts-test .ts-opts button span { font-size: 11.5px; color: var(--ink-2); }
+.ts-test .ts-opts button.on { border-color: var(--accent); background: var(--accent-soft); }
+.ts-test .ts-info { margin-top: 10px; font: 11.5px var(--ui); color: var(--ink-3); line-height: 1.5; }
