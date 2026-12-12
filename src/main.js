@@ -6,8 +6,9 @@ import {
 import { describeMorph } from './morph.js';
 import {
   COLORS, getHL, setHL, getNotes, addNote, editNote, deleteNote, allNotes,
-  readDate, toggleRead, readCount, lsReadDate, toggleLsRead, lsReadCount, lsReadTotal, getLsHL, setLsHL, topicsList, getTopic, createTopic, updateTopic, deleteTopic, addToTopic, removeFromTopic, exportAll, importAll, fmtDate,
+  readDate, toggleRead, readCount, lsReadDate, toggleLsRead, lsReadCount, lsReadTotal, getLsHL, setLsHL, topicsList, getTopic, createTopic, updateTopic, deleteTopic, restoreTopic, addToTopic, removeFromTopic, exportAll, importAll, fmtDate,
   prayersList, getPrayer, addPrayer, editPrayer, toggleAmen, deletePrayer, addPrayerNote, editPrayerNote, deletePrayerNote, onReadChange, lsSecDates, setLsSections, lsPartly,
+  fnKey, getFnHL, setFnHL, xnotesList, getXNote, addXNote, editXNote, deleteXNote, xnotesFor,
 } from './user.js';
 import {
   initViews, renderPlans, resetPlansView, renderSettings as renderSettingsView, resetSettingsView,
@@ -214,9 +215,10 @@ function placeFootnotes(toks, list) {
 }
 const fnMark = (n, k) => `<sup class="fn${n.t ? '' : ' ref-only'}" data-k="${k}">${esc(n.m)}</sup>`;
 
-async function openFootnote(book, ch, v, k) {
+async function openFootnote(book, ch, v, k, opts = {}) {
   const list = (await loadFootnotes(book))[`${ch}:${v}`] || [];
   if (!list.length) return;
+  if (opts.mark != null) k = Math.max(0, list.findIndex((n) => n.m === opts.mark));
   const box = h('div', 'fn-sheet');
   box.append(h('div', 'sh-ref', `<span>${esc(refLabel(book, ch, v))}</span><span class="lang">Footnotes</span>`));
   let focus = null;
@@ -227,10 +229,13 @@ async function openFootnote(book, ch, v, k) {
     if (n.t) item.append(h('div', 'fn-text', n.t));
     if (i === k) focus = item;
     box.append(item);
+    fnSetup(item, { book, ch, v, m: n.m });
   });
   box.addEventListener('click', fnLinkClick);
+  fnSelectable(box);
   openSheet(box);
   if (focus && k > 0) requestAnimationFrame(() => { sheetBody.scrollTop = focus.offsetTop - 12; });
+  if (focus && opts.flash) fnFlash(focus, opts.flash[0], opts.flash[1]);
 }
 
 // ---------- Peek: a small card that slides up over the sheet for a reference or a footnote ----------
@@ -249,6 +254,7 @@ for (const ev of ['click', 'mousedown', 'mouseup', 'pointerdown', 'pointerup', '
   }, { capture: true, passive: false });
 }
 function closePeek(all = false) {
+  if (fnSel && fnSel.item.closest('.peek')) fnClearSel();
   do {
     const p = peeks.pop();
     if (!p) break;
@@ -318,9 +324,13 @@ async function peekNote(b, c, v, mark) {
   box.append(h('div', 'peek-title', `${esc(refLabel(b, c, v))} <span class="peek-sub">Note ${esc(n?.m || mark)}</span>`));
   if (!n) box.append(h('p', 'peek-verse', 'This note could not be found.'));
   else {
-    box.append(h('div', 'fn-head', `<span class="fn-w">${esc(n.w)}</span>`));
-    if (n.r) box.append(h('div', 'fn-refs', n.r));
-    if (n.t) box.append(h('div', 'fn-text', n.t));
+    const item = h('div', 'fn-item');
+    item.append(h('div', 'fn-head', `<span class="fn-w">${esc(n.w)}</span>`));
+    if (n.r) item.append(h('div', 'fn-refs', n.r));
+    if (n.t) item.append(h('div', 'fn-text', n.t));
+    box.append(item);
+    fnSetup(item, { book: b, ch: c, v, m: n.m });
+    fnSelectable(box);
   }
   const foot = h('div', 'peek-foot');
   const go = h('button', 'peek-go', `Go to verse <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>`);
@@ -345,6 +355,195 @@ function fnLinkClick(e) {
     if (!m || !getBook(b)) return;
     peekNote(b, +m[1], +m[2], m[3]);
   }
+}
+
+// ---------- Footnotes: hold and drag over the words to highlight, note, or save to a topic ----------
+// Each footnote's text is split into word spans (.fw). A selection lives in one footnote at a time.
+function fnSetup(item, src) {
+  const tx = $('.fn-text', item);
+  if (!tx) return;
+  const tw = document.createTreeWalker(tx, NodeFilter.SHOW_TEXT);
+  const nodes = [];
+  while (tw.nextNode()) nodes.push(tw.currentNode);
+  let i = 0;
+  for (const tn of nodes) {
+    if (!tn.nodeValue.trim()) continue;
+    const frag = document.createDocumentFragment();
+    // a word keeps the space after it, so a highlight runs on without gaps
+    for (const part of tn.nodeValue.match(/\S+\s*|\s+/g)) {
+      if (!part.trim()) { frag.append(part); continue; }
+      const w = h('span', 'fw'); w.dataset.i = i++; w.textContent = part;
+      frag.append(w);
+    }
+    tn.replaceWith(frag);
+  }
+  item._fn = { ...src, key: fnKey(src.book, src.ch, src.v, src.m), words: [...tx.querySelectorAll('.fw')], tx };
+  item.classList.add('fn-sel-ok');
+  paintFn(item);
+}
+function paintFn(item) {
+  const f = item._fn;
+  if (!f) return;
+  const hl = getFnHL(f.key);
+  f.words.forEach((el, i) => {
+    COLORS.forEach((c) => el.classList.remove('hl-' + c));
+    if (hl[i]) el.classList.add('hl-' + hl[i]);
+  });
+  paintXNotes(f.words, xnotesFor('fn', f.key), f.tx);
+}
+function fnFlash(item, a, b) {
+  const ws = item._fn?.words || [];
+  for (let i = a; i <= b; i++) ws[i]?.classList.add('flash');
+  requestAnimationFrame(() => ws[a]?.scrollIntoView({ block: 'center' }));
+  setTimeout(() => ws.forEach((x) => x.classList.remove('flash')), 2200);
+}
+// repaint every footnote on screen (after a highlight or note changes)
+const repaintFns = () => document.querySelectorAll('.fn-sel-ok').forEach(paintFn);
+let fnSel = null; // { item, anchor, a, b }
+let fnDrag = false, fnHoldDone = false;
+const fnBar = h('div', 'sel-bar', `<div class="lsb-count"></div><div class="vm-colors"></div><div class="lsb-actions">
+  <button data-a="note"><svg viewBox="0 0 24 24"><path d="M5 4h14v12H9l-4 4z"/></svg>Note</button>
+  <button data-a="topic"><svg viewBox="0 0 24 24"><path d="M6 4h12v16l-6-4-6 4z"/></svg>Topic</button>
+  <button data-a="copy"><svg viewBox="0 0 24 24"><rect x="8" y="8" width="11" height="12" rx="2"/><path d="M5 15V5a1 1 0 0 1 1-1h9"/></svg>Copy</button>
+  <button data-a="done">Done</button></div>`);
+fnBar.id = 'fn-bar';
+document.body.append(fnBar);
+function fnSelText() {
+  const { words } = fnSel.item._fn;
+  return words.slice(fnSel.a, fnSel.b + 1).map((w) => w.textContent).join('').replace(/\s+/g, ' ').trim();
+}
+function fnPaintSel() {
+  document.querySelectorAll('.fw.sel').forEach((x) => x.classList.remove('sel'));
+  if (!fnSel) return;
+  const ws = fnSel.item._fn.words;
+  for (let i = fnSel.a; i <= fnSel.b; i++) ws[i]?.classList.add('sel');
+  const n = fnSel.b - fnSel.a + 1;
+  $('.lsb-count', fnBar).textContent = n === 1 ? '1 word · drag or tap to extend' : `${n} words`;
+}
+function fnClearSel() {
+  fnSel = null; fnDrag = false;
+  fnPaintSel();
+  fnBar.classList.remove('on');
+}
+function fnShowBar() {
+  const f = fnSel.item._fn;
+  const hl = getFnHL(f.key);
+  const cur = new Set();
+  for (let i = fnSel.a; i <= fnSel.b; i++) cur.add(hl[i] || '');
+  const only = cur.size === 1 ? [...cur][0] : null;
+  const box = $('.vm-colors', fnBar);
+  box.innerHTML = COLORS.map((c) => `<button class="dot c-${c}${only === c ? ' on' : ''}" data-c="${c}" aria-label="${c}"></button>`).join('') + `<button class="dot clear${only === '' ? ' on' : ''}" data-c="" aria-label="No highlight"></button>`;
+  box.querySelectorAll('[data-c]').forEach((b) => {
+    b.onclick = () => { setFnHL(f.key, fnSel.a, fnSel.b, b.dataset.c || null); repaintFns(); fnClearSel(); };
+  });
+  fnPaintSel();
+  fnBar.classList.add('on');
+}
+const fnSrc = () => { const f = fnSel.item._fn; return { type: 'fn', book: f.book, ch: f.ch, v: f.v, m: f.m, a: fnSel.a, b: fnSel.b }; };
+fnBar.querySelector('[data-a="done"]').onclick = fnClearSel;
+fnBar.querySelector('[data-a="note"]').onclick = () => { const src = { ...fnSrc(), quote: fnSelText() }; fnClearSel(); openXNote(src); };
+fnBar.querySelector('[data-a="topic"]').onclick = () => { openTopicPicker({ ...fnSrc(), text: fnSelText() }, fnClearSel); };
+fnBar.querySelector('[data-a="copy"]').onclick = async (e) => {
+  const f = fnSel.item._fn, btn = e.currentTarget;
+  try { await navigator.clipboard.writeText(`${fnSelText()}\n— ${refLabel(f.book, f.ch, f.v)}, note ${f.m}`); btn.lastChild.textContent = 'Copied'; setTimeout(() => { btn.lastChild.textContent = 'Copy'; }, 900); } catch {}
+};
+// hold a word about half a second to start; keep the finger down and drag to extend
+function fnSelectable(box) {
+  if (box._fnSel) return;
+  box._fnSel = true;
+  let timer = null, start = null, pt = null, raf = 0;
+  const fwOf = (t) => t?.closest?.('.fw');
+  box.addEventListener('pointerdown', (e) => {
+    const w = fwOf(e.target);
+    if (!w) return;
+    const item = w.closest('.fn-sel-ok');
+    if (!item) return;
+    start = pt = { x: e.clientX, y: e.clientY };
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      timer = null; fnHoldDone = true;
+      setTimeout(() => { fnHoldDone = false; }, 700);
+      if (fnSel && fnSel.item !== item) fnClearSel();
+      const i = +w.dataset.i;
+      fnSel = { item, anchor: i, a: i, b: i }; fnDrag = true;
+      navigator.vibrate?.(8);
+      fnShowBar();
+      const sc = item.closest('.sheet-body, .peek-body');
+      const loop = () => {
+        if (!fnDrag) return;
+        if (sc) { const r = sc.getBoundingClientRect(); if (pt.y < r.top + 50) sc.scrollTop -= 7; else if (pt.y > r.bottom - 50) sc.scrollTop += 7; }
+        const t = fwOf(document.elementFromPoint(pt.x, pt.y));
+        if (t && t.closest('.fn-sel-ok') === item) {
+          const j = +t.dataset.i;
+          const a = Math.min(fnSel.anchor, j), b = Math.max(fnSel.anchor, j);
+          if (a !== fnSel.a || b !== fnSel.b) { fnSel.a = a; fnSel.b = b; fnPaintSel(); }
+        }
+        raf = requestAnimationFrame(loop);
+      };
+      raf = requestAnimationFrame(loop);
+    }, 450);
+  });
+  box.addEventListener('pointermove', (e) => {
+    pt = { x: e.clientX, y: e.clientY };
+    if (timer && start && Math.hypot(e.clientX - start.x, e.clientY - start.y) > 9) { clearTimeout(timer); timer = null; }
+  });
+  const end = () => { clearTimeout(timer); timer = null; if (fnDrag) { fnDrag = false; cancelAnimationFrame(raf); fnShowBar(); } };
+  ['pointerup', 'pointercancel'].forEach((ev) => box.addEventListener(ev, end));
+  box.addEventListener('touchmove', (e) => { if (fnDrag) e.preventDefault(); }, { passive: false });
+  // capture: while words are selected, a tap extends the selection instead of following a link
+  box.addEventListener('click', (e) => {
+    if (fnHoldDone) { e.stopImmediatePropagation(); e.preventDefault(); return; }
+    if (!fnSel || e.target.closest('.xn-badge')) return;
+    e.stopImmediatePropagation(); e.preventDefault();
+    const t = fwOf(e.target);
+    if (!t || t.closest('.fn-sel-ok') !== fnSel.item) { fnClearSel(); return; }
+    const j = +t.dataset.i;
+    fnSel.a = Math.min(fnSel.anchor, j); fnSel.b = Math.max(fnSel.anchor, j);
+    fnShowBar();
+  }, true);
+}
+// the selection goes away when its pop-up closes
+new MutationObserver(() => { if (fnSel && !fnSel.item.isConnected) fnClearSel(); }).observe(document.body, { childList: true, subtree: true });
+
+// ---------- Notes on part of a footnote or a Life-study message (a card over the page) ----------
+// src: where a new note goes; id: an existing note. opts.go adds a button to open its footnote or message.
+function openXNote(src, id, opts = {}) {
+  const n = id ? getXNote(id) : null;
+  const s = n || src;
+  if (!s) return;
+  const box = h('div', 'xn-peek');
+  box.append(h('div', 'peek-title', `${esc(xLabel(s))} <span class="peek-sub">${s.type === 'fn' ? 'Footnote' : 'Life-study'}</span>`));
+  if (s.quote) box.append(h('blockquote', 'xn-quote', esc(s.quote)));
+  if (n) box.append(h('div', 'nc-date', `${esc(fmtDate(n.at, true))}${n.edited ? ' · edited' : ''}`));
+  const ta = h('textarea', 'xn-ta');
+  ta.rows = 4; ta.placeholder = 'Write a note, a prayer, a thought…'; ta.value = n?.text || '';
+  box.append(ta);
+  const foot = h('div', 'peek-foot xn-foot');
+  const changed = () => { repaintFns(); if (lsCur) paintLsHL(); if (booksPanel.classList.contains('on') && panelTab === 'notes') renderAllNotes(); };
+  if (n) {
+    const del = h('button', 'pill ghost', 'Delete');
+    del.onclick = () => {
+      if (!del.dataset.sure) { del.dataset.sure = 1; del.textContent = 'Tap again to delete'; del.classList.add('warn'); return; }
+      deleteXNote(n.id); closePeek(); changed();
+    };
+    foot.append(del);
+  }
+  if (n && opts.go) {
+    const go = h('button', 'pill', s.type === 'fn' ? 'Go to footnote' : 'Open message');
+    go.onclick = () => goToSource(n, { label: 'Notes', go: backToPage('notes', $('#book-list').scrollTop) });
+    foot.append(go);
+  }
+  const save = h('button', 'pill solid', n ? 'Save changes' : 'Save note');
+  save.onclick = () => {
+    const t = ta.value.trim();
+    if (!t) { ta.focus(); return; }
+    if (n) editXNote(n.id, t); else addXNote(s, t);
+    closePeek(); changed();
+    if (!n) toast('Note saved');
+  };
+  foot.append(save);
+  openPeek(box, foot);
+  if (!n) setTimeout(() => ta.focus(), 320);
 }
 
 function decorateVerse(ve, book, ch, v) {
@@ -504,6 +703,7 @@ const HALF = () => sheet.offsetHeight - Math.min(window.innerHeight * 0.58, 520)
 function setSheet(state) {
   sheetState = state;
   if (state === 'closed') queueMicrotask(() => { if (peeks.length) closePeek(true); });
+  if (state === 'closed' && fnSel) fnClearSel();
   sheet.style.transform = state === 'closed' ? 'translateY(100%)' : state === 'half' ? `translateY(${HALF()}px)` : 'translateY(0)';
   // at half height, the lower part of the sheet is off screen: pad it so everything can still scroll into view
   sheetBody.style.paddingBottom = state === 'half' ? `calc(${HALF()}px + env(safe-area-inset-bottom) + 28px)` : '';
@@ -1091,12 +1291,21 @@ function renderAllNotes() {
   const list = $('#book-list');
   list.replaceChildren();
   const notes = allNotes();
-  if (!notes.length) {
+  const xs = xnotesList();
+  if (!notes.length && !xs.length) {
     list.append(h('div', 'empty', '<svg viewBox="0 0 24 24"><path d="M5 4h14v12H9l-4 4z"/></svg><p>Your notes will gather here.</p><p class="sub">Hold any verse, footnote, or life-study portion and choose Note.</p>'));
     return;
   }
-  list.append(h('div', 's-status', `${notes.length} note${notes.length > 1 ? 's' : ''}`));
-  for (const n of notes) {
+  const total = notes.length + xs.length;
+  list.append(h('div', 's-status', `${total} note${total > 1 ? 's' : ''}`));
+  const all = [...notes, ...xs.map((x) => ({ ...x, x: true }))].sort((a, b) => (b.edited || b.at).localeCompare(a.edited || a.at));
+  for (const n of all) {
+    if (n.x) {
+      const b = h('button', 'all-note xn', `<div class="r"><span class="lbl"><i class="k">${n.type === 'fn' ? 'Footnote' : 'Life-study'}</i>${esc(xLabel(n))}</span><span>${esc(fmtDate(n.edited || n.at))}</span></div><div class="q">${esc(n.quote || '')}</div><div class="x">${esc(n.text)}</div>`);
+      b.onclick = () => openXNote(null, n.id, { go: true });
+      list.append(b);
+      continue;
+    }
     const b = h('button', 'all-note', `<div class="r">${esc(refLabel(n.book, n.ch, n.v))}<span>${esc(fmtDate(n.edited || n.at))}</span></div><div class="x">${esc(n.text)}</div>`);
     b.onclick = () => { closePanel(booksPanel); show(n.book, n.ch, n.v).then(() => openNotes(n.book, n.ch, n.v)); };
     list.append(b);
@@ -1106,6 +1315,7 @@ function openPanel(p) { p.classList.add('on'); p.setAttribute('aria-hidden', 'fa
 function closePanel(p) { p.classList.remove('on'); p.setAttribute('aria-hidden', 'true'); }
 document.querySelectorAll('.panel .close-btn').forEach((b) => { b.onclick = () => closePanel(b.closest('.panel')); });
 function openBooks(tab = 'books', keepScroll = false) {
+  hideOverPill();
   testament = getBook(pos.book).t;
   panelTab = tab;
   renderPanel();
@@ -1422,6 +1632,7 @@ function instantOpen(p, open) {
 }
 function goPage(id) {
   const pg = PAGES.find((x) => x.id === id);
+  hideOverPill();
   if (id === currentPage()) { closeDrawer(); return; }
   closeDrawer();
   closeVerseMenu();
@@ -2011,18 +2222,50 @@ function goFromLs(book, ch, v) {
 let lsBackEl = null;
 function hideLsBack() { if (lsBackEl) { const el = lsBackEl; lsBackEl = null; el.classList.remove('on'); setTimeout(() => el.remove(), 300); } }
 function showLsBack(back) {
-  hideLsBack();
   const title = lsBook(lsMapCache, back.slug)?.title?.replace(/^Life-Study of /i, '') || 'Life-study';
-  const el = h('div', 'ls-back-pill', `<button class="lbp-go"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>Back to ${esc(title)} · Message ${back.n}</button><button class="lbp-x" aria-label="Dismiss">×</button>`);
-  el.querySelector('.lbp-go').onclick = () => {
-    hideLsBack();
+  showBackPill(`${title} · Message ${back.n}`, () => {
     if (lsCur && lsCur.slug === back.slug && lsCur.n === back.n) { openPanel(lsPanel); lsBodyEl.scrollTop = back.top; }
     else openMessage(back.slug, back.n).then(() => { lsBodyEl.scrollTop = back.top; });
-  };
+  });
+}
+// A small "Back to …" pill at the top. over = true floats it above full pages (the Life-study reader)
+// for trips that started on the Topics or Notes page.
+function showBackPill(label, go, over = false) {
+  hideLsBack();
+  const el = h('div', 'ls-back-pill' + (over ? ' over' : ''), `<button class="lbp-go"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>Back to ${esc(label)}</button><button class="lbp-x" aria-label="Dismiss">×</button>`);
+  el.querySelector('.lbp-go').onclick = () => { hideLsBack(); go(); };
   el.querySelector('.lbp-x').onclick = hideLsBack;
   document.body.append(el);
   lsBackEl = el;
   requestAnimationFrame(() => el.classList.add('on'));
+}
+function hideOverPill() { if (lsBackEl?.classList.contains('over')) hideLsBack(); }
+// Back to a list page (Topics or Notes), at the same place in it.
+function backToPage(tab, top, topic) {
+  return () => {
+    closePeek(true);
+    setSheet('closed');
+    if (topic) topicOpen = topic;
+    const fromLs = lsPanel.classList.contains('on');
+    openBooks(tab);
+    if (fromLs) closePanel(lsPanel);
+    const list = $('#book-list');
+    requestAnimationFrame(() => { list.scrollTop = top; setTimeout(() => { list.scrollTop = top; }, 150); });
+  };
+}
+// Jump to where a saved piece came from: a verse, a footnote (with the words flashed) or a Life-study passage.
+async function goToSource(it, back) {
+  closePeek(true);
+  if (it.type === 'ls') {
+    await openMessage(it.slug, it.n, { focus: it.a, to: it.b });
+  } else {
+    setSheet('closed');
+    closePanel(lsPanel);
+    closePanel(booksPanel);
+    await show(it.book, it.ch, it.v);
+    if (it.type === 'fn') await openFootnote(it.book, it.ch, it.v, 0, { mark: it.m, flash: it.a != null ? [it.a, it.b] : null });
+  }
+  if (back) showBackPill(back.label, back.go, true);
 }
 // One card holding one or more passages; each is shown in full (a chapter reference shows the chapter).
 async function peekPassages(list, k = 0, heading = '') {
@@ -2183,6 +2426,21 @@ function paintLsHL() {
     COLORS.forEach((c) => el.classList.remove('hl-' + c));
     if (hl[i]) el.classList.add('hl-' + hl[i]);
   });
+  paintXNotes(lsSpans, xnotesFor('ls', `${lsCur.slug}.${lsCur.n}`), lsBodyEl);
+}
+// Notes on part of a footnote or message: the words get a dotted underline and a small note button after them.
+function paintXNotes(units, notes, root) {
+  root.querySelectorAll('.xn-badge').forEach((x) => x.remove());
+  units.forEach((el) => el.classList.remove('has-note'));
+  for (const n of notes) {
+    for (let i = n.a; i <= n.b; i++) units[i]?.classList.add('has-note');
+    const last = units[Math.min(n.b, units.length - 1)];
+    if (!last) continue;
+    const b = h('button', 'xn-badge', '<svg viewBox="0 0 24 24"><path d="M5 4h14v12H9l-4 4z"/></svg>');
+    b.setAttribute('aria-label', 'Note');
+    b.onclick = (e) => { e.preventDefault(); e.stopPropagation(); openXNote(null, n.id); };
+    last.after(b);
+  }
 }
 function paintLsSel() {
   lsSpans.forEach((el, i) => el.classList.toggle('sel', !!lsSel && i >= lsSel.a && i <= lsSel.b));
@@ -2221,6 +2479,11 @@ function lsShowBar() {
   lsBar.setAttribute('aria-hidden', 'false');
 }
 lsBar.querySelector('[data-a="done"]').onclick = lsClearSel;
+lsBar.querySelector('[data-a="note"]').onclick = () => {
+  const m = lsBook(lsMapCache, lsCur.slug);
+  openXNote({ type: 'ls', slug: lsCur.slug, n: lsCur.n, a: lsSel.a, b: lsSel.b, quote: lsSelText(), title: m?.title || '' });
+  lsClearSel();
+};
 lsBar.querySelector('[data-a="topic"]').onclick = () => {
   const m = lsBook(lsMapCache, lsCur.slug);
   openTopicPicker({ type: 'ls', slug: lsCur.slug, n: lsCur.n, a: lsSel.a, b: lsSel.b, text: lsSelText(), title: m?.title || '' }, lsClearSel);
@@ -2281,15 +2544,23 @@ lsBodyEl.addEventListener('click', (e) => {
 }, true);
 
 // ---------- Topics ----------
-function toast(msg) {
-  const t = h('div', 'toast', esc(msg));
+function toast(msg, action) {
+  document.querySelectorAll('.toast.act').forEach((x) => x.remove());
+  const t = h('div', 'toast' + (action ? ' act' : ''), esc(msg));
+  const hide = () => { t.classList.remove('on'); setTimeout(() => t.remove(), 300); };
+  if (action) {
+    const b = h('button', 'toast-btn', esc(action.label));
+    b.onclick = () => { action.fn(); hide(); };
+    t.append(b);
+  }
   document.body.append(t);
   requestAnimationFrame(() => t.classList.add('on'));
-  setTimeout(() => { t.classList.remove('on'); setTimeout(() => t.remove(), 300); }, 1700);
+  setTimeout(hide, action ? 4500 : 1700);
 }
 function itemLabel(it) {
-  return it.type === 'v' ? refLabel(it.book, it.ch, it.v) : `${it.title || 'Life-study'} · message ${it.n}`;
+  return it.type === 'v' ? refLabel(it.book, it.ch, it.v) : it.type === 'fn' ? `${refLabel(it.book, it.ch, it.v)} · note ${it.m}` : `${it.title || 'Life-study'} · message ${it.n}`;
 }
+const xLabel = itemLabel;
 // A small sheet to choose a topic (or start a new one) for a verse or Life-study passage.
 function openTopicPicker(item, done) {
   const wrap = h('div', 'tp-wrap');
@@ -2334,15 +2605,62 @@ async function renderTopics() {
   list.append(form);
   const topics = topicsList();
   if (!topics.length) {
-    list.append(h('div', 'empty', '<svg viewBox="0 0 24 24"><path d="M6 4h12v16l-6-4-6 4z"/></svg><p>Gather everything about a subject in one place.</p><p class="sub">Hold a verse and choose Topic, or hold sentences in a Life-study message.</p>'));
+    list.append(h('div', 'empty', '<svg viewBox="0 0 24 24"><path d="M6 4h12v16l-6-4-6 4z"/></svg><p>Gather everything about a subject in one place.</p><p class="sub">Hold a verse, a footnote, or sentences in a Life-study message and choose Topic.</p>'));
     return;
   }
   for (const t of topics) {
-    const v = t.items.filter((x) => x.type === 'v').length, l = t.items.length - v;
-    const b = h('button', 'topic-row', `<span class="tt">${esc(t.title)}</span><span class="tc">${v ? v + ' verse' + (v > 1 ? 's' : '') : ''}${v && l ? ' · ' : ''}${l ? l + ' Life-study' : ''}${!t.items.length ? 'Empty' : ''}</span>`);
-    b.onclick = () => { topicOpen = t.id; renderTopics(); };
-    list.append(b);
+    const cnt = (k) => t.items.filter((x) => x.type === k).length;
+    const v = cnt('v'), l = cnt('ls'), f = cnt('fn');
+    const parts = [v && `${v} verse${v > 1 ? 's' : ''}`, f && `${f} footnote${f > 1 ? 's' : ''}`, l && `${l} Life-study`].filter(Boolean);
+    const sw = h('div', 'topic-sw');
+    const del = h('button', 'ts-del', '<svg viewBox="0 0 24 24"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12"/></svg>Delete');
+    const b = h('button', 'topic-row', `<span class="tt">${esc(t.title)}</span><span class="tc">${parts.join(' · ') || 'Empty'}</span>`);
+    sw.append(del, b);
+    swipeToDelete(sw, b, () => { topicOpen = t.id; renderTopics(); });
+    del.onclick = () => {
+      sw.style.height = sw.offsetHeight + 'px';
+      requestAnimationFrame(() => sw.classList.add('gone'));
+      const gone = deleteTopic(t.id);
+      setTimeout(() => { if (panelTab === 'topics' && !topicOpen) renderTopics(); }, 280);
+      toast(`Deleted “${t.title}”`, { label: 'Undo', fn: () => { restoreTopic(gone); if (panelTab === 'topics' && !topicOpen) renderTopics(); } });
+    };
+    list.append(sw);
   }
+}
+// Hold and drag a row to the left to show a Delete button inside it (only one open at a time).
+// A tap on an open row closes it; a tap on a closed row opens the topic.
+function swipeToDelete(wrap, front, onTap) {
+  const W = 92;
+  let x0 = 0, y0 = 0, base = 0, x = 0, lock = null, id = null, moved = false;
+  const set = (v, anim) => { x = v; front.style.transition = anim ? '' : 'none'; front.style.transform = v ? `translateX(${v}px)` : ''; wrap.classList.toggle('open', v < 0); };
+  const closeOthers = () => document.querySelectorAll('.topic-sw.open').forEach((o) => { if (o !== wrap) o._close?.(); });
+  wrap._close = () => set(0, true);
+  front.addEventListener('pointerdown', (e) => { id = e.pointerId; x0 = e.clientX; y0 = e.clientY; base = x; lock = null; moved = false; });
+  front.addEventListener('pointermove', (e) => {
+    if (e.pointerId !== id) return;
+    const dx = e.clientX - x0, dy = e.clientY - y0;
+    if (!lock && Math.hypot(dx, dy) > 8) {
+      lock = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
+      if (lock === 'x') { try { front.setPointerCapture(id); } catch {} closeOthers(); }
+    }
+    if (lock !== 'x') return;
+    moved = true;
+    const v = Math.min(0, base + dx);
+    set(v < -W ? -W - (-W - v) / 4 : v, false);
+  });
+  const end = (e) => {
+    if (e.pointerId !== id) return;
+    id = null;
+    if (lock === 'x') set(x < -W / 2 ? -W : 0, true);
+  };
+  front.addEventListener('pointerup', end);
+  front.addEventListener('pointercancel', end);
+  front.addEventListener('click', (e) => {
+    if (moved) { moved = false; e.preventDefault(); return; }
+    if (wrap.classList.contains('open')) { set(0, true); return; }
+    if (document.querySelector('.topic-sw.open')) { closeOthers(); return; }
+    onTap();
+  });
 }
 async function renderTopicDetail(list, t) {
   const back = h('button', 'ls-back', '<svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>All topics');
@@ -2361,11 +2679,11 @@ async function renderTopicDetail(list, t) {
   requestAnimationFrame(fit);
   const wrap = h('div', 'topic-items');
   list.append(wrap);
-  if (!t.items.length) wrap.append(h('div', 'ls-intro', 'Nothing saved yet. Hold a verse and choose Topic, or hold sentences in a Life-study message.'));
+  if (!t.items.length) wrap.append(h('div', 'ls-intro', 'Nothing saved yet. Hold a verse, a footnote, or sentences in a Life-study message and choose Topic.'));
   const textCache = {};
   for (const it of t.items) {
     const card = h('div', 'topic-item');
-    const head = h('div', 'ti-head', `<span class="k">${it.type === 'v' ? 'Verse' : 'Life-study'}</span><b>${esc(itemLabel(it))}</b>`);
+    const head = h('div', 'ti-head', `<span class="k">${it.type === 'v' ? 'Verse' : it.type === 'fn' ? 'Footnote' : 'Life-study'}</span><b>${esc(itemLabel(it))}</b>`);
     const x = h('button', 'ti-x', '<svg viewBox="0 0 24 24"><path d="M8 8l8 8M16 8l-8 8"/></svg>');
     x.setAttribute('aria-label', 'Remove');
     x.onclick = (e) => {
@@ -2376,13 +2694,10 @@ async function renderTopicDetail(list, t) {
     head.append(x);
     const body = h('div', 'ti-text');
     card.append(head, body);
-    if (it.type === 'v') {
-      loadText(settings.source, it.book).then((tx) => { body.innerHTML = safeInline(tx.chapters[it.ch - 1]?.[it.v - 1] || ''); }).catch(() => {});
-      card.onclick = () => { closePanel(booksPanel); show(it.book, it.ch, it.v); };
-    } else {
-      body.textContent = it.text;
-      card.onclick = () => openMessage(it.slug, it.n, { focus: it.a, to: it.b });
-    }
+    if (it.type === 'v') loadText(settings.source, it.book).then((tx) => { body.innerHTML = safeInline(tx.chapters[it.ch - 1]?.[it.v - 1] || ''); }).catch(() => {});
+    else body.textContent = it.text;
+    // open the verse, footnote or passage, with a pill at the top to come back to this topic
+    card.onclick = () => goToSource(it, { label: t.title, go: backToPage('topics', $('#book-list').scrollTop, t.id) });
     wrap.append(card);
   }
 }

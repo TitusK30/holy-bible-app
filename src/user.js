@@ -1,7 +1,7 @@
 // On-device user data: highlights, notes, reading tracker. Stored in localStorage.
-const KEYS = { hl: 'u.highlights', notes: 'u.notes', read: 'u.read', lsread: 'u.lsread', topics: 'u.topics', lshl: 'u.lshl', prayers: 'u.prayers', plans: 'u.plans', lsprog: 'u.lsprog', streak: 'u.streak', together: 'u.together' };
+const KEYS = { hl: 'u.highlights', notes: 'u.notes', read: 'u.read', lsread: 'u.lsread', topics: 'u.topics', lshl: 'u.lshl', prayers: 'u.prayers', plans: 'u.plans', lsprog: 'u.lsprog', streak: 'u.streak', together: 'u.together', fnhl: 'u.fnhl', xnotes: 'u.xnotes' };
 const load = (k) => { try { return JSON.parse(localStorage.getItem(k) || '{}'); } catch { return {}; } };
-const store = { hl: load(KEYS.hl), notes: load(KEYS.notes), read: load(KEYS.read), lsread: load(KEYS.lsread), topics: load(KEYS.topics), lshl: load(KEYS.lshl), prayers: load(KEYS.prayers), plans: load(KEYS.plans), lsprog: load(KEYS.lsprog), streak: load(KEYS.streak), together: load(KEYS.together) };
+const store = { hl: load(KEYS.hl), notes: load(KEYS.notes), read: load(KEYS.read), lsread: load(KEYS.lsread), topics: load(KEYS.topics), lshl: load(KEYS.lshl), prayers: load(KEYS.prayers), plans: load(KEYS.plans), lsprog: load(KEYS.lsprog), streak: load(KEYS.streak), together: load(KEYS.together), fnhl: load(KEYS.fnhl), xnotes: load(KEYS.xnotes) };
 // plans.js keeps its data here too, so Back up / Restore covers them
 export const getStore = (k) => store[k];
 export const saveStore = (k) => save(k);
@@ -125,7 +125,33 @@ export function setLsHL(slug, n, a, b, color) {
   save('lshl');
 }
 
-// Topics: { id: { id, title, note, created, updated, items: [{ id, type: 'v'|'ls', ... }] } }
+// Footnote highlights, word by word: { "Gen.1.26.3d": { wordIndex: color } }
+export const fnKey = (book, ch, v, m) => `${book}.${ch}.${v}.${m}`;
+export const getFnHL = (key) => store.fnhl[key] || {};
+export function setFnHL(key, a, b, color) {
+  const m = (store.fnhl[key] ||= {});
+  for (let i = a; i <= b; i++) { if (color) m[i] = color; else delete m[i]; }
+  if (!Object.keys(m).length) delete store.fnhl[key];
+  save('fnhl');
+}
+
+// Notes on part of a footnote or a Life-study message:
+// { id: { id, type: 'fn'|'ls', book, ch, v, m | slug, n, title, a, b, quote, text, at, edited? } }
+export const xnotesList = () => Object.values(store.xnotes);
+export const getXNote = (id) => store.xnotes[id] || null;
+export function addXNote(src, text) {
+  const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  store.xnotes[id] = { ...src, id, text, at: new Date().toISOString() }; save('xnotes'); return store.xnotes[id];
+}
+export function editXNote(id, text) {
+  const n = store.xnotes[id]; if (!n) return;
+  n.text = text; n.edited = new Date().toISOString(); save('xnotes');
+}
+export function deleteXNote(id) { delete store.xnotes[id]; save('xnotes'); }
+// notes that sit on a footnote (key from fnKey) or a Life-study message ("slug.n")
+export const xnotesFor = (type, key) => xnotesList().filter((x) => x.type === type && (type === 'fn' ? fnKey(x.book, x.ch, x.v, x.m) : `${x.slug}.${x.n}`) === key);
+
+// Topics: { id: { id, title, note, created, updated, items: [{ id, type: 'v'|'ls'|'fn', ... }] } }
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 export const topicsList = () => Object.values(store.topics).sort((a, b) => b.updated.localeCompare(a.updated));
 export const getTopic = (id) => store.topics[id] || null;
@@ -137,12 +163,15 @@ export function updateTopic(id, patch) {
   const t = store.topics[id]; if (!t) return;
   Object.assign(t, patch, { updated: new Date().toISOString() }); save('topics');
 }
-export function deleteTopic(id) { delete store.topics[id]; save('topics'); }
+export function deleteTopic(id) { const t = store.topics[id]; delete store.topics[id]; save('topics'); return t; }
+export function restoreTopic(t) { if (t?.id) { store.topics[t.id] = t; save('topics'); } }
 export function addToTopic(id, item) {
   const t = store.topics[id]; if (!t) return false;
   const dup = t.items.some((x) => x.type === item.type && (item.type === 'v'
     ? x.book === item.book && x.ch === item.ch && x.v === item.v
-    : x.slug === item.slug && x.n === item.n && x.a === item.a && x.b === item.b));
+    : item.type === 'fn'
+      ? x.book === item.book && x.ch === item.ch && x.v === item.v && x.m === item.m && x.a === item.a && x.b === item.b
+      : x.slug === item.slug && x.n === item.n && x.a === item.a && x.b === item.b));
   if (dup) return false;
   t.items.push({ id: uid(), at: new Date().toISOString(), ...item });
   t.updated = new Date().toISOString(); save('topics'); return true;
