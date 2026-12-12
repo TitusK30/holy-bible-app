@@ -268,18 +268,7 @@ function openPeek(content, foot) {
   grab.addEventListener('touchmove', (e) => { if (y0 == null) return; dy = Math.max(0, e.touches[0].clientY - y0); p.style.transform = `translateY(${dy}px)`; }, { passive: true });
   grab.addEventListener('touchend', () => { p.classList.remove('dragging'); p.style.transform = ''; if (dy > 60) closePeek(); y0 = null; });
   grab.addEventListener('click', () => { if (dy < 5) closePeek(); });
-  let by = null, pulling = false;
-  body.addEventListener('touchstart', (e) => { by = body.scrollTop <= 0 ? e.touches[0].clientY : null; pulling = false; dy = 0; }, { passive: true });
-  body.addEventListener('touchmove', (e) => {
-    if (by == null) return;
-    const d = e.touches[0].clientY - by;
-    if (!pulling && d > 8 && body.scrollTop <= 0) { pulling = true; p.classList.add('dragging'); }
-    if (!pulling) { if (d < 0) by = null; return; }
-    e.preventDefault();
-    dy = Math.max(0, d - 8);
-    p.style.transform = `translateY(${dy}px)`;
-  }, { passive: false });
-  body.addEventListener('touchend', () => { if (!pulling) return; pulling = false; by = null; p.classList.remove('dragging'); p.style.transform = ''; if (dy > 70) closePeek(); });
+  // scrolling the content (either way, even past the top) only scrolls it: only the handle closes
   body.addEventListener('click', fnLinkClick);
   document.body.append(p);
   peeks.push(p);
@@ -549,17 +538,8 @@ scrim.addEventListener('pointerup', (e) => { e.preventDefault(); swallowGhost();
     const mu = () => { removeEventListener('mousemove', mm); removeEventListener('mouseup', mu); end(true); };
     addEventListener('mousemove', mm); addEventListener('mouseup', mu);
   });
-  // dragging the content down when it's already at the top moves the whole sheet
-  let touchY = null;
-  sheetBody.addEventListener('touchstart', (e) => { touchY = sheetBody.scrollTop <= 0 ? e.touches[0].clientY : null; }, { passive: true });
-  sheetBody.addEventListener('touchmove', (e) => {
-    if (touchY == null) return;
-    const y = e.touches[0].clientY;
-    if (!dragging && sheetState === 'half' && touchY - y > 10 && sheetBody.scrollTop <= 0) { touchY = null; setSheet('full'); return; }
-    if (!dragging && y - touchY > 6 && sheetBody.scrollTop <= 0) begin(touchY);
-    if (dragging) { e.preventDefault(); move(y); }
-  }, { passive: false });
-  sheetBody.addEventListener('touchend', () => { touchY = null; end(false); });
+  // scrolling the content (either way, even past the top) never moves or closes the sheet:
+  // only the handle, or a tap outside, does
 })();
 
 // over = true: open above a full page (Plans, Tracker, Together) instead of only over the reader

@@ -589,7 +589,7 @@ body.no-votd .votd, body.no-votd .votd-float { display: none; }
 }
 .peek.on { transform: translateY(0); }
 .peek.dragging { transition: none; }
-.peek-grab { flex: none; display: grid; place-items: center; height: 26px; cursor: pointer; }
+.peek-grab { flex: none; display: grid; place-items: center; height: 26px; cursor: pointer; touch-action: none; }
 .peek-grab span { width: 40px; height: 5px; border-radius: 3px; background: var(--ink-3); opacity: 0.45; }
 .peek-body { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; padding: 2px 22px 18px; }
 .peek-title { font-family: var(--serif); font-size: 19px; font-weight: 600; color: var(--ink); margin: 2px 0 10px; }
