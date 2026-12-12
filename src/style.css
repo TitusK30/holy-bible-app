@@ -681,7 +681,7 @@ input, textarea { -webkit-user-select: text; user-select: text; -webkit-touch-ca
 .pr-acts button:active { background: var(--accent-soft); }
 .pr-acts button:last-child { color: var(--accent); font-weight: 500; }
 .pr-acts svg { width: 16px; height: 16px; stroke-width: 1.8; }
-#topbar .title-wrap { flex: 1; min-width: 0; justify-content: center; }
+#topbar .title-wrap { flex: 1; min-width: 0; justify-content: flex-start; }
 #topbar #title { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #topbar .title-wrap .icon-btn.small:not(.spk) { width: 26px; }
 .panel-head .hd-streak { width: 28px; height: 36px; display: grid; place-items: center; flex: none; margin: -8px -6px -8px 0; }

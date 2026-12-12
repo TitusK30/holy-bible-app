@@ -407,7 +407,24 @@ function setTitle(book, ch) {
   const t = $('#title');
   t.textContent = refLabel(book, ch);
   t.classList.toggle('long', t.textContent.length > 12);
+  centerTitle();
 }
+
+// Keep the ‹ 🔈 Title › group centered on the screen (the right-side buttons are
+// wider than the ≡ button), sliding left only as far as a long name needs.
+function centerTitle() {
+  const wrap = $('#topbar .title-wrap');
+  if (!wrap) return;
+  wrap.style.paddingLeft = '0px';
+  const kids = [...wrap.children];
+  const gap = parseFloat(getComputedStyle(wrap).columnGap) || 0;
+  const w = kids.reduce((s, k) => s + (k.id === 'title' ? k.scrollWidth : k.offsetWidth), 0) + gap * (kids.length - 1);
+  const r = wrap.getBoundingClientRect();
+  const want = (innerWidth - w) / 2 - r.left;
+  wrap.style.paddingLeft = Math.max(0, Math.min(want, r.width - w)) + 'px';
+}
+addEventListener('resize', centerTitle);
+document.fonts?.ready.then(centerTitle);
 
 function focusVerse(v, pane = panes[1], smooth) {
   const ve = pane.querySelector(`.verse[data-v="${v}"]`);
