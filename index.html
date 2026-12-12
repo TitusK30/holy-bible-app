@@ -3,8 +3,20 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#FBF8F3" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#15130F" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#FBF8F3" />
+    <script>
+      // Paint the status bar in the saved theme's colour before anything loads, so iOS
+      // picks up the right colour at launch (it is unreliable about later changes).
+      (function () {
+        var C = { paper: '#fbf8f3', sepia: '#f3e9d7', mist: '#eef1f0', dusk: '#1d2228', night: '#15130f' };
+        var t = 'auto';
+        try { t = (JSON.parse(localStorage.getItem('settings') || '{}').theme) || 'auto'; } catch (e) {}
+        if (t === 'auto' || !C[t]) t = matchMedia('(prefers-color-scheme: dark)').matches ? 'night' : 'paper';
+        document.documentElement.dataset.theme = t;
+        document.documentElement.style.background = C[t];
+        document.querySelector('meta[name="theme-color"]').setAttribute('content', C[t]);
+      })();
+    </script>
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />

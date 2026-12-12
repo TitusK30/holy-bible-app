@@ -53,11 +53,26 @@ function applySettings() {
   document.body.classList.toggle('hint', settings.hints && settings.tapOrig !== false);
   document.body.classList.toggle('no-tap-orig', settings.tapOrig === false);
   document.body.classList.toggle('no-votd', settings.votd === false);
-  const meta = document.querySelectorAll('meta[name="theme-color"]');
+  setStatusBar();
+}
+// Status bar (the strip behind the clock) = the theme's background. iOS home-screen apps
+// often ignore edits to an existing theme-color tag, so swap in a fresh tag instead.
+function setStatusBar() {
+  const root = document.documentElement;
   const bg = getComputedStyle(root).getPropertyValue('--bg').trim();
-  meta.forEach((m) => m.setAttribute('content', bg));
+  root.style.background = bg;
+  const old = document.querySelectorAll('meta[name="theme-color"]');
+  if (old.length === 1 && old[0].content.toLowerCase() === bg.toLowerCase() && !old[0].media) return;
+  old.forEach((m) => m.remove());
+  const m = document.createElement('meta');
+  m.name = 'theme-color';
+  m.content = bg;
+  document.head.append(m);
 }
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applySettings);
+// Re-assert when the app comes back to the front, in case iOS dropped the colour.
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { document.querySelectorAll('meta[name="theme-color"]').forEach((m) => m.remove()); setStatusBar(); } });
+window.addEventListener('pageshow', () => { document.querySelectorAll('meta[name="theme-color"]').forEach((m) => m.remove()); setStatusBar(); });
 
 // ---------- Navigation helpers ----------
 function step(book, ch, dir) {
