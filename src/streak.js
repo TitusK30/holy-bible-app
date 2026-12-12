@@ -8,7 +8,7 @@
 // - One missed day in any 7 is forgiven automatically (a "grace day"), so a single slip doesn't zero it out.
 // - Today never breaks the streak: until it's read it is "waiting". If missing today would break it
 //   (the grace day is already used, e.g. yesterday was missed), today is "at risk" and the flame turns to ice.
-import { plansList, planLayout, unitTime, ymd, addDays, dayDiff, getPlan, savePlan } from './plans.js';
+import { plansList, planPortions, unitTime, ymd, addDays, dayDiff, getPlan, savePlan } from './plans.js';
 import { getStore, saveStore } from './user.js';
 
 const DAY_START = 4; // hour a new streak day begins
@@ -39,17 +39,19 @@ export function setPaused(on) {
   dispatchEvent(new Event('streak-changed'));
 }
 
-async function planInfo(p) {
-  const days = await planLayout(p);
-  const byDate = new Map();
+async function planInfo(p, today = streakToday()) {
+  // each day's portion as it stood that day (an adaptive plan's portions change as you read ahead or miss days)
+  const { byDate: portions, first, last, atoms: all } = await planPortions(p, streakDayOf, today);
   const readW = new Map();
-  for (const d of days) {
-    const atoms = d.atoms.map((a) => ({ ...a, day: streakDayOf(unitTime(p, a.u)) }));
-    byDate.set(d.date, atoms);
-    for (const a of atoms) if (a.day) readW.set(a.day, (readW.get(a.day) || 0) + a.w);
+  const dayOfAtom = new Map();
+  for (const a of all) {
+    const day = streakDayOf(unitTime(p, a.u));
+    dayOfAtom.set(a.key, day);
+    if (day) readW.set(day, (readW.get(day) || 0) + a.w);
   }
-  const first = days[0]?.date || p.start;
-  return { first, last: days[days.length - 1]?.date || first, byDate, readW };
+  const byDate = new Map();
+  for (const [d, atoms] of portions) byDate.set(d, atoms.map((a) => ({ ...a, day: dayOfAtom.get(a.key) ?? streakDayOf(unitTime(p, a.u)) })));
+  return { first, last, byDate, readW };
 }
 
 // Streak days on which any Bible chapter or any whole Life-study message was marked read.
@@ -78,7 +80,7 @@ function classify(infos, anyRead, d) {
 
 // { count, longest, today: 'done' | 'due' (waiting) | 'risk' (breaks unless read today) | 'rest' | 'pause' }
 export async function computeStreak(today = streakToday()) {
-  const infos = await Promise.all(plansList().map(planInfo));
+  const infos = await Promise.all(plansList().map((p) => planInfo(p, today)));
   const anyRead = readDays();
   let start = today;
   for (const x of infos) if (x.first < start) start = x.first;
@@ -132,7 +134,7 @@ function classifyPlan(x, d) {
   return 'miss';
 }
 export async function computePlanStreak(p, today = streakToday()) {
-  const x = await planInfo(p);
+  const x = await planInfo(p, today);
   let cur = 0, longest = 0, lastGrace = null, ts = 'rest';
   let start = x.first;
   if (dayDiff(start, today) > 3000) start = addDays(today, -3000);

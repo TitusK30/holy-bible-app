@@ -273,6 +273,72 @@ function planDays(p, groups) {
   return days.length ? days : [p.start];
 }
 
+// ---------- Adaptive pacing ----------
+// A personal plan re-lays what is left each day, so reading ahead or missing a day changes the days to come:
+// - a plan with a finish date ("Finish by" / "Finish in") keeps that date: what is left is shared across the
+//   reading days left, so reading ahead makes the coming portions smaller and missed days make them larger;
+// - a "Per day" plan keeps its amount a day: you always read the next N from where you are, so reading ahead
+//   finishes sooner and missed days finish later.
+// A group's plan keeps one fixed schedule for everyone (missed readings wait in a catch-up list).
+export const ADAPT_FROM = '2026-12-12'; // streak days before this keep the old fixed portions (history isn't rewritten)
+export const adaptMode = (p) => (p.group ? null : p.pace === 'perDay' ? 'rate' : 'deadline');
+// how much of the "per day" amount a group is: chapters (Bible and paired plans) or messages (Life-study plans)
+const paceW = (g, p) => (p.ls === 'only' ? g.w : g.units[0].t === 'c' ? 1 : 0);
+// groups with some readings already done keep only the rest, and weigh only the rest
+function leftGroups(groups, isDone) {
+  const out = [];
+  for (const g of groups) {
+    const units = g.units.filter((u) => !isDone(u));
+    if (!units.length) continue;
+    if (units.length === g.units.length) out.push(g);
+    else out.push({ ...g, units, w: units.reduce((a, u) => a + (u.t === 'c' ? 1 : (u.len || MSG_AVG) / CH_LEN), 0) });
+  }
+  return out;
+}
+// Fill days in order with `rate` (in pace units) each; the last day takes what is left.
+function chunk(gs, rate, p) {
+  const out = [[]];
+  let cum = 0, day = 0;
+  for (const g of gs) {
+    const pw = paceW(g, p);
+    if (pw > 0) day = Math.max(day, Math.floor((cum + Math.min(pw, rate) / 2 - 1e-9) / rate));
+    while (out.length <= day) out.push([]);
+    out[day].push(g);
+    cum += pw;
+  }
+  return out;
+}
+function chunkRate(p, gs, rate, all) {
+  if (p.order === 'parallel') {
+    const pt = (t) => all.filter((g) => g.track === t).reduce((a, g) => a + paceW(g, p), 0);
+    const tot = pt('OT') + pt('NT');
+    const ot = gs.filter((g) => g.track === 'OT'), nt = gs.filter((g) => g.track === 'NT');
+    if (tot && ot.length && nt.length) {
+      const a = chunk(ot, Math.max(1e-3, (rate * pt('OT')) / tot), p), b = chunk(nt, Math.max(1e-3, (rate * pt('NT')) / tot), p);
+      return Array.from({ length: Math.max(a.length, b.length) }, (_, i) => [...(a[i] || []), ...(b[i] || [])]);
+    }
+  }
+  return chunk(gs, rate, p);
+}
+// The plan's days from `from` on, laid out from what is left (isDone: read before `from`).
+// groups: the whole plan; dates: its reading days as first laid out. Returns [{ date, gs }].
+function relay(p, groups, dates, from, isDone) {
+  const left = leftGroups(groups, isDone);
+  if (!left.length) return [];
+  const mode = adaptMode(p);
+  const end = dates[dates.length - 1];
+  if (mode === 'deadline') {
+    const days = from <= end ? readingDays(p, from, { until: end }) : [];
+    if (days.length) return allocate(p, left, days.length).map((gs, i) => ({ date: days[i], gs }));
+  }
+  // a per-day plan, or a deadline that has passed: keep the plan's own pace and finish later
+  const rate = mode === 'rate' ? Math.max(0.1, p.perDay || 1) : Math.max(0.1, paceTotal(groups, p) / Math.max(1, dates.length));
+  const laid = chunkRate(p, left, rate, groups);
+  const days = readingDays(p, from, { count: laid.length });
+  return laid.map((gs, i) => ({ date: days[i], gs }));
+}
+const atomsOf = (gs) => gs.flatMap((g) => g.units.map((u) => ({ u, key: unitKey(u), w: g.units.length === 1 ? g.w : u.t === 'c' ? 1 : (u.len || MSG_AVG) / CH_LEN })));
+
 const doneAt = (u) => {
   if (u.t === 'c') return readDate(u.book, u.ch);
   if (u.t === 'm') return lsReadDate(u.slug, u.n);
@@ -332,55 +398,102 @@ export async function planStatus(p, today = ymd()) {
   const msgD = [...msgs.values()].filter(Boolean).length;
   const doneBefore = (u) => { const d = doneAt(u); return d && unitDone(p, u) && isoDay(d) < today; };
   const fixedDays = fixed.map(finalize);
+  const originalEnd = dates[dates.length - 1];
+  const mode = adaptMode(p);
+  const adaptive = !!mode && today >= p.start;
 
-  // behind / ahead against the original layout
   let behind = 0, ahead = 0;
-  dates.forEach((d, i) => {
-    const all = fixedDays[i];
-    if (!all.length) return;
-    if (d < today && all.some((u) => !unitDone(p, u))) behind++;
-    if (d > today && all.every((u) => unitDone(p, u))) ahead++;
-  });
-
   let sched; // [{ date, units }]
   let catchUp = [];
-  if (p.behind === 'fixed' || today < p.start) {
+  if (!adaptive) {
+    // behind / ahead against the fixed layout
+    dates.forEach((d, i) => {
+      const all = fixedDays[i];
+      if (!all.length) return;
+      if (d < today && all.some((u) => !unitDone(p, u))) behind++;
+      if (d > today && all.every((u) => unitDone(p, u))) ahead++;
+    });
     sched = dates.map((d, i) => ({ date: d, units: fixedDays[i] }));
-    catchUp = sched.filter((x) => x.date < today).flatMap((x) => x.units).filter((u) => !unitDone(p, u));
+    if (today >= p.start) catchUp = sched.filter((x) => x.date < today).flatMap((x) => x.units).filter((u) => !unitDone(p, u));
   } else {
     // re-lay what is left (plus anything read today) from today on
-    const left = groups.map((g) => ({ ...g, units: g.units.filter((u) => !doneBefore(u)) })).filter((g) => g.units.length);
-    let days;
-    if (p.behind === 'flex') {
-      const end = dates[dates.length - 1];
-      days = readingDays(p, today, { until: end > today ? end : today });
-      if (!days.length) days = [today];
-    } else {
-      const perDay = groups.reduce((a, g) => a + g.w, 0) / dates.length;
-      const need = Math.max(1, Math.ceil(left.reduce((a, g) => a + g.w, 0) / perDay - 1e-9));
-      days = readingDays(p, today, { count: need });
+    sched = relay(p, groups, dates, today, doneBefore).map((x) => ({ date: x.date, units: finalize(x.gs) }));
+    // how many days of reading ahead of (or behind) the plan as first laid out
+    const per = wAll / Math.max(1, dates.filter((d, i) => fixed[i].length).length);
+    let wBefore = 0, wThrough = 0;
+    dates.forEach((d, i) => { const w = fixed[i].reduce((a, g) => a + g.w, 0); if (d < today) wBefore += w; if (d <= today) wThrough += w; });
+    if (per > 0) {
+      if (wDone - wThrough >= per * 0.75) ahead = Math.max(1, Math.round((wDone - wThrough) / per));
+      else if (wBefore - wDone >= per * 0.75) behind = Math.max(1, Math.round((wBefore - wDone) / per));
     }
-    const laid = allocate(p, left, days.length);
-    sched = days.map((d, i) => ({ date: d, units: finalize(laid[i]) }));
   }
   const todayEntry = sched.find((x) => x.date === today) || null;
   const next = sched.filter((x) => x.date > today && x.units.length);
-  const end = sched.length ? sched[sched.length - 1].date : p.start;
+  const lastRead = [...sched].reverse().find((x) => x.units.length);
+  const end = adaptive ? (lastRead?.date || today) : sched.length ? sched[sched.length - 1].date : p.start;
   const dayIndex = dates.indexOf(today);
   const elapsed = readingDays(p, p.start, { until: today }).length;
   // what is needed from today on to still finish on the original date
-  const rest = readingDays(p, today, { until: dates[dates.length - 1] });
+  const rest = readingDays(p, today, { until: originalEnd });
   const leftW = wAll - wDone;
+  const coming = sched.map((x) => x.units);
   return {
     total, done, pct: wAll ? wDone / wAll : 0, finished: total > 0 && done === total,
     chapters: [chD, chT], messages: [msgD, msgs.size],
-    notStarted: today < p.start, end, originalEnd: dates[dates.length - 1],
-    daysTotal: dates.length, dayNum: dayIndex >= 0 ? dayIndex + 1 : null, elapsed,
+    notStarted: today < p.start, end, originalEnd, mode: adaptive ? mode : null, pastDeadline: adaptive && mode === 'deadline' && today > originalEnd,
+    daysTotal: adaptive ? elapsed - (todayEntry ? 1 : 0) + sched.length : dates.length,
+    dayNum: adaptive ? (todayEntry ? elapsed : null) : dayIndex >= 0 ? dayIndex + 1 : null, elapsed,
     today: todayEntry, isReadingDay: !!todayEntry || (p.week || []).includes(dateOf(today).getDay()),
     catchUp, upcoming: next.slice(0, 7), schedule: sched, behind, ahead,
-    perDay: summarizePace(fixedDays, p),
-    needed: rest.length && leftW > 0 && today >= p.start ? { per: leftW / rest.length, days: rest.length, unit: p.ls === 'only' ? 'message' : 'chapter' } : null,
+    perDay: summarizePace(adaptive && mode === 'deadline' && coming.some((u) => u.length) ? coming : fixedDays, p),
+    todayPace: todayEntry?.units.length ? summarizePace([todayEntry.units], p) : null,
+    needed: !adaptive && rest.length && leftW > 0 && today >= p.start ? { per: leftW / rest.length, days: rest.length, unit: p.ls === 'only' ? 'message' : 'chapter' } : null,
   };
+}
+
+// Each reading day's portion, the way it stood on that day, from the plan's start up to `until`: what the
+// streak checks. dayOf turns a reading's time into its day. Fixed plans (and days before ADAPT_FROM) use the
+// plan as first laid out; adaptive plans use what was left at the start of that day.
+// Returns { byDate: Map(date -> atoms), first, last, atoms (every piece of the plan) }.
+const portionCache = new Map();
+export async function planPortions(p, dayOf, until) {
+  const fixedDays = await planLayout(p);
+  const byDate = new Map(fixedDays.map((d) => [d.date, d.atoms]));
+  const first = fixedDays[0]?.date || p.start;
+  let last = fixedDays[fixedDays.length - 1]?.date || first;
+  const all = fixedDays.flatMap((d) => d.atoms);
+  if (!adaptMode(p)) return { byDate, first, last, atoms: all };
+  const groups = await planGroups(p);
+  const dates = fixedDays.map((d) => d.date);
+  const day = new Map();
+  const byDay = new Map(); // day -> checksum of the readings done that day
+  let i = 0;
+  for (const g of groups) for (const u of g.units) {
+    const k = unitKey(u), x = dayOf(unitTime(p, u));
+    day.set(k, x); i++;
+    if (x) byDay.set(x, ((byDay.get(x) || 0) + i * 2654435761) % 4294967296);
+  }
+  const from = ADAPT_FROM > p.start ? ADAPT_FROM : p.start;
+  for (const d of byDate.keys()) if (d >= from) byDate.delete(d);
+  // a day's portion depends only on what was read before it, so it is kept while that stays the same
+  const sig = JSON.stringify([p.id, p.start, p.end, p.pace, p.days, p.perDay, p.week, p.order, p.created, p.countPrior, groups.length]);
+  let sum = 0;
+  for (const [x, c] of byDay) if (x < from) sum = (sum + c * 31 + x.length) % 4294967296;
+  for (let d = from; d <= until; d = addDays(d, 1)) {
+    if (d > from) sum = (sum + (byDay.get(addDays(d, -1)) || 0) * 31) % 4294967296;
+    const ck = `${sig}|${d}|${sum}`;
+    let hit = portionCache.get(ck);
+    if (!hit || hit.groups !== groups) {
+      const lay = relay(p, groups, dates, d, (u) => { const x = day.get(unitKey(u)); return x && x < d; });
+      hit = { groups, atoms: lay.length && lay[0].date === d ? atomsOf(lay[0].gs) : null, done: !lay.length, end: lay.length ? lay[lay.length - 1].date : null };
+      if (portionCache.size > 4000) portionCache.clear();
+      portionCache.set(ck, hit);
+    }
+    if (hit.done) break; // all read
+    if (hit.atoms) byDate.set(d, hit.atoms);
+    if (d === until && hit.end > last) last = hit.end;
+  }
+  return { byDate, first, last, atoms: all };
 }
 // Average reading per day: chapters, messages (or parts of them), and minutes.
 const CH_MIN = 3.6; // minutes for an average chapter

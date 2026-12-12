@@ -81,9 +81,11 @@ const cap1 = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 function statusLine(p, s) {
   if (s.finished) return '<span class="chip good">Completed</span>';
   if (s.notStarted) return `<span class="chip">Starts ${esc(fmtDay(p.start))}</span>`;
-  if (p.behind === 'fixed' && s.behind) return `<span class="chip warn">${plural(s.behind, 'day')} behind</span>`;
+  const short = (d) => esc(fmtDay(d, { month: 'short', day: 'numeric' }));
+  if (s.pastDeadline) return `<span class="chip warn">Past ${short(s.originalEnd)}</span>`;
+  if (s.mode === 'rate' && s.behind) return `<span class="chip">Now ends ${short(s.end)}</span>`;
+  if (s.behind) return `<span class="chip warn">${plural(s.behind, 'day')} behind</span>`;
   if (s.ahead) return `<span class="chip good">${plural(s.ahead, 'day')} ahead</span>`;
-  if (p.behind !== 'fixed' && s.end !== s.originalEnd) return `<span class="chip">Now ends ${esc(fmtDay(s.end, { month: 'short', day: 'numeric' }))}</span>`;
   return '<span class="chip good">On track</span>';
 }
 const kindText = (p) => (p.ls === 'paired' ? ' + Life-study' : p.ls === 'only' && !picksMessages(p) ? ' · Life-study' : '') + (p.group ? ` · with ${esc(p.groupName || 'your group')}` : '');
@@ -210,6 +212,31 @@ function backBtn(label, fn) {
   return b;
 }
 
+// "Finish by Dec 31, 2027 · today about 3 chapters" (finish-date plans) or "3 chapters a day · finish Mar 3" (per-day plans)
+function todayAmount(p, pd) {
+  if (!pd) return '';
+  const msg = (n) => `${pd.split || Math.abs(n - Math.round(n)) > 0.12 ? 'about ' : ''}${amount(n)} message${n > 1.1 ? 's' : ''}`;
+  if (p.ls === 'only') return msg(pd.split ? pd.avg : pd.msgs);
+  const ch = pd.avg ? `${Math.round(pd.avg)} chapter${Math.round(pd.avg) === 1 ? '' : 's'}` : '';
+  if (p.ls === 'paired' && pd.msgs) return ch ? `${ch} + ${msg(pd.msgs)}` : msg(pd.msgs);
+  return ch;
+}
+function paceLine(p, s) {
+  const long = (d) => esc(fmtDay(d, { month: 'short', day: 'numeric', year: dateOf(d).getFullYear() !== new Date().getFullYear() ? 'numeric' : undefined }));
+  const today = s.todayPace ? `today <b>${esc(todayAmount(p, s.todayPace))}</b>` : (s.isReadingDay ? 'nothing due today' : 'a rest day today');
+  let line, sub;
+  if (s.mode === 'deadline' && !s.pastDeadline) {
+    line = `Finish by <b>${long(s.originalEnd)}</b> · ${today}`;
+    sub = 'Read ahead and the days after get lighter; miss a day and they get a little longer. You still finish on time.';
+  } else {
+    const per = s.mode === 'rate' ? `${amount(p.perDay)} ${p.ls === 'only' ? 'message' : 'chapter'}${p.perDay > 1 ? 's' : ''} a day` : today;
+    const shift = s.end < s.originalEnd ? `, ${plural(dayDiff(s.end, s.originalEnd), 'day')} early` : s.end > s.originalEnd ? `, was ${esc(fmtDay(s.originalEnd, { month: 'short', day: 'numeric' }))}` : '';
+    line = `${s.mode === 'rate' ? `<b>${esc(per)}</b> · ` : `${per} · `}finish <b>${long(s.end)}</b>${shift}`;
+    sub = s.pastDeadline ? 'The finish date has passed, so the plan keeps its usual pace until you’re done.' : 'Each day is the next part from where you are. Read ahead and you finish sooner.';
+  }
+  return h('div', 'pl-need pl-pace', `<div>${line}</div><small>${sub}</small>`);
+}
+
 async function renderDetail(list, p) {
   const s = await planStatus(p);
   const frag = document.createDocumentFragment();
@@ -239,7 +266,8 @@ async function renderDetail(list, p) {
     <div>${doneStat}</div>
     <div>${perStat}</div>
     <div><b>${esc(fmtDay(s.end, { month: 'short', day: 'numeric' }))}</b><span>${dateOf(s.end).getFullYear() !== new Date().getFullYear() ? dateOf(s.end).getFullYear() + ' · ' : ''}finish</span></div>`));
-  if (!s.finished && !s.notStarted && s.needed && (s.behind || s.catchUp.length) && p.behind === 'fixed') {
+  if (!s.finished && !s.notStarted && s.mode) frag.append(paceLine(p, s));
+  if (!s.finished && !s.notStarted && s.needed && (s.behind || s.catchUp.length)) {
     const n = s.needed;
     frag.append(h('div', 'pl-need', `To still finish ${esc(fmtDay(s.originalEnd, { month: 'short', day: 'numeric' }))}, read about <b>${amount(n.per)} ${n.unit}${n.per > 1.1 ? 's' : ''} a day</b> for the ${plural(n.days, 'reading day')} left.`));
   }
@@ -269,7 +297,7 @@ async function renderWhole(list, p) {
   const s = await planStatus(p);
   const frag = document.createDocumentFragment();
   frag.append(backBtn(p.name, () => { pv = { mode: 'detail', id: p.id }; ctx.rerenderPanel(); }));
-  frag.append(h('div', 'pl-sec', `The whole plan<span>${plural(s.schedule.length, 'day')}</span>`));
+  frag.append(h('div', 'pl-sec', s.mode ? `From today<span>${plural(s.schedule.filter((x) => x.units.length).length, 'reading day')} left</span>` : `The whole plan<span>${plural(s.schedule.length, 'day')}</span>`));
   const t = ymd();
   let lastMonth = '';
   for (const d of s.schedule) {
@@ -432,7 +460,7 @@ async function renderEditor(list) {
     r.append(ed);
     paceKids.push(r);
   }
-  frag.append(field('Pace', d.pace === 'by' ? 'The plan works out how much a day' : null, ...paceKids));
+  frag.append(field('Pace', d.pace === 'perDay' ? 'Read ahead to finish sooner' : 'Adjusts if you read ahead or miss a day', ...paceKids));
 
   if (kind !== 'bible') {
     const sp = h('div', 'set-row pf-toggle solo', `<div><b>Even daily portions</b><span>Split long messages at their own section headings, so each day is about the same length</span></div><button class="toggle${d.split ? ' on' : ''}" aria-label="Even daily portions"></button>`);
@@ -470,7 +498,7 @@ async function renderEditor(list) {
   const more = h('details', 'pf-more');
   more.open = !!pv.more;
   more.addEventListener('toggle', () => { pv.more = more.open; });
-  const moreSum = () => `<span>More options</span><i>${esc(cap1(weekText(d.week)))}${d.behind !== 'fixed' ? ' · adjusts if behind' : ''}</i>`;
+  const moreSum = () => `<span>More options</span><i>${esc(cap1(weekText(d.week)))}</i>`;
   more.append(h('summary', null, moreSum()));
 
   const wk = h('div', 'pf-week');
@@ -492,17 +520,6 @@ async function renderEditor(list) {
   const hasBoth = kind !== 'ls' && (d.books || []).some((id) => getBook(id)?.t === 'OT') && (d.books || []).some((id) => getBook(id)?.t === 'NT');
   if (hasBoth) more.append(field('Order', d.order === 'parallel' ? 'Some Old and some New Testament each day' : 'From the first book to the last', seg([['canonical', 'In order'], ['parallel', 'OT & NT together']], d.order, (k) => { d.order = k; redraw(); })));
 
-  const beh = h('div', 'pf-radios');
-  for (const [k, title, sub] of [
-    ['fixed', 'Keep the schedule', 'Missed readings wait in a catch-up list, and the plan shows how much a day finishes on time'],
-    ['flex', 'Spread them out', 'Missed readings are shared across the days left; the finish date stays'],
-    ['shift', 'Move the finish date', 'Keep the same amount each day; finish later'],
-  ]) {
-    const b = h('button', 'pf-radio' + (d.behind === k ? ' on' : ''), `<i></i><div><b>${title}</b><span>${sub}</span></div>`);
-    b.onclick = () => { d.behind = k; beh.querySelectorAll('.pf-radio').forEach((x) => x.classList.toggle('on', x === b)); $('summary', more).innerHTML = moreSum(); };
-    beh.append(b);
-  }
-  more.append(field('If I fall behind', null, beh));
 
   const cp = h('div', 'set-row pf-toggle', `<div><b>Count earlier reading</b><span>Readings marked before this plan was made count as done</span></div><button class="toggle${d.countPrior ? ' on' : ''}" aria-label="Count earlier reading"></button>`);
   $('.toggle', cp).onclick = (e) => { d.countPrior = !d.countPrior; e.currentTarget.classList.toggle('on', d.countPrior); };
