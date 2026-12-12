@@ -267,12 +267,10 @@ const paceTotal = (groups, p) => (p.ls === 'only'
 // Number of reading days and their dates for the plan as first laid out.
 function planDays(p, groups) {
   if (p.pace === 'perWeek') {
-    // N a week: every 7 days from the start hold the same number of reading days, so spreading evenly over
-    // whole weeks (plus just enough days of the last one) gives each week its N.
-    const per = Math.max(0.5, p.perWeek || 1), wl = p.week?.length || 7, tot = paceTotal(groups, p);
-    const weeks = Math.max(1, Math.ceil(tot / per - 1e-6));
-    const n = Math.max(1, (weeks - 1) * wl + Math.ceil(((tot - (weeks - 1) * per) / per) * wl - 1e-6));
-    return readingDays(p, p.start, { count: n });
+    // N a week = N / (reading days in a week) each reading day; every 7 days from the start hold the same
+    // reading days, so each week gets its N. Laid out the same way the plan re-lays itself later.
+    const rate = Math.max(0.05, (p.perWeek || 1) / (p.week?.length || 7));
+    return readingDays(p, p.start, { count: Math.max(1, chunkRate(p, groups, rate, groups).length) });
   }
   if (p.pace === 'perDay') {
     const n = Math.max(1, Math.ceil(paceTotal(groups, p) / Math.max(0.1, p.perDay || 1) - 1e-6));
