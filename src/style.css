@@ -437,6 +437,7 @@ input, textarea { -webkit-user-select: text; user-select: text; -webkit-touch-ca
 .vd-r { font-size: 13px; color: var(--accent); font-weight: 600; }
 .votd-float { position: fixed; z-index: 25; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom) + 14px); display: flex; justify-content: center; pointer-events: none; transform: translateY(30px); opacity: 0; transition: transform 0.5s var(--ease), opacity 0.4s; }
 .votd-float.on { transform: none; opacity: 1; }
+body.no-votd .votd, body.no-votd .votd-float { display: none; }
 .votd-float .votd { pointer-events: auto; max-width: 520px; margin: 0 14px; width: calc(100% - 28px); box-shadow: 0 10px 40px rgba(30, 20, 10, 0.16); padding-right: 44px; }
 .vd-x { position: absolute; top: 10px; right: 10px; width: 30px; height: 30px; display: grid; place-items: center; color: var(--ink-3); border-radius: 50%; }
 .vd-x svg { width: 16px; height: 16px; }

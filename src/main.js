@@ -52,6 +52,7 @@ function applySettings() {
   root.dataset.font = settings.font || 'garamond';
   document.body.classList.toggle('hint', settings.hints && settings.tapOrig !== false);
   document.body.classList.toggle('no-tap-orig', settings.tapOrig === false);
+  document.body.classList.toggle('no-votd', settings.votd === false);
   const meta = document.querySelectorAll('meta[name="theme-color"]');
   const bg = getComputedStyle(root).getPropertyValue('--bg').trim();
   meta.forEach((m) => m.setAttribute('content', bg));
@@ -914,7 +915,7 @@ function renderPanel() {
 function renderBooks() {
   const list = $('#book-list');
   list.replaceChildren();
-  list.append(votdCard());
+  if (settings.votd !== false) list.append(votdCard());
   let lastSec = null, lastT = null;
   for (const b of getBooks()) {
     if (b.t !== lastT) { lastT = b.t; list.append(h('div', 'testament-head', `<span>${b.t === 'OT' ? 'Old Testament' : 'New Testament'}</span>`)); }
