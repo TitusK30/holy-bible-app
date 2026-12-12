@@ -403,6 +403,9 @@ function paintFn(item) {
   f.words.forEach((el, i) => {
     COLORS.forEach((c) => el.classList.remove('hl-' + c));
     if (hl[i]) el.classList.add('hl-' + hl[i]);
+    // round only the two ends of a highlighted run, so it reads as one smooth stroke
+    el.classList.toggle('hl-s', !!hl[i] && hl[i - 1] !== hl[i]);
+    el.classList.toggle('hl-e', !!hl[i] && hl[i + 1] !== hl[i]);
   });
   paintXNotes(f.words, xnotesFor('fn', f.key), f.tx);
 }
@@ -414,29 +417,73 @@ function fnFlash(item, a, b) {
 }
 // repaint every footnote on screen (after a highlight or note changes)
 const repaintFns = () => document.querySelectorAll('.fn-sel-ok').forEach(paintFn);
-let fnSel = null; // { item, anchor, a, b }
-let fnDrag = false, fnHoldDone = false;
-const fnBar = h('div', 'sel-bar', `<div class="lsb-count"></div><div class="vm-colors"></div><div class="lsb-actions">
+let fnSel = null; // { item, a, b }
+// drag: null | { mode: 'ext' | 'a' | 'b', anchor, off } while a finger is moving a selection end
+let fnDrag = null, fnHoldDone = false, fnJustDragged = 0;
+const fnBar = h('div', 'sel-bar', `<div class="fb-colors"></div><div class="fb-actions">
   <button data-a="note"><svg viewBox="0 0 24 24"><path d="M5 4h14v12H9l-4 4z"/></svg>Note</button>
   <button data-a="topic"><svg viewBox="0 0 24 24"><path d="M6 4h12v16l-6-4-6 4z"/></svg>Topic</button>
-  <button data-a="copy"><svg viewBox="0 0 24 24"><rect x="8" y="8" width="11" height="12" rx="2"/><path d="M5 15V5a1 1 0 0 1 1-1h9"/></svg>Copy</button>
-  <button data-a="done">Done</button></div>`);
+  <button data-a="copy"><svg viewBox="0 0 24 24"><rect x="8" y="8" width="11" height="12" rx="2"/><path d="M5 15V5a1 1 0 0 1 1-1h9"/></svg><span>Copy</span></button>
+  <button data-a="done" class="fb-x" aria-label="Done"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`);
 fnBar.id = 'fn-bar';
 document.body.append(fnBar);
+// two selection handles (a line with a round knob), like the phone's own text selection
+const fnHandles = ['a', 'b'].map((end) => { const x = h('div', 'fn-h fn-h-' + end, '<i></i>'); x.dataset.end = end; return x; });
 function fnSelText() {
   const { words } = fnSel.item._fn;
   return words.slice(fnSel.a, fnSel.b + 1).map((w) => w.textContent).join('').replace(/\s+/g, ' ').trim();
 }
+let fnPainted = [];
 function fnPaintSel() {
-  document.querySelectorAll('.fw.sel').forEach((x) => x.classList.remove('sel'));
-  if (!fnSel) return;
+  fnPainted.forEach((x) => x.classList.remove('sel', 'sel-s', 'sel-e'));
+  fnPainted = [];
+  if (!fnSel) { fnHandles.forEach((x) => x.remove()); return; }
   const ws = fnSel.item._fn.words;
-  for (let i = fnSel.a; i <= fnSel.b; i++) ws[i]?.classList.add('sel');
-  const n = fnSel.b - fnSel.a + 1;
-  $('.lsb-count', fnBar).textContent = n === 1 ? '1 word · drag or tap to extend' : `${n} words`;
+  for (let i = fnSel.a; i <= fnSel.b; i++) if (ws[i]) { ws[i].classList.add('sel'); fnPainted.push(ws[i]); }
+  ws[fnSel.a]?.classList.add('sel-s');
+  ws[fnSel.b]?.classList.add('sel-e');
+  fnPlaceHandles();
+}
+// put the handles at the start of the first selected word and the end of the last one
+function fnPlaceHandles() {
+  const { tx, words } = fnSel.item._fn;
+  if (fnHandles[0].parentNode !== tx) tx.append(...fnHandles);
+  const base = tx.getBoundingClientRect();
+  const ra = [...words[fnSel.a].getClientRects()][0];
+  const rbs = [...words[fnSel.b].getClientRects()], rb = rbs[rbs.length - 1];
+  if (!ra || !rb) return;
+  // the last word keeps its trailing space: end the handle at the end of its letters instead
+  const endX = fnWordEnd(words[fnSel.b]) ?? rb.right;
+  const set = (el, x, r) => { el.style.transform = `translate(${x - base.left}px, ${r.top - base.top}px)`; el.style.height = r.height + 'px'; };
+  set(fnHandles[0], ra.left, ra);
+  set(fnHandles[1], endX, rb);
+}
+function fnWordEnd(w) {
+  const t = w.firstChild;
+  if (!t || t.nodeType !== 3) return null;
+  const n = t.nodeValue.replace(/\s+$/, '').length;
+  if (!n) return null;
+  const r = document.createRange();
+  r.setStart(t, n - 1); r.setEnd(t, n);
+  const rs = r.getClientRects();
+  return rs.length ? rs[rs.length - 1].right : null;
+}
+// the word closest to a point; staying on the same line matters more than being near sideways,
+// so a finger between lines or past the end of a line still picks a sensible word
+function fnNearest(f, x, y) {
+  let best = -1, bestD = Infinity;
+  f.words.forEach((w, i) => {
+    for (const r of w.getClientRects()) {
+      const dy = y < r.top ? r.top - y : y > r.bottom ? y - r.bottom : 0;
+      const dx = x < r.left ? r.left - x : x > r.right ? x - r.right : 0;
+      const d = dy * 6 + dx;
+      if (d < bestD) { bestD = d; best = i; }
+    }
+  });
+  return best;
 }
 function fnClearSel() {
-  fnSel = null; fnDrag = false;
+  fnSel = null; fnDrag = null;
   fnPaintSel();
   fnBar.classList.remove('on');
 }
@@ -446,74 +493,138 @@ function fnShowBar() {
   const cur = new Set();
   for (let i = fnSel.a; i <= fnSel.b; i++) cur.add(hl[i] || '');
   const only = cur.size === 1 ? [...cur][0] : null;
-  const box = $('.vm-colors', fnBar);
-  box.innerHTML = COLORS.map((c) => `<button class="dot c-${c}${only === c ? ' on' : ''}" data-c="${c}" aria-label="${c}"></button>`).join('') + `<button class="dot clear${only === '' ? ' on' : ''}" data-c="" aria-label="No highlight"></button>`;
+  const box = $('.fb-colors', fnBar);
+  box.innerHTML = COLORS.map((c) => `<button class="dot c-${c}${only === c ? ' on' : ''}" data-c="${c}" aria-label="${c}"></button>`).join('') + `<span class="fb-sep"></span><button class="dot clear${only === '' ? ' on' : ''}" data-c="" aria-label="No highlight"></button>`;
   box.querySelectorAll('[data-c]').forEach((b) => {
     b.onclick = () => { setFnHL(f.key, fnSel.a, fnSel.b, b.dataset.c || null); repaintFns(); fnClearSel(); };
   });
   fnPaintSel();
   fnBar.classList.add('on');
+  fnPlaceBar();
 }
+// float the bar just below the selection (or above it when there's no room), never over the words
+function fnPlaceBar() {
+  if (!fnSel || !fnBar.classList.contains('on')) return;
+  const ws = fnSel.item._fn.words;
+  const ra = ws[fnSel.a].getClientRects()[0], rbs = ws[fnSel.b].getClientRects(), rb = rbs[rbs.length - 1];
+  if (!ra || !rb) return;
+  const vh = window.visualViewport?.height || innerHeight, vw = innerWidth;
+  const bw = fnBar.offsetWidth, bh = fnBar.offsetHeight, gap = 20;
+  const topMin = 64, botMax = vh - 16;
+  let top = rb.bottom + gap, flip = false;
+  if (top + bh > botMax) { top = ra.top - gap - bh; flip = true; }
+  if (top < topMin) { top = botMax - bh; flip = false; } // selection fills the screen: rest at the bottom
+  top = Math.max(topMin, Math.min(top, botMax - bh));
+  const mid = (Math.min(ra.left, rb.left) + Math.max(ra.right, rb.right)) / 2;
+  const left = Math.max(10, Math.min(mid - bw / 2, vw - bw - 10));
+  fnBar.style.left = left + 'px';
+  fnBar.style.top = top + 'px';
+  fnBar.classList.toggle('up', flip);
+}
+addEventListener('scroll', () => { if (fnSel && !fnDrag) requestAnimationFrame(fnPlaceBar); }, { capture: true, passive: true });
+addEventListener('resize', () => { if (fnSel) { fnPaintSel(); fnPlaceBar(); } });
 const fnSrc = () => { const f = fnSel.item._fn; return { type: 'fn', book: f.book, ch: f.ch, v: f.v, m: f.m, a: fnSel.a, b: fnSel.b }; };
 fnBar.querySelector('[data-a="done"]').onclick = fnClearSel;
 fnBar.querySelector('[data-a="note"]').onclick = () => { const src = { ...fnSrc(), quote: fnSelText() }; fnClearSel(); openXNote(src); };
 fnBar.querySelector('[data-a="topic"]').onclick = () => { openTopicPicker({ ...fnSrc(), text: fnSelText() }, fnClearSel); };
 fnBar.querySelector('[data-a="copy"]').onclick = async (e) => {
-  const f = fnSel.item._fn, btn = e.currentTarget;
-  try { await navigator.clipboard.writeText(`${fnSelText()}\n— ${refLabel(f.book, f.ch, f.v)}, note ${f.m}`); btn.lastChild.textContent = 'Copied'; setTimeout(() => { btn.lastChild.textContent = 'Copy'; }, 900); } catch {}
+  const f = fnSel.item._fn, lab = e.currentTarget.querySelector('span');
+  try { await navigator.clipboard.writeText(`${fnSelText()}\n— ${refLabel(f.book, f.ch, f.v)}, note ${f.m}`); lab.textContent = 'Copied'; setTimeout(() => { lab.textContent = 'Copy'; }, 900); } catch {}
 };
-// hold a word about half a second to start; keep the finger down and drag to extend
+// Hold a word to start, then drag to extend. Afterwards drag either handle to fine-tune the ends.
+let fnPt = null, fnRaf = 0;
+function fnStartDrag(mode, anchor, off = 0) {
+  fnDrag = { mode, anchor, off };
+  fnBar.classList.remove('on');
+  document.body.classList.add('fn-dragging');
+  const item = fnSel.item, f = item._fn;
+  const sc = item.closest('.sheet-body, .peek-body');
+  cancelAnimationFrame(fnRaf);
+  const loop = () => {
+    if (!fnDrag || !fnSel) return;
+    if (sc) {
+      // scroll gently when the finger nears the top or bottom of what's on screen (faster the closer it gets)
+      const r = sc.getBoundingClientRect();
+      const top = Math.max(r.top, 0), bot = Math.min(r.bottom, window.visualViewport?.height || innerHeight);
+      const edge = 56;
+      if (fnPt.y < top + edge) sc.scrollTop -= Math.ceil(((top + edge - fnPt.y) / edge) * 9);
+      else if (fnPt.y > bot - edge) sc.scrollTop += Math.ceil(((fnPt.y - (bot - edge)) / edge) * 9);
+    }
+    const j = fnNearest(f, fnPt.x, fnPt.y - fnDrag.off);
+    if (j >= 0) {
+      const a = Math.min(fnDrag.anchor, j), b = Math.max(fnDrag.anchor, j);
+      if (a !== fnSel.a || b !== fnSel.b) { fnSel.a = a; fnSel.b = b; fnPaintSel(); }
+      else fnPlaceHandles();
+    }
+    fnRaf = requestAnimationFrame(loop);
+  };
+  fnRaf = requestAnimationFrame(loop);
+}
+function fnEndDrag() {
+  if (!fnDrag) return;
+  fnDrag = null; fnJustDragged = performance.now();
+  cancelAnimationFrame(fnRaf);
+  document.body.classList.remove('fn-dragging');
+  if (fnSel) fnShowBar();
+}
+// a handle can be grabbed anywhere in its (larger than it looks) touch area
+document.addEventListener('pointerdown', (e) => {
+  const hd = e.target.closest?.('.fn-h');
+  if (!hd || !fnSel) return;
+  e.preventDefault(); e.stopPropagation();
+  fnPt = { x: e.clientX, y: e.clientY };
+  const r = hd.getBoundingClientRect();
+  const start = hd.dataset.end === 'a';
+  // aim at the middle of the line the handle sits on, not at the fingertip below or above it
+  fnStartDrag(start ? 'a' : 'b', start ? fnSel.b : fnSel.a, e.clientY - (r.top + r.height / 2));
+}, { capture: true });
+addEventListener('pointermove', (e) => { if (fnDrag) fnPt = { x: e.clientX, y: e.clientY }; }, { passive: true });
+['pointerup', 'pointercancel'].forEach((ev) => addEventListener(ev, fnEndDrag));
+document.addEventListener('touchmove', (e) => { if (fnDrag) e.preventDefault(); }, { passive: false });
+// a tap anywhere else ends the selection
+document.addEventListener('click', (e) => {
+  if (!fnSel || fnDrag || performance.now() - fnJustDragged < 350) return;
+  if (e.target.closest?.('#fn-bar, .fn-h, .tp-scrim, .fn-sel-ok')) return;
+  fnClearSel();
+}, true);
 function fnSelectable(box) {
   if (box._fnSel) return;
   box._fnSel = true;
-  let timer = null, start = null, pt = null, raf = 0;
+  let timer = null, start = null;
   const fwOf = (t) => t?.closest?.('.fw');
   box.addEventListener('pointerdown', (e) => {
     const w = fwOf(e.target);
-    if (!w) return;
+    if (!w || fnDrag) return;
     const item = w.closest('.fn-sel-ok');
     if (!item) return;
-    start = pt = { x: e.clientX, y: e.clientY };
+    start = fnPt = { x: e.clientX, y: e.clientY };
     clearTimeout(timer);
     timer = setTimeout(() => {
       timer = null; fnHoldDone = true;
       setTimeout(() => { fnHoldDone = false; }, 700);
       if (fnSel && fnSel.item !== item) fnClearSel();
       const i = +w.dataset.i;
-      fnSel = { item, anchor: i, a: i, b: i }; fnDrag = true;
+      fnSel = { item, a: i, b: i };
       navigator.vibrate?.(8);
-      fnShowBar();
-      const sc = item.closest('.sheet-body, .peek-body');
-      const loop = () => {
-        if (!fnDrag) return;
-        if (sc) { const r = sc.getBoundingClientRect(); if (pt.y < r.top + 50) sc.scrollTop -= 7; else if (pt.y > r.bottom - 50) sc.scrollTop += 7; }
-        const t = fwOf(document.elementFromPoint(pt.x, pt.y));
-        if (t && t.closest('.fn-sel-ok') === item) {
-          const j = +t.dataset.i;
-          const a = Math.min(fnSel.anchor, j), b = Math.max(fnSel.anchor, j);
-          if (a !== fnSel.a || b !== fnSel.b) { fnSel.a = a; fnSel.b = b; fnPaintSel(); }
-        }
-        raf = requestAnimationFrame(loop);
-      };
-      raf = requestAnimationFrame(loop);
-    }, 450);
+      fnPaintSel();
+      fnStartDrag('ext', i);
+    }, 380);
   });
   box.addEventListener('pointermove', (e) => {
-    pt = { x: e.clientX, y: e.clientY };
     if (timer && start && Math.hypot(e.clientX - start.x, e.clientY - start.y) > 9) { clearTimeout(timer); timer = null; }
   });
-  const end = () => { clearTimeout(timer); timer = null; if (fnDrag) { fnDrag = false; cancelAnimationFrame(raf); fnShowBar(); } };
-  ['pointerup', 'pointercancel'].forEach((ev) => box.addEventListener(ev, end));
-  box.addEventListener('touchmove', (e) => { if (fnDrag) e.preventDefault(); }, { passive: false });
-  // capture: while words are selected, a tap extends the selection instead of following a link
+  ['pointerup', 'pointercancel'].forEach((ev) => box.addEventListener(ev, () => { clearTimeout(timer); timer = null; }));
+  // capture: while words are selected, a tap on a word moves the nearer end there instead of following a link
   box.addEventListener('click', (e) => {
-    if (fnHoldDone) { e.stopImmediatePropagation(); e.preventDefault(); return; }
-    if (!fnSel || e.target.closest('.xn-badge')) return;
+    if (fnHoldDone || performance.now() - fnJustDragged < 350) { e.stopImmediatePropagation(); e.preventDefault(); return; }
+    if (!fnSel || e.target.closest('.xn-badge, .fn-h')) return;
     e.stopImmediatePropagation(); e.preventDefault();
     const t = fwOf(e.target);
     if (!t || t.closest('.fn-sel-ok') !== fnSel.item) { fnClearSel(); return; }
     const j = +t.dataset.i;
-    fnSel.a = Math.min(fnSel.anchor, j); fnSel.b = Math.max(fnSel.anchor, j);
+    if (j < fnSel.a) fnSel.a = j;
+    else if (j > fnSel.b) fnSel.b = j;
+    else { fnClearSel(); return; } // a tap inside the selection lets it go
     fnShowBar();
   }, true);
 }
