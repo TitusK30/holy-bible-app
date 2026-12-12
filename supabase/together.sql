@@ -184,6 +184,7 @@ declare r text;
 begin
   foreach r in array array['anon', 'authenticated'] loop
     if exists (select 1 from pg_roles where rolname = r) then
+      execute format('grant usage on schema public to %I', r);
       execute format('revoke all on function public.together_auth(text, text, text) from %I', r);
       execute format('grant execute on function public.together_get(text) to %I', r);
       execute format('grant execute on function public.together_create(text, text, jsonb, text, text, text, text) to %I', r);
