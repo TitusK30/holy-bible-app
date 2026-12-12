@@ -22,16 +22,24 @@ export const getManifest = () => (manifestP ||= fetch(BASE + 'manifest.json', { 
   .then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); })
   .catch(() => { manifestP = null; return null; }));
 
-// Sizes of the files this device saved, so a changed file (new build) gets fetched again.
-const SAVED_KEY = 'offSaved';
-const savedSizes = () => { try { return JSON.parse(localStorage.getItem(SAVED_KEY)) || {}; } catch { return {}; } };
-let saved = null;
+// What this phone has saved: file -> content hash of the saved copy (the build puts each file's
+// hash in data/manifest.json). A file whose hash differs is stale: the background fill fetches it
+// first, and the reader fetches it straight from the network when it opens it (see dataFetch).
+const HASH_KEY = 'offHash', STALE_KEY = 'offStale';
+const readLS = (k) => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch { return {}; } };
+let saved = readLS(HASH_KEY);
+let stale = readLS(STALE_KEY); // file -> the hash it should have; known from the last check, so it works right at launch
 let saveTimer = 0;
-const noteSaved = (f, size) => {
-  (saved ||= savedSizes())[f] = size;
-  clearTimeout(saveTimer);
-  saveTimer = setTimeout(() => { try { localStorage.setItem(SAVED_KEY, JSON.stringify(saved)); } catch {} }, 1500);
-};
+const persist = () => { try { localStorage.setItem(HASH_KEY, JSON.stringify(saved)); localStorage.setItem(STALE_KEY, JSON.stringify(stale)); } catch {} };
+const persistSoon = () => { clearTimeout(saveTimer); saveTimer = setTimeout(persist, 1500); };
+const noteSaved = (f, hash) => { saved[f] = hash; if (stale[f] != null) delete stale[f]; persistSoon(); };
+
+async function hashBuf(buf) {
+  const d = new Uint8Array(await crypto.subtle.digest('SHA-1', buf));
+  let out = '';
+  for (let i = 0; i < 5; i++) out += d[i].toString(16).padStart(2, '0');
+  return out;
+}
 
 async function cachedSet() {
   const set = new Set();
@@ -52,29 +60,64 @@ export async function appShell() {
   return { ok: ctl && n > 5, n, ctl };
 }
 
-// Per group: all files, the ones still missing (or out of date), and their sizes.
+// Files this phone has but whose saved hash isn't known (saved by the reader, or by an older version
+// of the app that only kept sizes): hash the saved copy once. Runs once per file, ever.
+let learning = null;
+const learnHashes = (m, have) => (learning ||= (async () => {
+  const sizes = readLS('offSaved'); // older versions kept sizes: a different size is surely stale
+  const todo = m.files.filter(([f]) => saved[f] == null && have.has(pathOf(f)));
+  for (let i = 0; i < todo.length; i++) {
+    const [f, size] = todo[i];
+    if (sizes[f] != null && sizes[f] !== size) { saved[f] = 'old'; continue; }
+    try {
+      const r = await caches.match(urlOf(f));
+      if (r && crypto.subtle) saved[f] = await hashBuf(await r.arrayBuffer());
+    } catch {}
+    if (i % 40 === 39) { persistSoon(); await new Promise((r) => setTimeout(r, 0)); }
+  }
+  if (todo.length) { try { localStorage.removeItem('offSaved'); } catch {} persist(); }
+})().finally(() => { learning = null; }));
+
+// Per group: all files, the ones still missing or out of date, and their sizes.
+export const check = { at: 0, behind: 0, missing: 0 };
 export async function checkAll() {
   const m = await getManifest();
   if (!m) return null;
   const have = await cachedSet();
-  const known = (saved ||= savedSizes());
-  // A file the reader cached on its own (before the fill got to it) has no saved size, so a
-  // newer build of it would never be noticed. Measure the saved copy once and remember it.
-  const unknown = m.files.filter(([f]) => known[f] == null && have.has(pathOf(f)));
-  for (const [f] of unknown) {
-    try {
-      const r = await caches.match(urlOf(f));
-      if (r) known[f] = (await r.blob()).size;
-    } catch {}
-  }
-  if (unknown.length) { saved = known; try { localStorage.setItem(SAVED_KEY, JSON.stringify(known)); } catch {} }
+  await learnHashes(m, have);
+  const nextStale = {};
   const out = {};
   for (const [k, , , test] of GROUPS) {
     const files = m.files.filter(([f]) => test(f));
-    const missing = files.filter(([f, size]) => !have.has(pathOf(f)) || (known[f] != null && known[f] !== size));
+    const missing = files.filter(([f, , hash]) => {
+      if (!have.has(pathOf(f))) return true;
+      if (saved[f] !== hash) { nextStale[f] = hash; return true; }
+      return false;
+    });
     out[k] = { files, missing, bytes: files.reduce((a, [, b]) => a + b, 0), missingBytes: missing.reduce((a, [, b]) => a + b, 0) };
   }
+  stale = nextStale; persist();
+  check.at = Date.now();
+  check.behind = Object.keys(stale).length;
+  check.missing = GROUPS.reduce((a, [k]) => a + out[k].missing.length, 0) - check.behind;
   return out;
+}
+
+// The reader's way to load a data file: a file known to be out of date comes straight from the
+// network (and replaces the saved copy); everything else goes through the service worker's cache.
+// Offline, or if the network fails, the saved copy is used.
+export async function dataFetch(f) {
+  const want = stale[f];
+  if (want != null && navigator.onLine) {
+    try {
+      const r = await fetch(urlOf(f), { cache: 'no-cache', headers: { 'x-fill': '1' } });
+      if (r.ok) {
+        try { await (await caches.open(cacheFor(f))).put(urlOf(f), r.clone()); noteSaved(f, want); check.behind = Object.keys(stale).length; } catch {}
+        return r;
+      }
+    } catch {}
+  }
+  return fetch(BASE + f);
 }
 
 export const mb = (b) => (b >= 1e6 ? `${(b / 1e6).toFixed(b >= 1e7 ? 0 : 1)} MB` : `${Math.max(1, Math.round(b / 1e3))} KB`);
@@ -116,7 +159,7 @@ function whenClear() {
   });
 }
 
-async function fetchOne(f, size) {
+async function fetchOne(f, hash) {
   const url = urlOf(f);
   for (let attempt = 0; ; attempt++) {
     await whenClear();
@@ -133,7 +176,7 @@ async function fetchOne(f, size) {
         clearTimeout(updTimer);
         updTimer = setTimeout(() => dispatchEvent(new CustomEvent('data-updated', { detail: updated.slice() })), 800);
       }
-      noteSaved(f, size);
+      noteSaved(f, hash);
       return true;
     } catch {
       if (attempt >= 3) return false;
@@ -146,7 +189,9 @@ async function runFill() {
   const st = await checkAll();
   if (!st) { sync.phase = 'error'; sync.why = 'Couldn’t reach the server to check'; emit(); return false; }
   const order = GROUPS.map(([k]) => k);
-  const all = order.flatMap((k) => st[k].missing.map((x) => [...x, k]));
+  // out-of-date copies first (the phone shows old text until they're replaced), then anything missing
+  const all = order.flatMap((k) => st[k].missing.map((x) => [...x, k, stale[x[0]] != null]));
+  all.sort((a, b) => b[4] - a[4]);
   sync.total = all.length; sync.done = 0; sync.failed = 0;
   sync.totalBytes = all.reduce((a, [, b]) => a + b, 0); sync.bytes = 0;
   if (!all.length) { sync.phase = 'done'; sync.why = ''; sync.group = null; emit(); return true; }
@@ -155,10 +200,11 @@ async function runFill() {
   const queue = all.slice();
   const worker = async () => {
     while (queue.length) {
-      const [f, size, k] = queue.shift();
+      const [f, size, hash, k, wasStale] = queue.shift();
       sync.group = k;
       await idle();
-      const ok = await fetchOne(f, size);
+      // the reader may have refreshed it meanwhile
+      const ok = wasStale && stale[f] == null ? true : await fetchOne(f, hash);
       if (!ok) sync.failed++;
       sync.done++; sync.bytes += size;
       emit();
@@ -166,7 +212,8 @@ async function runFill() {
   };
   updated = [];
   await Promise.all([worker(), worker()]);
-  try { localStorage.setItem(SAVED_KEY, JSON.stringify(saved)); } catch {}
+  check.behind = Object.keys(stale).length;
+  persist();
 
   sync.group = null;
   if (sync.failed) { sync.phase = 'error'; sync.why = `${sync.failed} files couldn’t be saved yet. Trying again soon.`; emit(); return false; }
@@ -192,7 +239,8 @@ export function startSync({ force = false } = {}) {
 // Called once when the app boots: wait for the first chapter to settle, then fill quietly.
 export function autoSync() {
   sync.phase = 'waiting'; emit();
-  const go = () => setTimeout(() => startSync(), 4000);
+  // check for newer files right away (cheap), so the reader fetches any changed file fresh; fill a bit later
+  const go = () => { setTimeout(() => { checkAll().catch(() => {}); }, 1200); setTimeout(() => startSync(), 4000); };
   if (document.readyState === 'complete') go(); else addEventListener('load', go, { once: true });
   addEventListener('online', () => { if (!loop && sync.phase !== 'done') startSync(); });
 }

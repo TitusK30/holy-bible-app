@@ -1,17 +1,21 @@
 import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
-import { readdirSync, statSync } from 'node:fs';
+import { readdirSync, statSync, readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { join, relative } from 'node:path';
 import { VERSION } from './src/version.js';
 
-// data/manifest.json: every data file and its size, for the in-app offline check
+// data/manifest.json: every data file, its size and a hash of its contents, so installed apps
+// notice any changed file (even one whose size stayed the same) and fetch it again.
 function dataManifest() {
   const root = 'public/data';
   const walk = (d) => readdirSync(d).flatMap((n) => { const p = join(d, n); return statSync(p).isDirectory() ? walk(p) : [p]; });
   const build = () => JSON.stringify({
     built: new Date().toISOString(),
-    files: walk(root).map((p) => [relative(root, p).split('\\').join('/'), statSync(p).size])
-      .filter(([f]) => f.endsWith('.json') && f !== 'manifest.json').sort(),
+    files: walk(root).map((p) => [relative(root, p).split('\\').join('/'), p])
+      .filter(([f]) => f.endsWith('.json') && f !== 'manifest.json')
+      .map(([f, p]) => [f, statSync(p).size, createHash('sha1').update(readFileSync(p)).digest('hex').slice(0, 10)])
+      .sort((a, b) => (a[0] < b[0] ? -1 : 1)),
   });
   return {
     name: 'data-manifest',

@@ -10,7 +10,7 @@ import {
 } from './plans.js';
 import { VERSION } from './version.js';
 import { planStreakChip } from './streak.js';
-import { GROUPS, appShell, checkAll, mb, sync, onSync, startSync } from './offline.js';
+import { GROUPS, appShell, checkAll, mb, sync, onSync, startSync, check } from './offline.js';
 
 const $ = (s, el = document) => el.querySelector(s);
 const h = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
@@ -953,7 +953,21 @@ export async function renderSettings(body) {
   };
   frag.append(group('Your data', data));
 
-  frag.append(h('div', 'set-version', `<span>Version</span><b>${esc(VERSION)}</b>`));
+  const ver = h('div', 'set-version', `<span>Version</span><b>${esc(VERSION)}</b><em class="set-data"></em>`);
+  frag.append(ver);
+  // whether this phone has the newest Bible and Life-study files
+  const dataEl = $('.set-data', ver);
+  const paintData = () => {
+    if (!ver.isConnected && dataEl.textContent) return false;
+    const n = check.behind;
+    dataEl.className = 'set-data' + (check.at && !n ? ' ok' : '');
+    dataEl.textContent = n ? `Updating ${n.toLocaleString()} file${n === 1 ? '' : 's'}`
+      : check.at ? 'Data up to date' : navigator.onLine ? 'Checking data…' : 'Offline';
+    return true;
+  };
+  paintData();
+  const unData = onSync(() => { if (!paintData()) unData(); });
+  if (!check.at && sync.phase !== 'running') checkAll().then(paintData);
 
   body.replaceChildren(frag);
   body.scrollTop = keep;

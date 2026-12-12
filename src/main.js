@@ -18,9 +18,9 @@ import {
   nextInPlan, unitText, openUnit, FONTS, plansEditing, plansDoneSubmit, showPlanDetail,
 } from './views.js';
 import { SECTIONS, sectionOf, verseOfTheDay } from './meta.js';
-import { autoSync } from './offline.js';
+import { autoSync, dataFetch } from './offline.js';
 import { linkRefs } from './reflink.js';
-import { lsMap, lsBook, lsForChapter, loadMessage, parseRef, parseMsg, refSpec, renderBlocks, spans, lsSec, secsOf, lsShort } from './ls.js';
+import { lsMap, lsBook, lsForChapter, loadMessage, parseRef, parseMsg, refSpec, renderBlocks, spans, lsSec, secsOf, lsShort, forgetLs } from './ls.js';
 import { partLabel } from './plans.js';
 import { streakChips } from './streak.js';
 import { startTogether } from './together.js';
@@ -1517,9 +1517,8 @@ async function loadAll(progress, source = settings.source) {
   allCache[source] = data;
   return data;
 }
-const BASE_URL = import.meta.env.BASE_URL + 'data/';
-const jcache = {};
-const getData = (p) => (jcache[p] ||= fetch(BASE_URL + p).then((r) => r.json()));
+let jcache = {};
+const getData = (p) => (jcache[p] ||= dataFetch(p).then((r) => r.json()));
 const stripMarks = (s) => s.normalize('NFD').replace(/[̀-֑ͯ-ׇ]/g, '').toLowerCase();
 
 const search = { exact: false, mode: 'en', testament: 'all', books: new Set(), chapters: '', pos: 'any', verseNum: '', lemma: null };
@@ -1987,9 +1986,14 @@ function parseHash() {
   autoSync();
   paintHeaderStreak();
   // newer data files arrived (a new build): reload the chapter on screen if the reader is at its top
-  addEventListener('data-updated', () => {
-    forgetData();
+  addEventListener('data-updated', (e) => {
+    const files = e.detail || [];
+    forgetData(); forgetLs(); jcache = {};
+    lsMap().then((m) => { lsMapCache = m; });
     if (pos && panes[1].scrollTop < 40) show(pos.book, pos.ch);
+    // a Life-study message on screen that just got a newer copy: show it if the reader is still at its top
+    if (lsCur && lsPanel.classList.contains('on') && lsBodyEl.scrollTop < 40 && !pl.on
+      && files.includes(`ls/${lsCur.slug}/${lsCur.n}.json`)) openMessage(lsCur.slug, lsCur.n);
   });
   addEventListener('hashchange', () => { if (joinFromHash()) return; const p = parseHash(); if (p && (p.book !== pos.book || p.ch !== pos.ch)) show(p.book, p.ch, p.v); });
   startTogether();

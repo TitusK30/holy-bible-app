@@ -91,6 +91,7 @@ export const fmtRanges = (rs) => (rs || []).map(([a, b]) => (a === b ? `${a}` : 
 const joinNames = (names, max = 4) => (names.length <= max ? names.join(', ') : `${names.slice(0, max - 1).join(', ')} + ${names.length - max + 1} more`);
 let mapNow = null; // the Life-study map once loaded, for labels that can't wait
 lsMap().then((m) => { mapNow = m; });
+addEventListener('data-updated', () => setTimeout(() => lsMap().then((m) => { if (m) mapNow = m; }), 0));
 export const scopeLabel = (p) => {
   if (picksMessages(p)) {
     const names = (p.lsBooks || []).filter((s) => !noneRanges(p.lsRanges?.[s])).map((s) => {

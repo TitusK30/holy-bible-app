@@ -1,8 +1,8 @@
 // Life-study: message text and the Bible-chapter <-> message map (files are fetched lazily, one per message).
-const BASE = import.meta.env.BASE_URL + 'data/';
+import { dataFetch } from './offline.js';
 let mapP;
-const msgCache = {};
-export const lsMap = () => (mapP ||= fetch(BASE + 'ls-map.json').then((r) => (r.ok ? r.json() : null)).catch(() => null));
+let msgCache = {};
+export const lsMap = () => (mapP ||= dataFetch('ls-map.json').then((r) => (r.ok ? r.json() : null)).catch(() => null));
 export const lsBook = (m, slug) => m?.books.find((b) => b.slug === slug);
 export async function lsForChapter(book, ch) {
   const m = await lsMap();
@@ -11,7 +11,7 @@ export async function lsForChapter(book, ch) {
 }
 export function loadMessage(slug, n) {
   const k = slug + '/' + n;
-  return (msgCache[k] ||= fetch(`${BASE}ls/${slug}/${n}.json`).then((r) => { if (!r.ok) throw new Error('missing'); return r.json(); }));
+  return (msgCache[k] ||= dataFetch(`ls/${slug}/${n}.json`).then((r) => { if (!r.ok) throw new Error('missing'); return r.json(); }));
 }
 export function parseRef(m, path) { // "slug/3/16" -> { book, ch, v }
   const [slug, ch, v] = path.split('/');
@@ -58,7 +58,7 @@ export const spans = (m, slug, n) => (m?.rng?.[slug]?.[String(n)] || []).map(([b
 // Reading sections of every message (built by scripts/build_ls_sections.py), for plan pacing:
 // { slug: { n: [startBlock, lenInHundredsOfChars, ...] } }
 let secP;
-export const lsSec = () => (secP ||= fetch(BASE + 'ls-sec.json').then((r) => (r.ok ? r.json() : null)).catch(() => { secP = null; return null; }));
+export const lsSec = () => (secP ||= dataFetch('ls-sec.json').then((r) => (r.ok ? r.json() : null)).catch(() => { secP = null; return null; }));
 export function secsOf(sec, slug, n) {
   const a = sec?.[slug]?.[String(n)];
   if (!a) return null;
@@ -66,6 +66,8 @@ export function secsOf(sec, slug, n) {
   for (let i = 0; i < a.length; i += 2) out.push({ start: a[i], len: a[i + 1] });
   return out;
 }
+// Drop what's loaded, after newer copies of data files arrived.
+export const forgetLs = () => { mapP = null; secP = null; msgCache = {}; };
 export const lsShort = (title) => String(title || '').replace(/^Life-Study of /i, '');
 
 // What a reference link in a message points at, from its path ("slug/ch/v") and its text

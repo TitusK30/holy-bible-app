@@ -1,10 +1,10 @@
 // Data access: books, English text sources (pluggable), original-language words, lexicon.
-const BASE = import.meta.env.BASE_URL + 'data/';
+import { dataFetch } from './offline.js';
 const cache = new Map();
 
 async function getJSON(path) {
   if (cache.has(path)) return cache.get(path);
-  const p = fetch(BASE + path).then((r) => {
+  const p = dataFetch(path).then((r) => {
     if (!r.ok) throw new Error(`${path}: ${r.status}`);
     return r.json();
   });
