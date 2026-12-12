@@ -19,7 +19,6 @@ import { autoSync } from './offline.js';
 import { linkRefs } from './reflink.js';
 import { lsMap, lsBook, lsForChapter, loadMessage, parseRef, parseMsg, refSpec, renderBlocks, spans, lsSec, secsOf, lsShort } from './ls.js';
 import { partLabel } from './plans.js';
-import { VERSION } from './version.js';
 import { streakChips } from './streak.js';
 import { startTogether } from './together.js';
 import { initTogether, renderTogether, resetTogetherView, createWithPlan, openJoin, togetherEditing, stopTogether } from './together-view.js';
@@ -62,26 +61,15 @@ function applySettings() {
 // page). It only looks again when such a layer appears or goes away, so after a theme change a
 // thin solid strip (.ts-cover) is put at the very top for a moment: iOS picks up the new colour
 // from it, then again from the bar underneath when it is removed. No reload.
-// "Top strip test" (long-press the Version line in Settings) can switch between ways of doing it.
-const TS_MODES = ['solid', 'cover', 'plain', 'frost'];
-let tsMode = localStorage.getItem('topStrip');
-if (!TS_MODES.includes(tsMode)) tsMode = 'solid';
 let tsTimer = 0, tsBg = '';
 function refreshTopStrip() {
   clearTimeout(tsTimer);
   document.querySelectorAll('.ts-cover').forEach((e) => e.remove());
-  if (tsMode !== 'solid' && tsMode !== 'cover') return;
   const el = document.createElement('div');
   el.className = 'ts-cover';
   el.setAttribute('aria-hidden', 'true');
   document.body.append(el);
-  if (tsMode === 'solid') tsTimer = setTimeout(() => el.remove(), 700);
-}
-function setTopStripMode(m) {
-  tsMode = TS_MODES.includes(m) ? m : 'solid';
-  localStorage.setItem('topStrip', tsMode);
-  TS_MODES.forEach((x) => document.body.classList.toggle('tsm-' + x, x === tsMode));
-  refreshTopStrip();
+  tsTimer = setTimeout(() => el.remove(), 700);
 }
 function setStatusBar() {
   const root = document.documentElement;
@@ -91,7 +79,7 @@ function setStatusBar() {
   if (m && m.content.toLowerCase() !== bg.toLowerCase()) m.content = bg;
   if (bg !== tsBg) { tsBg = bg; refreshTopStrip(); }
 }
-TS_MODES.forEach((x) => document.body.classList.toggle('tsm-' + x, x === tsMode));
+localStorage.removeItem('topStrip');
 document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshTopStrip(); });
 window.addEventListener('pageshow', () => refreshTopStrip());
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applySettings);
@@ -1618,49 +1606,6 @@ function openSettings() {
   openPanel(setPanel);
 }
 $('#btn-settings').onclick = openSettings;
-
-// Hidden "Top strip test": long-press the Version line at the bottom of Settings.
-// Lets the iPhone owner switch live between ways of colouring the strip behind the clock.
-function openTopStripTest() {
-  document.querySelector('.ts-test')?.remove();
-  const probe = document.createElement('div');
-  probe.style.cssText = 'position:fixed;top:0;left:0;padding-top:env(safe-area-inset-top);visibility:hidden;pointer-events:none';
-  document.body.append(probe);
-  const inset = Math.round(parseFloat(getComputedStyle(probe).paddingTop) || 0);
-  probe.remove();
-  const standalone = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
-  const OPTS = [
-    ['solid', 'A · Solid bar', 'New default: solid top bar, strip refreshed after a theme change'],
-    ['cover', 'B · Always-on strip', 'A thin theme-color strip always sits at the very top'],
-    ['plain', 'C · Solid, no refresh', 'Solid top bar only, to compare'],
-    ['frost', 'D · Old frosted bar', 'How it was before this fix'],
-  ];
-  const card = h('div', 'ts-test');
-  card.innerHTML = `<h3>Top strip test <button type="button" data-x="close">Done</button></h3>
-    <p>Tap a choice, then change the theme above and watch the strip behind the clock. Your choice is kept.</p>
-    <div class="ts-opts">${OPTS.map(([k, t, d]) => `<button type="button" data-m="${k}"><b>${t}</b><span>${d}</span></button>`).join('')}</div>
-    <div class="ts-info">${standalone ? 'Home-screen app' : 'Browser tab'} · strip under clock: ${inset ? `see-through (${inset}px)` : 'solid, painted by iOS'} · ${esc(VERSION)}</div>`;
-  const mark = () => card.querySelectorAll('[data-m]').forEach((b) => b.classList.toggle('on', b.dataset.m === tsMode));
-  card.addEventListener('click', (e) => {
-    const b = e.target.closest('button'); if (!b) return;
-    if (b.dataset.x === 'close') { card.remove(); return; }
-    setTopStripMode(b.dataset.m); mark(); toast(`Top strip: ${b.querySelector('b').textContent}`);
-  });
-  mark();
-  document.body.append(card);
-}
-{
-  let lp = 0, lpX = 0, lpY = 0;
-  const stop = () => { clearTimeout(lp); lp = 0; };
-  setBody.addEventListener('pointerdown', (e) => {
-    if (!e.target.closest('.set-version')) return;
-    lpX = e.clientX; lpY = e.clientY; stop();
-    lp = setTimeout(() => { lp = 0; navigator.vibrate?.(10); openTopStripTest(); }, 650);
-  });
-  setBody.addEventListener('pointermove', (e) => { if (lp && Math.hypot(e.clientX - lpX, e.clientY - lpY) > 10) stop(); });
-  ['pointerup', 'pointercancel', 'scroll'].forEach((t) => setBody.addEventListener(t, stop, true));
-  setBody.addEventListener('contextmenu', (e) => { if (e.target.closest('.set-version')) e.preventDefault(); });
-}
 
 // ---------- Side menu (the ≡ button) ----------
 // One block per page. Tapping one opens that page and slides the menu away.
