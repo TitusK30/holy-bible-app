@@ -56,10 +56,14 @@ function applySettings() {
   setStatusBar();
 }
 // Status bar (the strip behind the clock) = the theme's background. iOS home-screen apps
-// often ignore edits to an existing theme-color tag, so swap in a fresh tag instead.
+// only read the colour when the app loads, so after a theme change there we reload quietly
+// (see refreshStatusBar); elsewhere a fresh theme-color tag is enough.
+let launchBar = null;
+const standalone = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
 function setStatusBar() {
   const root = document.documentElement;
   const bg = getComputedStyle(root).getPropertyValue('--bg').trim();
+  if (launchBar === null) launchBar = bg.toLowerCase();
   root.style.background = bg;
   const old = document.querySelectorAll('meta[name="theme-color"]');
   if (old.length === 1 && old[0].content.toLowerCase() === bg.toLowerCase() && !old[0].media) return;
@@ -71,7 +75,17 @@ function setStatusBar() {
 }
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applySettings);
 // Re-assert when the app comes back to the front, in case iOS dropped the colour.
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { document.querySelectorAll('meta[name="theme-color"]').forEach((m) => m.remove()); setStatusBar(); } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { document.querySelectorAll('meta[name="theme-color"]').forEach((m) => m.remove()); setStatusBar(); refreshStatusBar(); } });
+// On the iPhone home-screen app, reload (keeping the chapter and scroll spot) when the theme
+// colour no longer matches the one the status bar was painted with at launch.
+function refreshStatusBar() {
+  if (!standalone || launchBar === null) return;
+  const bg = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim().toLowerCase();
+  if (bg === launchBar || document.querySelector('.panel.on')) return;
+  launchBar = bg;
+  try { sessionStorage.setItem('restoreScroll', JSON.stringify({ book: pos.book, ch: pos.ch, top: panes[1].scrollTop })); } catch {}
+  setTimeout(() => location.reload(), 250);
+}
 window.addEventListener('pageshow', () => { document.querySelectorAll('meta[name="theme-color"]').forEach((m) => m.remove()); setStatusBar(); });
 
 // ---------- Navigation helpers ----------
@@ -1109,7 +1123,7 @@ function renderAllNotes() {
   }
 }
 function openPanel(p) { p.classList.add('on'); p.setAttribute('aria-hidden', 'false'); }
-function closePanel(p) { p.classList.remove('on'); p.setAttribute('aria-hidden', 'true'); }
+function closePanel(p) { p.classList.remove('on'); p.setAttribute('aria-hidden', 'true'); if (!document.querySelector('.panel.on')) refreshStatusBar(); }
 document.querySelectorAll('.panel .close-btn').forEach((b) => { b.onclick = () => closePanel(b.closest('.panel')); });
 function openBooks(tab = 'books', keepScroll = false) {
   testament = getBook(pos.book).t;
@@ -1602,6 +1616,11 @@ function parseHash() {
   if (!getBook(pos.book)) pos = { book: 'Jhn', ch: 1 };
   const hp = parseHash();
   await show(hp?.book || pos.book, hp?.ch || pos.ch, hp?.v);
+  try { // back where you were after a theme-change reload
+    const r = JSON.parse(sessionStorage.getItem('restoreScroll') || 'null');
+    sessionStorage.removeItem('restoreScroll');
+    if (r && r.book === pos.book && r.ch === pos.ch) requestAnimationFrame(() => { panes[1].scrollTop = r.top; });
+  } catch {}
   autoSync();
   paintHeaderStreak();
   // newer data files arrived (a new build): reload the chapter on screen if the reader is at its top
