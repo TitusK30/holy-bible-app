@@ -32,7 +32,7 @@ const h = (tag, cls, html) => {
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 // ---------- State ----------
-const DEFAULTS = { votd: true, fs: 20, theme: 'auto', source: 'rcv', hints: false, inline: false, lh: 1.62, font: 'garamond', margin: 'medium', align: 'left' };
+const DEFAULTS = { votd: true, fs: 20, theme: 'auto', source: 'rcv', hints: false, tapOrig: true, inline: false, lh: 1.62, font: 'garamond', margin: 'medium', align: 'left' };
 const settings = { ...DEFAULTS, ...JSON.parse(localStorage.getItem('settings') || '{}') };
 const saveSettings = () => localStorage.setItem('settings', JSON.stringify(settings));
 let pos = JSON.parse(localStorage.getItem('pos') || 'null') || { book: 'Jhn', ch: 1 };
@@ -50,7 +50,8 @@ function applySettings() {
   root.dataset.margin = settings.margin || 'medium';
   root.dataset.align = settings.align || 'left';
   root.dataset.font = settings.font || 'garamond';
-  document.body.classList.toggle('hint', settings.hints);
+  document.body.classList.toggle('hint', settings.hints && settings.tapOrig !== false);
+  document.body.classList.toggle('no-tap-orig', settings.tapOrig === false);
   const meta = document.querySelectorAll('meta[name="theme-color"]');
   const bg = getComputedStyle(root).getPropertyValue('--bg').trim();
   meta.forEach((m) => m.setAttribute('content', bg));
@@ -697,7 +698,7 @@ function resolveTap(chap, x, y) {
     const vn = ve.querySelector('.vn');
     if (vn && rectDist(x, y, vn) <= 2) return null; // the verse number keeps its own tap
     for (const el of ve.querySelectorAll('.fn, .nt')) { const d = rectDist(x, y, el); if (d < md) { md = d; mk = el; } }
-    for (const el of ve.querySelectorAll('.w')) { const d = rectDist(x, y, el); if (d < wdd) { wdd = d; wd = el; } }
+    if (settings.tapOrig !== false) for (const el of ve.querySelectorAll('.w')) { const d = rectDist(x, y, el); if (d < wdd) { wdd = d; wd = el; } }
   }
   if (mk && md <= MARK_FIRST) return mk;      // crowded spot: the marker wins
   if (wd && wdd === 0) return wd;             // right on a word
@@ -768,9 +769,10 @@ pager.addEventListener('click', (e) => {
   const nb = e.target.closest('.note-badge');
   if (nb && verseEl) { openNotes(book, ch, +verseEl.dataset.v); return; }
   document.querySelectorAll('.w.on, .verse.sel').forEach((x) => x.classList.remove('on', 'sel'));
-  const tgt = e.target.closest('.w, .fn, .nt');
+  const tapOrig = settings.tapOrig !== false;
+  const tgt = e.target.closest(tapOrig ? '.w, .fn, .nt' : '.fn, .nt');
   if (tgt && verseEl) { activateTarget(tgt); return; }
-  if (verseEl) {
+  if (verseEl && tapOrig) {
     verseEl.classList.add('sel');
     showVerse(book, ch, +verseEl.dataset.v);
   }

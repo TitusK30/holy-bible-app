@@ -729,6 +729,7 @@ input, textarea { -webkit-user-select: text; user-select: text; -webkit-touch-ca
 .set-row2 { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 13px 16px; border-bottom: 0.5px solid var(--line); }
 .set-row2:last-child { border-bottom: 0; }
 .set-row2.stacked { flex-direction: column; align-items: stretch; gap: 10px; }
+.set-row2.off { opacity: 0.4; pointer-events: none; }
 .set-row2.tap { cursor: pointer; transition: background 0.2s; }
 .set-row2.tap:active { background: var(--accent-soft); }
 .sr-t { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
