@@ -18,7 +18,7 @@
 import { TOGETHER } from './together-config.js';
 import { getStore, saveStore, onReadChange } from './user.js';
 import { getPlan, savePlan, plansList, planLayout, unitDay, ymd } from './plans.js';
-import { computeStreak } from './streak.js';
+import { computeStreak, streakToday } from './streak.js';
 
 // ---------- Codes and ids ----------
 const ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no I, O, 0, 1
@@ -311,7 +311,7 @@ async function profile() {
   const m = me();
   if (!m) throw new Error('Choose a name first.');
   const s = await computeStreak().catch(() => null);
-  return { ...m, streak: s?.count || 0, streakDay: ymd() };
+  return { ...m, streak: s?.count || 0, streakDay: streakToday() };
 }
 
 // Push my changes for one group and fetch everyone's latest.

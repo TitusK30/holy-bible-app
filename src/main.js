@@ -948,7 +948,7 @@ function renderTracker() {
   list.append(seg);
   trackerRows(list, bs, () => paintSummary(summary));
 }
-// the small reading-streak flame (Tracker and Plans only); shows nothing until there is a plan
+// the small reading-streak flame (Tracker and Plans only)
 async function paintStreak(box) {
   const c = await streakChip((el, st) => openSheet(el, st, true));
   box.replaceChildren(...(c ? [c] : []));

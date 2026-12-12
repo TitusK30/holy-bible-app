@@ -177,6 +177,7 @@ export async function renderPlans(list) {
   if (pv.mode === 'all') return renderWhole(list, getPlan(pv.id));
   const plans = plansList();
   const frag = document.createDocumentFragment();
+  { const sk = await streakChip(ctx.openSheet); const w = h('div', 'streak-wrap'); w.append(sk); frag.append(w); }
   if (!plans.length) {
     const e = h('div', 'empty pl-empty', `${I.plan}<p>Read with a plan.</p><p class="sub">Bible chapters, Life-study messages, or both. Anything you mark as read anywhere in the app counts toward it.</p>`);
     const go = h('button', 'pill solid wide', 'Start a reading plan');
@@ -184,8 +185,6 @@ export async function renderPlans(list) {
     e.append(go);
     frag.append(e);
   } else {
-    const sk = await streakChip(ctx.openSheet);
-    if (sk) { const w = h('div', 'streak-wrap'); w.append(sk); frag.append(w); }
     for (const p of plans) frag.append(await planCard(p));
     const add = h('button', 'pl-add', `${I.plus}New plan`);
     add.onclick = () => { pv = { mode: 'pick' }; ctx.rerenderPanel(); };

@@ -294,6 +294,8 @@ export function unitDone(p, u) {
 
 // The day ("YYYY-MM-DD") a reading was done for this plan, or null when it doesn't count (yet).
 export const unitDay = (p, u) => (unitDone(p, u) ? isoDay(doneAt(u)) : null);
+// When (ISO time) a reading was done for this plan, or null when it doesn't count (yet).
+export const unitTime = (p, u) => (unitDone(p, u) ? doneAt(u) : null);
 // The plan as first laid out: each reading day with its smallest pieces (chapters, messages, or message
 // sections), each with a key and a weight. Streaks and shared groups work from this.
 const layoutCache = new Map();
