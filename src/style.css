@@ -80,7 +80,8 @@ svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width:
 #title { font-family: var(--serif); font-size: 21px; font-weight: 500; padding: 6px 10px; border-radius: 10px; color: var(--ink); letter-spacing: 0.1px; }
 #title:active { background: var(--accent-soft); }
 .right { display: flex; align-items: center; }
-.top-btn { font: 500 13px var(--ui); letter-spacing: 0.04em; color: var(--ink-3); padding: 10px 6px; border-radius: 10px; text-transform: lowercase; }
+.top-btn { width: 32px; height: 40px; display: grid; place-items: center; flex: none; color: var(--ink-3); border-radius: 10px; transition: color 0.2s, background 0.2s; }
+.top-btn .top-ico { width: 18px; height: 18px; stroke-width: 1.8; }
 .top-btn:active { background: var(--accent-soft); color: var(--accent); }
 
 /* ---------- Pager ---------- */
@@ -624,7 +625,7 @@ input, textarea { -webkit-user-select: text; user-select: text; -webkit-touch-ca
 
 /* ---------- Top bar: ≡   ‹ 🔈 James 4 ›   🔍 Aa ---------- */
 .menu-ico .dot { fill: currentColor; stroke: none; }
-#topbar .spk { width: 30px; color: var(--ink-2); }
+#topbar .spk { width: 36px; flex: none; color: var(--ink-2); }
 #topbar .spk svg { width: 19px; height: 19px; }
 #topbar #title { padding: 6px 6px; }
 
