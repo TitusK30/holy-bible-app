@@ -1,7 +1,7 @@
 // On-device user data: highlights, notes, reading tracker. Stored in localStorage.
-const KEYS = { hl: 'u.highlights', notes: 'u.notes', read: 'u.read', lsread: 'u.lsread', topics: 'u.topics', lshl: 'u.lshl', lswhl: 'u.lswhl', prayers: 'u.prayers', plans: 'u.plans', lsprog: 'u.lsprog', streak: 'u.streak', together: 'u.together', fnhl: 'u.fnhl', xnotes: 'u.xnotes', lsfix: 'u.lsfix' };
+const KEYS = { hl: 'u.highlights', notes: 'u.notes', read: 'u.read', lsread: 'u.lsread', topics: 'u.topics', lshl: 'u.lshl', lswhl: 'u.lswhl', prayers: 'u.prayers', plans: 'u.plans', lsprog: 'u.lsprog', streak: 'u.streak', together: 'u.together', fnhl: 'u.fnhl', xnotes: 'u.xnotes', lsfix: 'u.lsfix', vhl: 'u.vhl' };
 const load = (k) => { try { return JSON.parse(localStorage.getItem(k) || '{}'); } catch { return {}; } };
-const store = { hl: load(KEYS.hl), notes: load(KEYS.notes), read: load(KEYS.read), lsread: load(KEYS.lsread), topics: load(KEYS.topics), lshl: load(KEYS.lshl), lswhl: load(KEYS.lswhl), prayers: load(KEYS.prayers), plans: load(KEYS.plans), lsprog: load(KEYS.lsprog), streak: load(KEYS.streak), together: load(KEYS.together), fnhl: load(KEYS.fnhl), xnotes: load(KEYS.xnotes), lsfix: load(KEYS.lsfix) };
+const store = { hl: load(KEYS.hl), notes: load(KEYS.notes), read: load(KEYS.read), lsread: load(KEYS.lsread), topics: load(KEYS.topics), lshl: load(KEYS.lshl), lswhl: load(KEYS.lswhl), prayers: load(KEYS.prayers), plans: load(KEYS.plans), lsprog: load(KEYS.lsprog), streak: load(KEYS.streak), together: load(KEYS.together), fnhl: load(KEYS.fnhl), xnotes: load(KEYS.xnotes), lsfix: load(KEYS.lsfix), vhl: load(KEYS.vhl) };
 // plans.js keeps its data here too, so Back up / Restore covers them
 export const getStore = (k) => store[k];
 export const saveStore = (k) => save(k);
@@ -29,6 +29,35 @@ export function setHL(book, ch, v, color) {
   else store.hl[k] = color;
   save('hl');
   return store.hl[k] || null;
+}
+
+// Bible-text highlights, word by word in each verse: { "Jhn.3.16": { n: wordsInVerse, w: { wordIndex: color } } }
+// n is how many words the verse had when it was marked; in a text where the verse has another
+// number of words (another translation), the marks are spread over it in proportion.
+export function getVerseHL(book, ch, v, n) {
+  const e = store.vhl[vkey(book, ch, v)];
+  if (!e) return {};
+  if (!e.n || e.n === n) return e.w || {};
+  const out = {};
+  for (let j = 0; j < n; j++) { const c = e.w[Math.floor((j * e.n) / n)]; if (c) out[j] = c; }
+  return out;
+}
+// parts: [{ v, n, a, b }] word ranges inside verses of one chapter
+export function setVerseHL(book, ch, parts, color) {
+  for (const p of parts) {
+    const k = vkey(book, ch, p.v);
+    const w = { ...getVerseHL(book, ch, p.v, p.n) };
+    for (let i = p.a; i <= p.b; i++) { if (color) w[i] = color; else delete w[i]; }
+    if (Object.keys(w).length) store.vhl[k] = { n: p.n, w }; else delete store.vhl[k];
+  }
+  save('vhl');
+}
+// A whole-verse highlight from before words could be picked becomes a highlight on all of its words.
+export function migrateVerseHL(book, ch, v, n) {
+  const k = vkey(book, ch, v), c = store.hl[k];
+  if (!c || !n) return;
+  if (!store.vhl[k]) { const w = {}; for (let i = 0; i < n; i++) w[i] = c; store.vhl[k] = { n, w }; save('vhl'); }
+  delete store.hl[k]; save('hl');
 }
 
 // Notes: { "Jhn.1.1": [{ id, text, at, edited? }] }
@@ -206,7 +235,7 @@ export function setFnHL(key, a, b, color) {
 }
 
 // Notes on part of a footnote or a Life-study message:
-// { id: { id, type: 'fn'|'ls', book, ch, v, m | slug, n, title, a, b, quote, text, at, edited? } }
+// { id: { id, type: 'fn'|'ls'|'v', book, ch, v, m | slug, n, title, a, b | v2, wa, wb (type v), quote, text, at, edited? } }
 export const xnotesList = () => Object.values(store.xnotes);
 export const getXNote = (id) => store.xnotes[id] || null;
 export function addXNote(src, text) {
@@ -220,7 +249,8 @@ export function editXNote(id, text) {
 export function deleteXNote(id) { const n = store.xnotes[id]; delete store.xnotes[id]; save('xnotes'); return n; }
 export function restoreXNote(n) { if (n?.id) { store.xnotes[n.id] = n; save('xnotes'); } }
 // notes that sit on a footnote (key from fnKey) or a Life-study message ("slug.n")
-export const xnotesFor = (type, key) => xnotesList().filter((x) => x.type === type && (type === 'fn' ? fnKey(x.book, x.ch, x.v, x.m) : `${x.slug}.${x.n}`) === key);
+// (type 'v': notes on words of the Bible text, key "book.ch")
+export const xnotesFor = (type, key) => xnotesList().filter((x) => x.type === type && (type === 'fn' ? fnKey(x.book, x.ch, x.v, x.m) : type === 'v' ? `${x.book}.${x.ch}` : `${x.slug}.${x.n}`) === key);
 
 // Topics: { id: { id, title, note, created, updated, items: [{ id, type: 'v'|'ls'|'fn', ... }] } }
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -239,7 +269,7 @@ export function restoreTopic(t) { if (t?.id) { store.topics[t.id] = t; save('top
 export function addToTopic(id, item) {
   const t = store.topics[id]; if (!t) return false;
   const dup = t.items.some((x) => x.type === item.type && (item.type === 'v'
-    ? x.book === item.book && x.ch === item.ch && x.v === item.v
+    ? x.book === item.book && x.ch === item.ch && x.v === item.v && x.v2 === item.v2 && x.wa === item.wa && x.wb === item.wb
     : item.type === 'fn'
       ? x.book === item.book && x.ch === item.ch && x.v === item.v && x.m === item.m && x.a === item.a && x.b === item.b
       : x.slug === item.slug && x.n === item.n && x.a === item.a && x.b === item.b));

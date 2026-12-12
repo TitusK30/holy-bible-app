@@ -8,7 +8,7 @@ import {
 } from './data.js';
 import { describeMorph } from './morph.js';
 import {
-  COLORS, getHL, setHL, getNotes, addNote, editNote, deleteNote, restoreNote, allNotes,
+  COLORS, getVerseHL, setVerseHL, migrateVerseHL, getNotes, addNote, editNote, deleteNote, restoreNote, allNotes,
   readDate, toggleRead, readCount, lsReadDate, toggleLsRead, lsReadCount, lsReadTotal, getLsHL, setLsHL, migrateLs, remapLs, topicsList, getTopic, createTopic, updateTopic, deleteTopic, restoreTopic, addToTopic, removeFromTopic, exportAll, importAll, fmtDate,
   prayersList, getPrayer, addPrayer, editPrayer, toggleAmen, deletePrayer, addPrayerNote, editPrayerNote, deletePrayerNote, onReadChange, lsSecDates, setLsSections, lsPartly,
   fnKey, getFnHL, setFnHL, xnotesList, getXNote, addXNote, editXNote, deleteXNote, restoreXNote, xnotesFor,
@@ -178,6 +178,7 @@ async function renderChapter(book, ch) {
     decorateVerse(ve, book, ch, v);
     el.append(ve);
   });
+  chapSetup(el, book, ch);
   const nx = step(book, ch, 1);
   const mark = h('button', 'mark-read');
   mark.dataset.book = book; mark.dataset.ch = ch;
@@ -414,13 +415,18 @@ function splitWords(el) {
 function paintFn(item) {
   const f = item._fn;
   if (!f) return;
-  const hl = f.getHL();
+  const hl = f.getHL(), brk = f.brk; // brk: words that start a new paragraph (a verse)
   f.words.forEach((el, i) => {
     COLORS.forEach((c) => el.classList.remove('hl-' + c));
     if (hl[i]) el.classList.add('hl-' + hl[i]);
     // round only the two ends of a highlighted run, so it reads as one smooth stroke
-    el.classList.toggle('hl-s', !!hl[i] && hl[i - 1] !== hl[i]);
-    el.classList.toggle('hl-e', !!hl[i] && hl[i + 1] !== hl[i]);
+    el.classList.toggle('hl-s', !!hl[i] && (hl[i - 1] !== hl[i] || !!brk?.has(i)));
+    el.classList.toggle('hl-e', !!hl[i] && (hl[i + 1] !== hl[i] || !!brk?.has(i + 1)));
+  });
+  // the spaces between two words of the same color take that color too
+  f.gaps?.forEach((g) => {
+    const c = hl[g.p] && hl[g.p] === hl[g.n] ? hl[g.p] : null;
+    COLORS.forEach((x) => g.el.classList.toggle('hl-' + x, x === c));
   });
   paintXNotes(f.words, f.notes(), f.tx);
 }
@@ -448,7 +454,8 @@ const fnHandles = ['a', 'b'].map((end) => { const x = h('div', 'fn-h fn-h-' + en
 // lines = true keeps the layout of what was picked (for Copy / Share): a heading, the Scripture
 // Reading line and each paragraph stand apart with a blank line between them; a line break stays one.
 function fnSelText(lines = false) {
-  const { words, tx } = fnSel.item._fn;
+  const { words, tx, text } = fnSel.item._fn;
+  if (text) return text(fnSel.a, fnSel.b); // Bible text: its own spacing between verses
   const ws = words.slice(fnSel.a, fnSel.b + 1);
   if (!lines) return ws.map((w) => w.textContent).join('').replace(/\s+/g, ' ').trim();
   const blockOf = (w) => w.closest('p,h1,h2,h3,h4,h5,h6,li,blockquote,div,section') || tx;
@@ -478,6 +485,7 @@ function fnPaintSel() {
   if (!fnSel) { fnHandles.forEach((x) => x.remove()); return; }
   const ws = fnSel.item._fn.words;
   for (let i = fnSel.a; i <= fnSel.b; i++) if (ws[i]) { ws[i].classList.add('sel'); fnPainted.push(ws[i]); }
+  for (const g of fnSel.item._fn.gaps || []) if (g.p >= fnSel.a && g.n <= fnSel.b) { g.el.classList.add('sel'); fnPainted.push(g.el); }
   ws[fnSel.a]?.classList.add('sel-s');
   ws[fnSel.b]?.classList.add('sel-e');
   fnPlaceHandles();
@@ -563,15 +571,24 @@ addEventListener('scroll', () => { if (fnSel && !fnDrag) requestAnimationFrame(f
 addEventListener('resize', () => { if (fnSel) { fnPaintSel(); fnPlaceBar(); } });
 const fnSrc = () => fnSel.item._fn.src(fnSel.a, fnSel.b);
 fnBar.querySelector('[data-a="done"]').onclick = fnClearSel;
-fnBar.querySelector('[data-a="note"]').onclick = () => { const src = { ...fnSrc(), quote: fnSelText() }; fnClearSel(); openXNote(src); };
+fnBar.querySelector('[data-a="note"]').onclick = () => {
+  const f = fnSel.item._fn, { a, b } = fnSel, src = { ...fnSrc(), quote: fnSelText() };
+  fnClearSel();
+  if (f.note) f.note(a, b, src); else openXNote(src);
+};
 fnBar.querySelector('[data-a="topic"]').onclick = () => { openTopicPicker({ ...fnSrc(), text: fnSelText() }, fnClearSel); };
 fnBar.querySelector('[data-a="copy"]').onclick = async (e) => {
   const f = fnSel.item._fn, lab = e.currentTarget.querySelector('span');
-  try { const t = fnSelText(true); await navigator.clipboard.writeText(`${t}${fnCiteSep(t)}— ${f.cite()}`); lab.textContent = 'Copied'; setTimeout(() => { lab.textContent = 'Copy'; }, 900); } catch {}
+  try {
+    const t = fnSelText(true);
+    await navigator.clipboard.writeText(f.fmt ? f.fmt(t, fnSel.a, fnSel.b) : `${t}${fnCiteSep(t)}— ${f.cite()}`);
+    lab.textContent = 'Copied'; setTimeout(() => { lab.textContent = 'Copy'; }, 900);
+  } catch {}
 };
-// "selected words"\n— Galatians 6:1, note 1a  /  — Life-Study of Genesis, message 2
+// "selected words"\n— Galatians 6:1, note 1a  /  — Life-Study of Genesis, message 2  /  "words" (John 1:4-5)
 fnBar.querySelector('[data-a="share"]').onclick = () => {
-  const t = fnSelText(true), text = `"${t}"${fnCiteSep(t)}— ${fnSel.item._fn.cite()}`;
+  const f = fnSel.item._fn, t = fnSelText(true);
+  const text = f.fmt ? f.fmt(t, fnSel.a, fnSel.b) : `"${t}"${fnCiteSep(t)}— ${f.cite()}`;
   fnClearSel();
   shareText(text, 'Copied');
 };
@@ -582,7 +599,7 @@ function fnStartDrag(mode, anchor, off = 0) {
   fnBar.classList.remove('on');
   document.body.classList.add('fn-dragging');
   const item = fnSel.item, f = item._fn;
-  const sc = item.closest('.sheet-body, .peek-body, #ls-body');
+  const sc = item.closest('.sheet-body, .peek-body, #ls-body, .pane');
   cancelAnimationFrame(fnRaf);
   const loop = () => {
     if (!fnDrag || !fnSel) return;
@@ -635,7 +652,13 @@ function fnSelectable(box) {
   if (box._fnSel) return;
   box._fnSel = true;
   let timer = null, start = null;
-  const fwOf = (t) => t?.closest?.('.fw');
+  // a hold or tap on the space (or footnote letter) between two words of the Bible text counts as a word next to it
+  const fwOf = (t) => {
+    const w = t?.closest?.('.fw');
+    if (w) return w;
+    const g = t?.closest?.('.fsp, .fn[data-p]');
+    return g ? g.closest('.fn-sel-ok')?._fn?.words[+g.dataset.p] || null : null;
+  };
   box.addEventListener('pointerdown', (e) => {
     const w = fwOf(e.target);
     if (!w || fnDrag) return;
@@ -649,6 +672,7 @@ function fnSelectable(box) {
       if (fnSel && fnSel.item !== item) fnClearSel();
       const i = +w.dataset.i;
       fnSel = { item, a: i, b: i };
+      box._onHold?.();
       navigator.vibrate?.(8);
       fnPaintSel();
       fnStartDrag('ext', i);
@@ -675,6 +699,104 @@ function fnSelectable(box) {
 // the selection goes away when its pop-up closes
 new MutationObserver(() => { if (fnSel && !fnSel.item.isConnected) fnClearSel(); }).observe(document.body, { childList: true, subtree: true });
 
+// ---------- Bible text: hold and drag over the words, the same way as footnotes and Life-study ----------
+// Each verse's words become .fw spans numbered through the whole chapter; the spaces between them
+// become .fsp spans, so a highlight runs on as one band. Highlights are kept per verse and word
+// (u.vhl), so a verse keeps its marks however the chapter around it is laid out.
+function splitVerse(vt, words, gaps) {
+  const first = words.length;
+  const tw = document.createTreeWalker(vt, NodeFilter.SHOW_TEXT, {
+    acceptNode: (n) => (n.parentNode.closest('.fn, .nt') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT),
+  });
+  const nodes = [];
+  while (tw.nextNode()) nodes.push(tw.currentNode);
+  const gap = (txt) => {
+    const g = h('span', 'fsp'); g.textContent = txt;
+    if (words.length > first) { g.dataset.p = words.length - 1; words[words.length - 1]._sp = true; gaps.push({ el: g, p: words.length - 1, n: words.length }); }
+    return g;
+  };
+  for (const tn of nodes) {
+    if (!tn.nodeValue) continue;
+    const frag = document.createDocumentFragment();
+    for (const part of tn.nodeValue.match(/\S+\s*|\s+/g) || []) {
+      if (!part.trim()) { frag.append(gap(part)); continue; }
+      const w = h('span', 'fw'); w.dataset.i = words.length; w.textContent = part;
+      if (/\s$/.test(part)) w._sp = true;
+      words.push(w);
+      frag.append(w);
+    }
+    tn.replaceWith(frag);
+  }
+  // a space at the very end of a verse joins nothing
+  while (gaps.length && gaps[gaps.length - 1].n >= words.length) gaps.pop();
+  // a footnote letter between two marked words is colored with them, so the band doesn't break there
+  let last = -1;
+  for (const el of vt.querySelectorAll('.fw, .fn')) {
+    if (el.classList.contains('fw')) { last = +el.dataset.i; continue; }
+    if (last >= first && last + 1 < words.length) gaps.push({ el, p: last, n: last + 1 });
+    // holding a footnote letter picks the word next to it
+    if (words.length > first) el.dataset.p = last >= first ? last : first;
+  }
+}
+function chapSetup(el, book, ch) {
+  const words = [], gaps = [], vs = {}, brk = new Set();
+  for (const ve of el.querySelectorAll('.verse')) {
+    const v = +ve.dataset.v, vt = $('.vt', ve), first = words.length;
+    if (vt) splitVerse(vt, words, gaps);
+    vs[v] = [first, words.length - first];
+    brk.add(first);
+    migrateVerseHL(book, ch, v, words.length - first);
+  }
+  const order = Object.keys(vs).map(Number).sort((a, b) => a - b);
+  // word number in the chapter <-> [verse, word number in the verse]
+  const loc = (i) => { let v = order[0]; for (const x of order) { if (vs[x][0] <= i && vs[x][1]) v = x; else if (vs[x][0] > i) break; } return [v, i - vs[v][0]]; };
+  const gi = (v, i) => { const e = vs[v] || vs[order[order.length - 1]]; return e[0] + Math.max(0, Math.min(i, e[1] - 1)); };
+  const parts = (a, b) => order.filter((v) => vs[v][1] && vs[v][0] <= b && vs[v][0] + vs[v][1] - 1 >= a)
+    .map((v) => ({ v, n: vs[v][1], a: Math.max(a, vs[v][0]) - vs[v][0], b: Math.min(b, vs[v][0] + vs[v][1] - 1) - vs[v][0] }));
+  const whole = (a, b) => { const [v, wa] = loc(a), [v2, wb] = loc(b); return v === v2 && wa === 0 && wb === vs[v][1] - 1 ? v : 0; };
+  const cite = (a, b) => { const v = loc(a)[0], v2 = loc(b)[0]; return refLabel(book, ch, v) + (v2 > v ? '-' + v2 : ''); };
+  el._fn = {
+    tx: el, words, gaps, brk, vs, gi,
+    getHL: () => {
+      const m = {};
+      for (const v of order) { const [f, n] = vs[v]; if (!n) continue; const hv = getVerseHL(book, ch, v, n); for (const k in hv) if (+k < n) m[f + +k] = hv[k]; }
+      return m;
+    },
+    setHL: (a, b, c) => setVerseHL(book, ch, parts(a, b), c),
+    notes: () => xnotesFor('v', `${book}.${ch}`).map((x) => ({ ...x, a: gi(x.v, x.wa), b: gi(x.v2 ?? x.v, x.wb) })),
+    // exactly one whole verse is saved the way a verse always was; anything else keeps its words
+    src: (a, b) => {
+      const wv = whole(a, b);
+      if (wv) return { type: 'v', book, ch, v: wv };
+      const [v, wa] = loc(a), [v2, wb] = loc(b);
+      return { type: 'v', book, ch, v, v2, wa, wb };
+    },
+    note: (a, b, src) => { const wv = whole(a, b); if (wv) openNotes(book, ch, wv, true); else openXNote(src); },
+    cite: () => cite(fnSel.a, fnSel.b),
+    // words of the selection, with a space where a verse ends and the next begins
+    text: (a, b) => {
+      let out = '', pv = null;
+      for (let i = a; i <= b; i++) {
+        const v = loc(i)[0];
+        if (pv != null && v !== pv && !/\s$/.test(out)) out += ' ';
+        out += words[i].textContent + (words[i]._sp && i < b && !/\s$/.test(words[i].textContent) ? ' ' : '');
+        pv = v;
+      }
+      return out.replace(/\s+/g, ' ').trim();
+    },
+    // "selected words" (John 3:16)  /  (John 3:16-17)
+    fmt: (t, a, b) => `"${t}" (${cite(a, b)})`,
+  };
+  el.classList.add('fn-sel-ok');
+  paintFn(el);
+}
+// after "Go to" from a note or topic: flash the words on the chapter now on screen
+function flashWords(it) {
+  const art = [...panes[1].querySelectorAll('.chapter')].find((x) => x.dataset.book === it.book && +x.dataset.ch === it.ch);
+  const f = art?._fn;
+  if (f) fnFlash(art, f.gi(it.v, it.wa), f.gi(it.v2 ?? it.v, it.wb));
+}
+
 // ---------- Notes on part of a footnote or a Life-study message (a card over the page) ----------
 // src: where a new note goes; id: an existing note. opts.go adds a button to open its footnote or message.
 function openXNote(src, id, opts = {}) {
@@ -682,7 +804,7 @@ function openXNote(src, id, opts = {}) {
   const s = n || src;
   if (!s) return;
   const box = h('div', 'xn-peek');
-  box.append(h('div', 'peek-title', `${esc(xLabel(s))} <span class="peek-sub">${s.type === 'fn' ? 'Footnote' : 'Life-study'}</span>`));
+  box.append(h('div', 'peek-title', `${esc(xLabel(s))} <span class="peek-sub">${xKind(s)}</span>`));
   if (s.quote) box.append(h('blockquote', 'xn-quote', esc(s.quote)));
   if (n) box.append(h('div', 'nc-date', `${esc(fmtDate(n.at, true))}${n.edited ? ' · edited' : ''}`));
   const ta = h('textarea', 'xn-ta');
@@ -699,7 +821,7 @@ function openXNote(src, id, opts = {}) {
     foot.append(del);
   }
   if (n && opts.go) {
-    const go = h('button', 'pill', s.type === 'fn' ? 'Go to footnote' : 'Open message');
+    const go = h('button', 'pill', s.type === 'fn' ? 'Go to footnote' : s.type === 'v' ? 'Go to verse' : 'Open message');
     go.onclick = () => goToSource(n, { label: 'Notes', go: backToPage('notes', $('#book-list').scrollTop) });
     foot.append(go);
   }
@@ -717,8 +839,6 @@ function openXNote(src, id, opts = {}) {
 }
 
 function decorateVerse(ve, book, ch, v) {
-  const c = getHL(book, ch, v);
-  COLORS.forEach((x) => ve.classList.toggle('hl-' + x, x === c));
   ve.querySelector('.note-badge')?.remove();
   const n = getNotes(book, ch, v).length;
   if (n) {
@@ -1083,7 +1203,7 @@ function endTapPreview() {
 }
 pager.addEventListener('pointerdown', (e) => {
   endTapPreview();
-  if (e.button > 0 || !e.isPrimary) return;
+  if (e.button > 0 || !e.isPrimary || fnSel) return;
   const chap = e.target.closest('.chapter');
   if (!chap || e.target.closest('button, a, .note-badge, .verse-strip, .chap-nav, .chap-head')) return;
   const el = resolveTap(chap, e.clientX, e.clientY);
@@ -1149,12 +1269,16 @@ pager.addEventListener('click', (e) => {
 
 // ---------- Long-press verse menu (highlight, note, copy) ----------
 let suppressClick = false;
+fnSelectable(pager);
+// a hold on a word starts picking words: it doesn't also open the word's Greek / Hebrew
+pager._onHold = () => { endTapPreview(); clearTimeout(pressTimer); pressTimer = null; tapSwallowUntil = performance.now() + 700; };
 const vmenu = h('div', 'vmenu');
 document.body.append(vmenu);
 let pressTimer = null, pressStart = null;
 pager.addEventListener('pointerdown', (e) => {
   const ve = e.target.closest('.verse');
-  if (!ve || e.target.closest('.note-badge')) return;
+  // holding a word picks words (like footnotes); holding the verse number opens this menu
+  if (!ve || fnSel || e.target.closest('.note-badge, .xn-badge, .fw, .fsp, .fn[data-p]')) return;
   pressStart = { x: e.clientX, y: e.clientY };
   clearTimeout(pressTimer);
   pressTimer = setTimeout(() => {
@@ -1180,7 +1304,9 @@ function openVerseMenu(ve) {
   const book = chap.dataset.book, ch = +chap.dataset.ch, v = +ve.dataset.v;
   document.querySelectorAll('.verse.pressed').forEach((x) => x.classList.remove('pressed'));
   ve.classList.add('pressed');
-  const cur = getHL(book, ch, v);
+  const vn = chap._fn?.vs[v]?.[1] || 0;
+  const vh = getVerseHL(book, ch, v, vn), vc = new Set(Array.from({ length: vn }, (_, i) => vh[i] || ''));
+  const cur = vc.size === 1 ? [...vc][0] || null : null;
   vmenu.innerHTML = `<div class="vm-ref">${esc(refLabel(book, ch, v))}</div>
     <div class="vm-colors">${COLORS.map((c) => `<button class="dot c-${c}${cur === c ? ' on' : ''}" data-c="${c}" aria-label="${c}"></button>`).join('')}
       <button class="dot clear${cur ? '' : ' on'}" data-c="" aria-label="No highlight"></button></div>
@@ -1201,7 +1327,11 @@ function openVerseMenu(ve) {
   vmenu.classList.add('on');
   scrim.classList.add('on', 'light');
   vmenu.querySelectorAll('[data-c]').forEach((b) => {
-    b.onclick = () => { setHL(book, ch, v, b.dataset.c || null); refreshVerse(book, ch, v); closeVerseMenu(); };
+    b.onclick = () => {
+      const c = b.dataset.c && b.dataset.c !== cur ? b.dataset.c : null;
+      if (vn) { setVerseHL(book, ch, [{ v, n: vn, a: 0, b: vn - 1 }], c); repaintFns(); }
+      closeVerseMenu();
+    };
   });
   vmenu.querySelector('[data-a="note"]').onclick = () => { closeVerseMenu(); openNotes(book, ch, v, true); };
   vmenu.querySelector('[data-a="topic"]').onclick = () => { closeVerseMenu(); openTopicPicker({ type: 'v', book, ch, v }); };
@@ -1505,7 +1635,7 @@ function renderAllNotes() {
   };
   for (const n of all) {
     if (n.x) {
-      const b = h('button', 'all-note xn', `<div class="r"><span class="lbl"><i class="k">${n.type === 'fn' ? 'Footnote' : 'Life-study'}</i>${esc(xLabel(n))}</span><span>${esc(fmtDate(n.edited || n.at))}</span></div><div class="q">${esc(n.quote || '')}</div><div class="x">${esc(n.text)}</div>`);
+      const b = h('button', 'all-note xn', `<div class="r"><span class="lbl"><i class="k">${xKind(n)}</i>${esc(xLabel(n))}</span><span>${esc(fmtDate(n.edited || n.at))}</span></div><div class="q">${esc(n.quote || '')}</div><div class="x">${esc(n.text)}</div>`);
       const repaint = () => { repaintFns(); if (lsCur) paintLsHL(); };
       let gone = null;
       swipeRow(b, () => openXNote(null, n.id, { go: true }),
@@ -2568,6 +2698,7 @@ async function goToSource(it, back) {
     closePanel(lsPanel);
     closePanel(booksPanel);
     await show(it.book, it.ch, it.v);
+    if (it.type === 'v' && it.wa != null) flashWords(it);
     if (it.type === 'fn') await openFootnote(it.book, it.ch, it.v, 0, { mark: it.m, flash: it.a != null ? [it.a, it.b] : null });
   }
   if (back) showBackPill(back.label, back.go, true);
@@ -2778,8 +2909,9 @@ function toast(msg, action) {
   requestAnimationFrame(() => t.classList.add('on'));
   setTimeout(hide, action ? 4500 : 1700);
 }
+const xKind = (it) => (it.type === 'v' ? 'Verse' : it.type === 'fn' ? 'Footnote' : 'Life-study');
 function itemLabel(it) {
-  return it.type === 'v' ? refLabel(it.book, it.ch, it.v) : it.type === 'fn' ? `${refLabel(it.book, it.ch, it.v)} · note ${it.m}` : `${it.title || 'Life-study'} · message ${it.n}`;
+  return it.type === 'v' ? refLabel(it.book, it.ch, it.v) + (it.v2 > it.v ? '-' + it.v2 : '') : it.type === 'fn' ? `${refLabel(it.book, it.ch, it.v)} · note ${it.m}` : `${it.title || 'Life-study'} · message ${it.n}`;
 }
 const xLabel = itemLabel;
 // A small sheet to choose a topic (or start a new one) for a verse or Life-study passage.
@@ -2904,7 +3036,7 @@ async function renderTopicDetail(list, t) {
   const textCache = {};
   for (const it of t.items) {
     const card = h('div', 'topic-item');
-    const head = h('div', 'ti-head', `<span class="k">${it.type === 'v' ? 'Verse' : it.type === 'fn' ? 'Footnote' : 'Life-study'}</span><b>${esc(itemLabel(it))}</b>`);
+    const head = h('div', 'ti-head', `<span class="k">${xKind(it)}</span><b>${esc(itemLabel(it))}</b>`);
     const x = h('button', 'ti-x', '<svg viewBox="0 0 24 24"><path d="M8 8l8 8M16 8l-8 8"/></svg>');
     x.setAttribute('aria-label', 'Remove');
     x.onclick = (e) => {
@@ -2915,7 +3047,8 @@ async function renderTopicDetail(list, t) {
     head.append(x);
     const body = h('div', 'ti-text');
     card.append(head, body);
-    if (it.type === 'v') loadText(settings.source, it.book).then((tx) => { body.innerHTML = safeInline(tx.chapters[it.ch - 1]?.[it.v - 1] || ''); }).catch(() => {});
+    if (it.type === 'v' && it.wa != null) body.textContent = it.text || '';
+    else if (it.type === 'v') loadText(settings.source, it.book).then((tx) => { body.innerHTML = safeInline(tx.chapters[it.ch - 1]?.[it.v - 1] || ''); }).catch(() => {});
     else body.textContent = it.text;
     // open the verse, footnote or passage, with a pill at the top to come back to this topic
     card.onclick = () => goToSource(it, { label: t.title, go: backToPage('topics', $('#book-list').scrollTop, t.id) });
