@@ -14,6 +14,7 @@ import { getStore, saveStore } from './user.js';
 const DAY_START = 4; // hour a new streak day begins
 // The streak day ("YYYY-MM-DD") a moment belongs to: before 4 AM still counts as the previous day.
 export function streakDayOf(t = new Date()) {
+  if (t == null || t === '') return null; // unread: new Date(null) would be 1970 and look "read ahead"
   const d = new Date(t);
   if (isNaN(d)) return null;
   if (d.getHours() < DAY_START) d.setDate(d.getDate() - 1);
