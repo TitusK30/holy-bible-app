@@ -688,9 +688,6 @@ input, textarea { -webkit-user-select: text; user-select: text; -webkit-touch-ca
 .panel-head .hd-streak[hidden] { display: none; }
 .panel-head .hd-streak .streak-chip { margin: 0; padding: 4px 3px; }
 .panel-head .hd-streak .flame-n { width: 21px; height: 25px; }
-#topbar .hd-streak { width: 28px; height: 40px; display: grid; place-items: center; flex: none; }
-#topbar .hd-streak .streak-chip { margin: 0; padding: 4px 3px; }
-#topbar .hd-streak .flame-n { width: 21px; height: 25px; }
 #topbar #title.long { font-size: 18px; letter-spacing: -0.2px; padding: 6px 4px; }
 
 
@@ -980,7 +977,10 @@ input, textarea { -webkit-user-select: text; user-select: text; -webkit-touch-ca
 }
 #drawer.on { transform: none; visibility: visible; transition: transform 0.38s var(--ease); }
 #drawer.drag { transition: none; }
-.dr-head { padding: calc(env(safe-area-inset-top) + 22px) 24px 14px; }
+.dr-head { padding: calc(env(safe-area-inset-top) + 22px) 24px 14px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.dr-head .hd-streak { width: 36px; height: 36px; display: grid; place-items: center; flex: none; margin: -6px -8px -6px 0; }
+.dr-head .hd-streak .streak-chip { margin: 0; padding: 4px; }
+.dr-head .hd-streak .flame-n { width: 24px; height: 28px; }
 .dr-title { font: 500 25px var(--serif); color: var(--ink); letter-spacing: 0.1px; }
 .dr-list { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 4px 12px calc(env(safe-area-inset-bottom) + 20px); display: flex; flex-direction: column; gap: 4px; }
 .dr-item { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 56px; padding: 8px 12px; border-radius: 16px; text-align: left; color: var(--ink); transition: background 0.2s, transform 0.15s; }
@@ -1230,12 +1230,3 @@ button.ls-title:active { background: var(--accent-soft); }
 /* a sheet opened from a full page (streak, group member) sits above that page */
 body.sheet-over #scrim { z-index: 45; }
 body.sheet-over #sheet { z-index: 46; }
-/* very narrow phones: tighten the top bar so the title keeps its room next to the streak flame */
-@media (max-width: 350px) {
-  #topbar { padding-left: 4px; padding-right: 4px; }
-  #topbar .icon-btn { width: 34px; }
-  #topbar .top-btn { padding: 10px 3px; }
-  #topbar .hd-streak { width: 24px; }
-  #topbar .title-wrap .icon-btn.small:not(.spk) { width: 22px; }
-  #topbar .spk { width: 26px; }
-}

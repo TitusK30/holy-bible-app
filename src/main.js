@@ -403,19 +403,11 @@ async function show(book, ch, verse, opts = {}) {
   panes[2].scrollTop = 0;
 }
 
-// Recovery Version style short names, used in the top bar only when the full name doesn't fit
-const SHORT = { Deu: 'Deut.', Jos: 'Josh.', Jdg: 'Judg.', '1Sa': '1 Sam.', '2Sa': '2 Sam.', '1Ch': '1 Chron.', '2Ch': '2 Chron.', Neh: 'Neh.', Est: 'Esth.', Psa: 'Psa.', Pro: 'Prov.', Ecc: 'Eccl.', Sng: 'S.S.', Isa: 'Isa.', Jer: 'Jer.', Lam: 'Lam.', Ezk: 'Ezek.', Oba: 'Obad.', Hab: 'Hab.', Zep: 'Zeph.', Zec: 'Zech.', Mal: 'Mal.', Mat: 'Matt.', Rom: 'Rom.', '1Co': '1 Cor.', '2Co': '2 Cor.', Gal: 'Gal.', Eph: 'Eph.', Php: 'Phil.', Col: 'Col.', '1Th': '1 Thes.', '2Th': '2 Thes.', '1Ti': '1 Tim.', '2Ti': '2 Tim.', Phm: 'Philem.', Heb: 'Heb.', '1Pe': '1 Pet.', '2Pe': '2 Pet.', Rev: 'Rev.', Gen: 'Gen.', Exo: 'Exo.', Lev: 'Lev.', Num: 'Num.', Dan: 'Dan.' };
-let titleAt = null;
 function setTitle(book, ch) {
   const t = $('#title');
-  titleAt = [book, ch];
   t.textContent = refLabel(book, ch);
-  t.setAttribute('aria-label', `${t.textContent}. Choose book and chapter`);
   t.classList.toggle('long', t.textContent.length > 12);
-  if (t.scrollWidth > t.clientWidth + 1 && SHORT[book]) { t.textContent = `${SHORT[book]} ${ch}`; t.classList.toggle('long', t.textContent.length > 12); }
 }
-addEventListener('resize', () => { if (titleAt) setTitle(...titleAt); });
-document.fonts?.ready.then(() => { if (titleAt) setTitle(...titleAt); });
 
 function focusVerse(v, pane = panes[1], smooth) {
   const ve = pane.querySelector(`.verse[data-v="${v}"]`);
@@ -887,7 +879,7 @@ let panelTab = 'books';
 function renderPanel() {
   $('#books-title').textContent = PAGES.find((p) => p.tab === panelTab)?.title || 'Bible';
   $('#books-top').hidden = !(panelTab === 'books' || panelTab === 'study');
-  $('#panel-streak').hidden = !(panelTab === 'plans' || panelTab === 'reading');
+  $('#panel-streak').hidden = !['plans', 'reading', 'books', 'study'].includes(panelTab);
   if (!$('#panel-streak').hidden) paintHeaderStreak();
   if (panelTab === 'books') renderBooks();
   else if (panelTab === 'reading') renderTracker();
@@ -1557,16 +1549,15 @@ function openGroupView(code) {
   panelTab = 'together'; renderPanel();
 }
 addEventListener('streak-changed', () => refreshReadViews());
-// the streak flame in the reading page's top bar (fixed-size slot so the title never shifts) and in the
-// Plans / Tracker top bar
+// the streak flame in the side menu's title row and in the Bible, Life-Study, Plans and Tracker top bars
 let hdTimer;
 function paintHeaderStreak() {
   clearTimeout(hdTimer);
   hdTimer = setTimeout(async () => {
-    // the Plans / Tracker one sits left of Done and opens its sheet above the page
-    const cs = await streakChips((el, st) => openSheet(el, st), (el, st) => openSheet(el, st, true)).catch(() => null);
+    // both open their sheet above any full page; the side menu closes first
+    const cs = await streakChips((el, st) => { closeDrawer(); openSheet(el, st, true); }, (el, st) => openSheet(el, st, true)).catch(() => null);
     if (!cs) return;
-    $('#hd-streak')?.replaceChildren(cs[0]);
+    $('#dr-streak')?.replaceChildren(cs[0]);
     $('#panel-streak')?.replaceChildren(cs[1]);
   }, 40);
 }
