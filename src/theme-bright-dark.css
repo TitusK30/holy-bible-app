@@ -1,0 +1,41 @@
+/* ======================================================================
+   "Bright Dark": the Bright theme exactly, with dark backgrounds.
+   Chosen as theme 'bright-dark', applied as data-theme='bright' + data-shade='dark',
+   so every Bright rule (theme-bright.css, celebrate.js) still applies; this file
+   only swaps the light colours for dark ones. Bright itself is untouched.
+   ====================================================================== */
+:root[data-theme='bright'][data-shade='dark'] {
+  --bg: #131f24; --bg-2: #1b2a31; --card: #1b2a31; --ink: #f1f7fb; --ink-2: #a9bac3; --ink-3: #6f838c;
+  --line: #37464f; --accent: #49c0f8; --accent-soft: rgba(28, 176, 246, 0.16); --gold: #ffb020;
+  --g-d: #58a700; --g-soft: #253d17;
+  --b-d: #49c0f8; --b-soft: #163447; --b-edge: #2a6f93;
+  --scrim: rgba(0, 0, 0, 0.5); --shadow: 0 -8px 40px rgba(0, 0, 0, 0.55);
+  --scrim-top: #0a1012; --scrim-top-light: #10191d; --peek-top: #0d1518; --peek-top-2: #070b0d;
+  --hl-yellow: rgba(255, 200, 0, 0.22); --hl-green: rgba(88, 204, 2, 0.2); --hl-blue: rgba(28, 176, 246, 0.22);
+  --hl-pink: rgba(255, 111, 168, 0.2); --hl-violet: rgba(206, 130, 255, 0.22);
+  --ice-a: #d9ecf8; --ice-b: #8dbfe3; --ice-edge: #9ccbec; --ice-ink: #1f4a6e;
+  color-scheme: dark;
+}
+/* Light fills in Bright that would glare on a dark page */
+:root[data-theme='bright'][data-shade='dark'] .pill,
+:root[data-theme='bright'][data-shade='dark'] .pill:active,
+:root[data-theme='bright'][data-shade='dark'] .chap-grid button { background: var(--card); }
+:root[data-theme='bright'][data-shade='dark'] .pill.solid { background: var(--g); }
+:root[data-theme='bright'][data-shade='dark'] .pill.ghost { background: transparent; }
+:root[data-theme='bright'][data-shade='dark'] .pill:disabled { background: var(--line); }
+:root[data-theme='bright'][data-shade='dark'] .chap-grid button.cur { background: var(--b); }
+:root[data-theme='bright'][data-shade='dark'] .mark-read.done,
+:root[data-theme='bright'][data-shade='dark'] .pl-mini.done { color: var(--g); box-shadow: 0 3px 0 #3f7a14; }
+:root[data-theme='bright'][data-shade='dark'] .mark-read.done { box-shadow: 0 4px 0 #3f7a14; }
+:root[data-theme='bright'][data-shade='dark'] :is(.pl-prog span, .pl-cheer, .pl-done b) { color: var(--g); }
+:root[data-theme='bright'][data-shade='dark'] .note-card { background: #2a2a14; }
+:root[data-theme='bright'][data-shade='dark'] .chip.good { color: var(--g); }
+:root[data-theme='bright'][data-shade='dark'] .chip.warn { background: #3d2a0c; color: #ffb547; }
+:root[data-theme='bright'][data-shade='dark'] .dr-ico { background: color-mix(in srgb, var(--c) 20%, var(--bg)); }
+:root[data-theme='bright'][data-shade='dark'] .dr-item.on .dr-ico { background: var(--c); }
+:root[data-theme='bright'][data-shade='dark'] .chip.on { color: #fff; }
+
+/* ---------- Settings: 8 themes in two rows of four ---------- */
+.set-themes { grid-template-columns: repeat(4, 1fr); gap: 12px 4px; }
+.st-sw { width: 46px; height: 46px; }
+.st-theme > span:last-child { white-space: nowrap; }

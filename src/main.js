@@ -1,5 +1,6 @@
 import './style.css';
 import './theme-bright.css';
+import './theme-bright-dark.css';
 import './celebrate.js';
 import {
   loadBooks, getBooks, getBook, loadText, loadOrig, lookupLex, tokenize, alignTokens,
@@ -46,7 +47,9 @@ function applySettings() {
   const root = document.documentElement;
   const dark = matchMedia('(prefers-color-scheme: dark)').matches;
   const theme = settings.theme === 'auto' ? (dark ? 'night' : 'paper') : settings.theme;
-  root.dataset.theme = theme;
+  // "Bright Dark" is the Bright theme with dark colours on top (theme-bright-dark.css).
+  root.dataset.theme = theme === 'bright-dark' ? 'bright' : theme;
+  if (theme === 'bright-dark') root.dataset.shade = 'dark'; else delete root.dataset.shade;
   root.style.setProperty('--fs', settings.fs + 'px');
   root.style.setProperty('--lh', settings.lh);
   root.style.setProperty('--read', (FONTS.find((f) => f[0] === settings.font) || FONTS[0])[2]);
@@ -2648,7 +2651,7 @@ async function renderStudy() {
 function lsToList() {
   if (lsCur) studyBook = lsCur.slug;
   closePeek(true);
-  lsClearSel();
+  if (fnSel?.item === lsArt) fnClearSel();
   if (!booksPanel.classList.contains('on') || panelTab !== 'study') {
     booksPanel.classList.add('instant');
     openBooks('study', true);

@@ -845,6 +845,7 @@ export const THEMES = [
   ['dusk', 'Dusk', '#1d2228', '#d9dee3'],
   ['night', 'Night', '#16140f', '#e6dfd2'],
   ['bright', 'Bright', 'linear-gradient(135deg,#58cc02 0 34%,#ffc800 34% 67%,#1cb0f6 67%)', '#fff'],
+  ['bright-dark', 'Bright Dark', 'linear-gradient(90deg,#58cc02 0 34%,#ffc800 34% 67%,#1cb0f6 67%) bottom / 100% 9px no-repeat, #131f24', '#f1f7fb'],
 ];
 export const FONTS = [
   ['garamond', 'Garamond', "'EB Garamond', Georgia, serif"],
