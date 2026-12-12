@@ -445,10 +445,32 @@ fnBar.id = 'fn-bar';
 document.body.append(fnBar);
 // two selection handles (a line with a round knob), like the phone's own text selection
 const fnHandles = ['a', 'b'].map((end) => { const x = h('div', 'fn-h fn-h-' + end, '<i></i>'); x.dataset.end = end; return x; });
-function fnSelText() {
-  const { words } = fnSel.item._fn;
-  return words.slice(fnSel.a, fnSel.b + 1).map((w) => w.textContent).join('').replace(/\s+/g, ' ').trim();
+// lines = true keeps the layout of what was picked (for Copy / Share): a heading, the Scripture
+// Reading line and each paragraph stand apart with a blank line between them; a line break stays one.
+function fnSelText(lines = false) {
+  const { words, tx } = fnSel.item._fn;
+  const ws = words.slice(fnSel.a, fnSel.b + 1);
+  if (!lines) return ws.map((w) => w.textContent).join('').replace(/\s+/g, ' ').trim();
+  const blockOf = (w) => w.closest('p,h1,h2,h3,h4,h5,h6,li,blockquote,div,section') || tx;
+  const out = [];
+  let cur = '', prev = null;
+  for (const w of ws) {
+    if (prev) {
+      if (blockOf(w) !== blockOf(prev)) { out.push(cur); cur = ''; }
+      else {
+        const r = document.createRange();
+        r.setStartAfter(prev); r.setEndBefore(w);
+        if (r.cloneContents().querySelector('br')) cur += '\n';
+      }
+    }
+    cur += w.textContent;
+    prev = w;
+  }
+  out.push(cur);
+  return out.map((b) => b.split('\n').map((l) => l.replace(/\s+/g, ' ').trim()).filter(Boolean).join('\n')).filter(Boolean).join('\n\n');
 }
+// the quote, then its source; a quote of several paragraphs gets a blank line before the source
+const fnCiteSep = (t) => (t.includes('\n') ? '\n\n' : '\n');
 let fnPainted = [];
 function fnPaintSel() {
   fnPainted.forEach((x) => x.classList.remove('sel', 'sel-s', 'sel-e'));
@@ -545,11 +567,11 @@ fnBar.querySelector('[data-a="note"]').onclick = () => { const src = { ...fnSrc(
 fnBar.querySelector('[data-a="topic"]').onclick = () => { openTopicPicker({ ...fnSrc(), text: fnSelText() }, fnClearSel); };
 fnBar.querySelector('[data-a="copy"]').onclick = async (e) => {
   const f = fnSel.item._fn, lab = e.currentTarget.querySelector('span');
-  try { await navigator.clipboard.writeText(`${fnSelText()}\n— ${f.cite()}`); lab.textContent = 'Copied'; setTimeout(() => { lab.textContent = 'Copy'; }, 900); } catch {}
+  try { const t = fnSelText(true); await navigator.clipboard.writeText(`${t}${fnCiteSep(t)}— ${f.cite()}`); lab.textContent = 'Copied'; setTimeout(() => { lab.textContent = 'Copy'; }, 900); } catch {}
 };
 // "selected words"\n— Galatians 6:1, note 1a  /  — Life-Study of Genesis, message 2
 fnBar.querySelector('[data-a="share"]').onclick = () => {
-  const text = `"${fnSelText()}"\n— ${fnSel.item._fn.cite()}`;
+  const t = fnSelText(true), text = `"${t}"${fnCiteSep(t)}— ${fnSel.item._fn.cite()}`;
   fnClearSel();
   shareText(text, 'Copied');
 };
