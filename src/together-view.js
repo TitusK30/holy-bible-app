@@ -24,6 +24,8 @@ let tv = { mode: 'home' }; // home | create | join {code, found} | group {code}
 let stopWatch = null;
 export function initTogether(c) { ctx = c; onTogether(() => { if (ctx.isOpen() && !togetherEditing()) ctx.rerender(); }); }
 export const resetTogetherView = () => { if (tv.mode !== 'create' && tv.mode !== 'join') tv = { mode: 'home' }; kick(150); };
+// Back from making a new plan for a group: that plan is picked, and its name is the group name.
+export function createWithPlan(id) { tv = { mode: 'create', planId: id || null }; }
 export function openJoin(code) { tv = { mode: 'join', code: cleanCode(code), found: null }; }
 export const togetherEditing = () => tv.mode === 'create' || tv.mode === 'join' || !!document.activeElement?.closest?.('.tg-form');
 export function stopTogether() { stopWatch?.(); stopWatch = null; }
@@ -78,7 +80,6 @@ function profileForm(onDone, compact) {
 async function renderHome(list) {
   const frag = document.createDocumentFragment();
   const m = me();
-  frag.append(h('div', 'tg-intro', 'Follow one plan together. A dot for each day each person reads. No pressure, no alerts.'));
   if (!m) {
     frag.append(profileForm(() => ctx.rerender()));
     list.replaceChildren(frag);
@@ -91,7 +92,6 @@ async function renderHome(list) {
   const gs = groupsList();
   if (gs.length) frag.append(h('div', 'pl-sec', 'Your groups'));
   for (const g of gs) frag.append(await groupCard(g));
-  if (!gs.length) frag.append(h('div', 'tg-none', 'You’re not in a group yet. Start one and send the invite code, or join with a code someone sent you.'));
   const btns = h('div', 'tg-btns');
   const start = h('button', 'pl-add', `${I.plus}Start a group`);
   start.onclick = () => go({ mode: 'create' });
@@ -251,7 +251,7 @@ function renderCreate(list) {
   if (!plans.length) {
     frag.append(h('div', 'tg-none', 'First make the reading plan you want to share (Bible, Life-study, or both). Then come back here.'));
     const b = h('button', 'pill solid wide', 'Make a reading plan');
-    b.onclick = () => ctx.openPlans();
+    b.onclick = () => ctx.newPlanForGroup();
     frag.append(b);
     list.replaceChildren(frag); return;
   }
@@ -264,11 +264,13 @@ function renderCreate(list) {
     b.onclick = () => { pick = p; tv.planId = p.id; opts.querySelectorAll('.pf-radio').forEach((x) => x.classList.toggle('on', x === b)); if (!name.dataset.edited) name.value = p.name; };
     opts.append(b);
   }
+  const mk = h('button', 'pl-add tg-newplan', `${I.plus}Create a new plan`);
+  mk.onclick = () => ctx.newPlanForGroup();
+  opts.append(mk);
   f.append(opts);
   f.append(h('div', 'tg-lbl', 'Group name'));
   const name = h('input', 'pf-input'); name.maxLength = 60; name.value = pick.name; name.oninput = () => { name.dataset.edited = '1'; };
   f.append(name);
-  f.append(h('p', 'tg-note', `The group uses this plan’s books, pace, and dates. ${esc(SHARED_NOTE)}`));
   const err = h('div', 'tg-err'); err.hidden = true;
   const go2 = h('button', 'pill solid wide', 'Create group and get a code');
   go2.onclick = async () => {

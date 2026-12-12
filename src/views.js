@@ -42,6 +42,8 @@ function fold(cls, key, open) {
 // ======================================================================
 let pv = { mode: 'list' }; // list | detail {id} | all {id} | pick | edit {draft, id?}
 export const resetPlansView = () => { if (pv.mode !== 'edit' && pv.mode !== 'pick') pv = { mode: 'list' }; };
+// A new plan made from Together's "Start a group": back and Start plan both return there.
+export const newPlanForGroup = () => { pv = { mode: 'pick', forGroup: true }; };
 export const showPlanDetail = (id) => { pv = { mode: 'detail', id }; };
 
 function openUnit(u) {
@@ -277,19 +279,21 @@ async function renderWhole(list, p) {
 // ---------- New plan: step 1, choose a starting point ----------
 function renderPick(list) {
   const frag = document.createDocumentFragment();
-  frag.append(backBtn(plansList().length ? 'Plans' : 'Back', () => { pv = { mode: 'list' }; ctx.rerenderPanel(); }));
+  const fg = pv.forGroup;
+  if (fg) frag.append(backBtn('Start a group', () => { pv = { mode: 'list' }; ctx.backToGroup(null); }));
+  else frag.append(backBtn(plansList().length ? 'Plans' : 'Back', () => { pv = { mode: 'list' }; ctx.rerenderPanel(); }));
   frag.append(h('div', 'pl-step', '<b>Choose a plan</b><span>You can change anything on the next step.</span>'));
   const grid = h('div', 'pl-presets');
   let group = '';
   for (const pr of PRESETS) {
     if (pr.group !== group) { group = pr.group; grid.append(h('div', 'pl-pgroup', esc(group))); }
     const b = h('button', 'pl-preset', `<b>${esc(pr.name)}</b><span>${esc(pr.sub)}</span>`);
-    b.onclick = () => { pv = { mode: 'edit', draft: newPlan(pr), more: false, what: !!pr.more }; ctx.rerenderPanel(); };
+    b.onclick = () => { pv = { mode: 'edit', draft: newPlan(pr), more: false, what: !!pr.more, forGroup: fg }; ctx.rerenderPanel(); };
     grid.append(b);
   }
   grid.append(h('div', 'pl-pgroup', 'Your own'));
   const own = h('button', 'pl-preset own', `${I.plus}<b>Build my own</b><span>Bible, Life-study, or both · your books, pace, and days</span>`);
-  own.onclick = () => { pv = { mode: 'edit', draft: newPlan(), more: false, what: true }; ctx.rerenderPanel(); };
+  own.onclick = () => { pv = { mode: 'edit', draft: newPlan(), more: false, what: true, forGroup: fg }; ctx.rerenderPanel(); };
   grid.append(own);
   frag.append(grid);
   list.replaceChildren(frag);
@@ -336,7 +340,7 @@ async function renderEditor(list) {
   const kind = kindOf(d);
   const frag = document.createDocumentFragment();
   const top = h('div', 'pl-topbar');
-  top.append(backBtn(isNew ? 'Choose a plan' : 'Cancel', () => { pv = isNew ? { mode: 'pick' } : { mode: 'detail', id: pv.id }; ctx.rerenderPanel(); }));
+  top.append(backBtn(isNew ? 'Choose a plan' : 'Cancel', () => { pv = isNew ? { mode: 'pick', forGroup: pv.forGroup } : { mode: 'detail', id: pv.id }; ctx.rerenderPanel(); }));
   frag.append(top);
 
   // live summary: "Genesis, Exodus · 84 messages · about 1½ a day · finishes Thu, Mar 4"
@@ -506,10 +510,11 @@ async function renderEditor(list) {
     d.name = (d.name || '').trim() || (kind === 'ls' ? 'Life-study plan' : 'My reading plan');
     if (d.pace === 'days') d.end = addDays(d.start, d.days - 1);
     if (kind !== 'ls') d.lsBooks = d.ls === 'only' ? d.lsBooks : null;
+    const fg = isNew && pv.forGroup;
     const p = savePlan(d);
-    pv = { mode: 'detail', id: p.id };
-    ctx.rerenderPanel();
-    ctx.toast(isNew ? 'Plan started' : 'Plan saved');
+    pv = fg ? { mode: 'list' } : { mode: 'detail', id: p.id };
+    if (fg) ctx.backToGroup(p.id); else ctx.rerenderPanel();
+    ctx.toast(fg ? 'Plan made. Now create the group.' : isNew ? 'Plan started' : 'Plan saved');
     ctx.onPlansChanged?.();
   };
   acts.append(save);

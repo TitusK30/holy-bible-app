@@ -11,7 +11,7 @@ import {
   fnKey, getFnHL, setFnHL, xnotesList, getXNote, addXNote, editXNote, deleteXNote, xnotesFor,
 } from './user.js';
 import {
-  initViews, renderPlans, resetPlansView, renderSettings as renderSettingsView, resetSettingsView,
+  initViews, renderPlans, resetPlansView, newPlanForGroup, renderSettings as renderSettingsView, resetSettingsView,
   nextInPlan, unitText, openUnit, FONTS, plansEditing, showPlanDetail,
 } from './views.js';
 import { SECTIONS, sectionOf, verseOfTheDay } from './meta.js';
@@ -21,7 +21,7 @@ import { lsMap, lsBook, lsForChapter, loadMessage, parseRef, parseMsg, refSpec, 
 import { partLabel } from './plans.js';
 import { streakChips } from './streak.js';
 import { startTogether } from './together.js';
-import { initTogether, renderTogether, resetTogetherView, openJoin, togetherEditing, stopTogether } from './together-view.js';
+import { initTogether, renderTogether, resetTogetherView, createWithPlan, openJoin, togetherEditing, stopTogether } from './together-view.js';
 
 const $ = (s, el = document) => el.querySelector(s);
 const h = (tag, cls, html) => {
@@ -1696,11 +1696,13 @@ initTogether({
   rerender: () => { const lb = $('#book-list'), top = lb.scrollTop; renderTogether(lb).then(() => { lb.scrollTop = top; }); },
   openSheet: (el, st) => openSheet(el, st, true), closeSheet: () => setSheet('closed'), toast,
   openPlans: () => { resetPlansView(); panelTab = 'plans'; renderPanel(); },
+  newPlanForGroup: () => { newPlanForGroup(); panelTab = 'plans'; renderPanel(); },
   openPlan: (id) => { showPlanDetail(id); panelTab = 'plans'; renderPanel(); },
 });
 initViews({
   openSheet: (el, st) => openSheet(el, st, true),
   openGroup: (code) => { resetTogetherView(); openGroupView(code); },
+  backToGroup: (id) => { createWithPlan(id); panelTab = 'together'; renderPanel(); },
   settings, saveSettings, applySettings, toast, show: (b, c, v) => show(b, c, v), openMessage: (s, n, o) => openMessage(s, n, o),
   closeBooks: () => closePanel(booksPanel), rerenderPanel: () => renderPanel(), rerenderReader: () => show(pos.book, pos.ch),
   sampleText,
