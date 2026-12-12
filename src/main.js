@@ -418,15 +418,34 @@ function centerTitle() {
   const wrap = $('#topbar .title-wrap');
   if (!wrap) return;
   wrap.style.paddingLeft = '0px';
+  // Shrink a long name a little at a time (down to 16px) so it fits whole instead of "…"
+  const t = $('#title');
+  t.style.fontSize = '';
+  const rng = document.createRange();
+  rng.selectNodeContents(t);
+  const room = () => {
+    const cs = getComputedStyle(t), kids = [...wrap.children];
+    const others = kids.reduce((s, k) => s + (k === t ? 0 : k.getBoundingClientRect().width), 0);
+    const gap = parseFloat(getComputedStyle(wrap).columnGap) || 0;
+    return wrap.getBoundingClientRect().width - others - gap * (kids.length - 1) - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+  };
+  // the text's true (sub-pixel) width; scrollWidth rounds and can hide a "…"
+  const need = () => { t.style.textOverflow = 'clip'; const w = rng.getBoundingClientRect().width; t.style.textOverflow = ''; return w; };
+  for (let fs = parseFloat(getComputedStyle(t).fontSize); need() > room() - 2 && fs > 16; ) {
+    fs -= 0.5; t.style.fontSize = fs + 'px';
+  }
   const kids = [...wrap.children];
   const gap = parseFloat(getComputedStyle(wrap).columnGap) || 0;
-  const w = kids.reduce((s, k) => s + (k.id === 'title' ? k.scrollWidth : k.offsetWidth), 0) + gap * (kids.length - 1);
+  const tcs = getComputedStyle(t);
+  const tw = Math.ceil(need() + parseFloat(tcs.paddingLeft) + parseFloat(tcs.paddingRight)) + 1;
+  const w = kids.reduce((s, k) => s + (k === t ? tw : k.getBoundingClientRect().width), 0) + gap * (kids.length - 1);
   const r = wrap.getBoundingClientRect();
   const want = (innerWidth - w) / 2 - r.left;
-  wrap.style.paddingLeft = Math.max(0, Math.min(want, r.width - w)) + 'px';
+  wrap.style.paddingLeft = Math.floor(Math.max(0, Math.min(want, r.width - w))) + 'px';
 }
 addEventListener('resize', centerTitle);
 document.fonts?.ready.then(centerTitle);
+document.fonts?.addEventListener?.('loadingdone', centerTitle);
 
 function focusVerse(v, pane = panes[1], smooth) {
   const ve = pane.querySelector(`.verse[data-v="${v}"]`);
@@ -472,18 +491,8 @@ pager.addEventListener('scroll', onPagerScroll, { passive: true });
 if ('onscrollend' in window) pager.addEventListener('scrollend', () => { clearTimeout(settleTimer); settle(); });
 addEventListener('resize', () => { pager.scrollLeft = pager.clientWidth; });
 
-// ---------- Top bar hide on scroll ----------
-const bar = $('#topbar');
-let lastY = 0;
-function showBar(on) { bar.classList.toggle('hidden', !on); }
-panes.forEach((p) => p.addEventListener('scroll', () => {
-  if (p !== panes[1]) return;
-  const y = p.scrollTop;
-  if (y < 60) showBar(true);
-  else if (y > lastY + 6) showBar(false);
-  else if (y < lastY - 10) showBar(true);
-  lastY = y;
-}, { passive: true }));
+// ---------- Top bar: always visible (never hides on scroll) ----------
+function showBar() {}
 
 $('#btn-prev').onclick = () => { const t = step(pos.book, pos.ch, -1); if (t) pager.scrollTo({ left: 0, behavior: 'smooth' }); };
 $('#btn-next').onclick = () => { const t = step(pos.book, pos.ch, 1); if (t) pager.scrollTo({ left: pager.clientWidth * 2, behavior: 'smooth' }); };
