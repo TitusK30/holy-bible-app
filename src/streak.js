@@ -100,7 +100,7 @@ export async function computeStreak(today = streakToday()) {
   return { count: cur, longest, today: state, day: today };
 }
 
-// ---------- UI: one small flame with the number inside (Plans page and Tracker only) ----------
+// ---------- UI: one small flame with the number inside (reading page, Plans and Tracker top bars) ----------
 const h = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
 const BODY = 'M16 1.6c1.2 6.1 5.2 9.6 8.1 13.4 2 2.6 3.3 5.4 3.3 9.1A11.4 11.4 0 0 1 16 35.5 11.4 11.4 0 0 1 4.6 24.1c0-4.6 2.1-7.8 4.6-10.4.4 2.7 1.5 4.6 3.4 5.6-.8-6.4.4-12 3.4-17.7z';
 const CORE = 'M16 16.5c.9 3 3 4.6 4.3 6.4 1 1.4 1.6 2.8 1.6 4.4a5.9 5.9 0 0 1-11.8 0c0-2.6 1.5-4.4 3-5.9.3 1.2.8 2 1.6 2.5-.2-2.6.3-5.1 1.3-7.4z';
@@ -129,16 +129,19 @@ export function flameSvg(count, state, cls = '') {
 const dayWord = (n) => (n === 1 ? 'day' : 'days');
 const LABEL = { done: 'read today', due: 'not read yet today', rest: 'nothing due today', risk: 'read today to keep it', pause: 'paused' };
 
-export async function streakChip(openSheet) {
+// one flame button per sheet opener given; all share one computed state (so the fill-in plays on each)
+export async function streakChips(...openers) {
   const s = await computeStreak();
   // the flame fills from the bottom the first time it turns lit on a day you were watching it wait
   let seen = null; try { seen = JSON.parse(localStorage.getItem('streak-seen')); } catch {}
   const fill = s.today === 'done' && seen && seen.day === s.day && seen.s !== 'done';
   try { localStorage.setItem('streak-seen', JSON.stringify({ day: s.day, s: s.today })); } catch {}
-  const b = h('button', 'streak-chip', flameSvg(s.count, s.today, fill ? 'fill-in' : ''));
-  b.setAttribute('aria-label', `Reading streak: ${s.count} ${dayWord(s.count)}, ${LABEL[s.today]}`);
-  b.onclick = () => openSheet(streakSheet(s), 'half');
-  return b;
+  return openers.map((openSheet) => {
+    const b = h('button', 'streak-chip', flameSvg(s.count, s.today, fill ? 'fill-in' : ''));
+    b.setAttribute('aria-label', `Reading streak: ${s.count} ${dayWord(s.count)}, ${LABEL[s.today]}`);
+    b.onclick = () => openSheet(streakSheet(s), 'half');
+    return b;
+  });
 }
 
 function streakSheet(s) {

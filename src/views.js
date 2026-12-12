@@ -9,7 +9,6 @@ import {
   parseRanges, fmtRanges, inRanges,
 } from './plans.js';
 import { VERSION } from './version.js';
-import { streakChip } from './streak.js';
 import { GROUPS, appShell, checkAll, mb, sync, onSync, startSync } from './offline.js';
 
 const $ = (s, el = document) => el.querySelector(s);
@@ -177,7 +176,6 @@ export async function renderPlans(list) {
   if (pv.mode === 'all') return renderWhole(list, getPlan(pv.id));
   const plans = plansList();
   const frag = document.createDocumentFragment();
-  { const sk = await streakChip(ctx.openSheet); const w = h('div', 'streak-wrap'); w.append(sk); frag.append(w); }
   if (!plans.length) {
     const e = h('div', 'empty pl-empty', `${I.plan}<p>Read with a plan.</p><p class="sub">Bible chapters, Life-study messages, or both. Anything you mark as read anywhere in the app counts toward it.</p>`);
     const go = h('button', 'pill solid wide', 'Start a reading plan');

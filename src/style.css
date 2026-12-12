@@ -684,6 +684,10 @@ input, textarea { -webkit-user-select: text; user-select: text; -webkit-touch-ca
 #topbar .title-wrap { flex: 1; min-width: 0; justify-content: center; }
 #topbar #title { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #topbar .title-wrap .icon-btn.small:not(.spk) { width: 26px; }
+.panel-head .hd-streak { width: 28px; height: 36px; display: grid; place-items: center; flex: none; margin: -8px -6px -8px 0; }
+.panel-head .hd-streak[hidden] { display: none; }
+.panel-head .hd-streak .streak-chip { margin: 0; padding: 4px 3px; }
+.panel-head .hd-streak .flame-n { width: 21px; height: 25px; }
 #topbar .hd-streak { width: 28px; height: 40px; display: grid; place-items: center; flex: none; }
 #topbar .hd-streak .streak-chip { margin: 0; padding: 4px 3px; }
 #topbar .hd-streak .flame-n { width: 21px; height: 25px; }
@@ -1090,8 +1094,6 @@ button.ls-title:active { background: var(--accent-soft); }
 /* ---------- Reading streak (Plans and Tracker only): one flame, number inside ---------- */
 :root { --ice-a: #eef7fd; --ice-b: #a9d2ef; --ice-edge: #6fa6cf; --ice-ink: #2c5f88; }
 :root[data-theme='dusk'], :root[data-theme='night'] { --ice-a: #d9ecf8; --ice-b: #8dbfe3; --ice-edge: #9ccbec; --ice-ink: #1f4a6e; }
-.streak-wrap { display: flex; justify-content: flex-end; padding: 8px 14px 0; min-height: 0; }
-.streak-wrap:empty { display: none; }
 .streak-chip { display: inline-flex; padding: 2px 4px; margin: -2px -4px; background: none; border: 0; border-radius: 10px; -webkit-tap-highlight-color: transparent; }
 .streak-chip:active { transform: scale(0.94); }
 .flame { width: 16px; height: 16px; fill: color-mix(in srgb, var(--ink) 18%, transparent); stroke: none; flex: none; }

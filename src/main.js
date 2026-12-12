@@ -18,7 +18,7 @@ import { autoSync } from './offline.js';
 import { linkRefs } from './reflink.js';
 import { lsMap, lsBook, lsForChapter, loadMessage, parseRef, parseMsg, refSpec, renderBlocks, spans, lsSec, secsOf, lsShort } from './ls.js';
 import { partLabel } from './plans.js';
-import { streakChip } from './streak.js';
+import { streakChips } from './streak.js';
 import { startTogether } from './together.js';
 import { initTogether, renderTogether, resetTogetherView, openJoin, togetherEditing, stopTogether } from './together-view.js';
 
@@ -887,6 +887,8 @@ let panelTab = 'books';
 function renderPanel() {
   $('#books-title').textContent = PAGES.find((p) => p.tab === panelTab)?.title || 'Bible';
   $('#books-top').hidden = !(panelTab === 'books' || panelTab === 'study');
+  $('#panel-streak').hidden = !(panelTab === 'plans' || panelTab === 'reading');
+  if (!$('#panel-streak').hidden) paintHeaderStreak();
   if (panelTab === 'books') renderBooks();
   else if (panelTab === 'reading') renderTracker();
   else if (panelTab === 'study') renderStudy();
@@ -942,9 +944,6 @@ function renderTracker() {
   const mode = h('div', 'seg sub', `<button data-k="bible" class="${trackMode === 'bible' ? 'on' : ''}">Bible</button><button data-k="ls" class="${trackMode === 'ls' ? 'on' : ''}">Life-study</button>`);
   mode.querySelectorAll('button').forEach((b) => { b.onclick = () => { trackMode = b.dataset.k; renderTracker(); }; });
   list.append(mode);
-  const sk = h('div', 'streak-wrap');
-  list.append(sk);
-  paintStreak(sk);
   if (trackMode === 'ls') { renderLsTracker(list); return; }
   const bs = getBooks();
   const summary = h('div');
@@ -955,11 +954,6 @@ function renderTracker() {
   seg.querySelectorAll('button').forEach((b) => { b.onclick = () => { testament = b.dataset.t; renderTracker(); }; });
   list.append(seg);
   trackerRows(list, bs, () => paintSummary(summary));
-}
-// the small reading-streak flame (Tracker and Plans only)
-async function paintStreak(box) {
-  const c = await streakChip((el, st) => openSheet(el, st, true));
-  box.replaceChildren(...(c ? [c] : []));
 }
 function paintSummary(list) {
   list.replaceChildren();
@@ -1535,7 +1529,6 @@ function refreshReadViews() {
   if (panelTab === 'plans' && !plansEditing()) renderPlans(lb).then(() => { lb.scrollTop = top; });
   else if (panelTab === 'together' && !togetherEditing()) renderTogether(lb).then(() => { lb.scrollTop = top; });
   else if (panelTab === 'reading') {
-    const sk = lb.querySelector('.streak-wrap'); if (sk) paintStreak(sk);
     // repaint tracker circles and counts in place, so open books stay open
     if (trackMode === 'ls') {
       lb.querySelectorAll('.trk-c[data-slug]').forEach((cb) => {
@@ -1563,14 +1556,17 @@ function openGroupView(code) {
   panelTab = 'together'; renderPanel();
 }
 addEventListener('streak-changed', () => refreshReadViews());
-// the streak flame in the reading page's top bar (fixed-size slot so the title never shifts)
+// the streak flame in the reading page's top bar (fixed-size slot so the title never shifts) and in the
+// Plans / Tracker top bar
 let hdTimer;
 function paintHeaderStreak() {
   clearTimeout(hdTimer);
   hdTimer = setTimeout(async () => {
-    const box = $('#hd-streak'); if (!box) return;
-    const c = await streakChip((el, st) => openSheet(el, st)).catch(() => null);
-    box.replaceChildren(...(c ? [c] : []));
+    // the Plans / Tracker one sits left of Done and opens its sheet above the page
+    const cs = await streakChips((el, st) => openSheet(el, st), (el, st) => openSheet(el, st, true)).catch(() => null);
+    if (!cs) return;
+    $('#hd-streak')?.replaceChildren(cs[0]);
+    $('#panel-streak')?.replaceChildren(cs[1]);
   }, 40);
 }
 onReadChange(paintHeaderStreak);
