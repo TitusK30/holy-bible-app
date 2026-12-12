@@ -1432,7 +1432,8 @@ function goPage(id) {
   }
   instantOpen(booksPanel, () => openBooks(pg.tab));
 }
-$('#btn-menu').onclick = openDrawer;
+// Trial: the reading page's ≡ opens the Bible page; that page's own ≡ opens the side menu.
+$('#btn-menu').onclick = () => openBooks('books');
 document.querySelectorAll('.panel .menu-btn').forEach((b) => { b.onclick = openDrawer; });
 drawerScrim.onclick = closeDrawer;
 drawerScrim.addEventListener('pointerup', (e) => { if (drawerScrim.classList.contains('on') && !drawer.classList.contains('drag')) { e.preventDefault(); swallowGhost(); closeDrawer(); } });
