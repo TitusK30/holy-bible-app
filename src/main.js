@@ -1926,7 +1926,7 @@ function plPaint() {
     $('.pl-sub', player).textContent = `${settings.rate || 1}× · ${n === 'book' ? 'to end of book' : n > 1 ? `${n} messages` : 'this message'}`;
   } else {
     $('.pl-ref', player).textContent = pl.book ? refLabel(pl.book, pl.ch, pl.v) : '';
-    $('.pl-sub', player).textContent = `${settings.rate || 1}× · ${n === 'book' ? 'to end of book' : n > 1 ? `${n} chapters` : 'this chapter'}`;
+    $('.pl-sub', player).textContent = `${settings.rate || 1}× · ${n === 'range' ? rangeLabel() : n === 'book' ? 'to end of book' : n > 1 ? `${n} chapters` : 'this chapter'}`;
   }
   document.querySelectorAll('.verse.speaking, .ls-text .s.speaking').forEach((x) => x.classList.remove('speaking'));
   if (!pl.on) return;
@@ -1968,6 +1968,7 @@ async function speakCurrent() {
   const t = await loadText(settings.source, pl.book);
   if (token !== pl.token) return;
   const verses = t.chapters[pl.ch - 1] || [];
+  if (rangeOn() && pastRangeEnd()) return rangeDone();
   if (pl.v > verses.length) return nextChapter(token);
   let text = plainText(verses[pl.v - 1]);
   if (pl.v === 1) text = `${getBook(pl.book).name}, chapter ${pl.ch}. ` + text;
@@ -2005,6 +2006,15 @@ async function plSetMessage(slug, n) {
   pl.title = `${b ? lsShort(b.title) + ', ' : ''}Message ${n}`;
 }
 async function nextChapter(token) {
+  if (rangeOn()) {
+    const r = pl.range;
+    const nx = rk(pl.book, pl.ch, 0) < rk(r.tb, r.tc, 0) ? step(pl.book, pl.ch, 1) : null;
+    if (!nx) return rangeDone();
+    pl.book = nx.book; pl.ch = nx.ch; pl.v = 1;
+    await show(nx.book, nx.ch);
+    if (token === pl.token && pl.playing) speakCurrent();
+    return;
+  }
   const more = pl.left === 'book' ? pl.ch < getBook(pl.book).chapters : pl.left > 1;
   const nx = more ? step(pl.book, pl.ch, 1) : null;
   if (!nx || (pl.left === 'book' && nx.book !== pl.book)) { pl.playing = false; pl.v = 1; plPaint(); return; }
@@ -2012,6 +2022,55 @@ async function nextChapter(token) {
   pl.book = nx.book; pl.ch = nx.ch; pl.v = 1;
   await show(nx.book, nx.ch);
   if (token === pl.token && pl.playing) speakCurrent();
+}
+// ----- Custom range (Bible only, for this listening session): From book ch:v To book ch:v (tv 0 = end of chapter)
+const rangeOn = () => !isLs() && pl.left === 'range' && pl.range;
+const rk = (book, ch, v) => getBook(book).index * 1e6 + ch * 1e3 + v;
+function pastRangeEnd() { const r = pl.range; return rk(pl.book, pl.ch, pl.v) > rk(r.tb, r.tc, r.tv || 999); }
+function rangeLabel() {
+  const r = pl.range;
+  if (!r) return 'custom range';
+  const whole = r.fv === 1 && !r.tv;
+  const from = whole ? `${getBook(r.fb).name} ${r.fc}` : refLabel(r.fb, r.fc, r.fv);
+  const to = r.tb !== r.fb ? (whole ? `${getBook(r.tb).name} ${r.tc}` : refLabel(r.tb, r.tc, r.tv || null)) : whole || !r.tv ? `${r.tc}` : r.tc === r.fc ? `${r.tv}` : `${r.tc}:${r.tv}`;
+  if (whole && r.tb === r.fb && r.tc === r.fc) return from;
+  return `${from} – ${to}`;
+}
+// Finished the range: stop and go back to its start, so play hears it again.
+function rangeDone() {
+  const r = pl.range;
+  pl.playing = false; pl.token++; synth.cancel();
+  pl.book = r.fb; pl.ch = r.fc; pl.v = r.fv;
+  plPaint();
+}
+function rangeGoStart() {
+  const r = pl.range;
+  pl.book = r.fb; pl.ch = r.fc; pl.v = r.fv;
+  show(r.fb, r.fc, r.fv > 1 ? r.fv : undefined).then(() => { if (pl.playing) speakCurrent(); else plPaint(); });
+}
+const vCount = async (book, ch) => ((await loadText(settings.source, book)).chapters[ch - 1] || []).length;
+async function renderRange(box) {
+  const r = pl.range;
+  const [fn, tn] = await Promise.all([vCount(r.fb, r.fc), vCount(r.tb, r.tc)]);
+  if (!box.isConnected) return;
+  const bk = (sel) => getBooks().map((b) => `<option value="${b.id}"${b.id === sel ? ' selected' : ''}>${esc(b.name)}</option>`).join('');
+  const nums = (n, sel, end) => (end ? `<option value="0"${!sel ? ' selected' : ''}>end</option>` : '') + Array.from({ length: n }, (_, i) => `<option value="${i + 1}"${sel === i + 1 ? ' selected' : ''}>${i + 1}</option>`).join('');
+  const line = (lab, p, b, c, v, vn, end) => `<div class="pr-line"><span>${lab}</span><select data-r="${p}b" class="pr-b" aria-label="${lab} book">${bk(b)}</select><select data-r="${p}c" aria-label="${lab} chapter">${nums(getBook(b).chapters, c)}</select><b>:</b><select data-r="${p}v" aria-label="${lab} verse">${nums(vn, v, end)}</select></div>`;
+  box.innerHTML = line('From', 'f', r.fb, r.fc, r.fv, fn, false) + line('To', 't', r.tb, r.tc, r.tv, tn, true);
+  box.querySelectorAll('select').forEach((sel) => { sel.onchange = () => {
+    const k = sel.dataset.r, val = k.endsWith('b') ? sel.value : +sel.value;
+    r[k] = val;
+    if (k.endsWith('b')) { r[k[0] + 'c'] = 1; r[k[0] + 'v'] = k[0] === 'f' ? 1 : 0; }
+    if (k === 'fb') { r.tb = r.fb; r.tc = 1; r.tv = 0; } // a new From book starts a range within that book
+    if (k.endsWith('c')) r[k[0] + 'v'] = k[0] === 'f' ? 1 : 0;
+    // keep From before To
+    if (rk(r.fb, r.fc, r.fv) > rk(r.tb, r.tc, r.tv || 999)) {
+      if (k[0] === 'f') { r.tb = r.fb; r.tc = r.fc; r.tv = 0; } else { r.fb = r.tb; r.fc = r.tc; r.fv = 1; }
+    }
+    if (k[0] === 'f' || rk(pl.book, pl.ch, pl.v) < rk(r.fb, r.fc, r.fv) || pastRangeEnd()) rangeGoStart();
+    else plPaint();
+    renderRange(box);
+  }; });
 }
 function plOpen() { player.classList.add('on'); player.setAttribute('aria-hidden', 'false'); pl.playing = true; speakCurrent(); }
 function plStart() {
@@ -2053,11 +2112,19 @@ function renderPlMore() {
   const key = isLs() ? 'lsMsgs' : 'chapters';
   $('.pl-more', player).innerHTML = `
     <div class="pm-row"><span>Speed</span><div class="pm-chips">${rates.map((r) => `<button data-rate="${r}" class="${(settings.rate || 1) === r ? 'on' : ''}">${r}×</button>`).join('')}</div></div>
-    <div class="pm-row"><span>${isLs() ? 'Messages' : 'Chapters'}</span><div class="pm-chips">${counts.map((c) => `<button data-cnt="${c}" class="${String(settings[key] || 1) === String(c) ? 'on' : ''}">${c === 'book' ? 'Whole book' : c}</button>`).join('')}</div></div>
+    <div class="pm-row"><span>${isLs() ? 'Messages' : 'Chapters'}</span><div class="pm-chips">${counts.map((c) => `<button data-cnt="${c}" class="${!rangeOn() && String(settings[key] || 1) === String(c) ? 'on' : ''}">${c === 'book' ? 'Whole book' : c}</button>`).join('')}${isLs() ? '' : `<button data-range class="${rangeOn() ? 'on' : ''}">Custom</button>`}</div>${rangeOn() ? '<div class="pm-range"></div>' : ''}</div>
     <div class="pm-row"><span>Voice</span><select id="pm-voice"><option value="">Default</option>${vs.map((v) => `<option value="${esc(v.voiceURI)}"${v.voiceURI === settings.voice ? ' selected' : ''}>${esc(v.name)} (${esc(v.lang)})</option>`).join('')}</select></div>
-    <div class="pm-note">More voices: iPhone Settings › Accessibility › Spoken Content › Voices › English. Reading stops if the screen locks.</div>`;
+`;
   $('.pl-more', player).querySelectorAll('[data-rate]').forEach((b) => { b.onclick = () => { settings.rate = +b.dataset.rate; saveSettings(); renderPlMore(); plPaint(); if (pl.playing) speakCurrent(); }; });
   $('.pl-more', player).querySelectorAll('[data-cnt]').forEach((b) => { b.onclick = () => { const c = b.dataset.cnt; settings[key] = c === 'book' ? 'book' : +c; pl.left = settings[key]; saveSettings(); renderPlMore(); plPaint(); }; });
+  const rb = $('[data-range]', player);
+  if (rb) rb.onclick = () => {
+    if (rangeOn()) return;
+    pl.left = 'range';
+    pl.range = { fb: pl.book, fc: pl.ch, fv: pl.v, tb: pl.book, tc: pl.ch, tv: 0 };
+    renderPlMore(); plPaint();
+  };
+  if (rangeOn()) renderRange($('.pm-range', player));
   $('#pm-voice').onchange = (e) => { settings.voice = e.target.value; saveSettings(); if (pl.playing) speakCurrent(); };
 }
 synth?.addEventListener?.('voiceschanged', () => { if (player.classList.contains('open')) renderPlMore(); });
@@ -2071,7 +2138,7 @@ player.addEventListener('click', (e) => {
   if (a === 'back') { if (isLs()) lsParaJump(-1); else pl.v = Math.max(1, pl.v - 1); if (pl.playing) speakCurrent(); else plPaint(); }
   if (a === 'fwd') { if (isLs()) lsParaJump(1); else pl.v++; if (pl.playing) speakCurrent(); else plPaint(); }
   if (a === 'more') { player.classList.toggle('open'); if (player.classList.contains('open')) renderPlMore(); }
-  if (a === 'close') plStop();
+  if (a === 'close') { plStop(); pl.range = null; if (pl.left === 'range') pl.left = settings.chapters || 1; }
 });
 // keep the highlight when chapters re-render
 new MutationObserver(() => { if (pl.on && !isLs()) plPaint(); }).observe(panes[1], { childList: true });
