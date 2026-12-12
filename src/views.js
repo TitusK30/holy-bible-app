@@ -9,6 +9,7 @@ import {
   parseRanges, fmtRanges, inRanges,
 } from './plans.js';
 import { VERSION } from './version.js';
+import { streakChip } from './streak.js';
 import { GROUPS, appShell, checkAll, mb, sync, onSync, startSync } from './offline.js';
 
 const $ = (s, el = document) => el.querySelector(s);
@@ -41,6 +42,7 @@ function fold(cls, key, open) {
 // ======================================================================
 let pv = { mode: 'list' }; // list | detail {id} | all {id} | pick | edit {draft, id?}
 export const resetPlansView = () => { if (pv.mode !== 'edit' && pv.mode !== 'pick') pv = { mode: 'list' }; };
+export const showPlanDetail = (id) => { pv = { mode: 'detail', id }; };
 
 function openUnit(u) {
   if (u.t === 'c') { ctx.closeBooks(); ctx.show(u.book, u.ch); }
@@ -82,7 +84,7 @@ function statusLine(p, s) {
   if (p.behind !== 'fixed' && s.end !== s.originalEnd) return `<span class="chip">Now ends ${esc(fmtDay(s.end, { month: 'short', day: 'numeric' }))}</span>`;
   return '<span class="chip good">On track</span>';
 }
-const kindText = (p) => (p.ls === 'paired' ? ' + Life-study' : p.ls === 'only' && !picksMessages(p) ? ' · Life-study' : '');
+const kindText = (p) => (p.ls === 'paired' ? ' + Life-study' : p.ls === 'only' && !picksMessages(p) ? ' · Life-study' : '') + (p.group ? ` · with ${esc(p.groupName || 'your group')}` : '');
 const dayLabel = (d) => {
   const t = ymd();
   if (d === t) return 'Today';
@@ -182,6 +184,8 @@ export async function renderPlans(list) {
     e.append(go);
     frag.append(e);
   } else {
+    const sk = await streakChip(ctx.openSheet);
+    if (sk) { const w = h('div', 'streak-wrap'); w.append(sk); frag.append(w); }
     for (const p of plans) frag.append(await planCard(p));
     const add = h('button', 'pl-add', `${I.plus}New plan`);
     add.onclick = () => { pv = { mode: 'pick' }; ctx.rerenderPanel(); };
@@ -203,8 +207,9 @@ async function renderDetail(list, p) {
   const frag = document.createDocumentFragment();
   const top = h('div', 'pl-topbar');
   top.append(backBtn('Plans', () => { pv = { mode: 'list' }; ctx.rerenderPanel(); }));
-  const edit = h('button', 'link-btn pl-edit', 'Edit');
-  edit.onclick = () => { pv = { mode: 'edit', id: p.id, draft: structuredClone(p) }; ctx.rerenderPanel(); };
+  const edit = h('button', 'link-btn pl-edit', p.group ? 'Group' : 'Edit');
+  // a group's plan follows the group's dates, so it is changed by nobody; its button opens the group
+  edit.onclick = () => { if (p.group) { ctx.openGroup(p.group); return; } pv = { mode: 'edit', id: p.id, draft: structuredClone(p) }; ctx.rerenderPanel(); };
   top.append(edit);
   frag.append(top);
   const r = 46, c = 2 * Math.PI * r;

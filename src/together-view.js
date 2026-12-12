@@ -1,0 +1,345 @@
+// The Together page: reading groups that follow one shared plan. See together.js for what is shared.
+import {
+  connected, me, setMe, groupsList, getGroup, createGroup, previewGroup, joinGroup, leaveGroup, sendNudge,
+  nudgesForMe, refresh, watch, onTogether, syncState, myMarks, cleanCode, validCode, fmtCode, COLORS, kick,
+} from './together.js';
+import { plansList, getPlan, planLayout, scopeLabel, ymd, fmtDay, dayDiff } from './plans.js';
+import { FLAME } from './streak.js';
+
+const $ = (s, el = document) => el.querySelector(s);
+const h = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
+const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const I = {
+  back: '<svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>',
+  chev: '<svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>',
+  plus: '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',
+  people: '<svg viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19c.6-3.3 2.8-5.2 5.5-5.2s4.9 1.9 5.5 5.2"/><circle cx="16.6" cy="9.3" r="2.6"/><path d="M15.4 13.9c2.6-.2 4.5 1.5 5.1 4.6"/></svg>',
+  share: '<svg viewBox="0 0 24 24"><path d="M12 15V4M8 8l4-4 4 4"/><path d="M6 11v8.5h12V11"/></svg>',
+  cloud: '<svg viewBox="0 0 24 24"><path d="M7 18a4.5 4.5 0 0 1-.6-9A6 6 0 0 1 18 10.5 3.8 3.8 0 0 1 17.5 18z"/></svg>',
+};
+const SHARED_NOTE = 'Anyone with the invite code can see this group’s names, colors, streaks, and which days each person read. Notes, highlights, prayers, and anything you write are never shared.';
+
+let ctx;
+let tv = { mode: 'home' }; // home | create | join {code, found} | group {code}
+let stopWatch = null;
+export function initTogether(c) { ctx = c; onTogether(() => { if (ctx.isOpen() && !togetherEditing()) ctx.rerender(); }); }
+export const resetTogetherView = () => { if (tv.mode !== 'create' && tv.mode !== 'join') tv = { mode: 'home' }; kick(150); };
+export function openJoin(code) { tv = { mode: 'join', code: cleanCode(code), found: null }; }
+export const togetherEditing = () => tv.mode === 'create' || tv.mode === 'join' || !!document.activeElement?.closest?.('.tg-form');
+export function stopTogether() { stopWatch?.(); stopWatch = null; }
+
+const avatar = (m, cls = '') => `<span class="tg-av ${cls}" style="--c:${esc(m.color)}">${esc((m.name || '?').trim().charAt(0).toUpperCase())}</span>`;
+const go = (next) => { tv = next; ctx.rerender(); };
+function back(label, fn) { const b = h('button', 'ls-back', `${I.back}${esc(label)}`); b.onclick = fn; return b; }
+
+export async function renderTogether(list) {
+  if (tv.mode !== 'group') stopTogether();
+  if (!connected()) return list.replaceChildren(notConnected());
+  if (tv.mode === 'group' && !getGroup(tv.code)) tv = { mode: 'home' };
+  if (tv.mode === 'create') return renderCreate(list);
+  if (tv.mode === 'join') return renderJoin(list);
+  if (tv.mode === 'group') return renderGroup(list, getGroup(tv.code));
+  return renderHome(list);
+}
+
+function notConnected() {
+  const box = h('div', 'tg-empty');
+  box.innerHTML = `${I.people}<p>Read together</p>
+    <p class="sub">Follow one reading plan with family or friends, Bible or Life-study, and see each other’s progress as a simple grid of dots.</p>
+    <div class="tg-soon">${I.cloud}<div><b>Not connected yet</b><span>Groups need a small online service that hasn’t been set up for this app yet. Everything else works as usual, and your streak is on the Plans page.</span></div></div>`;
+  return box;
+}
+
+function syncLine() {
+  if (syncState.offline) return h('div', 'tg-sync off', 'Offline · your reading will sync when you’re back online');
+  return null;
+}
+
+function profileForm(onDone, compact) {
+  const m = me();
+  let color = m?.color || COLORS[Math.floor(Math.random() * COLORS.length)];
+  const f = h('div', 'tg-form tg-profile' + (compact ? ' compact' : ''));
+  f.innerHTML = `${compact ? '' : '<div class="tg-lbl">Your name in groups</div>'}
+    <input class="pf-input" maxlength="30" placeholder="First name or nickname" value="${esc(m?.name || '')}" autocomplete="given-name">
+    <div class="tg-colors">${COLORS.map((c) => `<button class="${c === color ? 'on' : ''}" data-c="${c}" style="--c:${c}" aria-label="Color"></button>`).join('')}</div>
+    <button class="pill solid wide tg-save">${m ? 'Save' : 'Continue'}</button>`;
+  const inp = $('input', f);
+  f.querySelectorAll('[data-c]').forEach((b) => { b.onclick = () => { color = b.dataset.c; f.querySelectorAll('[data-c]').forEach((x) => x.classList.toggle('on', x === b)); }; });
+  $('.tg-save', f).onclick = () => {
+    if (!inp.value.trim()) { inp.focus(); inp.classList.add('bad'); return; }
+    inp.blur();
+    setMe({ name: inp.value, color });
+    onDone();
+  };
+  inp.onkeydown = (e) => { if (e.key === 'Enter') $('.tg-save', f).click(); };
+  return f;
+}
+
+async function renderHome(list) {
+  const frag = document.createDocumentFragment();
+  const m = me();
+  frag.append(h('div', 'tg-intro', 'Follow one plan together. A dot for each day each person reads. No pressure, no alerts.'));
+  if (!m) {
+    frag.append(profileForm(() => ctx.rerender()));
+    list.replaceChildren(frag);
+    return;
+  }
+  const you = h('button', 'tg-you', `${avatar(m)}<span><b>${esc(m.name)}</b><small>How you appear in groups</small></span><i>Edit</i>`);
+  you.onclick = () => { const f = profileForm(() => ctx.closeSheet(), true); ctx.openSheet(wrapSheet('Your name and color', f), 'half'); };
+  frag.append(you);
+  const sl = syncLine(); if (sl) frag.append(sl);
+  const gs = groupsList();
+  if (gs.length) frag.append(h('div', 'pl-sec', 'Your groups'));
+  for (const g of gs) frag.append(await groupCard(g));
+  if (!gs.length) frag.append(h('div', 'tg-none', 'You’re not in a group yet. Start one and send the invite code, or join with a code someone sent you.'));
+  const btns = h('div', 'tg-btns');
+  const start = h('button', 'pl-add', `${I.plus}Start a group`);
+  start.onclick = () => go({ mode: 'create' });
+  const join = h('button', 'pl-add', 'Join with a code');
+  join.onclick = () => go({ mode: 'join', code: '', found: null });
+  btns.append(start, join);
+  frag.append(btns);
+  list.replaceChildren(frag);
+}
+function wrapSheet(title, el) { const w = h('div', 'tg-sheet'); w.append(h('div', 'tg-sh-t', esc(title)), el); return w; }
+
+async function groupCard(g) {
+  const card = h('button', 'pl-card tg-card');
+  const p = getPlan(g.planId);
+  const today = await todayRow(g);
+  const people = g.members || [];
+  const doneN = today ? people.filter((x) => today.state(x.id) === 'full').length : 0;
+  const nudged = nudgesForMe(g).length;
+  card.innerHTML = `<div class="tg-ch"><div><div class="pl-name">${esc(g.group.name)}</div><div class="pl-meta"><span>${esc(p ? scopeLabel(p) : '')}</span></div></div>${I.chev}</div>
+    <div class="tg-cf"><span class="tg-avs">${people.slice(0, 8).map((x) => avatar(x, 'sm')).join('')}</span><span>${today ? `${doneN} of ${people.length} read today` : p && ymd() < p.start ? `Starts ${esc(fmtDay(p.start))}` : 'Nothing due today'}</span></div>
+    ${nudged ? `<div class="tg-nudged">${esc(nudgeText(g))}</div>` : ''}${g.gone ? '<div class="tg-err">This group no longer exists.</div>' : ''}`;
+  card.onclick = () => go({ mode: 'group', code: g.group.code });
+  return card;
+}
+function nudgeText(g) {
+  const from = [...new Set(nudgesForMe(g).map((n) => n.from))].map((id) => g.members.find((x) => x.id === id)?.name).filter(Boolean);
+  if (!from.length) return '';
+  return `${from.join(' and ')} ${from.length > 1 ? 'are' : 'is'} cheering you on`;
+}
+
+// The group's reading days up to today, newest first, with each member's status
+async function groupDays(g) {
+  const p = getPlan(g.planId);
+  if (!p) return { days: [], total: 0, p };
+  const all = await planLayout(p);
+  const t = ymd();
+  const marks = { ...(g.marks || {}) };
+  const my = me();
+  if (my) marks[my.id] = await myMarks(g);
+  const total = all.reduce((a, d) => a + d.atoms.length, 0);
+  const days = all.filter((d) => d.date <= t && d.atoms.length).reverse().map((d) => ({
+    date: d.date,
+    state(id) {
+      const mk = marks[id] || {};
+      const n = d.atoms.filter((a) => mk[a.key]).length;
+      return n === d.atoms.length ? 'full' : n ? 'part' : 'none';
+    },
+  }));
+  return { days, all, total, marks, p };
+}
+async function todayRow(g) { const { days } = await groupDays(g); return days[0]?.date === ymd() ? days[0] : null; }
+
+async function renderGroup(list, g) {
+  const code = g.group.code;
+  const frag = document.createDocumentFragment();
+  const top = h('div', 'pl-topbar');
+  top.append(back('Together', () => { stopTogether(); go({ mode: 'home' }); }));
+  frag.append(top);
+  const { days, all, total, marks, p } = await groupDays(g);
+  frag.append(h('div', 'tg-head', `<div class="pl-name big">${esc(g.group.name)}</div><div class="pl-meta"><span>${esc(p ? scopeLabel(p) : '')}${p ? ` · ${esc(fmtDay(p.start, { month: 'short', day: 'numeric' }))} to ${esc(fmtDay(all[all.length - 1]?.date || p.end, { month: 'short', day: 'numeric', year: 'numeric' }))}` : ''}</span></div>`));
+  const nt = nudgeText(g); if (nt) frag.append(h('div', 'tg-nudged big', esc(nt)));
+  if (g.gone) frag.append(h('div', 'tg-err', 'This group no longer exists on the server.'));
+  const sl = syncLine(); if (sl) frag.append(sl);
+
+  // the grid: members across, days down
+  const people = g.members || [];
+  const grid = h('div', 'tg-grid');
+  grid.style.setProperty('--n', people.length);
+  const head = h('div', 'tg-row tg-gh', '<span class="tg-d"></span>' + people.map((x) => `<button class="tg-m" data-id="${esc(x.id)}">${avatar(x)}<small>${esc(x.name)}</small></button>`).join(''));
+  grid.append(head);
+  if (!days.length) grid.append(h('div', 'tg-first', p && ymd() < p.start ? `The plan starts ${esc(fmtDay(p.start))}.` : 'Nothing to show yet.'));
+  let shown = 14;
+  const rowsBox = h('div');
+  const paintRows = () => {
+    rowsBox.replaceChildren(...days.slice(0, shown).map((d) => {
+      const r = h('div', 'tg-row' + (d.date === ymd() ? ' today' : ''));
+      r.innerHTML = `<span class="tg-d">${d.date === ymd() ? 'Today' : esc(fmtDay(d.date, { weekday: 'short', month: 'short', day: 'numeric' }))}</span>` +
+        people.map((x) => `<span class="tg-c"><i class="tg-dot ${d.state(x.id)}" style="--c:${esc(x.color)}"></i></span>`).join('');
+      return r;
+    }));
+    more.hidden = days.length <= shown;
+  };
+  const more = h('button', 'pl-more', 'Show earlier days');
+  more.onclick = () => { shown += 28; paintRows(); };
+  grid.append(rowsBox, more);
+  paintRows();
+  frag.append(grid);
+  grid.querySelectorAll('.tg-m').forEach((b) => { b.onclick = () => memberSheet(g, people.find((x) => x.id === b.dataset.id), { all, total, marks }); });
+
+  // invite
+  const inv = h('div', 'tg-invite');
+  inv.innerHTML = `<div class="tg-lbl">Invite code</div><div class="tg-code">${fmtCode(code)}</div>
+    <div class="tg-ibtns"><button class="pill" data-x="share">${I.share} Share invite</button><button class="pill" data-x="copy">Copy code</button></div>
+    <p class="tg-note">${esc(SHARED_NOTE)}</p>`;
+  const link = `${location.origin}${location.pathname}#join=${code}`;
+  const text = `Join my Bible reading group “${g.group.name}” in the Holy Bible app. Invite code: ${fmtCode(code)}`;
+  $('[data-x="share"]', inv).onclick = async () => {
+    if (navigator.share) { try { await navigator.share({ title: g.group.name, text, url: link }); } catch {} return; }
+    try { await navigator.clipboard.writeText(`${text}\n${link}`); ctx.toast('Invite copied'); } catch {}
+  };
+  $('[data-x="copy"]', inv).onclick = async () => { try { await navigator.clipboard.writeText(fmtCode(code)); ctx.toast('Code copied'); } catch { ctx.toast(fmtCode(code)); } };
+  frag.append(inv);
+
+  const openPlan = h('button', 'pl-add subtle', 'Open this plan');
+  openPlan.onclick = () => ctx.openPlan(g.planId);
+  const leave = h('button', 'tg-leave', 'Leave group');
+  leave.onclick = () => {
+    if (leave.dataset.sure) { leaveGroup(code); stopTogether(); go({ mode: 'home' }); return; }
+    leave.dataset.sure = '1'; leave.textContent = 'Tap again to leave · the plan stays in your Plans';
+    setTimeout(() => { delete leave.dataset.sure; leave.textContent = 'Leave group'; }, 4000);
+  };
+  frag.append(openPlan, leave);
+  list.replaceChildren(frag);
+
+  if (!stopWatch) {
+    stopWatch = watch(code, () => {});
+    refresh(code);
+  }
+}
+
+function memberSheet(g, m, { all, total, marks }) {
+  if (!m) return;
+  const my = me();
+  const mk = marks[m.id] || {};
+  const t = ymd();
+  const done = all.reduce((a, d) => a + d.atoms.filter((x) => mk[x.key]).length, 0);
+  const due = all.filter((d) => d.date <= t && d.atoms.length);
+  const full = due.filter((d) => d.atoms.every((x) => mk[x.key])).length;
+  const pct = total ? Math.round((done / total) * 1000) / 10 : 0;
+  const stale = m.streakDay && dayDiff(m.streakDay, t) > 1;
+  const box = h('div', 'tg-msheet');
+  box.innerHTML = `<div class="tg-mh">${avatar(m, 'lg')}<div><b>${esc(m.name)}${m.id === my?.id ? ' <small>(you)</small>' : ''}</b>
+      <span class="tg-streak">${FLAME}${m.streak || 0}-day streak${stale ? ` <small>as of ${esc(fmtDay(m.streakDay))}</small>` : ''}</span></div></div>
+    <div class="pl-prog"><div class="pl-bar"><i style="width:${pct}%;background:${esc(m.color)}"></i></div><span>${pct}%</span></div>
+    <div class="tg-mstats"><div><b>${full}<small>/${due.length}</small></b><span>days read so far</span></div><div><b>${done}<small>/${total}</small></b><span>readings done</span></div></div>
+    ${m.seen ? `<p class="tg-note">Last synced ${esc(fmtDay(m.seen.slice(0, 10)))}</p>` : ''}`;
+  if (my && m.id !== my.id) {
+    const sent = (g.nudges || []).some((n) => n.from === my.id && n.to === m.id && n.day === t);
+    const b = h('button', 'pill wide tg-nudge', sent ? 'Nudge sent today' : 'Send a quiet nudge');
+    b.disabled = sent;
+    b.onclick = async () => {
+      b.disabled = true;
+      try { await sendNudge(g.group.code, m.id); b.textContent = 'Nudge sent today'; } catch (e) { b.disabled = false; ctx.toast(e.offline ? 'You’re offline' : 'Couldn’t send'); }
+    };
+    box.append(b, h('p', 'tg-note', `${esc(m.name)} will see a small note on their Together page. No notifications.`));
+  }
+  ctx.openSheet(box, 'half');
+}
+
+// ---------- Start a group ----------
+function renderCreate(list) {
+  const frag = document.createDocumentFragment();
+  frag.append(back('Together', () => go({ mode: 'home' })));
+  frag.append(h('div', 'pl-step', '<b>Start a group</b><span>Everyone follows the same plan on the same days.</span>'));
+  if (!me()) { frag.append(profileForm(() => ctx.rerender())); list.replaceChildren(frag); return; }
+  const plans = plansList().filter((p) => !p.group);
+  if (!plans.length) {
+    frag.append(h('div', 'tg-none', 'First make the reading plan you want to share (Bible, Life-study, or both). Then come back here.'));
+    const b = h('button', 'pill solid wide', 'Make a reading plan');
+    b.onclick = () => ctx.openPlans();
+    frag.append(b);
+    list.replaceChildren(frag); return;
+  }
+  const f = h('div', 'tg-form');
+  let pick = plans.find((p) => p.id === tv.planId) || plans[plans.length - 1];
+  f.append(h('div', 'tg-lbl', 'Plan to share'));
+  const opts = h('div', 'tg-plans');
+  for (const p of plans) {
+    const b = h('button', 'pf-radio' + (p === pick ? ' on' : ''), `<i></i><span><b>${esc(p.name)}</b><small>${esc(scopeLabel(p))} · starts ${esc(fmtDay(p.start))}</small></span>`);
+    b.onclick = () => { pick = p; tv.planId = p.id; opts.querySelectorAll('.pf-radio').forEach((x) => x.classList.toggle('on', x === b)); if (!name.dataset.edited) name.value = p.name; };
+    opts.append(b);
+  }
+  f.append(opts);
+  f.append(h('div', 'tg-lbl', 'Group name'));
+  const name = h('input', 'pf-input'); name.maxLength = 60; name.value = pick.name; name.oninput = () => { name.dataset.edited = '1'; };
+  f.append(name);
+  f.append(h('p', 'tg-note', `The group uses this plan’s books, pace, and dates. ${esc(SHARED_NOTE)}`));
+  const err = h('div', 'tg-err'); err.hidden = true;
+  const go2 = h('button', 'pill solid wide', 'Create group and get a code');
+  go2.onclick = async () => {
+    go2.disabled = true; go2.textContent = 'Creating…'; err.hidden = true;
+    try {
+      const g = await createGroup(name.value, pick);
+      tv = { mode: 'group', code: g.group.code };
+      ctx.rerender();
+    } catch (e) {
+      err.hidden = false; err.textContent = e.offline ? 'You’re offline. Starting a group needs a connection.' : e.message || 'Something went wrong.';
+      go2.disabled = false; go2.textContent = 'Create group and get a code';
+    }
+  };
+  f.append(err, go2);
+  frag.append(f);
+  list.replaceChildren(frag);
+}
+
+// ---------- Join with a code ----------
+function renderJoin(list) {
+  const frag = document.createDocumentFragment();
+  frag.append(back('Together', () => go({ mode: 'home' })));
+  frag.append(h('div', 'pl-step', '<b>Join a group</b><span>Type the 8-letter invite code you were sent.</span>'));
+  if (!me()) { frag.append(profileForm(() => ctx.rerender())); list.replaceChildren(frag); return; }
+  const f = h('div', 'tg-form');
+  const inp = h('input', 'pf-input tg-code-in');
+  inp.placeholder = 'ABCD-EFGH'; inp.autocapitalize = 'characters'; inp.autocomplete = 'off'; inp.spellcheck = false; inp.maxLength = 9;
+  inp.value = tv.code ? fmtCode(tv.code.padEnd(8, ' ')).trim() : '';
+  const err = h('div', 'tg-err'); err.hidden = true;
+  const find = h('button', 'pill solid wide', 'Find group');
+  const result = h('div');
+  inp.oninput = () => {
+    const c = cleanCode(inp.value).slice(0, 8);
+    const v = c.length > 4 ? `${c.slice(0, 4)}-${c.slice(4)}` : c;
+    if (inp.value !== v) inp.value = v;
+    tv.code = c; tv.found = null; result.replaceChildren(); err.hidden = true;
+  };
+  inp.onkeydown = (e) => { if (e.key === 'Enter') find.click(); };
+  find.onclick = async () => {
+    const c = cleanCode(inp.value);
+    err.hidden = true; result.replaceChildren();
+    if (!validCode(c)) { err.hidden = false; err.textContent = 'Codes have 8 letters and numbers, like K7QF-M2PX.'; return; }
+    if (getGroup(c)) { go({ mode: 'group', code: c }); return; }
+    find.disabled = true; find.textContent = 'Looking…';
+    try {
+      const st = await previewGroup(c);
+      if (!st) { err.hidden = false; err.textContent = 'No group has that code. Check it and try again.'; }
+      else { tv.found = st; showFound(st, c); }
+    } catch (e) { err.hidden = false; err.textContent = e.offline ? 'You’re offline. Joining needs a connection.' : e.message; }
+    find.disabled = false; find.textContent = 'Find group';
+  };
+  const showFound = (st, c) => {
+    const card = h('div', 'pl-card tg-found');
+    const plan = st.group.plan || {};
+    card.innerHTML = `<div class="tg-ch"><div><div class="pl-name">${esc(st.group.name)}</div><div class="pl-meta"><span>${esc([...new Set([plan.name, scopeLabel({ ...plan, books: plan.books || [] })].filter((x) => x && x !== st.group.name))].join(' · '))}</span></div></div></div>
+      <div class="tg-cf"><span class="tg-avs">${st.members.slice(0, 8).map((x) => avatar(x, 'sm')).join('')}</span><span>${st.members.length} ${st.members.length === 1 ? 'person' : 'people'}</span></div>
+      <p class="tg-note">${esc(SHARED_NOTE)} The plan will be added to your Plans.</p>`;
+    const j = h('button', 'pill solid wide', 'Join this group');
+    j.onclick = async () => {
+      j.disabled = true; j.textContent = 'Joining…';
+      try { const g = await joinGroup(c); if (!g) throw new Error('No group has that code.'); tv = { mode: 'group', code: c }; ctx.rerender(); }
+      catch (e) { j.disabled = false; j.textContent = 'Join this group'; err.hidden = false; err.textContent = e.offline ? 'You’re offline. Joining needs a connection.' : e.message; }
+    };
+    card.append(j);
+    result.replaceChildren(card);
+  };
+  f.append(inp, err, find, result);
+  frag.append(f);
+  list.replaceChildren(frag);
+  if (tv.found && validCode(tv.code)) showFound(tv.found, tv.code);
+  else if (validCode(tv.code)) find.click();
+  else setTimeout(() => inp.focus(), 250);
+}
+export { kick };

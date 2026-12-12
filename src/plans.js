@@ -292,6 +292,26 @@ export function unitDone(p, u) {
   return p.countPrior || isoDay(d) >= since(p);
 }
 
+// The day ("YYYY-MM-DD") a reading was done for this plan, or null when it doesn't count (yet).
+export const unitDay = (p, u) => (unitDone(p, u) ? isoDay(doneAt(u)) : null);
+// The plan as first laid out: each reading day with its smallest pieces (chapters, messages, or message
+// sections), each with a key and a weight. Streaks and shared groups work from this.
+const layoutCache = new Map();
+export async function planLayout(p) {
+  const groups = await planGroups(p);
+  const sig = JSON.stringify([p.start, p.end, p.pace, p.days, p.perDay, p.week, p.order]);
+  const c = p.id && layoutCache.get(p.id);
+  if (c && c.groups === groups && c.sig === sig) return c.days;
+  const dates = planDays(p, groups);
+  const laid = allocate(p, groups, dates.length);
+  const days = dates.map((date, i) => ({
+    date,
+    atoms: laid[i].flatMap((g) => g.units.map((u) => ({ u, key: unitKey(u), w: g.units.length === 1 ? g.w : u.t === 'c' ? 1 : u.len / CH_LEN }))),
+  }));
+  if (p.id) layoutCache.set(p.id, { groups, sig, days });
+  return days;
+}
+
 // Everything the plan screen needs, worked out for today.
 export async function planStatus(p, today = ymd()) {
   const groups = await planGroups(p);

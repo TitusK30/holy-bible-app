@@ -1,0 +1,199 @@
+-- =============================================================================
+--  Holy Bible app · "Together" reading groups · Supabase setup
+--  Paste ALL of this into Supabase > SQL Editor > New query, then press Run.
+--  It is safe to run again (it only adds what is missing and refreshes the functions).
+--
+--  Privacy design:
+--  * The invite code is the only key to a group. The tables are closed to the public
+--    (row level security on, no policies); the app can only call the functions below,
+--    and every function needs the group's code. Anyone holding a code can see that
+--    group's names, colors, streaks and which readings were done on which day.
+--  * Each phone also keeps a private member secret, so nobody else in a group can
+--    change your marks or your name.
+--  * Stored per person: a display name, a color, a streak number, and for the group's
+--    plan, item keys like "Jhn.3" or "ls:john.3" with the day they were read.
+--    No notes, highlights, prayers, emails, accounts, or Bible/Life-study text.
+-- =============================================================================
+
+create table if not exists public.together_groups (
+  code        text primary key check (code ~ '^[A-HJ-NP-Z2-9]{8}$'),
+  name        text not null check (char_length(name) between 1 and 60),
+  plan        jsonb not null check (jsonb_typeof(plan) = 'object' and pg_column_size(plan) <= 16000),
+  created_at  timestamptz not null default now()
+);
+
+create table if not exists public.together_members (
+  code        text not null references public.together_groups(code) on delete cascade,
+  id          text not null check (id ~ '^[a-z0-9]{6,32}$'),
+  secret      text not null check (char_length(secret) between 16 and 64),
+  name        text not null check (char_length(name) between 1 and 30),
+  color       text not null check (color ~ '^#[0-9a-fA-F]{6}$'),
+  streak      int  not null default 0 check (streak between 0 and 100000),
+  streak_day  date,
+  joined_at   timestamptz not null default now(),
+  seen_at     timestamptz not null default now(),
+  primary key (code, id)
+);
+
+create table if not exists public.together_marks (
+  code    text not null,
+  member  text not null,
+  item    text not null check (char_length(item) between 1 and 64),
+  day     date not null,
+  primary key (code, member, item),
+  foreign key (code, member) references public.together_members(code, id) on delete cascade
+);
+
+create table if not exists public.together_nudges (
+  code         text not null,
+  from_member  text not null,
+  to_member    text not null,
+  day          date not null,
+  primary key (code, from_member, to_member, day),
+  foreign key (code, from_member) references public.together_members(code, id) on delete cascade,
+  foreign key (code, to_member)   references public.together_members(code, id) on delete cascade
+);
+
+-- Closed to direct access: row level security with no policies, and no table rights.
+alter table public.together_groups  enable row level security;
+alter table public.together_members enable row level security;
+alter table public.together_marks   enable row level security;
+alter table public.together_nudges  enable row level security;
+revoke all on public.together_groups, public.together_members, public.together_marks, public.together_nudges from public;
+do $$ begin
+  if exists (select 1 from pg_roles where rolname = 'anon') then
+    revoke all on public.together_groups, public.together_members, public.together_marks, public.together_nudges from anon;
+  end if;
+  if exists (select 1 from pg_roles where rolname = 'authenticated') then
+    revoke all on public.together_groups, public.together_members, public.together_marks, public.together_nudges from authenticated;
+  end if;
+end $$;
+
+-- ---------- internal helpers (not callable from the app) ----------
+create or replace function public.together_auth(p_code text, p_member text, p_secret text)
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  if not exists (select 1 from together_members where code = p_code and id = p_member and secret = p_secret) then
+    raise exception 'not a member of this group' using errcode = '42501';
+  end if;
+end $$;
+
+-- ---------- what the app calls ----------
+
+-- Everything about one group (never the member secrets)
+create or replace function public.together_get(p_code text)
+returns jsonb language sql stable security definer set search_path = public as $$
+  select jsonb_build_object(
+    'group', jsonb_build_object('code', g.code, 'name', g.name, 'plan', g.plan, 'created', g.created_at),
+    'members', coalesce((
+      select jsonb_agg(jsonb_build_object('id', m.id, 'name', m.name, 'color', m.color, 'streak', m.streak,
+                                          'streakDay', m.streak_day, 'joined', m.joined_at, 'seen', m.seen_at) order by m.joined_at)
+      from together_members m where m.code = g.code), '[]'::jsonb),
+    'marks', coalesce((
+      select jsonb_object_agg(x.member, x.items) from (
+        select member, jsonb_object_agg(item, day) as items from together_marks where code = g.code group by member
+      ) x), '{}'::jsonb),
+    'nudges', coalesce((
+      select jsonb_agg(jsonb_build_object('from', n.from_member, 'to', n.to_member, 'day', n.day))
+      from together_nudges n where n.code = g.code and n.day >= current_date - 7), '[]'::jsonb)
+  )
+  from together_groups g where g.code = p_code;
+$$;
+
+-- Start a group with its first member
+create or replace function public.together_create(p_code text, p_name text, p_plan jsonb, p_member text, p_secret text, p_member_name text, p_color text)
+returns jsonb language plpgsql security definer set search_path = public as $$
+begin
+  insert into together_groups (code, name, plan) values (p_code, p_name, p_plan);  -- a used code fails with 23505
+  insert into together_members (code, id, secret, name, color) values (p_code, p_member, p_secret, p_member_name, p_color);
+  return together_get(p_code);
+end $$;
+
+-- Join a group, or update your name, color and streak in it. Returns null when there is no such group.
+create or replace function public.together_join(p_code text, p_member text, p_secret text, p_name text, p_color text, p_streak int default 0, p_streak_day date default null)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare old_secret text;
+begin
+  if not exists (select 1 from together_groups where code = p_code) then return null; end if;
+  select secret into old_secret from together_members where code = p_code and id = p_member;
+  if found then
+    if old_secret <> p_secret then raise exception 'not a member of this group' using errcode = '42501'; end if;
+    update together_members set name = p_name, color = p_color, streak = greatest(0, least(p_streak, 100000)),
+      streak_day = p_streak_day, seen_at = now() where code = p_code and id = p_member;
+  else
+    if (select count(*) from together_members where code = p_code) >= 50 then
+      raise exception 'This group is full.' using errcode = '54000';
+    end if;
+    insert into together_members (code, id, secret, name, color, streak, streak_day)
+      values (p_code, p_member, p_secret, p_name, p_color, greatest(0, least(p_streak, 100000)), p_streak_day);
+  end if;
+  return together_get(p_code);
+end $$;
+
+-- Mark readings done (p_set = {"Jhn.3": "2027-01-05", ...}) or not done (p_unset = ["Jhn.3", ...])
+create or replace function public.together_mark(p_code text, p_member text, p_secret text, p_set jsonb default '{}'::jsonb, p_unset text[] default '{}')
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  perform together_auth(p_code, p_member, p_secret);
+  if jsonb_typeof(p_set) <> 'object' then raise exception 'bad marks'; end if;
+  if (select count(*) from jsonb_object_keys(p_set)) > 5000 or coalesce(array_length(p_unset, 1), 0) > 20000 then
+    raise exception 'too many marks at once' using errcode = '54000';
+  end if;
+  insert into together_marks (code, member, item, day)
+    select p_code, p_member, key, value::date from jsonb_each_text(p_set)
+    on conflict (code, member, item) do update set day = excluded.day;
+  delete from together_marks where code = p_code and member = p_member and item = any(p_unset);
+  if (select count(*) from together_marks where code = p_code and member = p_member) > 30000 then
+    raise exception 'too many marks' using errcode = '54000';
+  end if;
+  update together_members set seen_at = now() where code = p_code and id = p_member;
+end $$;
+
+-- A quiet nudge (at most one per person per day; only seen on the Together page)
+create or replace function public.together_nudge(p_code text, p_member text, p_secret text, p_to text, p_day date)
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  perform together_auth(p_code, p_member, p_secret);
+  if p_day not between current_date - 1 and current_date + 1 then raise exception 'bad day'; end if;
+  if not exists (select 1 from together_members where code = p_code and id = p_to) then raise exception 'not a member of this group'; end if;
+  insert into together_nudges (code, from_member, to_member, day) values (p_code, p_member, p_to, p_day) on conflict do nothing;
+  delete from together_nudges where code = p_code and day < current_date - 30;
+end $$;
+
+-- Leave a group (the last one out removes the group)
+create or replace function public.together_leave(p_code text, p_member text, p_secret text)
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  perform together_auth(p_code, p_member, p_secret);
+  delete from together_members where code = p_code and id = p_member;
+  if not exists (select 1 from together_members where code = p_code) then
+    delete from together_groups where code = p_code;
+  end if;
+end $$;
+
+-- Only these functions may be called with the public (anon) key.
+revoke all on function public.together_auth(text, text, text) from public;
+revoke all on function public.together_get(text) from public;
+revoke all on function public.together_create(text, text, jsonb, text, text, text, text) from public;
+revoke all on function public.together_join(text, text, text, text, text, int, date) from public;
+revoke all on function public.together_mark(text, text, text, jsonb, text[]) from public;
+revoke all on function public.together_nudge(text, text, text, text, date) from public;
+revoke all on function public.together_leave(text, text, text) from public;
+do $$
+declare r text;
+begin
+  foreach r in array array['anon', 'authenticated'] loop
+    if exists (select 1 from pg_roles where rolname = r) then
+      execute format('revoke all on function public.together_auth(text, text, text) from %I', r);
+      execute format('grant execute on function public.together_get(text) to %I', r);
+      execute format('grant execute on function public.together_create(text, text, jsonb, text, text, text, text) to %I', r);
+      execute format('grant execute on function public.together_join(text, text, text, text, text, int, date) to %I', r);
+      execute format('grant execute on function public.together_mark(text, text, text, jsonb, text[]) to %I', r);
+      execute format('grant execute on function public.together_nudge(text, text, text, text, date) to %I', r);
+      execute format('grant execute on function public.together_leave(text, text, text) to %I', r);
+    end if;
+  end loop;
+end $$;
+
+-- Live updates use Supabase Realtime "broadcast" pings (on by default in every project); no setup needed here.
+-- Done. Copy the Project URL and the anon public key into src/together-config.js.

@@ -11,13 +11,16 @@ import {
 } from './user.js';
 import {
   initViews, renderPlans, resetPlansView, renderSettings as renderSettingsView, resetSettingsView,
-  nextInPlan, unitText, openUnit, FONTS, plansEditing,
+  nextInPlan, unitText, openUnit, FONTS, plansEditing, showPlanDetail,
 } from './views.js';
 import { SECTIONS, sectionOf, verseOfTheDay } from './meta.js';
 import { autoSync } from './offline.js';
 import { linkRefs } from './reflink.js';
 import { lsMap, lsBook, lsForChapter, loadMessage, parseRef, parseMsg, refSpec, renderBlocks, spans, lsSec, secsOf, lsShort } from './ls.js';
 import { partLabel } from './plans.js';
+import { streakChip } from './streak.js';
+import { startTogether } from './together.js';
+import { initTogether, renderTogether, resetTogetherView, openJoin, togetherEditing, stopTogether } from './together-view.js';
 
 const $ = (s, el = document) => el.querySelector(s);
 const h = (tag, cls, html) => {
@@ -481,7 +484,9 @@ function setSheet(state) {
   sheet.setAttribute('aria-hidden', state === 'closed');
   scrim.classList.toggle('on', state !== 'closed');
   if (state === 'closed') document.querySelectorAll('.w.on, .verse.sel').forEach((e) => e.classList.remove('on', 'sel'));
+  if (state === 'closed') { clearTimeout(overTimer); overTimer = setTimeout(() => { if (sheetState === 'closed') document.body.classList.remove('sheet-over'); }, 450); }
 }
+let overTimer = null;
 // Close the sheet by tapping outside it. Use pointerup so iPhone responds right away.
 scrim.addEventListener('pointerup', (e) => { e.preventDefault(); swallowGhost(); if (sheetState !== 'closed') setSheet('closed'); if (vmenu.classList.contains('on')) closeVerseMenu(); });
 (function dragSheet() {
@@ -529,7 +534,10 @@ scrim.addEventListener('pointerup', (e) => { e.preventDefault(); swallowGhost();
   sheetBody.addEventListener('touchend', () => { touchY = null; end(false); });
 })();
 
-function openSheet(content, state = 'half') {
+// over = true: open above a full page (Plans, Tracker, Together) instead of only over the reader
+function openSheet(content, state = 'half', over = false) {
+  clearTimeout(overTimer);
+  document.body.classList.toggle('sheet-over', over);
   sheetBody.replaceChildren(content);
   sheetBody.scrollTop = 0;
   if (sheetState === 'closed' || state === 'full') setSheet(state);
@@ -877,7 +885,9 @@ function renderPanel() {
   else if (panelTab === 'topics') renderTopics();
   else if (panelTab === 'prayers') renderPrayers();
   else if (panelTab === 'plans') renderPlans($('#book-list'));
+  else if (panelTab === 'together') renderTogether($('#book-list'));
   else renderAllNotes();
+  if (panelTab !== 'together') stopTogether();
   $('#book-list').scrollTop = 0;
 }
 function renderBooks() {
@@ -924,6 +934,9 @@ function renderTracker() {
   const mode = h('div', 'seg sub', `<button data-k="bible" class="${trackMode === 'bible' ? 'on' : ''}">Bible</button><button data-k="ls" class="${trackMode === 'ls' ? 'on' : ''}">Life-study</button>`);
   mode.querySelectorAll('button').forEach((b) => { b.onclick = () => { trackMode = b.dataset.k; renderTracker(); }; });
   list.append(mode);
+  const sk = h('div', 'streak-wrap');
+  list.append(sk);
+  paintStreak(sk);
   if (trackMode === 'ls') { renderLsTracker(list); return; }
   const bs = getBooks();
   const summary = h('div');
@@ -934,6 +947,11 @@ function renderTracker() {
   seg.querySelectorAll('button').forEach((b) => { b.onclick = () => { testament = b.dataset.t; renderTracker(); }; });
   list.append(seg);
   trackerRows(list, bs, () => paintSummary(summary));
+}
+// the small reading-streak flame (Tracker and Plans only); shows nothing until there is a plan
+async function paintStreak(box) {
+  const c = await streakChip((el, st) => openSheet(el, st, true));
+  box.replaceChildren(...(c ? [c] : []));
 }
 function paintSummary(list) {
   list.replaceChildren();
@@ -1329,6 +1347,7 @@ const PAGES = [
   { id: 'study', tab: 'study', title: 'Life-Study', sub: 'Messages by chapter', icon: '<path d="M6 4h9.5L19 7.5V20H6z"/><path d="M9 10h7M9 13.5h7M9 17h4.5"/>' },
   { id: 'reading', tab: 'reading', title: 'Tracker', sub: 'Chapters you’ve read', icon: '<circle cx="12" cy="12" r="8"/><path d="M8.5 12.3l2.4 2.4 4.8-5"/>' },
   { id: 'plans', tab: 'plans', title: 'Plans', sub: 'Reading plans', icon: '<rect x="4" y="5.5" width="16" height="14.5" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4M8.5 14l2 2 4-4"/>' },
+  { id: 'together', tab: 'together', title: 'Together', sub: 'Read a plan with others', icon: '<circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19c.6-3.3 2.8-5.2 5.5-5.2s4.9 1.9 5.5 5.2"/><circle cx="16.6" cy="9.3" r="2.6"/><path d="M15.4 13.9c2.6-.2 4.5 1.5 5.1 4.6"/>' },
   { id: 'notes', tab: 'notes', title: 'Notes', sub: 'Everything you’ve written', icon: '<path d="M5 4h14v12H9l-4 4z"/>' },
   { id: 'topics', tab: 'topics', title: 'Topics', sub: 'Verses gathered by theme', icon: '<path d="M6 4h12v16l-6-4-6 4z"/>' },
   { id: 'prayers', tab: 'prayers', title: 'Prayers', sub: 'Requests and answers', icon: '<path d="M12 3.5c2.6 3 4.6 5.6 4.6 8.7a4.6 4.6 0 0 1-9.2 0c0-1.6.6-3 1.6-4.3.3 1.4 1 2.3 2 2.7-.5-2.6.1-4.9 1-7.1z"/><path d="M6 20.5h12"/>' },
@@ -1401,6 +1420,7 @@ function goPage(id) {
   if (id === 'search') return instantOpen(searchPanel, () => openSearch());
   if (id === 'settings') return instantOpen(setPanel, openSettings);
   if (id === 'plans') resetPlansView();
+  if (id === 'together') resetTogetherView();
   if (booksPanel.classList.contains('on')) {
     swapPanels(booksPanel);
     panelTab = pg.tab;
@@ -1449,7 +1469,16 @@ addEventListener('keydown', (e) => { if (e.key === 'Escape' && drawer.classList.
 async function sampleText() {
   try { const t = await loadText(settings.source, 'Jhn'); return t.chapters[0].slice(0, 2).map((v) => safeInline(plainText(v))); } catch { return null; }
 }
+initTogether({
+  isOpen: () => booksPanel.classList.contains('on') && panelTab === 'together',
+  rerender: () => { const lb = $('#book-list'), top = lb.scrollTop; renderTogether(lb).then(() => { lb.scrollTop = top; }); },
+  openSheet: (el, st) => openSheet(el, st, true), closeSheet: () => setSheet('closed'), toast,
+  openPlans: () => { resetPlansView(); panelTab = 'plans'; renderPanel(); },
+  openPlan: (id) => { showPlanDetail(id); panelTab = 'plans'; renderPanel(); },
+});
 initViews({
+  openSheet: (el, st) => openSheet(el, st, true),
+  openGroup: (code) => { resetTogetherView(); openGroupView(code); },
   settings, saveSettings, applySettings, toast, show: (b, c, v) => show(b, c, v), openMessage: (s, n, o) => openMessage(s, n, o),
   closeBooks: () => closePanel(booksPanel), rerenderPanel: () => renderPanel(), rerenderReader: () => show(pos.book, pos.ch),
   sampleText,
@@ -1496,7 +1525,9 @@ function refreshReadViews() {
   if (!booksPanel.classList.contains('on')) return;
   const lb = $('#book-list'), top = lb.scrollTop;
   if (panelTab === 'plans' && !plansEditing()) renderPlans(lb).then(() => { lb.scrollTop = top; });
+  else if (panelTab === 'together' && !togetherEditing()) renderTogether(lb).then(() => { lb.scrollTop = top; });
   else if (panelTab === 'reading') {
+    const sk = lb.querySelector('.streak-wrap'); if (sk) paintStreak(sk);
     // repaint tracker circles and counts in place, so open books stay open
     if (trackMode === 'ls') {
       lb.querySelectorAll('.trk-c[data-slug]').forEach((cb) => {
@@ -1508,6 +1539,22 @@ function refreshReadViews() {
     lb.querySelector('.tracker-top')?.parentElement?._paint?.();
   }
 }
+
+// An invite link (…#join=CODE) opens Together with the code filled in.
+const bootJoin = /^#join=([A-Za-z0-9-]+)/.exec(location.hash); // read before the reader rewrites the address
+function joinFromHash(first) {
+  const m = /^#join=([A-Za-z0-9-]+)/.exec(location.hash) || (first ? bootJoin : null);
+  if (!m) return false;
+  if (location.hash.startsWith('#join=')) history.replaceState(null, '', location.pathname + location.search + `#/${pos.book}/${pos.ch}`);
+  openJoin(m[1]);
+  if (booksPanel.classList.contains('on')) { panelTab = 'together'; renderPanel(); } else instantOpen(booksPanel, () => openBooks('together'));
+  return true;
+}
+function openGroupView(code) {
+  openJoin(code); // finds the group (already joined) and shows it
+  panelTab = 'together'; renderPanel();
+}
+addEventListener('streak-changed', () => refreshReadViews());
 
 // ---------- Boot ----------
 function parseHash() {
@@ -1528,7 +1575,9 @@ function parseHash() {
     forgetData();
     if (pos && panes[1].scrollTop < 40) show(pos.book, pos.ch);
   });
-  addEventListener('hashchange', () => { const p = parseHash(); if (p && (p.book !== pos.book || p.ch !== pos.ch)) show(p.book, p.ch, p.v); });
+  addEventListener('hashchange', () => { if (joinFromHash()) return; const p = parseHash(); if (p && (p.book !== pos.book || p.ch !== pos.ch)) show(p.book, p.ch, p.v); });
+  startTogether();
+  joinFromHash(true);
 })();
 
 // Tap the bar at the top (outside its buttons) to glide back to the top, like tapping the status bar.
