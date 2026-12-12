@@ -5,10 +5,10 @@ import {
 } from './data.js';
 import { describeMorph } from './morph.js';
 import {
-  COLORS, getHL, setHL, getNotes, addNote, editNote, deleteNote, allNotes,
+  COLORS, getHL, setHL, getNotes, addNote, editNote, deleteNote, restoreNote, allNotes,
   readDate, toggleRead, readCount, lsReadDate, toggleLsRead, lsReadCount, lsReadTotal, getLsHL, setLsHL, topicsList, getTopic, createTopic, updateTopic, deleteTopic, restoreTopic, addToTopic, removeFromTopic, exportAll, importAll, fmtDate,
   prayersList, getPrayer, addPrayer, editPrayer, toggleAmen, deletePrayer, addPrayerNote, editPrayerNote, deletePrayerNote, onReadChange, lsSecDates, setLsSections, lsPartly,
-  fnKey, getFnHL, setFnHL, xnotesList, getXNote, addXNote, editXNote, deleteXNote, xnotesFor,
+  fnKey, getFnHL, setFnHL, xnotesList, getXNote, addXNote, editXNote, deleteXNote, restoreXNote, xnotesFor,
 } from './user.js';
 import {
   initViews, renderPlans, resetPlansView, newPlanForGroup, renderSettings as renderSettingsView, resetSettingsView,
@@ -1299,19 +1299,40 @@ function renderAllNotes() {
   const total = notes.length + xs.length;
   list.append(h('div', 's-status', `${total} note${total > 1 ? 's' : ''}`));
   const all = [...notes, ...xs.map((x) => ({ ...x, x: true }))].sort((a, b) => (b.edited || b.at).localeCompare(a.edited || a.at));
+  const rerender = () => { if (booksPanel.classList.contains('on') && panelTab === 'notes') renderAllNotes(); };
+  // drag a row left to show Delete (same as the Topics list); Undo puts the note and its marker back
+  const swipeRow = (b, onTap, kill, undo) => {
+    const sw = h('div', 'topic-sw');
+    const del = h('button', 'ts-del', '<svg viewBox="0 0 24 24"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12"/></svg>Delete');
+    sw.append(del, b);
+    swipeToDelete(sw, b, onTap);
+    del.onclick = () => {
+      sw.style.height = sw.offsetHeight + 'px';
+      requestAnimationFrame(() => sw.classList.add('gone'));
+      kill();
+      setTimeout(rerender, 280);
+      toast(`Note deleted`, { label: 'Undo', fn: () => { undo(); rerender(); } });
+    };
+    list.append(sw);
+  };
   for (const n of all) {
     if (n.x) {
       const b = h('button', 'all-note xn', `<div class="r"><span class="lbl"><i class="k">${n.type === 'fn' ? 'Footnote' : 'Life-study'}</i>${esc(xLabel(n))}</span><span>${esc(fmtDate(n.edited || n.at))}</span></div><div class="q">${esc(n.quote || '')}</div><div class="x">${esc(n.text)}</div>`);
-      b.onclick = () => openXNote(null, n.id, { go: true });
-      list.append(b);
+      const repaint = () => { repaintFns(); if (lsCur) paintLsHL(); };
+      let gone = null;
+      swipeRow(b, () => openXNote(null, n.id, { go: true }),
+        () => { gone = deleteXNote(n.id); repaint(); },
+        () => { restoreXNote(gone); repaint(); });
       continue;
     }
     // verse notes look like footnote / Life-study notes: gold VERSE tag, then the verse (current text) in the quote bar
     const b = h('button', 'all-note xn', `<div class="r"><span class="lbl"><i class="k">Verse</i>${esc(refLabel(n.book, n.ch, n.v))}</span><span>${esc(fmtDate(n.edited || n.at))}</span></div><div class="q"></div><div class="x">${esc(n.text)}</div>`);
     const q = b.querySelector('.q');
     loadText(settings.source, n.book).then((tx) => { const t = tx.chapters[n.ch - 1]?.[n.v - 1]; if (t) q.textContent = plainText(t); else q.remove(); }).catch(() => q.remove());
-    b.onclick = () => { closePanel(booksPanel); show(n.book, n.ch, n.v).then(() => openNotes(n.book, n.ch, n.v)); };
-    list.append(b);
+    const orig = getNotes(n.book, n.ch, n.v).find((x) => x.id === n.id);
+    swipeRow(b, () => { closePanel(booksPanel); show(n.book, n.ch, n.v).then(() => openNotes(n.book, n.ch, n.v)); },
+      () => { deleteNote(n.book, n.ch, n.v, n.id); refreshVerse(n.book, n.ch, n.v); },
+      () => { restoreNote(n.book, n.ch, n.v, { ...orig }); refreshVerse(n.book, n.ch, n.v); });
   }
 }
 function openPanel(p) { p.classList.add('on'); p.setAttribute('aria-hidden', 'false'); }

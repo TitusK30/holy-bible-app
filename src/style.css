@@ -1287,7 +1287,7 @@ body.sheet-over #sheet { z-index: 46; }
 .ls-back-pill.over { z-index: 44; }
 .topic-sw { position: relative; overflow: hidden; border-bottom: 0.5px solid var(--line); transition: height 0.26s var(--ease), opacity 0.2s; }
 .topic-sw.gone { height: 0 !important; opacity: 0; }
-.topic-sw .topic-row { position: relative; z-index: 1; background: var(--bg); border-bottom: none; touch-action: pan-y; transition: transform 0.28s var(--ease); }
+.topic-sw .topic-row, .topic-sw .all-note { position: relative; z-index: 1; background: var(--bg); border-bottom: none; touch-action: pan-y; transition: transform 0.28s var(--ease); }
 .ts-del { position: absolute; top: 0; right: 0; bottom: 0; width: 92px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; background: #c4574a; color: #fff; font: 500 13px var(--ui); }
 .ts-del svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .toast.act { display: flex; align-items: center; gap: 14px; padding: 8px 8px 8px 18px; }

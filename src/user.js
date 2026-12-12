@@ -47,6 +47,13 @@ export function deleteNote(book, ch, v, id) {
   if (!store.notes[k].length) delete store.notes[k];
   save('notes');
 }
+// put a deleted verse note back (Undo)
+export function restoreNote(book, ch, v, n) {
+  if (!n?.id) return;
+  const list = (store.notes[vkey(book, ch, v)] ||= []);
+  if (!list.some((x) => x.id === n.id)) { list.push(n); list.sort((a, b) => a.at.localeCompare(b.at)); }
+  save('notes');
+}
 export function allNotes() {
   const out = [];
   for (const [k, list] of Object.entries(store.notes)) {
@@ -147,7 +154,8 @@ export function editXNote(id, text) {
   const n = store.xnotes[id]; if (!n) return;
   n.text = text; n.edited = new Date().toISOString(); save('xnotes');
 }
-export function deleteXNote(id) { delete store.xnotes[id]; save('xnotes'); }
+export function deleteXNote(id) { const n = store.xnotes[id]; delete store.xnotes[id]; save('xnotes'); return n; }
+export function restoreXNote(n) { if (n?.id) { store.xnotes[n.id] = n; save('xnotes'); } }
 // notes that sit on a footnote (key from fnKey) or a Life-study message ("slug.n")
 export const xnotesFor = (type, key) => xnotesList().filter((x) => x.type === type && (type === 'fn' ? fnKey(x.book, x.ch, x.v, x.m) : `${x.slug}.${x.n}`) === key);
 
