@@ -917,7 +917,7 @@ let panelTab = 'books';
 function renderPanel() {
   $('#books-title').textContent = PAGES.find((p) => p.tab === panelTab)?.title || 'Bible';
   $('#books-top').hidden = !(panelTab === 'books' || panelTab === 'study');
-  $('#panel-streak').hidden = !['plans', 'reading', 'books', 'study'].includes(panelTab);
+  $('#panel-streak').hidden = !['reading', 'books', 'study'].includes(panelTab);
   if (!$('#panel-streak').hidden) paintHeaderStreak();
   if (panelTab === 'books') renderBooks();
   else if (panelTab === 'reading') renderTracker();

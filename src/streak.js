@@ -8,7 +8,7 @@
 // - One missed day in any 7 is forgiven automatically (a "grace day"), so a single slip doesn't zero it out.
 // - Today never breaks the streak: until it's read it is "waiting". If missing today would break it
 //   (the grace day is already used, e.g. yesterday was missed), today is "at risk" and the flame turns to ice.
-import { plansList, planLayout, unitTime, ymd, addDays, dayDiff } from './plans.js';
+import { plansList, planLayout, unitTime, ymd, addDays, dayDiff, getPlan, savePlan } from './plans.js';
 import { getStore, saveStore } from './user.js';
 
 const DAY_START = 4; // hour a new streak day begins
@@ -101,6 +101,56 @@ export async function computeStreak(today = streakToday()) {
   return { count: cur, longest, today: state, day: today };
 }
 
+// ---------- One plan's own streak ----------
+// Same clock and rules as the reading streak, but only this plan's readings count: a day continues it when
+// you finish (>= 90%) that day's portion, catching up included. Days with nothing scheduled in the plan,
+// portions already read ahead, and days this plan's streak is paused are neutral. One missed day a week is forgiven.
+const planPauses = (p) => p.streakPauses || [];
+export const isPlanPaused = (p, d = streakToday()) => planPauses(p).some(([a, b]) => a <= d && (!b || d <= b));
+export function setPlanPaused(id, on) {
+  const p = getPlan(id);
+  if (!p) return;
+  const t = streakToday(), ps = planPauses(p).slice();
+  if (on && !isPlanPaused(p, t)) ps.push([t, null]);
+  if (!on) {
+    for (let i = ps.length - 1; i >= 0; i--) {
+      if (ps[i][1]) continue;
+      if (ps[i][0] >= t) ps.splice(i, 1); else ps[i] = [ps[i][0], addDays(t, -1)];
+    }
+  }
+  p.streakPauses = ps;
+  savePlan(p);
+  dispatchEvent(new Event('streak-changed'));
+}
+function classifyPlan(x, d) {
+  const atoms = x.byDate.get(d);
+  if (!atoms || !atoms.length) return 'rest';
+  const need = atoms.reduce((a, b) => a + b.w, 0);
+  const got = x.readW.get(d) || 0;
+  if (got >= need * 0.9 - 1e-9) return 'done';
+  if (atoms.every((a) => a.day && a.day <= d)) return got > 0 ? 'done' : 'ahead';
+  return 'miss';
+}
+export async function computePlanStreak(p, today = streakToday()) {
+  const x = await planInfo(p);
+  let cur = 0, longest = 0, lastGrace = null, ts = 'rest';
+  let start = x.first;
+  if (dayDiff(start, today) > 3000) start = addDays(today, -3000);
+  for (let d = start; d <= today; d = addDays(d, 1)) {
+    let s = classifyPlan(x, d);
+    if (isPlanPaused(p, d) && s !== 'done') s = 'pause';
+    if (s === 'done') { cur++; longest = Math.max(longest, cur); }
+    else if (s === 'miss' && d < today) {
+      if (cur > 0 && (!lastGrace || dayDiff(lastGrace, d) >= 7)) { s = 'grace'; lastGrace = d; }
+      else cur = 0;
+    }
+    if (d === today) ts = s;
+  }
+  const graceLeft = !lastGrace || dayDiff(lastGrace, today) >= 7;
+  const state = ts === 'done' ? 'done' : ts === 'pause' ? 'pause' : ts === 'miss' ? (cur > 0 && !graceLeft ? 'risk' : 'due') : 'rest';
+  return { count: cur, longest, today: state, day: today, graceLeft };
+}
+
 // ---------- UI: one small flame with the number inside (reading page, Plans and Tracker top bars) ----------
 const h = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
 const BODY = 'M16 1.6c1.2 6.1 5.2 9.6 8.1 13.4 2 2.6 3.3 5.4 3.3 9.1A11.4 11.4 0 0 1 16 35.5 11.4 11.4 0 0 1 4.6 24.1c0-4.6 2.1-7.8 4.6-10.4.4 2.7 1.5 4.6 3.4 5.6-.8-6.4.4-12 3.4-17.7z';
@@ -155,6 +205,37 @@ function streakSheet(s) {
     <div class="sk-how">Finish a plan’s reading or mark any chapter or Life-study message read. Days start at 4 AM. One missed day a week is forgiven.</div>`;
   const row = h('div', 'sk-pause', `<span><b>Pause my streak</b><small>For travel or a hard week.</small></span><button class="toggle${paused ? ' on' : ''}" aria-label="Pause my streak"></button>`);
   row.querySelector('.toggle').onclick = () => { setPaused(!isPaused()); computeStreak().then((n) => box.replaceWith(streakSheet(n))); };
+  box.append(row);
+  return box;
+}
+
+// The flame beside a plan's name (plan cards and the plan page). Tapping opens that plan's streak sheet.
+export async function planStreakChip(p, openSheet) {
+  const s = await computePlanStreak(p);
+  const paused = isPlanPaused(p);
+  // a span, not a button: on plan cards it sits inside the card's header button
+  const b = h('span', 'streak-chip plan-streak', flameSvg(s.count, paused ? 'pause' : s.today));
+  b.setAttribute('role', 'button'); b.tabIndex = 0;
+  b.setAttribute('aria-label', `${p.name} streak: ${s.count} ${dayWord(s.count)}, ${paused ? 'paused' : LABEL[s.today]}`);
+  b.onclick = (e) => { e.stopPropagation(); openSheet(planStreakSheet(p, s), 'half'); };
+  return b;
+}
+function planStreakSheet(p, s) {
+  const box = h('div', 'streak-sheet');
+  const paused = isPlanPaused(p);
+  const line = paused ? 'Paused' : { done: 'Today’s portion is read', due: 'Today’s portion isn’t read yet', rest: 'Nothing due today', risk: 'Read today’s portion to keep it' }[s.today];
+  box.innerHTML = `
+    <div class="sk-plan"></div>
+    <div class="sk-hero">${flameSvg(s.count, paused ? 'pause' : s.today)}<div><b>${s.count}</b><span>${dayWord(s.count)} in a row</span><em>${line}</em></div></div>
+    ${s.longest > s.count ? `<p class="sk-best">Longest: ${s.longest} ${dayWord(s.longest)}</p>` : ''}
+    <div class="sk-how">Finish this plan’s portion each day to keep it going. Catching up counts. Days start at 4 AM. Days with nothing scheduled don’t count against you, and one missed day a week is forgiven.</div>`;
+  box.querySelector('.sk-plan').textContent = p.name;
+  const row = h('div', 'sk-pause', `<span><b>Pause this plan’s streak</b><small>Your other streaks keep going.</small></span><button class="toggle${paused ? ' on' : ''}" aria-label="Pause this plan’s streak"></button>`);
+  row.querySelector('.toggle').onclick = () => {
+    setPlanPaused(p.id, !isPlanPaused(p));
+    const np = getPlan(p.id) || p;
+    computePlanStreak(np).then((n) => box.replaceWith(planStreakSheet(np, n)));
+  };
   box.append(row);
   return box;
 }

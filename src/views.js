@@ -9,6 +9,7 @@ import {
   parseRanges, fmtRanges, inRanges,
 } from './plans.js';
 import { VERSION } from './version.js';
+import { planStreakChip } from './streak.js';
 import { GROUPS, appShell, checkAll, mb, sync, onSync, startSync } from './offline.js';
 
 const $ = (s, el = document) => el.querySelector(s);
@@ -162,6 +163,7 @@ async function planCard(p) {
   card.dataset.plan = p.id;
   const head = h('button', 'pl-head', `<div><div class="pl-name">${esc(p.name)}</div><div class="pl-meta">${statusLine(p, s)}<span>${esc(scopeLabel(p))}${kindText(p)}</span></div></div>${I.chev}`);
   head.onclick = () => { pv = { mode: 'detail', id: p.id }; ctx.rerenderPanel(); };
+  if (!s.notStarted && !s.finished) head.querySelector('.pl-name').append(await planStreakChip(p, ctx.openSheet));
   const pct = Math.round(s.pct * 1000) / 10;
   card.append(head, h('div', 'pl-prog', `<div class="pl-bar"><i style="width:${s.pct * 100}%"></i></div><span>${pct}%</span>`));
   card.append(await todayBlock(p, s, false));
@@ -214,6 +216,7 @@ async function renderDetail(list, p) {
     <div class="pl-ring"><svg viewBox="0 0 110 110"><circle cx="55" cy="55" r="${r}" class="track"/><circle cx="55" cy="55" r="${r}" class="fill${s.done ? '' : ' zero'}" stroke-dasharray="${c}" stroke-dashoffset="${c * (1 - s.pct)}"/></svg><div><b>${s.pct > 0 && s.pct < 0.1 ? (Math.round(s.pct * 1000) / 10 || 0.1) : Math.round(s.pct * 100)}<small>%</small></b></div></div>
     <div class="pl-hero-t"><div class="pl-name big">${esc(p.name)}</div><div class="pl-meta">${statusLine(p, s)}</div></div>`);
   frag.append(hero);
+  if (!s.notStarted && !s.finished) hero.querySelector('.pl-name').append(await planStreakChip(p, ctx.openSheet));
   const [chD, chT] = s.chapters, [mD, mT] = s.messages;
   const doneStat = chT && mT
     ? `<b>${chD}<small>/${chT}</small></b><span>chapters · ${mD}/${mT} msgs</span>`

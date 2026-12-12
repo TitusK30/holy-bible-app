@@ -816,7 +816,11 @@ body.no-votd .votd, body.no-votd .votd-float { display: none; }
 .pl-head { width: 100%; display: flex; align-items: center; gap: 10px; padding: 12px 16px 6px; text-align: left; }
 .pl-head > div { flex: 1; min-width: 0; }
 .pl-head > svg { color: var(--ink-3); width: 18px; height: 18px; flex: none; }
-.pl-name { font: 500 20px var(--serif); color: var(--ink); line-height: 1.2; }
+.pl-name { font: 500 20px var(--serif); color: var(--ink); line-height: 1.2; display: flex; align-items: center; gap: 10px; }
+.pl-name .plan-streak { margin: -4px 0; padding: 2px; }
+.pl-name .plan-streak .flame-n { width: 22px; height: 26px; }
+.pl-name.big .plan-streak .flame-n { width: 26px; height: 30px; }
+.sk-plan { font: 500 13px var(--ui); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); margin: 0 0 12px; }
 .pl-name.big { font-size: 24px; }
 .pl-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: 5px; font: 12.5px var(--ui); color: var(--ink-3); }
 .pl-prog { display: flex; align-items: center; gap: 10px; padding: 6px 16px 4px; }
