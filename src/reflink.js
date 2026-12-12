@@ -123,14 +123,12 @@ function scan(text, book) {
     // "note 31 in Luke 1" / "note 133 in ch. 5" / "note 1 in 1:1"
     if (pendingNotes.length && last && /^\s+in\s+$/i.test(gap)) {
       // Chapter notes are numbered verse + note: "note 31 in ch. 1" is 1:3 note 1, "note 101" is v. 10 note 1.
-      // The phrase "note 31 in ch. 1" is ONE link; with several ("notes 31 and 32 in ch. 1") the last
-      // number takes the "in ch. 1" with it. The place itself is not linked again.
-      pendingNotes.forEach((x, i) => {
+      // Only "note 31" is a link; the place after it ("in ch. 1", "in Luke 1") stays plain text.
+      for (const x of pendingNotes) {
         let v = here.v, k = x.n;
         if (!v) { v = x.n.length > 1 ? +x.n.slice(0, -1) : +x.n; k = x.n.length > 1 ? x.n.slice(-1) : '1'; }
-        const last1 = i === pendingNotes.length - 1;
-        found.push({ start: x.s, end: last1 ? end : x.e, n: `${here.b}..${here.c}_${v}_${k}` });
-      });
+        found.push({ start: x.s, end: x.e, n: `${here.b}..${here.c}_${v}_${k}` });
+      }
       pendingNotes = [];
       last = { end, ...here };
       continue;
