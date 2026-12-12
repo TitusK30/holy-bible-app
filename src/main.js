@@ -439,6 +439,7 @@ const fnBar = h('div', 'sel-bar', `<div class="fb-colors"></div><div class="fb-a
   <button data-a="note"><svg viewBox="0 0 24 24"><path d="M5 4h14v12H9l-4 4z"/></svg>Note</button>
   <button data-a="topic"><svg viewBox="0 0 24 24"><path d="M6 4h12v16l-6-4-6 4z"/></svg>Topic</button>
   <button data-a="copy"><svg viewBox="0 0 24 24"><rect x="8" y="8" width="11" height="12" rx="2"/><path d="M5 15V5a1 1 0 0 1 1-1h9"/></svg><span>Copy</span></button>
+  <button data-a="share"><svg viewBox="0 0 24 24"><path d="M12 15V4M8 8l4-4 4 4"/><path d="M6 11v8.5h12V11"/></svg>Share</button>
   <button data-a="done" class="fb-x" aria-label="Done"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`);
 fnBar.id = 'fn-bar';
 document.body.append(fnBar);
@@ -545,6 +546,12 @@ fnBar.querySelector('[data-a="topic"]').onclick = () => { openTopicPicker({ ...f
 fnBar.querySelector('[data-a="copy"]').onclick = async (e) => {
   const f = fnSel.item._fn, lab = e.currentTarget.querySelector('span');
   try { await navigator.clipboard.writeText(`${fnSelText()}\n— ${f.cite()}`); lab.textContent = 'Copied'; setTimeout(() => { lab.textContent = 'Copy'; }, 900); } catch {}
+};
+// "selected words"\n— Galatians 6:1, note 1a  /  — Life-Study of Genesis, message 2
+fnBar.querySelector('[data-a="share"]').onclick = () => {
+  const text = `"${fnSelText()}"\n— ${fnSel.item._fn.cite()}`;
+  fnClearSel();
+  shareText(text, 'Copied');
 };
 // Hold a word to start, then drag to extend. Afterwards drag either handle to fine-tune the ends.
 let fnPt = null, fnRaf = 0;
@@ -1163,8 +1170,8 @@ function openVerseMenu(ve) {
       <button data-a="share"><svg viewBox="0 0 24 24"><path d="M12 15V4M8 8l4-4 4 4"/><path d="M6 11v8.5h12V11"/></svg>Share</button>
     </div>`;
   // Load the verse text now, so Share can open the share sheet straight from the tap (iOS needs that).
-  let shareText = null;
-  const shareReady = verseContext(book, ch, v).then(({ verse }) => (shareText = verseShareText(verse, book, ch, v)));
+  let vShare = null;
+  const shareReady = verseContext(book, ch, v).then(({ verse }) => (vShare = verseShareText(verse, book, ch, v)));
   const r = ve.getBoundingClientRect();
   const mh = 132;
   const top = r.top > mh + 70 ? r.top - mh - 8 : Math.min(r.bottom + 8, innerHeight - mh - 20);
@@ -1183,11 +1190,15 @@ function openVerseMenu(ve) {
     setTimeout(closeVerseMenu, 500);
   };
   vmenu.querySelector('[data-a="share"]').onclick = async () => {
-    const text = shareText ?? await shareReady;
+    const text = vShare ?? await shareReady;
     closeVerseMenu();
-    if (navigator.share) { try { await navigator.share({ text }); } catch {} return; }
-    try { await navigator.clipboard.writeText(text); toast('Verse copied'); } catch { toast('Could not copy'); }
+    shareText(text, 'Verse copied');
   };
+}
+// Open the phone's share sheet; without one, copy the text and say so.
+async function shareText(text, copiedMsg) {
+  if (navigator.share) { try { await navigator.share({ text }); } catch {} return; }
+  try { await navigator.clipboard.writeText(text); toast(copiedMsg); } catch { toast('Could not copy'); }
 }
 // "verse text" (Genesis 1:2) — plain text only, no footnote marks or italics.
 function verseShareText(verse, book, ch, v) {

@@ -1282,7 +1282,7 @@ body.fn-dragging, body.fn-dragging * { cursor: grabbing; }
 .fw.has-note { text-decoration: underline dotted color-mix(in srgb, var(--accent) 70%, transparent); text-underline-offset: 3px; text-decoration-thickness: 1.5px; }
 .xn-badge { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; margin: 0 2px; vertical-align: -4px; border-radius: 50%; color: var(--accent); background: var(--accent-soft); }
 .xn-badge svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
-#fn-bar { position: fixed; z-index: 70; left: 0; top: 0; width: min(calc(100vw - 20px), 340px); opacity: 0; transform: translateY(6px) scale(0.96); transform-origin: 50% 0; pointer-events: none; background: color-mix(in srgb, var(--card) 92%, transparent); -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4); border: 0.5px solid var(--line); border-radius: 18px; box-shadow: 0 12px 36px rgba(0,0,0,0.2), 0 1px 3px rgba(0,0,0,0.1); padding: 10px 10px 4px; transition: opacity 0.18s, transform 0.22s var(--ease); }
+#fn-bar { position: fixed; z-index: 70; left: 0; top: 0; width: min(calc(100vw - 20px), 360px); opacity: 0; transform: translateY(6px) scale(0.96); transform-origin: 50% 0; pointer-events: none; background: color-mix(in srgb, var(--card) 92%, transparent); -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4); border: 0.5px solid var(--line); border-radius: 18px; box-shadow: 0 12px 36px rgba(0,0,0,0.2), 0 1px 3px rgba(0,0,0,0.1); padding: 10px 10px 4px; transition: opacity 0.18s, transform 0.22s var(--ease); }
 #fn-bar.up { transform-origin: 50% 100%; transform: translateY(-6px) scale(0.96); }
 #fn-bar.on { opacity: 1; transform: none; pointer-events: auto; }
 #fn-bar .fb-colors { display: flex; align-items: center; justify-content: space-between; padding: 0 4px 10px; }
@@ -1290,9 +1290,9 @@ body.fn-dragging, body.fn-dragging * { cursor: grabbing; }
 #fn-bar .dot.clear::before { top: 5px; bottom: 5px; }
 #fn-bar .fb-sep { width: 0.5px; height: 22px; background: var(--line); }
 #fn-bar .fb-actions { display: flex; align-items: center; gap: 2px; border-top: 0.5px solid var(--line); padding-top: 4px; }
-#fn-bar .fb-actions button { flex: 1; display: flex; align-items: center; justify-content: center; gap: 5px; padding: 9px 2px; font: 14px var(--ui); color: var(--ink-2); border-radius: 11px; }
+#fn-bar .fb-actions button { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 4px; padding: 9px 1px; font: 13.5px var(--ui); white-space: nowrap; color: var(--ink-2); border-radius: 11px; }
 #fn-bar .fb-actions button:active { background: var(--accent-soft); }
-#fn-bar .fb-actions .fb-x { flex: 0 0 40px; color: var(--ink-3); }
+#fn-bar .fb-actions .fb-x { flex: 0 0 34px; color: var(--ink-3); }
 #fn-bar .fb-actions svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .xn-peek { padding: 4px 18px 8px; }
 .xn-quote { margin: 10px 0 12px; padding: 2px 0 2px 12px; border-left: 3px solid var(--accent-soft); font: italic 16px/1.5 var(--serif); color: var(--ink-2); max-height: 7.5em; overflow-y: auto; }
