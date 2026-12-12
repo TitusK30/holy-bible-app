@@ -684,6 +684,9 @@ input, textarea { -webkit-user-select: text; user-select: text; -webkit-touch-ca
 #topbar .title-wrap { flex: 1; min-width: 0; justify-content: center; }
 #topbar #title { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #topbar .title-wrap .icon-btn.small:not(.spk) { width: 26px; }
+#topbar .hd-streak { width: 28px; height: 40px; display: grid; place-items: center; flex: none; }
+#topbar .hd-streak .streak-chip { margin: 0; padding: 4px 3px; }
+#topbar .hd-streak .flame-n { width: 21px; height: 25px; }
 #topbar #title.long { font-size: 18px; letter-spacing: -0.2px; padding: 6px 4px; }
 
 
@@ -1225,3 +1228,12 @@ button.ls-title:active { background: var(--accent-soft); }
 /* a sheet opened from a full page (streak, group member) sits above that page */
 body.sheet-over #scrim { z-index: 45; }
 body.sheet-over #sheet { z-index: 46; }
+/* very narrow phones: tighten the top bar so the title keeps its room next to the streak flame */
+@media (max-width: 350px) {
+  #topbar { padding-left: 4px; padding-right: 4px; }
+  #topbar .icon-btn { width: 34px; }
+  #topbar .top-btn { padding: 10px 3px; }
+  #topbar .hd-streak { width: 24px; }
+  #topbar .title-wrap .icon-btn.small:not(.spk) { width: 22px; }
+  #topbar .spk { width: 26px; }
+}
