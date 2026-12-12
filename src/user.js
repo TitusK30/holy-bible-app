@@ -1,7 +1,7 @@
 // On-device user data: highlights, notes, reading tracker. Stored in localStorage.
-const KEYS = { hl: 'u.highlights', notes: 'u.notes', read: 'u.read', lsread: 'u.lsread', topics: 'u.topics', lshl: 'u.lshl', lswhl: 'u.lswhl', prayers: 'u.prayers', plans: 'u.plans', lsprog: 'u.lsprog', streak: 'u.streak', together: 'u.together', fnhl: 'u.fnhl', xnotes: 'u.xnotes' };
+const KEYS = { hl: 'u.highlights', notes: 'u.notes', read: 'u.read', lsread: 'u.lsread', topics: 'u.topics', lshl: 'u.lshl', lswhl: 'u.lswhl', prayers: 'u.prayers', plans: 'u.plans', lsprog: 'u.lsprog', streak: 'u.streak', together: 'u.together', fnhl: 'u.fnhl', xnotes: 'u.xnotes', lsfix: 'u.lsfix' };
 const load = (k) => { try { return JSON.parse(localStorage.getItem(k) || '{}'); } catch { return {}; } };
-const store = { hl: load(KEYS.hl), notes: load(KEYS.notes), read: load(KEYS.read), lsread: load(KEYS.lsread), topics: load(KEYS.topics), lshl: load(KEYS.lshl), lswhl: load(KEYS.lswhl), prayers: load(KEYS.prayers), plans: load(KEYS.plans), lsprog: load(KEYS.lsprog), streak: load(KEYS.streak), together: load(KEYS.together), fnhl: load(KEYS.fnhl), xnotes: load(KEYS.xnotes) };
+const store = { hl: load(KEYS.hl), notes: load(KEYS.notes), read: load(KEYS.read), lsread: load(KEYS.lsread), topics: load(KEYS.topics), lshl: load(KEYS.lshl), lswhl: load(KEYS.lswhl), prayers: load(KEYS.prayers), plans: load(KEYS.plans), lsprog: load(KEYS.lsprog), streak: load(KEYS.streak), together: load(KEYS.together), fnhl: load(KEYS.fnhl), xnotes: load(KEYS.xnotes), lsfix: load(KEYS.lsfix) };
 // plans.js keeps its data here too, so Back up / Restore covers them
 export const getStore = (k) => store[k];
 export const saveStore = (k) => save(k);
@@ -135,6 +135,41 @@ export function setLsHL(slug, n, a, b, color) {
   if (!Object.keys(m).length) delete store.lswhl[k];
   save('lswhl');
 }
+// A message whose title area was tidied (scripts/clean_ls_headers.py) says how its word and sentence
+// numbers moved: fix = { v, w: [old, new, ...], s: [old, new, ...] } (runs; new -1 = dropped).
+// What this device saved in that message is moved once, before anything else reads it.
+const lsAt = (runs, i) => {
+  let k = -1;
+  for (let j = 0; j < runs.length; j += 2) { if (runs[j] <= i) k = j; else break; }
+  return k < 0 ? i : runs[k + 1] < 0 ? -1 : runs[k + 1] + (i - runs[k]);
+};
+export function remapLs(slug, n, fix) {
+  const k = `${slug}.${n}`;
+  if (!fix?.v || (store.lsfix[k] || 0) >= fix.v) return;
+  const move = (m, runs) => {
+    const out = {};
+    for (const [i, c] of Object.entries(m)) { const j = lsAt(runs, +i); if (j >= 0 && out[j] == null) out[j] = c; }
+    return out;
+  };
+  // a range keeps the words that are still there; if none are, it sits on the next one
+  const range = (x, runs) => {
+    let a = -1, b = -1;
+    for (let i = x.a; i <= x.b; i++) { const j = lsAt(runs, i); if (j >= 0) { if (a < 0) a = j; b = Math.max(b, j); } }
+    if (a < 0) { for (let i = x.b + 1; i < x.b + 400 && a < 0; i++) a = lsAt(runs, i); a = Math.max(0, a); b = a; }
+    x.a = a; x.b = b;
+  };
+  if (store.lswhl[k]) { store.lswhl[k] = move(store.lswhl[k], fix.w); save('lswhl'); }
+  if (store.lshl[k]) { store.lshl[k] = move(store.lshl[k], fix.s); save('lshl'); }
+  const mine = (x) => x.type === 'ls' && x.slug === slug && +x.n === +n;
+  const xs = Object.values(store.xnotes).filter(mine);
+  xs.forEach((x) => range(x, x.w ? fix.w : fix.s));
+  if (xs.length) save('xnotes');
+  const ts = Object.values(store.topics).flatMap((t) => t.items || []).filter(mine);
+  ts.forEach((x) => range(x, x.w ? fix.w : fix.s));
+  if (ts.length) save('topics');
+  store.lsfix[k] = fix.v; save('lsfix');
+}
+
 // Highlights, notes and topic passages saved before words could be picked counted whole sentences
 // (u.lshl, and notes/topic items without w). When a message opens, its own are turned into word ranges.
 // sr: [firstWord, lastWord] of each sentence of that message.
@@ -257,6 +292,8 @@ export function importAll(json) {
   if (d.app !== 'holy-bible') throw new Error('This is not a backup from this app.');
   // a backup made before a kind of data existed leaves that data as it is
   for (const k of Object.keys(KEYS)) { if (k in d) { store[k] = d[k] || {}; save(k); } }
+  // a backup from before the Life-study title clean-up holds the old word numbers: move them again
+  if (!('lsfix' in d)) { store.lsfix = {}; save('lsfix'); }
   readChanged();
 }
 

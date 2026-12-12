@@ -43,7 +43,14 @@ export function renderBlocks(msg) {
     }
     return out + '</span>';
   };
-  return msg.b.map(([t, html]) => (t === 'h' ? `<h3><span class="s" data-i="${i++}">${html}</span></h3>` : `<p>${sentences(html)}</p>`)).join('');
+  // one element per block (plan sections count blocks). Title-area types from scripts/clean_ls_headers.py:
+  // hs = subtitle heading, k = section line above the title, s = short line under the title.
+  const one = (html) => `<span class="s" data-i="${i++}">${html}</span>`;
+  return msg.b.map(([t, html]) => (
+    t === 'h' ? `<h3>${one(html)}</h3>`
+      : t === 'hs' ? `<h3 class="ls-st">${one(html)}</h3>`
+        : t === 'k' ? `<p class="ls-kick">${one(html)}</p>`
+          : `<p${t === 's' ? ' class="ls-sub"' : ''}>${sentences(html)}</p>`)).join('');
 }
 // e.g. "John 1:1–5" style chapter spans: [{book, c1, c2}]
 export const spans = (m, slug, n) => (m?.rng?.[slug]?.[String(n)] || []).map(([book, c1, c2]) => ({ book, c1, c2 }));

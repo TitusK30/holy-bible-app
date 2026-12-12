@@ -9,7 +9,7 @@ import {
 import { describeMorph } from './morph.js';
 import {
   COLORS, getHL, setHL, getNotes, addNote, editNote, deleteNote, restoreNote, allNotes,
-  readDate, toggleRead, readCount, lsReadDate, toggleLsRead, lsReadCount, lsReadTotal, getLsHL, setLsHL, migrateLs, topicsList, getTopic, createTopic, updateTopic, deleteTopic, restoreTopic, addToTopic, removeFromTopic, exportAll, importAll, fmtDate,
+  readDate, toggleRead, readCount, lsReadDate, toggleLsRead, lsReadCount, lsReadTotal, getLsHL, setLsHL, migrateLs, remapLs, topicsList, getTopic, createTopic, updateTopic, deleteTopic, restoreTopic, addToTopic, removeFromTopic, exportAll, importAll, fmtDate,
   prayersList, getPrayer, addPrayer, editPrayer, toggleAmen, deletePrayer, addPrayerNote, editPrayerNote, deletePrayerNote, onReadChange, lsSecDates, setLsSections, lsPartly,
   fnKey, getFnHL, setFnHL, xnotesList, getXNote, addXNote, editXNote, deleteXNote, restoreXNote, xnotesFor,
 } from './user.js';
@@ -2339,6 +2339,7 @@ async function openMessage(slug, n, opts = {}) {
   try {
     const msg = await loadMessage(slug, n);
     if (!lsCur || lsCur.n !== n || lsCur.slug !== slug) return;
+    remapLs(slug, n, msg.fix);
     lsBodyEl.innerHTML = `<article class="ls-text">${renderBlocks(msg)}</article>`;
     const sr = lsSetup($('.ls-text', lsBodyEl), slug, n);
     if (pl.on && isLs()) plPaint();
