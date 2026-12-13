@@ -1,4 +1,6 @@
 // Reading plans, settings and the offline check.
+import { swipeToDelete } from './swipe.js';
+import { leaveGroup, joinGroup, updateGroupPlan } from './together.js';
 import { getBook, getBooks } from './data.js';
 import { SECTIONS } from './meta.js';
 import { toggleRead, toggleLsRead, setLsSections, exportAll, importAll } from './user.js';
@@ -172,6 +174,31 @@ async function todayBlock(p, s, full) {
   return box;
 }
 
+// Drag a card to the left to show Delete. Deleting a group's plan also leaves that group.
+export function swipeCard(card, onDelete, label = 'Delete') {
+  const sw = h('div', 'topic-sw card-sw');
+  const del = h('button', 'ts-del', `<svg viewBox="0 0 24 24"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12"/></svg>${esc(label)}`);
+  sw.append(del, card);
+  swipeToDelete(sw, card);
+  del.onclick = () => {
+    sw.style.height = sw.offsetHeight + 'px';
+    requestAnimationFrame(() => sw.classList.add('gone'));
+    setTimeout(onDelete, 260);
+  };
+  return sw;
+}
+export function removePlan(p) {
+  const was = structuredClone(p);
+  if (p.group) leaveGroup(p.group);
+  deletePlan(p.id);
+  ctx.onPlansChanged?.();
+  ctx.rerenderPanel();
+  ctx.toast(`Deleted “${p.name}”${was.group ? ' and left its group' : ''}`, { label: 'Undo', fn: () => {
+    savePlan(was);
+    if (was.group) joinGroup(was.group).catch(() => {});
+    ctx.onPlansChanged?.(); ctx.rerenderPanel();
+  } });
+}
 async function planCard(p) {
   const s = await planStatus(p);
   const card = h('div', 'pl-card');
@@ -200,7 +227,7 @@ export async function renderPlans(list) {
     e.append(go);
     frag.append(e);
   } else {
-    for (const p of plans) frag.append(await planCard(p));
+    for (const p of plans) frag.append(swipeCard(await planCard(p), () => removePlan(p)));
     const add = h('button', 'pl-add', `${I.plus}New plan`);
     add.onclick = () => { pv = { mode: 'pick' }; ctx.rerenderPanel(); };
     frag.append(add);
@@ -208,6 +235,7 @@ export async function renderPlans(list) {
   list.replaceChildren(frag);
 }
 // true while the plans screen shows editing (so a refresh from elsewhere doesn't wipe the form)
+export function showPlanEdit(id) { const p = getPlan(id); pv = p ? { mode: 'edit', id, draft: structuredClone(p) } : { mode: 'list' }; }
 export const plansEditing = () => pv.mode === 'edit' || pv.mode === 'pick';
 // The header Done acts like "Start plan" / "Save changes" only while the plan editor is showing.
 let editorSubmit = null, editorBusy = false;
@@ -253,9 +281,8 @@ async function renderDetail(list, p) {
   const frag = document.createDocumentFragment();
   const top = h('div', 'pl-topbar');
   top.append(backBtn('Plans', () => { pv = { mode: 'list' }; ctx.rerenderPanel(); }));
-  const edit = h('button', 'link-btn pl-edit', p.group ? 'Group' : 'Edit');
-  // a group's plan follows the group's dates, so it is changed by nobody; its button opens the group
-  edit.onclick = () => { if (p.group) { ctx.openGroup(p.group); return; } pv = { mode: 'edit', id: p.id, draft: structuredClone(p) }; ctx.rerenderPanel(); };
+  const edit = h('button', 'link-btn pl-edit', 'Edit');
+  edit.onclick = () => { pv = { mode: 'edit', id: p.id, draft: structuredClone(p) }; ctx.rerenderPanel(); };
   top.append(edit);
   frag.append(top);
   const r = 46, c = 2 * Math.PI * r;
@@ -422,8 +449,10 @@ async function renderEditor(list) {
   if (kind === 'ls') what.append(lsChooser(d, m, changed));
   else {
     what.append(field('Books', kind === 'both' ? 'Each chapter comes with the Life-study messages on it' : null, seg([['bible', 'Bible'], ['ot', 'OT'], ['nt', 'NT'], ['custom', 'Choose']], d.scope, (k) => {
+      const prev = d.scope;
       d.scope = k;
       if (k !== 'custom') { d.books = SCOPES[k].books(); d.ranges = {}; }
+      else if (d.scope !== prev) { d.books = []; d.ranges = {}; } // from a whole-Bible/OT/NT pick: start with none, so you just tap what you want
       redraw();
     }), d.scope === 'custom' ? bookChooser(d, changed) : null));
     if (d.scope === 'custom' && d.books?.length) what.append(chapterRanges(d, changed));
@@ -573,6 +602,7 @@ async function renderEditor(list) {
     if (Array.isArray(d.lsBooks)) { const nl = d.lsBooks.filter((s) => noneRanges(d.lsRanges?.[s])); d.lsBooks = d.lsBooks.filter((s) => !nl.includes(s)); nl.forEach((s) => delete d.lsRanges[s]); }
     const fg = isNew && pv.forGroup;
     const p = savePlan(d);
+    if (p.group) updateGroupPlan(p.group, p); // a group's plan is changed for everyone in it
     pv = fg ? { mode: 'list' } : { mode: 'detail', id: p.id };
     if (fg) ctx.backToGroup(p.id); else ctx.rerenderPanel();
     ctx.toast(fg ? 'Plan made. Now create the group.' : isNew ? 'Plan started' : 'Plan saved');
@@ -584,7 +614,7 @@ async function renderEditor(list) {
     const del = h('button', 'pf-delete', 'Delete this plan');
     del.onclick = () => {
       if (!del.dataset.sure) { del.dataset.sure = 1; del.textContent = 'Tap again to delete (your reading stays in the tracker)'; del.classList.add('warn'); return; }
-      deletePlan(pv.id); pv = { mode: 'list' }; ctx.rerenderPanel(); ctx.toast('Plan deleted'); ctx.onPlansChanged?.();
+      const gp = getPlan(pv.id); if (gp?.group) leaveGroup(gp.group); deletePlan(pv.id); pv = { mode: 'list' }; ctx.rerenderPanel(); ctx.toast('Plan deleted'); ctx.onPlansChanged?.();
     };
     frag.append(del);
   }

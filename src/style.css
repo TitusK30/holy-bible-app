@@ -1438,3 +1438,10 @@ body:has(#scrim.on) .peek-scrim .scrim-cap { background-color: var(--peek-top-2)
 .trk-all:active { transform: scale(0.95); }
 .trk-all.full { color: var(--ink-2); background: var(--bg-2); }
 .trk-all.warn { color: var(--accent); background: var(--accent-soft); }
+
+/* a whole card that swipes left to show Delete */
+.card-sw { margin: 14px 14px 0; border: 0; border-radius: 20px; }
+.card-sw .pl-card, .card-sw .tg-card { margin: 0; position: relative; z-index: 1; touch-action: pan-y; transition: transform 0.28s var(--ease); }
+.card-sw .tg-card { width: 100%; }
+.card-sw.gone { margin-top: 0; }
+.card-sw .ts-del { border-radius: 0 20px 20px 0; }

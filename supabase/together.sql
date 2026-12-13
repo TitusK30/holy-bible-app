@@ -109,6 +109,15 @@ begin
   return together_get(p_code);
 end $$;
 
+-- Change the group's plan (any member): the layout settings every member's copy follows
+create or replace function public.together_update_plan(p_code text, p_member text, p_secret text, p_plan jsonb, p_name text)
+returns jsonb language plpgsql security definer set search_path = public as $$
+begin
+  perform together_auth(p_code, p_member, p_secret);
+  update together_groups set plan = p_plan, name = coalesce(nullif(left(p_name, 60), ''), name) where code = p_code;
+  return together_get(p_code);
+end $$;
+
 -- Join a group, or update your name, color and streak in it. Returns null when there is no such group.
 create or replace function public.together_join(p_code text, p_member text, p_secret text, p_name text, p_color text, p_streak int default 0, p_streak_day date default null)
 returns jsonb language plpgsql security definer set search_path = public as $$
@@ -179,6 +188,7 @@ revoke all on function public.together_join(text, text, text, text, text, int, d
 revoke all on function public.together_mark(text, text, text, jsonb, text[]) from public;
 revoke all on function public.together_nudge(text, text, text, text, date) from public;
 revoke all on function public.together_leave(text, text, text) from public;
+revoke all on function public.together_update_plan(text, text, text, jsonb, text) from public;
 do $$
 declare r text;
 begin
@@ -192,6 +202,7 @@ begin
       execute format('grant execute on function public.together_mark(text, text, text, jsonb, text[]) to %I', r);
       execute format('grant execute on function public.together_nudge(text, text, text, text, date) to %I', r);
       execute format('grant execute on function public.together_leave(text, text, text) to %I', r);
+      execute format('grant execute on function public.together_update_plan(text, text, text, jsonb, text) to %I', r);
     end if;
   end loop;
 end $$;

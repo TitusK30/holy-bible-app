@@ -66,6 +66,15 @@ function mockAdapter() {
       put(d); changed(code);
       return state(d[code]);
     },
+    async updatePlan(code, member, plan, name) {
+      guard();
+      const d = db(); const g = d[code];
+      if (!g) return null;
+      auth(g, member);
+      g.plan = plan; if (name) g.name = name;
+      put(d); changed(code);
+      return state(g);
+    },
     async get(code) { guard(); return state(db()[code]) || null; },
     async join(code, member) {
       guard();
@@ -158,6 +167,7 @@ function supabaseAdapter(url, key) {
     kind: 'supabase',
     create: ({ code, name, plan, member }) => rpc('together_create', { p_code: code, p_name: name, p_plan: plan, ...mem(member), p_member_name: member.name, p_color: member.color }),
     get: (code) => rpc('together_get', { p_code: code }),
+    updatePlan: (code, m, plan, name) => rpc('together_update_plan', { p_code: code, ...mem(m), p_plan: plan, p_name: name }),
     join: (code, m) => rpc('together_join', { p_code: code, ...mem(m), p_name: m.name, p_color: m.color, p_streak: m.streak || 0, p_streak_day: m.streakDay || null }),
     mark: (code, m, set, unset) => rpc('together_mark', { p_code: code, ...mem(m), p_set: set, p_unset: unset }),
     leave: (code, m) => rpc('together_leave', { p_code: code, ...mem(m) }),
@@ -245,6 +255,8 @@ const remember = (st, extra = {}) => {
   const s = S();
   const prev = s.groups[st.group.code] || {};
   const g = { ...prev, ...st, ...extra, synced: new Date().toISOString(), err: null };
+  // a plan edit still waiting to reach the server stays as I made it
+  if (prev.planDirty && prev.group) g.group = { ...st.group, plan: prev.group.plan, name: prev.group.name };
   // keep my own marks as this phone has them (they are the newest)
   if (prev.marks?.[s.me?.id] && prev.dirty) g.marks = { ...g.marks, [s.me.id]: prev.marks[s.me.id] };
   s.groups[st.group.code] = g;
@@ -276,6 +288,14 @@ export async function createGroup(name, plan) {
     } catch (e) { if (!e.taken) throw e; }
   }
   throw new Error('Could not make a code. Please try again.');
+}
+// Change a group's plan for everyone: the plan is saved here at once and sent to the group when online.
+export function updateGroupPlan(code, plan) {
+  const g = getGroup(code);
+  if (!g) return;
+  g.group = { ...g.group, plan: sharePlan(plan), name: plan.name || g.group.name };
+  g.planDirty = true;
+  save(); changedLocal(); kick(300);
 }
 export async function previewGroup(code) { return server().get(code); }
 export async function joinGroup(code) {
@@ -328,6 +348,10 @@ async function syncGroup(code) {
     const st = await sv.join(code, m);
     if (!st) { g.gone = true; save(); return; }
     g.profileSent = prof; pushed = true;
+  }
+  if (g.planDirty) {
+    await sv.updatePlan(code, m, g.group.plan, g.group.name);
+    g.planDirty = false; pushed = true; save();
   }
   const want = await myMarks(g);
   const sent = g.sent || {};

@@ -3,7 +3,8 @@ import {
   connected, me, setMe, groupsList, getGroup, createGroup, previewGroup, joinGroup, leaveGroup, sendNudge,
   nudgesForMe, refresh, watch, onTogether, syncState, myMarks, cleanCode, validCode, fmtCode, COLORS, kick,
 } from './together.js';
-import { plansList, getPlan, planLayout, scopeLabel, ymd, fmtDay, dayDiff } from './plans.js';
+import { swipeCard } from './views.js';
+import { plansList, getPlan, savePlan, deletePlan, planLayout, scopeLabel, ymd, fmtDay, dayDiff } from './plans.js';
 import { FLAME } from './streak.js';
 
 const $ = (s, el = document) => el.querySelector(s);
@@ -91,7 +92,7 @@ async function renderHome(list) {
   const sl = syncLine(); if (sl) frag.append(sl);
   const gs = groupsList();
   if (gs.length) frag.append(h('div', 'pl-sec', 'Your groups'));
-  for (const g of gs) frag.append(await groupCard(g));
+  for (const g of gs) frag.append(swipeCard(await groupCard(g), () => removeGroup(g)));
   const btns = h('div', 'tg-btns');
   const start = h('button', 'pl-add', `${I.plus}Start a group`);
   start.onclick = () => go({ mode: 'create' });
@@ -103,6 +104,19 @@ async function renderHome(list) {
 }
 function wrapSheet(title, el) { const w = h('div', 'tg-sheet'); w.append(h('div', 'tg-sh-t', esc(title)), el); return w; }
 
+function removeGroup(g) {
+  const p = getPlan(g.planId);
+  const was = p && structuredClone(p), code = g.group.code;
+  leaveGroup(code);
+  if (p) deletePlan(p.id);
+  ctx.onPlansChanged?.();
+  ctx.rerender();
+  ctx.toast(`Deleted “${g.group.name}”`, { label: 'Undo', fn: async () => {
+    if (was) savePlan(was);
+    try { await joinGroup(code); } catch {}
+    ctx.onPlansChanged?.(); ctx.rerender();
+  } });
+}
 async function groupCard(g) {
   const card = h('button', 'pl-card tg-card');
   const p = getPlan(g.planId);
@@ -197,13 +211,15 @@ async function renderGroup(list, g) {
 
   const openPlan = h('button', 'pl-add subtle', 'Open this plan');
   openPlan.onclick = () => ctx.openPlan(g.planId);
+  const editPlan = h('button', 'pl-add subtle', 'Edit this plan');
+  editPlan.onclick = () => ctx.editPlan(g.planId);
   const leave = h('button', 'tg-leave', 'Leave group');
   leave.onclick = () => {
     if (leave.dataset.sure) { leaveGroup(code); stopTogether(); go({ mode: 'home' }); return; }
     leave.dataset.sure = '1'; leave.textContent = 'Tap again to leave · the plan stays in your Plans';
     setTimeout(() => { delete leave.dataset.sure; leave.textContent = 'Leave group'; }, 4000);
   };
-  frag.append(openPlan, leave);
+  frag.append(openPlan, editPlan, leave);
   list.replaceChildren(frag);
 
   if (!stopWatch) {
