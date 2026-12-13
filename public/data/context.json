@@ -1,0 +1,61 @@
+{
+  "_about": "Chapter Context pop-ups. Keyed by book id, then chapter. Written as short summaries (not quotes) from the RcV footnotes, cross-references and the Life-study messages mapped to each chapter. Markup: **bold**, {1:21} or {1:12-18} = tappable verse link in the same book. 'arc' = the book's line of thought, one short label per chapter.",
+  "Php": {
+    "arc": {
+      "title": "The experience of Christ",
+      "steps": ["Lived & magnified", "Our pattern", "Our goal", "Our strength"]
+    },
+    "1": {
+      "theme": "Living Christ and magnifying Him",
+      "intro": "Paul writes from prison, yet this chapter is full of joy. Philippians is the book of the experience of Christ, and here Christ is the One lived out and shown great. Chains, rivals preaching out of envy, even the prospect of death: Paul's one concern is that Christ be magnified in his body.",
+      "points": [
+        "**A church in good order.** All the saints, with the overseers and deacons, are one group, one with Paul in fellowship for the furtherance of the gospel. This fellowship keeps them from being individualistic and is the ground for enjoying Christ. {1:1-8}",
+        "**Love with discernment.** Their love is to abound in full knowledge and sensitive perception, able to tell apart the different preachings of Christ and the different kinds of people. {1:9-18}",
+        "**The bountiful supply.** Paul's sufferings turn into his daily salvation through the bountiful supply of the Spirit of Jesus Christ, the compound, all-inclusive Spirit who carries both the Lord's human living and His resurrection. {1:19}",
+        "**To live is Christ.** Christ is not only Paul's life but his living; the two live as one person. To depart and be with Christ would be better, but Paul chooses to remain for the saints' progress and joy. {1:20-26}",
+        "**One spirit, one soul.** Stand firm in one spirit and strive together with one soul along with the faith of the gospel. Being one in soul needs a transformed mind, a theme that runs through the whole book. {1:27-30}"
+      ],
+      "keys": ["1:19", "1:20", "1:21", "1:27"],
+      "watch": "Notice how often joy, fellowship, and the gospel appear. Paul's circumstances never set the tone; Christ does."
+    },
+    "2": {
+      "theme": "Christ, our pattern",
+      "intro": "Chapter 1 showed Paul's experience; now he asks the believers to share in it. Dissension in their thinking was hurting their oneness. The answer is not self-effort but Christ as the pattern: the One who emptied and humbled Himself to the death of the cross and was highly exalted. When this pattern becomes our inward life, it becomes our daily salvation, worked out by the God who operates in us.",
+      "points": [
+        "**Think the one thing.** Make Paul's joy full by thinking the same thing, joined in soul, with the same love. Not selfish ambition or vainglory, but the lowliness of Christ. The problem was not their spirit but their untransformed mind. {2:1-4}",
+        "**Seven steps down, then up.** Existing in the form of God, Christ emptied Himself, took a slave's form, became a man, humbled Himself, and obeyed even unto the death of a cross. God then exalted Him and gave Him the name above every name. {2:5-11}",
+        "**Work out your salvation.** Not eternal salvation, but carrying the salvation we have received to its full conclusion, by obeying the God who operates in us both the willing and the working. {2:12-13}",
+        "**Shine as luminaries.** No murmurings (from the emotion) or reasonings (from the mind). Like the moon reflecting the sun, we shine in a crooked generation by holding forth the word of life. {2:14-16}",
+        "**Poured out and like-souled.** Paul rejoices to be poured out as a drink offering on the sacrifice of their faith. Timothy, like-souled with Paul, and Epaphroditus, who risked his life, show what genuine care for the church looks like. {2:17-30}"
+      ],
+      "keys": ["2:2", "2:5", "2:12-13", "2:15-16"],
+      "watch": "Look for the words mind, think, and soul. The whole chapter aims at one thing: Christ filling our thinking so that we are one."
+    },
+    "3": {
+      "theme": "Christ, our goal",
+      "intro": "Verses 7 and 8 are the heart of the book. Warning against the Judaizers, who trusted in the flesh, and later against those who live for their appetites, Paul shows the believer's true course. Everything he once valued, his heritage, the law, his zeal, and his own righteousness, he counts as loss and refuse because of the surpassing worth of knowing Christ. Now he presses on to gain Christ to the fullest.",
+      "points": [
+        "**The true circumcision.** Those who serve by the Spirit of God, boast in Christ Jesus, and have no confidence in the flesh. {3:1-6}",
+        "**Loss for Christ.** All of Paul's gains became one loss, because they kept him from Christ. He counts all things as refuse to gain Christ and to be found in Him, with the righteousness that is out of God through faith, not his own. {3:7-9}",
+        "**Knowing Him by experience.** Paul seeks to know Christ, the power of His resurrection, and the fellowship of His sufferings, being conformed to His death: a crucified life that gives resurrection life a place to rise. The steps climb to the out-resurrection, the prize for overcoming saints. {3:10-11}",
+        "**One thing I do.** Forgetting even his past experiences of Christ, Paul stretches forward and pursues toward the goal for the prize of God's upward calling. All of us, whatever our stage, walk by this same rule. {3:12-16}",
+        "**Citizens of the heavens.** Unlike those whose god is their belly, we await the Savior who will transfigure our body to be like His glorious body. God's salvation ends here: spirit regenerated, soul transformed, body transfigured. {3:17-21}"
+      ],
+      "keys": ["3:7-8", "3:9", "3:10", "3:13-14", "3:20-21"],
+      "watch": "Follow the staircase in verses 8 to 11: gain Christ, be found in Him, know Him, be conformed to His death, attain the out-resurrection."
+    },
+    "4": {
+      "theme": "Christ, our strength",
+      "intro": "The inward experience of Christ in chapters 1 to 3 now shows outwardly in excellent virtues. Paul urges two sisters to think the same thing in the Lord, then describes a life of forbearance without anxiety, guarded by the God of peace. He has learned the secret: in every circumstance he can do all things in Christ, who empowers him from within.",
+      "points": [
+        "**Stand firm, rejoice.** Euodias and Syntyche are asked to think the same thing in the Lord. Rejoicing in the Lord gives the strength for this oneness and is the secret of the virtues that follow. {4:1-4}",
+        "**Forbearance, not anxiety.** Forbearance is Christ lived out as considerateness toward others; anxiety, its opposite, comes from the enemy. The Lord is near. In prayer and petition with thanksgiving, the peace of God guards our hearts and thoughts. {4:5-7}",
+        "**Whatever is true and lovely.** Things true, dignified, righteous, pure, lovely, and well-spoken of flow from the God of peace as we fellowship with Him. {4:8-9}",
+        "**The secret of sufficiency.** Abased or abounding, filled or hungry, Paul has been initiated into the secret: he can do all things in the One who makes him dynamic within. {4:10-13}",
+        "**Giving as fellowship.** The Philippians' gifts were fellowship in the gospel and a sweet-smelling sacrifice to God, and God will fill their every need according to His riches, in glory, in Christ Jesus. The book ends with grace with your spirit, where all this experience takes place. {4:14-23}"
+      ],
+      "keys": ["4:4", "4:6-7", "4:13", "4:19", "4:23"],
+      "watch": "Watch for in the Lord and in Him. Every virtue here is Christ Himself, lived out by someone joined to Him."
+    }
+  }
+}

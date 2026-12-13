@@ -4,7 +4,7 @@ import './theme-bright-dark.css';
 import './celebrate.js';
 import {
   loadBooks, getBooks, getBook, loadText, loadOrig, lookupLex, tokenize, alignTokens,
-  safeInline, plainText, approxTokens, hasRV, loadFootnotes, loadOutline, fmtTranslit, forgetData,
+  safeInline, plainText, approxTokens, hasRV, loadFootnotes, loadOutline, loadContext, fmtTranslit, forgetData,
 } from './data.js';
 import { describeMorph } from './morph.js';
 import {
@@ -117,12 +117,13 @@ async function renderChapter(book, ch) {
   const b = getBook(book);
   const wantFn = settings.source === 'rcv' && settings.fn !== false;
   const wantOl = settings.outline !== false;
-  const [text, orig, kjv, lsList, fns, outline] = await Promise.all([
+  const [text, orig, kjv, lsList, fns, outline, ctx] = await Promise.all([
     loadText(settings.source, book), loadOrig(book).catch(() => null),
     settings.source === 'kjv' ? null : loadText('kjv', book),
     lsForChapter(book, ch).catch(() => []),
     wantFn ? loadFootnotes(book) : null,
     wantOl ? loadOutline(book) : null,
+    loadContext(book, ch),
   ]);
   const verses = text.chapters[ch - 1] || [];
   const kjvVerses = kjv?.chapters[ch - 1] || [];
@@ -132,11 +133,19 @@ async function renderChapter(book, ch) {
   const head = h('div', 'chap-head', `<div class="book">${esc(title)}</div><div class="num">${ch}</div><div class="rule"></div>`);
   el.append(head);
   if (ch === 1 && text.info?.length) el.append(h('div', 'book-info', text.info.map((x) => `<p>${linkRefs(safeInline(x), book)}</p>`).join('')));
+  // Context (a short overview of the chapter) sits beside the Life-study pill, in one centered row
+  const pills = h('div', 'chap-pills');
+  if (ctx) {
+    const cp = h('button', 'ctx-pill', `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M14.8 9.2l-1.7 3.9-3.9 1.7 1.7-3.9z"/></svg>Context`);
+    cp.onclick = () => openContext(book, ch, ctx);
+    pills.append(cp);
+  }
   if (lsList.length) {
     const pill = h('button', 'ls-pill', `<svg viewBox="0 0 24 24"><path d="M5 5.5C7.5 4.5 10 4.7 12 6.2c2-1.5 4.5-1.7 7-.7V18c-2.5-1-5-.8-7 .7-2-1.5-4.5-1.7-7-.7z M12 6.2V18.7"/></svg>Life-study · ${lsList.length === 1 ? 'Message ' + lsList[0].n : lsList.length + ' messages'}`);
     pill.onclick = () => openLsList(book, ch, lsList);
-    el.append(pill);
+    pills.append(pill);
   }
+  if (pills.children.length) el.append(pills);
   const headings = text.headings || {};
   const notes = text.notes || {};
   // a subject shared by two books ("Subject of 1 & 2 Samuel:") gets its label above it
@@ -296,6 +305,8 @@ function closePeek(all = false) {
     setTimeout(() => p.remove(), 380);
   } while (all);
   if (!peeks.length && peekScrim) peekScrim.classList.remove('on');
+  // the gray layer drops back under the pop-up that is now on top, so that one can be tapped again
+  else if (peekScrim) peekScrim.style.zIndex = 60 + (peeks.length - 1) * 2;
 }
 function openPeek(content, foot) {
   if (!peekScrim) {
@@ -322,6 +333,44 @@ function openPeek(content, foot) {
   document.body.append(p);
   peeks.push(p);
   requestAnimationFrame(() => { peekScrim.classList.add('on'); p.classList.add('on'); });
+}
+
+// ---------- Context: a short overview of the chapter, in a pop-up over the reader ----------
+// Text comes from public/data/context.json: **bold** and {c:v} / {c:v-w} links (same book, tap = verse peek).
+function ctxInline(t, book) {
+  return esc(t)
+    .replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')
+    .replace(/\{(\d+):(\d+)(?:-(\d+))?\}/g, (_, c, v, w) => `<a class="ctx-ref" data-r="${book}.${c}.${v}">${c}:${v}${w ? '-' + w : ''}</a>`);
+}
+function openContext(book, ch, ctx) {
+  const box = h('div', 'ctx');
+  box.append(h('div', 'peek-kicker', `${esc(refLabel(book, ch))} · Context`));
+  box.append(h('div', 'ctx-theme', esc(ctx.theme)));
+  if (ctx.arc?.steps?.length) {
+    const arc = h('div', 'ctx-arc', `<div class="ctx-arc-t">${esc(ctx.arc.title)}</div>`);
+    const row = h('div', 'ctx-steps');
+    ctx.arc.steps.forEach((st, i) => row.append(h('span', `ctx-step${i + 1 === ch ? ' on' : ''}`, `<i>${i + 1}</i>${esc(st)}`)));
+    arc.append(row);
+    box.append(arc);
+  }
+  box.append(h('p', 'ctx-intro', ctxInline(ctx.intro, book)));
+  const ul = h('ul', 'ctx-points');
+  ctx.points.forEach((pt, i) => { const li = h('li', '', ctxInline(pt, book)); li.style.setProperty('--i', i); ul.append(li); });
+  box.append(ul);
+  if (ctx.keys?.length) {
+    const keys = h('div', 'ctx-keys', '<div class="ctx-h">Key verses</div>');
+    const row = h('div', 'ctx-key-row');
+    for (const k of ctx.keys) row.insertAdjacentHTML('beforeend', ctxInline(`{${k}}`, book).replace('class="ctx-ref"', 'class="ctx-key"'));
+    keys.append(row);
+    box.append(keys);
+  }
+  if (ctx.watch) box.append(h('div', 'ctx-watch', `<div class="ctx-h">As you read</div><p>${ctxInline(ctx.watch, book)}</p>`));
+  const foot = h('div', 'peek-foot');
+  const go = h('button', 'peek-go', `Start reading <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>`);
+  go.onclick = () => closePeek(true);
+  foot.append(go);
+  openPeek(box, foot);
+  peeks[peeks.length - 1].classList.add('peek-tall', 'ctx-peek');
 }
 
 // Verse range from a reference label like "John 2:1-11", "vv. 32-33" or "21"

@@ -102,6 +102,8 @@ export async function loadText(sourceId, bookId) {
 // notes/<Book>.json: {"c:v": [{m: "1a", w: "word", r?: refsHtml, t?: noteHtml}]}
 // Book outline headings (I. A. 1. a. ...), from scripts/build_outline.py. Books without one give null.
 export const loadOutline = (bookId) => getJSON(`outlines/${bookId}.json`).catch(() => null);
+// Chapter "Context" pop-ups (public/data/context.json, keyed by book then chapter); null when a book has none.
+export const loadContext = (bookId, ch) => getJSON('context.json').then((d) => (d[bookId]?.[ch] ? { ...d[bookId][ch], arc: d[bookId].arc } : null)).catch(() => null);
 export const loadFootnotes = (bookId) => getJSON(`notes/${bookId}.json`).catch(() => ({}));
 
 // ---------- Original language ----------
