@@ -414,7 +414,11 @@ export async function planStatus(p, today = ymd()) {
   let behind = 0, ahead = 0;
   let sched; // [{ date, units }]
   let catchUp = [];
-  if (!adaptive) {
+  if (!adaptive && mode && today < p.start) {
+    // not started yet: lay out from the start what is still left, so readings that already count (earlier
+    // reading, or reading ahead after making the plan) drop out and the plan begins with the first unread ones
+    sched = relay(p, groups, dates, p.start, (u) => unitDone(p, u)).map((x) => ({ date: x.date, units: finalize(x.gs) }));
+  } else if (!adaptive) {
     // behind / ahead against the fixed layout
     dates.forEach((d, i) => {
       const all = fixedDays[i];
@@ -439,7 +443,8 @@ export async function planStatus(p, today = ymd()) {
   const todayEntry = sched.find((x) => x.date === today) || null;
   const next = sched.filter((x) => x.date > today && x.units.length);
   const lastRead = [...sched].reverse().find((x) => x.units.length);
-  const end = adaptive ? (lastRead?.date || today) : sched.length ? sched[sched.length - 1].date : p.start;
+  const relaid = adaptive || (!!mode && today < p.start);
+  const end = relaid ? (lastRead?.date || p.start) : sched.length ? sched[sched.length - 1].date : p.start;
   const dayIndex = dates.indexOf(today);
   const elapsed = readingDays(p, p.start, { until: today }).length;
   // what is needed from today on to still finish on the original date
@@ -450,11 +455,11 @@ export async function planStatus(p, today = ymd()) {
     total, done, pct: wAll ? wDone / wAll : 0, finished: total > 0 && done === total,
     chapters: [chD, chT], messages: [msgD, msgs.size],
     notStarted: today < p.start, end, originalEnd, mode: adaptive ? mode : null, pastDeadline: adaptive && mode === 'deadline' && today > originalEnd,
-    daysTotal: adaptive ? elapsed - (todayEntry ? 1 : 0) + sched.length : dates.length,
+    daysTotal: adaptive ? elapsed - (todayEntry ? 1 : 0) + sched.length : relaid ? sched.length : dates.length,
     dayNum: adaptive ? (todayEntry ? elapsed : null) : dayIndex >= 0 ? dayIndex + 1 : null, elapsed,
     today: todayEntry, isReadingDay: !!todayEntry || (p.week || []).includes(dateOf(today).getDay()),
     catchUp, upcoming: next.slice(0, 7), schedule: sched, behind, ahead,
-    perDay: summarizePace(adaptive && mode === 'deadline' && coming.some((u) => u.length) ? coming : fixedDays, p),
+    perDay: summarizePace(relaid && mode === 'deadline' && coming.some((u) => u.length) ? coming : fixedDays, p),
     todayPace: todayEntry?.units.length ? summarizePace([todayEntry.units], p) : null,
     needed: !adaptive && rest.length && leftW > 0 && today >= p.start ? { per: leftW / rest.length, days: rest.length, unit: p.ls === 'only' ? 'message' : 'chapter' } : null,
   };
@@ -544,8 +549,13 @@ export const fmtMins = (m) => (m < 55 ? `about ${Math.max(5, Math.round(m / 5) *
 // A quick look at a plan being edited (no id yet): how much per day and when it ends.
 export async function previewPlan(p) {
   const groups = await planGroups({ ...p, id: null });
-  const dates = planDays(p, groups);
-  const fixed = allocate(p, groups, dates.length).map(finalize);
+  let dates = planDays(p, groups);
+  let fixed = allocate(p, groups, dates.length).map(finalize);
+  // readings that already count (earlier reading, when the plan counts it) drop out of a personal plan's days
+  if (adaptMode(p) && p.countPrior) {
+    const lay = relay(p, groups, dates, p.start, (u) => unitDone(p, u));
+    if (lay.length) { fixed = lay.map((x) => finalize(x.gs)); if (adaptMode(p) === 'rate') dates = lay.map((x) => x.date); }
+  }
   const units = groups.flatMap((g) => g.units);
   const msgs = new Set(units.filter((u) => u.t !== 'c').map((u) => u.slug + '.' + u.n)).size;
   return { chapters: units.filter((u) => u.t === 'c').length, messages: msgs, days: dates.length, end: dates[dates.length - 1], perDay: summarizePace(fixed, p), first: fixed.find((d) => d.length) || [] };

@@ -108,6 +108,37 @@ const out = await page.evaluate(async () => {
   s = await P.planStatus(p, '2027-01-05');
   ok('created rule: reading before made day is not counted, after made day is', s.done === 2 && s.today.units[0].ch === 1, `${s.done} ${label(s.today.units)}`);
 
+  // a plan made before it starts that counts earlier reading begins with the first unread chapters
+  reset();
+  mark('Mrk', 1, 6, '2026-11-01');
+  p = plan({ ...base, countPrior: true, created: at('2026-12-31', 20) });
+  s = await P.planStatus(p, '2026-12-31');
+  let first = s.schedule.find((x) => x.units.length);
+  ok('not started, counts earlier: first reading is Mark 7 on the start day', s.notStarted && first.date === '2027-01-01' && first.units[0].ch === 7 && first.units.every((u) => !P.unitDone(p, u)), `${first?.date} ${label(first?.units || [])}`);
+  ok('not started, counts earlier: 10 left over the 8 days, still ends Jan 8', s.end === '2027-01-08' && s.schedule.every((d) => chs(d.units) >= 1 && chs(d.units) <= 2), `${s.end} ${s.schedule.map((d) => chs(d.units)).join(',')}`);
+  ok('not started, counts earlier: read chapters are not in the schedule', !s.schedule.some((d) => d.units.some((u) => P.unitDone(p, u))), '');
+  let pv = await P.previewPlan(p);
+  ok('preview, counts earlier: first reading is Mark 7', pv.first[0]?.ch === 7, label(pv.first));
+  // without counting earlier reading, the old reading stays in the plan
+  p = plan({ ...base, countPrior: false, created: at('2026-12-31', 20) });
+  s = await P.planStatus(p, '2026-12-31');
+  ok('not started, earlier reading not counted: starts at Mark 1', s.schedule[0].units[0].ch === 1 && chs(s.schedule[0].units) === 2, label(s.schedule[0].units));
+  // per-day plan: the earlier reading makes it finish sooner
+  p = plan({ ...base, pace: 'perDay', perDay: 2, countPrior: true, created: at('2026-12-31', 20) });
+  s = await P.planStatus(p, '2026-12-31');
+  ok('not started, per day, counts earlier: starts at Mark 7, ends Jan 5', s.schedule[0].units[0].ch === 7 && s.end === '2027-01-05', `${label(s.schedule[0].units)} ${s.end}`);
+  // once started, it carries on the same way
+  s = await P.planStatus({ ...base, ...plan({ ...base, countPrior: true, created: at('2026-12-31', 20) }) }, '2027-01-01');
+  ok('started, counts earlier: today starts at Mark 7', s.today.units[0].ch === 7, label(s.today.units));
+
+  // Life-study plan made before it starts: messages already read drop out
+  reset();
+  lsread['john.1'] = at('2026-10-01'); lsread['john.2'] = at('2026-10-01');
+  p = plan({ name: 'LS', ls: 'only', scope: 'custom', books: [], lsBooks: ['john'], split: true, pace: 'by', end: '2027-03-31', countPrior: true, created: at('2026-12-31', 20) });
+  s = await P.planStatus(p, '2026-12-31');
+  first = s.schedule.find((x) => x.units.length);
+  ok('not started, LS counts earlier: starts at message 3', first.units[0].n === 3 && !s.schedule.some((d) => d.units.some((u) => P.unitDone(p, u))), label(first.units));
+
   // group plans stay fixed
   reset();
   p = plan({ ...base, group: 'ABCD1234', behind: 'fixed' });
