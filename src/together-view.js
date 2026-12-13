@@ -112,7 +112,7 @@ async function renderHome(list) {
   const btns = h('div', 'tg-btns');
   const start = h('button', 'pl-add', `${I.plus}Start a group`);
   start.onclick = () => go({ mode: 'create' });
-  const join = h('button', 'pl-add', 'Join with a code');
+  const join = h('button', 'pl-add', 'Paste a code or link');
   join.onclick = () => go({ mode: 'join', code: '', found: null });
   btns.append(start, join);
   frag.append(btns);
@@ -217,7 +217,7 @@ async function renderGroup(list, g) {
     <div class="tg-ibtns"><button class="pill" data-x="share">${I.share} Share invite</button><button class="pill" data-x="copy">Copy code</button></div>
     <p class="tg-note">${esc(SHARED_NOTE)}</p>`;
   const link = `${location.origin}${location.pathname}#join=${code}`;
-  const text = `Join my Bible reading group “${g.group.name}” in the Holy Bible app. Invite code: ${fmtCode(code)}`;
+  const text = `Join my Bible reading group “${g.group.name}” in the Holy Bible app.\nInvite code: ${fmtCode(code)}\nOpen your app, go to Together, and paste the code.`;
   $('[data-x="share"]', inv).onclick = async () => {
     if (navigator.share) { try { await navigator.share({ title: g.group.name, text, url: link }); } catch {} return; }
     try { await navigator.clipboard.writeText(`${text}\n${link}`); ctx.toast('Invite copied'); } catch {}
@@ -325,16 +325,18 @@ function renderCreate(list) {
 function renderJoin(list) {
   const frag = document.createDocumentFragment();
   frag.append(back('Together', () => go({ mode: 'home' })));
-  frag.append(h('div', 'pl-step', '<b>Join a group</b><span>Type the 8-letter invite code you were sent.</span>'));
+  frag.append(h('div', 'pl-step', '<b>Join a group</b><span>Paste or type the invite code or link.</span>'));
   if (!me()) { frag.append(profileForm(() => ctx.rerender())); list.replaceChildren(frag); return; }
   const f = h('div', 'tg-form');
   const inp = h('input', 'pf-input tg-code-in');
-  inp.placeholder = 'ABCD-EFGH'; inp.autocapitalize = 'characters'; inp.autocomplete = 'off'; inp.spellcheck = false; inp.maxLength = 9;
+  inp.placeholder = 'ABCD-EFGH'; inp.autocapitalize = 'characters'; inp.autocomplete = 'off'; inp.spellcheck = false; 
   inp.value = tv.code ? fmtCode(tv.code.padEnd(8, ' ')).trim() : '';
   const err = h('div', 'tg-err'); err.hidden = true;
   const find = h('button', 'pill solid wide', 'Find group');
   const result = h('div');
   inp.oninput = () => {
+    const lm = /(join|friend)=([A-Za-z0-9-]+)/i.exec(inp.value);
+    if (lm) { const lc = cleanCode(lm[2]).slice(0, 8); if (lm[1].toLowerCase() === 'friend') { go({ mode: 'friendJoin', code: lc, found: null }); return; } inp.value = lc; }
     const c = cleanCode(inp.value).slice(0, 8);
     const v = c.length > 4 ? `${c.slice(0, 4)}-${c.slice(4)}` : c;
     if (inp.value !== v) inp.value = v;
@@ -349,7 +351,9 @@ function renderJoin(list) {
     find.disabled = true; find.textContent = 'Looking…';
     try {
       const st = await previewGroup(c);
-      if (!st) { err.hidden = false; err.textContent = 'No group has that code. Check it and try again.'; }
+      const fr = st ? null : await previewFriend(c).catch(() => null);
+      if (fr?.members?.length) { go({ mode: 'friendJoin', code: c, found: null }); return; }
+      if (!st) { err.hidden = false; err.textContent = 'No group or invite has that code. Check it and try again.'; }
       else { tv.found = st; showFound(st, c); }
     } catch (e) { err.hidden = false; err.textContent = e.offline ? 'You’re offline. Joining needs a connection.' : e.message; }
     find.disabled = false; find.textContent = 'Find group';
@@ -380,7 +384,7 @@ function renderJoin(list) {
 // ---------- Friends ----------
 const friendLink = (code) => `${location.origin}${location.pathname}#friend=${code}`;
 async function shareFriendLink(code) {
-  const text = 'Be my reading friend in the Holy Bible app so we can keep a streak together.';
+  const text = `Be my reading friend in the Holy Bible app so we can keep a streak together.\nInvite code: ${fmtCode(code)}\nOpen your app, go to Together, and paste the code.`;
   const url = friendLink(code);
   if (navigator.share) { try { await navigator.share({ title: 'Reading friends', text, url }); } catch {} return; }
   try { await navigator.clipboard.writeText(`${text}\n${url}`); ctx.toast('Link copied'); } catch {}

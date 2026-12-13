@@ -2271,7 +2271,20 @@ function refreshReadViews() {
 // An invite link (…#join=CODE) opens Together with the code filled in.
 const bootJoin = /^#join=([A-Za-z0-9-]+)/.exec(location.hash); // read before the reader rewrites the address
 const bootFriend = /^#friend=([A-Za-z0-9-]+)/.exec(location.hash);
+// Safari tabs can't reach the installed app's data: show the code to paste there instead of joining here.
+function inviteLanding(first) {
+  const m = /^#(join|friend)=([A-Za-z0-9-]+)/.exec(location.hash) || (first ? (bootFriend && ['', 'friend', bootFriend[1]]) || (bootJoin && ['', 'join', bootJoin[1]]) : null);
+  if (!m || navigator.standalone || matchMedia('(display-mode: standalone)').matches) return false;
+  const c = m[2].toUpperCase().replace(/[^A-Z0-9]/g, ''), code = c.length === 8 ? `${c.slice(0, 4)}-${c.slice(4)}` : c;
+  const d = document.createElement('div');
+  d.style.cssText = 'position:fixed;inset:0;z-index:99999;background:var(--bg,#fbf8f1);color:var(--ink,#222);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:32px;text-align:center;font-family:system-ui,sans-serif';
+  d.innerHTML = `<div style="font-size:40px;font-weight:700;letter-spacing:.08em">${code}</div><button style="font:600 17px system-ui;padding:12px 28px;border-radius:999px;border:0;background:var(--ink,#222);color:var(--bg,#fff)">Copy code</button><div style="font-size:16px;max-width:260px;opacity:.75">Open your Holy Bible app, go to Together, and paste this code.</div>`;
+  d.querySelector('button').onclick = async (e) => { try { await navigator.clipboard.writeText(code); e.target.textContent = 'Copied'; } catch { e.target.textContent = code; } };
+  document.body.append(d);
+  return true;
+}
 function joinFromHash(first) {
+  if (inviteLanding(first)) return false;
   const fm = /^#friend=([A-Za-z0-9-]+)/.exec(location.hash) || (first ? bootFriend : null);
   const m = fm || /^#join=([A-Za-z0-9-]+)/.exec(location.hash) || (first ? bootJoin : null);
   if (!m) return false;
