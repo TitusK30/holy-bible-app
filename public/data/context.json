@@ -1,5 +1,383 @@
 {
   "_about": "Chapter Context pop-ups. Keyed by book id, then chapter. Written as short summaries (not quotes) from the RcV footnotes, cross-references and the Life-study messages mapped to each chapter. Markup: **bold**, {1:21} or {1:12-18} = tappable verse link in the same book. 'book' = the whole-book Summary shown from the Bible page (facts, situation, why it matters, chapter flow, key verses).",
+  "Gen": {
+    "1": {
+      "theme": "Man made in God's image for His purpose",
+      "intro": "The Bible opens with God, not with man. Verse 1 is God's original creation; verse 2 shows the earth after God's judgment on Satan's rebellion, waste and empty, buried under the waters of death. The six days that follow are God restoring what was damaged and creating further, step by step bringing forth higher and higher life, until He makes man in His own image to express Him and to rule for Him.",
+      "points": [
+        "**Created, then judged.** God created the heavens and the earth in good order, but the earth became waste and emptiness, a sign of His judgment after Satan's rebellion. The deep waters covering it signify death. {1:1-2}",
+        "**Spirit, word, light.** The Spirit of God brooded over the waters of death, the word came, and light appeared, followed by separation of light from darkness. This is still how God generates life in a person today. {1:2-5}",
+        "**Life rising day by day.** The dry land rose out of the waters on the third day, the day of resurrection, and every kind of life came from it: plants, then fish and birds, then cattle. Each higher life needed stronger light from the sun, moon, and stars. {1:9-25}",
+        "**In Our image.** The Triune God held a council and made man, a corporate man, in His image and likeness so that mankind might express Him. Man's life is the highest created life, able to bear God's image. {1:26-27}",
+        "**Dominion for God.** Man was also given dominion to subdue the earth, which implies a war with God's enemy. Recovering the earth for God and bringing in His kingdom was part of man's purpose from the start. Then God called it all very good. {1:28-31}"
+      ],
+      "keys": [
+        "1:1",
+        "1:2",
+        "1:26",
+        "1:28"
+      ],
+      "watch": "Notice the steady climb: each day brings forth a higher life, and the highest of all is a man who can bear God's image and exercise His dominion."
+    },
+    "2": {
+      "theme": "God's way: man before the tree of life",
+      "intro": "Chapter 1 showed God's purpose; chapter 2 shows how He means to fulfill it. Here God uses His name Jehovah, His name in relationship with man. He forms man as a vessel with a spirit, places him in front of the tree of life, and lets him choose. Then, by a deep sleep and an opened side, He builds a counterpart for Adam, a picture of Christ and the church.",
+      "points": [
+        "**God rested.** On the seventh day God rested because He was satisfied. Man had His image and was about to exercise His authority, and God's seventh day became man's first day. {2:1-3}",
+        "**A vessel with a spirit.** Jehovah formed man from dust and breathed into him the breath of life, which became man's spirit. Man became a living soul, a vessel made to receive God and contain Him as life. {2:4-7}",
+        "**The two trees.** In the garden stood the tree of life, signifying God in Christ as life in the form of food, and the tree of knowledge, signifying Satan and everything apart from God. God's first command was about what man eats. Eating of the tree of knowledge would bring death. {2:8-9} {2:15-17}",
+        "**A river and precious stones.** A river flowed out of Eden and parted four ways, and along its flow were gold, bdellium, and onyx. These materials typify the Triune God wrought into man for God's eternal building, which the New Jerusalem fulfills. {2:10-14}",
+        "**A wife built from a rib.** Adam's deep sleep and the rib from his side picture Christ's death and the life that flowed from His pierced side. Eve was built from that rib and brought back to be one flesh with Adam, as the church comes out of Christ and returns to be one with Him. {2:18-25}"
+      ],
+      "keys": [
+        "2:7",
+        "2:9",
+        "2:17",
+        "2:22"
+      ],
+      "watch": "Watch the order: a vessel, a tree of life, a flowing river, and a built bride. The rest of the Bible keeps unfolding these same things."
+    },
+    "3": {
+      "theme": "The fall, and the promised seed",
+      "intro": "Before man could eat of the tree of life, the serpent came in. Satan questioned God's word, slandered God's heart, and drew man to eat of the tree of knowledge. Man fell from living in God's presence to living by his conscience. Yet God came seeking, not condemning, and preached the first gospel: the seed of the woman would bruise the serpent's head.",
+      "points": [
+        "**The serpent's three steps.** Satan touched Eve's mind by doubting God's word, poisoned her emotion by slandering God's love, and moved her will to take the fruit. She bypassed her spirit and acted on her own, outside her husband's headship. {3:1-6}",
+        "**Eyes opened, fig leaves sewn.** The result was manifold: sin, shame, fear, and death. Man's conscience began to work. Fig leaves, a covering from plant life with no blood, picture man's own works trying to cover his condition. {3:7-8}",
+        "**Where are you?** God came to seek man, not to pronounce the sentence of death, and questioned them to lead them to confess. He cursed the serpent, limiting it to the dust of the earth. {3:9-14}",
+        "**The seed of the woman.** God promised that the seed of the woman, Christ born of a virgin, would bruise the serpent's head, while the serpent would bruise His heel. This was fulfilled on the cross. Adam believed and named his wife Eve, living. {3:15} {3:20}",
+        "**Coats of skin, and a closed way.** God clothed them with skins, pointing to a lamb slain and to union with a substitute. Then He guarded the way to the tree of life with cherubim, a flame, and a sword: God's glory, holiness, and righteousness, all satisfied later by Christ. {3:21-24}"
+      ],
+      "keys": [
+        "3:6",
+        "3:9",
+        "3:15",
+        "3:21"
+      ],
+      "watch": "Follow two lines: Satan's attack on man's mind, emotion, and will, and God's answer of seeking, promising, and clothing."
+    },
+    "4": {
+      "theme": "Cain's way versus Abel's way",
+      "intro": "The second fall goes further than the first. Adam fell from God's presence to his conscience; now Cain rejects God's way of redemption, kills his brother, and leaves God's presence altogether. Away from God he builds a city and a culture without God. Yet the chapter ends with a way out: frail men begin to call on the name of Jehovah.",
+      "points": [
+        "**Two offerings.** Abel kept sheep to offer to God and came by faith with a bleeding sacrifice, God's way of redemption shown to his parents. Cain offered the fruit of his own labor, a religion of his own making. {4:1-5}",
+        "**Sin crouching at the door.** Rejecting God's way leaves a person exposed: sin, one with Satan, waits at the door to seize him. Cain's anger, born of religious jealousy, became murder. {4:6-8}",
+        "**A lie and a speaking blood.** Cain lied to God and showed arrogance, one with the Devil in murder and lying. Abel's blood cried out from the ground, but the blood of Jesus speaks better things. {4:9-12}",
+        "**A culture without God.** Cast out as a wanderer, Cain went out from Jehovah's presence and built a city for his own protection. His descendants invented cattle raising, music, and weapons, providing for themselves what God once was to man. {4:13-24}",
+        "**Calling on the name.** God appointed Seth in place of Abel. In the days of Enosh, whose name means frail, mortal man, men began to call on the name of Jehovah. This is the way to escape the second fall. {4:25-26}"
+      ],
+      "keys": [
+        "4:4",
+        "4:7",
+        "4:16",
+        "4:26"
+      ],
+      "watch": "Compare the two lines: Cain goes out from God's presence and builds for himself, while Seth's line realizes its frailty and calls on God."
+    },
+    "5": {
+      "theme": "Death reigns, but Enoch walks with God",
+      "intro": "This genealogy of ten generations from Adam to Noah records almost nothing but living, begetting, and dying. The repeated words \"and he died\" show the ultimate issue of man's fall. In the middle of this line of death stands Enoch, who walked with God and was taken without dying, showing the way of escape.",
+      "points": [
+        "**The book of the generations.** God created man in His likeness, male and female, and called them man. Man's living and begetting were for multiplying to fulfill God's purpose through mankind. {5:1-3}",
+        "**And he died.** Generation after generation ends the same way. Death, the issue of the fall, reigns over every man, no matter how long he lives. {5:4-20}",
+        "**A prophetic name.** Enoch named his son Methuselah, meaning when he is dead it will be sent. The flood came the year Methuselah died. Enoch began to walk with God after this son's birth. {5:21-22}",
+        "**Walking with God.** To walk with God is to take Him as our center and everything and to live by His leading rather than our own concept. Enoch did this for three hundred years, and God took him. He is the first person raptured. {5:22-24}",
+        "**Noah, rest.** Lamech named his son Noah, rest or comfort, hoping for relief from the toil of the cursed ground. In this family God would find rest and a way to carry on His purpose. {5:28-32}"
+      ],
+      "keys": [
+        "5:5",
+        "5:22",
+        "5:24",
+        "5:29"
+      ],
+      "watch": "Listen for the refrain and he died, and notice how Enoch's record breaks it."
+    },
+    "6": {
+      "theme": "Man becomes flesh; Noah builds the ark",
+      "intro": "In the third fall, fallen angels mingled with mankind and man became flesh. God's Spirit would not keep striving with man, and God determined to blot man out. But Noah found grace, walked with God, and received a revelation to build an ark, a type of Christ and the church, according to God's exact pattern.",
+      "points": [
+        "**Fallen angels and flesh.** The sons of God, fallen angels, took the daughters of men and polluted the human race, producing the Nephilim. Man abused his body and became flesh. {6:1-4}",
+        "**God grieved.** Every imagination of man's heart was only evil, and God was sorry that He had made man. He resolved to blot man out from the earth. {6:5-7}",
+        "**But Noah found grace.** In a corrupt generation, grace enabled Noah to walk with God by faith. He was righteous and perfect in his generations, the sovereign factor that gave God a way to continue. {6:8-12}",
+        "**The ark, a type of Christ.** Gopher wood, which withstands water, pictures the crucified Christ; the pitch within and without pictures His redeeming blood. One window toward heaven and one door picture one vision and one entrance into the church. {6:13-16}",
+        "**According to all God commanded.** God made a covenant with Noah, and Noah built the ark exactly as revealed, not by his own idea. God's building must be done by His revelation. {6:17-22}"
+      ],
+      "keys": [
+        "6:3",
+        "6:8",
+        "6:9",
+        "6:14",
+        "6:22"
+      ],
+      "watch": "Contrast the earth full of flesh and corruption with one man who found grace, walked with God, and built by God's pattern."
+    },
+    "7": {
+      "theme": "Shut in the ark, saved through water",
+      "intro": "After years of building and preaching, Noah enters the ark with his family and every kind of living creature, and Jehovah shuts him in. Then the flood comes. The waters that judged the corrupt world bore up the ark and separated Noah from that world. Peter later calls this a figure of baptism.",
+      "points": [
+        "**Come into the ark.** Jehovah invited Noah and his whole household in, for He had seen Noah righteous in that generation. Pairs of every animal came too; the ark saved not only man but living creatures. {7:1-5}",
+        "**Forty days.** The rain fell forty days and forty nights, forty being the number of testing and suffering. Noah did all that Jehovah commanded him. {7:4-12}",
+        "**Jehovah shut him in.** Entering the ark pictures entering into Christ. Noah chose to go in, but God shut the door; once we are in Christ, we have no way to get out. {7:13-16}",
+        "**The ark rose on the waters.** The more the waters increased, the higher the ark was lifted. The pitch saved Noah from judgment, while the water saved him out of the condemned world, as baptism does for us. {7:17-20}",
+        "**Only Noah remained.** Every living thing on the earth outside the ark died. Only Noah and those with him in the ark were kept alive. {7:21-24}"
+      ],
+      "keys": [
+        "7:1",
+        "7:16",
+        "7:17",
+        "7:23"
+      ],
+      "watch": "Notice that the same water that ended the old world carried Noah into a new one."
+    },
+    "8": {
+      "theme": "Resurrection life on a new earth",
+      "intro": "The ark comes to rest on the mountains of Ararat, a picture of Christ passing through death and rising out of it. Noah sends out a raven and a dove, then leaves the ark with seven others into a new earth. His first act is to build an altar and offer burnt offerings, and God smells a satisfying fragrance.",
+      "points": [
+        "**God remembered Noah.** He made a wind pass over the earth and the waters subsided. The ark rested on the mountains of Ararat, a type of Christ's resurrection out of death. {8:1-5}",
+        "**Raven and dove.** The raven, an unclean bird feeding on death, never came back; it pictures fleshly believers returning to the judged world. The dove could find no rest until the earth was renewed, and returned with a fresh olive leaf, a sign of new life in the Spirit. {8:6-12}",
+        "**Out of the ark.** Eight people came out at God's word. Eight signifies resurrection, the first day of a new week. {8:13-19}",
+        "**An altar and burnt offerings.** The altar signifies the cross and the offerings signify Christ. Noah's offering satisfied God and kept the curse away. {8:20-21}",
+        "**While the earth remains.** God promised that seedtime and harvest, cold and heat, day and night would not cease. Christ offered to God preserves the order of the earth. {8:22}"
+      ],
+      "keys": [
+        "8:4",
+        "8:11",
+        "8:20",
+        "8:21"
+      ],
+      "watch": "Watch the pattern: through death, rest on the mountain, a new start, and the first thing done is to offer to God."
+    },
+    "9": {
+      "theme": "Covenant, government, and Noah's failure",
+      "intro": "On the new earth God blesses Noah as He blessed Adam, brings man back to His purpose, and sets up human government. He makes a covenant never again to destroy the earth by a flood, sealed by the rainbow. But the man who succeeded in building the ark fails after his success, and his sons' response to his failure decides their future.",
+      "points": [
+        "**Back to God's purpose.** God blessed Noah and his sons to be fruitful and fill the earth. Man may now eat animal life too, but not with its blood. {9:1-4}",
+        "**Human government begins.** Whoever sheds man's blood will have his blood shed by man, for man is made in God's image. Man now has authority over others to restrain evil, a shadow of God's kingdom. {9:5-7}",
+        "**The rainbow.** God made a covenant with Noah, his seed, and every living creature never to destroy the earth by a flood again. The rainbow is the sign of His faithfulness to His word. {9:8-17}",
+        "**Failure after success.** Noah planted a vineyard, became drunk, and lay uncovered in his tent. Even a faithful man can fall after God has blessed his work. {9:18-21}",
+        "**Exposing or covering.** Ham exposed his father's failure, and his son Canaan was cursed. Shem and Japheth covered it and were blessed. Shem would have Jehovah as his God, and Japheth would dwell in Shem's tents. {9:22-29}"
+      ],
+      "keys": [
+        "9:1",
+        "9:6",
+        "9:13",
+        "9:23"
+      ],
+      "watch": "Notice how the sons react to their father's weakness. Covering God's deputy authority brings blessing; exposing it brings a curse."
+    },
+    "10": {
+      "theme": "The nations spread out, and Babel begins",
+      "intro": "From Noah's three sons came all the nations of the earth. This table of nations looks dry, but it shows what happened to mankind after the flood: one family became many peoples, divided by lands, languages, and clans. Out of Ham's line rose Nimrod, the first to oppose God openly, and the beginning of his kingdom was Babel.",
+      "points": [
+        "**Japheth's line.** The sons of Japheth spread out to the coastlands, each by his land and language, by clans and nations. {10:1-5}",
+        "**Ham's line and Nimrod.** From Cush came Nimrod, a mighty hunter before Jehovah, the first to become a mighty one on the earth. He is the first type of Antichrist, a ruler who opposed God and brought in idolatry. {10:6-9}",
+        "**The beginning of his kingdom.** Nimrod's kingdom began with Babel in the land of Shinar, and he went on to build Nineveh. Babylon and Nineveh, later enemies of God's people, both trace back to him. {10:10-12}",
+        "**Canaan and Egypt.** Ham's descendants included Mizraim, that is Egypt, and Canaan, whose clans spread over the land God would later give to Abraham. {10:13-20}",
+        "**Shem and the days of Peleg.** Shem, father of the Hebrews, was blessed to have Jehovah as his God. In Peleg's days, meaning division, the earth was divided; the seed of division among mankind was sown. {10:21-32}"
+      ],
+      "keys": [
+        "10:8-10",
+        "10:25",
+        "10:32"
+      ],
+      "watch": "Watch for Babel in verse 10 and Peleg in verse 25. Both prepare for the scattering in the next chapter."
+    },
+    "11": {
+      "theme": "Babel's rebellion, and Abram's beginning",
+      "intro": "The fourth fall is mankind rising up collectively against God. United by one language, men build a city and a tower of bricks to make a name for themselves. God comes down, confounds their language, and scatters them. Then the record narrows from all nations to one line, Shem's, ending with Terah and his son Abram in Ur of the Chaldeans.",
+      "points": [
+        "**Bricks, not stones.** In the plain of Shinar men made bricks, a work of human labor, to build. God's building is with stones made by His creation and transformation. {11:1-3}",
+        "**A name for ourselves.** The city replaced God with a godless culture, and the tower declared rebellion against Him. Later Abraham builds altars and calls on the name of Jehovah, the opposite of Babel. {11:4}",
+        "**Let Us go down.** The Triune God came down personally and confounded their language so they could no longer unite against Him. The city was called Babel, confusion. {11:5-9}",
+        "**From Shem to Terah.** The generations of Shem trace the line through which God would bring the seed. Each generation lives shorter than those before the flood. {11:10-26}",
+        "**Ur and Haran.** Terah's family lived in Ur, a land of idolatry. The God of glory appeared to Abram there, but the family stopped in Haran instead of going on to Canaan, an unwillingness to respond fully to God's call. {11:27-32}"
+      ],
+      "keys": [
+        "11:4",
+        "11:7",
+        "11:9",
+        "11:31"
+      ],
+      "watch": "Notice how the story turns from a whole rebellious race to one family. God's answer to Babel is to call one man."
+    },
+    "12": {
+      "theme": "Abram called, an altar and a tent",
+      "intro": "Here God makes a new beginning. Out of the rebellious race of Babel He calls one man, Abram, transferring him from the race of Adam to a new race for His purpose. God's appearing, His calling, and His promise of blessing for all families of the earth draw Abram out. He comes into Canaan, builds altars, lives in a tent, and then faces his first test in a famine.",
+      "points": [
+        "**Go forth.** After Terah's death God called Abram again to leave his land, his relatives, and his father's house. God's repeated appearing and speaking were the attraction and strength for him to answer. {12:1}",
+        "**The gospel to Abram.** God promised a great nation, blessing, a great name, and that in him all the families of the earth would be blessed. Paul calls this the gospel preached beforehand, fulfilled through Christ, Abraham's seed. {12:2-3}",
+        "**Into the land.** Abram went as Jehovah told him and came into Canaan. God's goal was not only to bring him out but to bring him in. Both the seed and the land typify Christ. {12:4-6}",
+        "**An altar and a tent.** When Jehovah appeared again, Abram built an altar to worship Him. Between Bethel, house of God, and Ai, a heap of ruins, he pitched his tent and called on the name of Jehovah, testifying that he was a sojourner. {12:7-9}",
+        "**Down to Egypt.** In a famine Abram went down to Egypt instead of trusting God, and lied about Sarai. Yet God kept him and preserved Sarai. He learned that God takes care of everything. {12:10-20}"
+      ],
+      "keys": [
+        "12:1",
+        "12:2-3",
+        "12:7",
+        "12:8"
+      ],
+      "watch": "Notice the three things that drew Abram: God appeared, God spoke, and God promised. Then notice what Abram did in response: an altar and a tent."
+    },
+    "13": {
+      "theme": "Back to the altar; Lot chooses",
+      "intro": "God in His mercy brings Abram back from Egypt to Bethel, to the place of his first tent and altar, where he calls on Jehovah again. Then comes a second test, strife with his nephew Lot. Having learned in Egypt that God cares for him, Abram does not strive or choose. Lot chooses the well-watered plain toward Sodom, and God appears to Abram with a larger promise.",
+      "points": [
+        "**Back to the beginning.** Abram, now rich, went back to Bethel, to the place where his tent and altar had been at first, and there called on the name of Jehovah. God recovered him to his starting point. {13:1-4}",
+        "**Strife among the herdsmen.** The land could not support both Abram and Lot. This was another test arranged by God. {13:5-7}",
+        "**No choice of his own.** Abram let Lot choose first. Lot looked with his eyes, chose the plain of the Jordan, well-watered like Egypt, and moved his tent as far as Sodom, whose men were very wicked. {13:8-13}",
+        "**Lift up your eyes.** After Lot separated, Jehovah appeared and told Abram to look in every direction: all the land would be his and his seed's, a seed as countless as the dust. {13:14-17}",
+        "**A tent at Hebron.** Abram moved his tent to Mamre in Hebron, meaning fellowship, and built an altar there. His tent became a place of friendship with God. {13:18}"
+      ],
+      "keys": [
+        "13:4",
+        "13:10-11",
+        "13:14-15",
+        "13:18"
+      ],
+      "watch": "Compare how Lot looked (for himself) with how God told Abram to look (by His promise)."
+    },
+    "14": {
+      "theme": "Victory and Melchizedek",
+      "intro": "Four kings defeat five kings of the plain and carry off Lot, who now lives in Sodom. Abram, the Hebrew, the one who crossed over, arms his trained men and rescues his brother. After the victory Melchizedek, king of Salem and priest of God Most High, brings bread and wine and blesses him. Strengthened by this, Abram refuses the king of Sodom's riches.",
+      "points": [
+        "**Lot taken captive.** The four kings defeated the kings of Sodom and Gomorrah and took Lot and his goods, for Lot was dwelling in Sodom. {14:1-12}",
+        "**Abram the Hebrew.** This is the first use of Hebrew, one who has crossed over. Hearing of Lot's capture, Abram led out his 318 trained men and rescued Lot, the goods, and the people. {14:13-16}",
+        "**Bread and wine.** Melchizedek, king of righteousness and king of peace, a type of Christ as the kingly High Priest, came after the battle to minister to the overcomer. His priesthood predates and surpasses Aaron's. {14:17-18}",
+        "**Possessor of heaven and earth.** Melchizedek blessed Abram by God Most High, Possessor of heaven and earth. Because an overcomer stood with God on earth, God could be called the Possessor of the earth too. Abram gave him a tenth of all. {14:19-20}",
+        "**Not a thread or a sandal strap.** The king of Sodom offered the goods, but Abram had already lifted his hand to Jehovah. He took nothing, so no one could say a king had made him rich. {14:21-24}"
+      ],
+      "keys": [
+        "14:13",
+        "14:18",
+        "14:19-20",
+        "14:23"
+      ],
+      "watch": "Watch the order: Abram fights for his brother, Melchizedek ministers to him, and then he is able to overcome the temptation of riches."
+    },
+    "15": {
+      "theme": "The seed and the land promised by covenant",
+      "intro": "Until now God had protected Abram and supplied his outward needs. Here God begins to show him what is needed for His purpose: a seed and a land. The seed cannot be Eliezer, a servant, but must come out of Abram's own being. Abram believes and is counted righteous. To confirm the land, God makes a covenant with him through slain animals and birds, passing between the pieces as a smoking furnace and a flaming torch.",
+      "points": [
+        "**Your shield and reward.** After the battle God told Abram not to fear; He Himself would be his shield and his exceedingly great reward. {15:1}",
+        "**Out of your own body.** Abram offered Eliezer as his heir, but God said the heir must come out of his own inward parts. The seed God needs is not what we have, but what He works into us. {15:2-5}",
+        "**Counted as righteousness.** Abram believed Jehovah, and He counted it to him as righteousness. He believed God could bring forth a seed from him for God's purpose. {15:6}",
+        "**A covenant through sacrifice.** To confirm the land, God had Abram bring a heifer, a goat, a ram, a turtledove, and a pigeon, signifying the crucified and resurrected Christ. Abram drove away the birds of prey, which picture Satan trying to make Christ of no effect. {15:7-11}",
+        "**Furnace and torch.** God foretold four hundred years of affliction for Abram's seed and then deliverance. As a smoking furnace and flaming torch He passed between the pieces and made a covenant giving the land from the river of Egypt to the Euphrates. {15:12-21}"
+      ],
+      "keys": [
+        "15:1",
+        "15:4",
+        "15:6",
+        "15:17-18"
+      ],
+      "watch": "Notice the two things God promises: the seed (vv. 1-6) and the land (vv. 7-21). Both point to Christ."
+    },
+    "16": {
+      "theme": "Hagar and Ishmael: the effort of the flesh",
+      "intro": "Abram believed God for a seed, but years passed and Sarai was still barren. At her suggestion Abram took Hagar, her Egyptian maid, and Ishmael was born. Paul later uses Sarah and Hagar as an allegory of two covenants: grace and law. Ishmael pictures man trying to fulfill God's purpose by the effort of the flesh.",
+      "points": [
+        "**Sarai's plan.** Barren and impatient, Sarai gave Hagar to Abram, hoping to be built up through her. Abram listened to his wife rather than waiting on God. {16:1-3}",
+        "**Trouble in the house.** Once Hagar conceived, she despised her mistress, and Sarai dealt harshly with her until she fled. What the flesh produces brings conflict. {16:4-6}",
+        "**The Angel of Jehovah.** The Angel of Jehovah, Jehovah Himself, found Hagar by a spring in the wilderness and told her to return and submit to her mistress. {16:7-9}",
+        "**Ishmael, God hears.** God promised Hagar many descendants. Her son would be a wild donkey of a man, against everyone. She called Jehovah the God who sees, and the well was named Beer-lahai-roi. {16:10-14}",
+        "**Born when Abram was eighty-six.** Ishmael came from Abram's own strength working with a bondwoman, a picture of the flesh cooperating with the law. He was not the seed God promised. {16:15-16}"
+      ],
+      "keys": [
+        "16:2",
+        "16:13",
+        "16:15"
+      ],
+      "watch": "Notice who is talking and acting in this chapter, and who is not. God is silent until Hagar is in the wilderness."
+    },
+    "17": {
+      "theme": "El Shaddai, new names, and circumcision",
+      "intro": "After Ishmael's birth God was silent for thirteen years. When Abram was ninety-nine and as good as dead, God appeared as El Shaddai, the all-sufficient One, and asked him to walk before Him and be perfect. God changed Abram's name to Abraham and Sarai's to Sarah, confirmed His covenant with the sign of circumcision, and promised Isaac. What God needs comes by His grace, not by man's strength.",
+      "points": [
+        "**I am El Shaddai.** El means the Mighty One and Shaddai comes from the word for breast. God is the all-sufficient One who supplies. To walk before Him is to live in His presence, enjoying that supply, and so be made perfect. {17:1-2}",
+        "**Abram becomes Abraham.** Exalted father became father of a multitude. God needs not one great man but a multitude, which implies nations and kings, the church life as God's kingdom. {17:3-8}",
+        "**Circumcision.** The sign of the covenant was to cut off the flesh, done on the eighth day, the day of resurrection. Spiritually it means putting off the self through Christ's cross. Whoever refuses it is cut off. {17:9-14}",
+        "**Sarai becomes Sarah.** My princess became princess, a broadening. God promised that Sarah herself, ninety and barren, would bear a son. Abraham laughed, and God named the boy Isaac, he laughs. {17:15-19}",
+        "**Isaac, not Ishmael.** God would bless Ishmael, but His covenant would be established with Isaac, the seed of grace. That same day Abraham circumcised every male in his house. {17:20-27}"
+      ],
+      "keys": [
+        "17:1",
+        "17:5",
+        "17:10",
+        "17:19"
+      ],
+      "watch": "Watch the divine title and the human names: God reveals who He is, and then He changes who they are."
+    },
+    "18": {
+      "theme": "A meal with God, and intercession",
+      "intro": "After circumcision Abraham enters an intimate fellowship with God. At noon by his tent at Mamre, three men appear: Jehovah Himself and two angels. Abraham serves them a rich meal, and God eats with His friend on a human level. God tells him that Sarah will have a son, and then reveals His plan for Sodom. Abraham stands before Jehovah and intercedes, really for Lot.",
+      "points": [
+        "**Three men at the tent.** One of the three was Jehovah as Christ; the other two were angels. Abraham ran to meet them and bowed. {18:1-5}",
+        "**A meal for God.** Fine flour cakes, a tender calf, curds, and milk all picture the riches of Christ, food that satisfied both God and man. While Abraham served, God was satisfied. {18:6-8}",
+        "**Is anything too wonderful?** God said that at the appointed time Sarah would have a son. Sarah laughed inside, but nothing is too hard for Jehovah. Isaac's birth would be God's visitation. {18:9-15}",
+        "**Shall I hide it from Abraham?** God told His friend about Sodom because He was seeking an intercessor. His heart was concerned for Lot. {18:16-22}",
+        "**Will not the Judge do right?** Abraham pleaded not on God's love but on His righteousness, from fifty righteous down to ten. The conversation ended when Jehovah finished speaking: true intercession is God speaking in our speaking. {18:23-33}"
+      ],
+      "keys": [
+        "18:1",
+        "18:14",
+        "18:17",
+        "18:25"
+      ],
+      "watch": "Notice how human and close this is. God eats, talks, and listens, and Abraham speaks with Him as a friend."
+    },
+    "19": {
+      "theme": "Sodom destroyed, Lot barely saved",
+      "intro": "Lot was a righteous man, yet he had drifted from Abraham's tent into the wicked city of Sodom and even sat in its gate. The two angels come to bring him out before God destroys the city. Lot lingers, his wife looks back, and his daughters, shaped by Sodom, produce Moab and Ammon by incest. It is the record of a defeated believer, saved only because God remembered Abraham.",
+      "points": [
+        "**Lot at the gate.** The angels found Lot sitting in Sodom's gate, now part of the city's life. He took them in, but the men of the city surrounded the house, wicked to the extreme. {19:1-5}",
+        "**Lost sense of shame.** Lot offered his daughters to the mob. Living long in Sodom had dulled his morality. The angels struck the men with blindness, for sin blinds people. {19:6-11}",
+        "**He lingered.** Even his sons-in-law thought he was joking, and Lot himself delayed. Jehovah was merciful, and the angels seized his hand and pulled him out like a brand from the fire. He still bargained to flee to Zoar, a little city. {19:12-23}",
+        "**A pillar of salt.** Fire and brimstone fell on Sodom and Gomorrah. Lot's wife looked back and became a pillar of salt, a warning for believers whose hearts remain in the world. God remembered Abraham and sent Lot out. {19:24-29}",
+        "**Moab and Ammon.** In a cave, Lot's daughters made him drunk and bore sons by him. Moab and Ben-ammi became peoples later excluded from the assembly of God's people. {19:30-38}"
+      ],
+      "keys": [
+        "19:16",
+        "19:26",
+        "19:29"
+      ],
+      "watch": "Compare Lot sitting in Sodom's gate with Abraham standing before Jehovah in chapter 18. Lot was saved because of Abraham's intercession."
+    },
+    "20": {
+      "theme": "Abraham's hidden weakness exposed",
+      "intro": "Right after his glorious intercession, Abraham moves away from Hebron toward the south and repeats his old failure: he says Sarah is his sister, and Abimelech, king of Gerar, takes her. This lie had been planned from the beginning of his journey. God protects Sarah by warning Abimelech in a dream, and Abraham, still in his failure, must pray for the king's house.",
+      "points": [
+        "**Away from Hebron.** Leaving Hebron, the place of fellowship, Abraham lost his proper standing before God and fell into the same lie he told in Egypt. {20:1-2}",
+        "**God's sovereign care.** God came to Abimelech in a dream and kept him from touching Sarah. The heathen king had integrity in this matter; God's chosen one did not. {20:3-7}",
+        "**A planned lie.** Questioned by Abimelech, Abraham admitted he had arranged this from the time God caused him to wander from his father's house. A hidden weakness had remained in him all along. {20:8-13}",
+        "**Sarah restored.** Abimelech returned Sarah with sheep, oxen, and silver as a covering. When faith fails, grace suffers and loses its testimony. {20:14-16}",
+        "**A shameful intercession.** Abraham prayed and God healed Abimelech's house, though Sarah herself was still barren. Our praying for others depends not on our condition but on God's calling. {20:17-18}"
+      ],
+      "keys": [
+        "20:2",
+        "20:6",
+        "20:13",
+        "20:17"
+      ],
+      "watch": "Notice that this failure comes right before Isaac's birth. God's grace does not wait for Abraham to be perfect."
+    },
+    "21": {
+      "theme": "Isaac born; two wells",
+      "intro": "At the appointed time God visits Sarah, and Isaac is born, a picture of Christ brought forth through us by grace. Isaac grows, Ishmael mocks him, and Hagar and her son are cast out, for law and the effort of the flesh have no place in God's economy. The chapter ends with two wells: Ishmael's in the wilderness near Egypt, and Abraham's at Beer-sheba, where he calls on the Eternal God.",
+      "points": [
+        "**Jehovah visited Sarah.** He did as He had spoken, and Isaac, he laughs, was born to Abraham in his old age and circumcised on the eighth day. God's goal is to bring forth Christ through His people. {21:1-7}",
+        "**Weaned and growing.** Isaac's growth pictures Christ growing in us until He is formed in us. At the feast for his weaning, Ishmael was mocking. {21:8-9}",
+        "**Cast out the bondwoman.** God told Abraham to listen to Sarah: Hagar and Ishmael must go, for in Isaac his seed would be called. Paul applies this to casting out law and flesh. {21:10-14}",
+        "**Ishmael's well.** In the wilderness God opened Hagar's eyes to a well. Ishmael grew up near Egypt and became an archer, a hunter. A person's source of living shapes what he becomes. {21:15-21}",
+        "**Beer-sheba and El Olam.** Abraham redeemed his well with seven ewe lambs and made a covenant there. He planted a tamarisk and called on the name of Jehovah, the Eternal God. Isaac grew up by this well of the oath. {21:22-34}"
+      ],
+      "keys": [
+        "21:1-2",
+        "21:10",
+        "21:12",
+        "21:33"
+      ],
+      "watch": "Watch the two sons and the two wells. Each son grows up by a different source of living."
+    }
+  },
   "Gal": {
     "book": {
       "subject": "Christ replacing the law, versus religion and tradition",
