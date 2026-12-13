@@ -3,6 +3,23 @@
 // Nothing here nags or reminds: it only answers something you just did.
 const COLORS = ['#58cc02', '#ffc800', '#1cb0f6', '#ff4b4b', '#ce82ff', '#ff9600'];
 const WORDS = ['Nice!', 'Well done!', 'Amen!', 'Great!', 'Keep going!'];
+const PRAISE = ['Hallelujah!', 'Praise the Lord!', 'Thank You, Lord!', 'Glory to God!', 'Amen! Hallelujah!', 'Praise the Lord!'];
+// Each tap alternates a praise word with one of the usual words, shuffled so the same one doesn't come twice in a row.
+const bags = new Map();
+function pick(list) {
+  let b = bags.get(list);
+  if (!b || !b.length) {
+    const last = b?.last;
+    b = [...new Set(list)].sort(() => Math.random() - 0.5);
+    if (b[0] === last && b.length > 1) b.push(b.shift());
+    bags.set(list, b);
+  }
+  const w = b.shift();
+  b.last = w;
+  return w;
+}
+let praiseTurn = true;
+const nextWord = () => pick((praiseTurn = !praiseTurn) ? WORDS : PRAISE);
 let lastTap = { x: innerWidth / 2, y: innerHeight / 2, t: 0 };
 addEventListener('pointerdown', (e) => { lastTap = { x: e.clientX, y: e.clientY, t: Date.now() }; }, { capture: true, passive: true });
 
@@ -32,9 +49,10 @@ function word(x, y, text, big) {
   const w = document.createElement('div');
   w.className = 'joy-word' + (big ? ' big' : '');
   w.textContent = text;
-  w.style.left = Math.min(Math.max(x, 70), innerWidth - 70) + 'px';
   w.style.top = y + 'px';
   document.body.append(w);
+  const half = w.offsetWidth / 2 + 10; // keep longer words like "Praise the Lord!" fully on screen
+  w.style.left = Math.min(Math.max(x, half), innerWidth - half) + 'px';
   w.animate([
     { transform: 'translate(-50%,-30%) scale(.5)', opacity: 0 },
     { transform: 'translate(-50%,-120%) scale(1.08)', opacity: 1, offset: 0.25 },
@@ -52,7 +70,7 @@ addEventListener('reading-marked', () => {
     navigator.vibrate?.(12);
     if (calm()) return;
     burst(lastTap.x, lastTap.y, 18, Math.PI * 1.1);
-    word(lastTap.x, lastTap.y - 18, WORDS[Math.floor(Math.random() * WORDS.length)]);
+    word(lastTap.x, lastTap.y - 18, nextWord());
   }, 0);
 });
 addEventListener('plan-day-done', () => {
@@ -65,4 +83,5 @@ addEventListener('plan-day-done', () => {
   burst(innerWidth * 0.75, y, 22, Math.PI * 0.9);
   setTimeout(() => burst(innerWidth / 2, y - 40, 26, Math.PI * 1.3), 160);
   word(innerWidth / 2, innerHeight * 0.45, 'Today’s reading done!', true);
+  setTimeout(() => word(innerWidth / 2, innerHeight * 0.45 + 64, pick(PRAISE)), 450);
 });
