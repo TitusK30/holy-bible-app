@@ -2384,11 +2384,18 @@ const pl = { on: false, playing: false, mode: 'bible', book: null, ch: 0, v: 1, 
 const PLAY_ICON = '<svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg>';
 const PAUSE_ICON = '<svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="3"/></svg>';
 const NOVELTY = /^(Albert|Bad News|Bahh|Bells|Boing|Bubbles|Cellos|Fred|Good News|Jester|Junior|Kathy|Organ|Superstar|Trinoids|Whisper|Wobble|Zarvox|Ralph|Eddy|Flo|Grandma|Grandpa|Reed|Rocko|Sandy|Shelley)\b/i;
-const NATURAL = /^(Ava|Zoe|Evan|Nathan|Tom|Samantha|Daniel|Karen|Moira|Allison|Susan|Serena|Oliver|Tessa|Fiona|Lee|Matilda|Isha|Rishi|Aaron|Nicky|Joelle|Noelle|Siri)\b/i;
-const vQual = (v) => (NOVELTY.test(v.name) ? -1 : /premium|siri/i.test(v.name) ? 3 : /enhanced/i.test(v.name) ? 2 : NATURAL.test(v.name) ? 1.5 : v.localService === false ? 0 : 1);
+const vQual = (v) => { const t = v.name + ' ' + (v.voiceURI || ''); return /premium|siri/i.test(t) ? 3 : /enhanced/i.test(t) ? 2 : v.localService === false ? 0 : 1; };
+// Rebuilt from scratch on every call: no novelty voices, one entry per voice name (best copy wins)
 function voices() {
   const pref = ['en-US', 'en-GB', 'en-AU'];
-  return (synth?.getVoices() || []).filter((v) => /^en/i.test(v.lang)).sort((a, b) => vQual(b) - vQual(a) || (pref.indexOf(a.lang.replace('_', '-')) + 9) % 9 - (pref.indexOf(b.lang.replace('_', '-')) + 9) % 9 || a.name.localeCompare(b.name));
+  const best = new Map();
+  for (const v of synth?.getVoices() || []) {
+    if (!/^en/i.test(v.lang) || NOVELTY.test(v.name)) continue;
+    const k = v.name.replace(/\s*\((premium|enhanced|compact)\)/i, '').toLowerCase();
+    const o = best.get(k);
+    if (!o || vQual(v) > vQual(o)) best.set(k, v);
+  }
+  return [...best.values()].sort((a, b) => vQual(b) - vQual(a) || (pref.indexOf(a.lang.replace('_', '-')) + 9) % 9 - (pref.indexOf(b.lang.replace('_', '-')) + 9) % 9 || a.name.localeCompare(b.name));
 }
 const bestVoice = () => { const vs = voices(); return vs.length && vQual(vs[0]) > 1 ? vs[0] : null; };
 const isLs = () => pl.mode === 'ls';
@@ -2597,8 +2604,8 @@ function renderPlMore() {
   $('.pl-more', player).innerHTML = `
     <div class="pm-row"><span>Speed</span><div class="pm-chips">${rates.map((r) => `<button data-rate="${r}" class="${(settings.rate || 1) === r ? 'on' : ''}">${r}×</button>`).join('')}</div></div>
     <div class="pm-row"><span>${isLs() ? 'Messages' : 'Chapters'}</span><div class="pm-chips">${counts.map((c) => `<button data-cnt="${c}" class="${!rangeOn() && String(settings[key] || 1) === String(c) ? 'on' : ''}">${c === 'book' ? 'Whole book' : c}</button>`).join('')}${isLs() ? '' : `<button data-range class="${rangeOn() ? 'on' : ''}">Custom</button>`}</div>${rangeOn() ? '<div class="pm-range"></div>' : ''}</div>
-    <div class="pm-row"><span>Voice</span><select id="pm-voice"><option value="">Auto${bestVoice() ? ': ' + esc(bestVoice().name) : ' (best installed)'}</option>${vs.map((v) => `<option value="${esc(v.voiceURI)}"${v.voiceURI === settings.voice ? ' selected' : ''}>${esc(v.name)} (${esc(v.lang)})${NOVELTY.test(v.name) ? ' · novelty' : ''}</option>`).join('')}</select></div>
-    <div class="pm-tip">${(synth?.getVoices() || []).length} voices found</div>
+    <div class="pm-row"><span>Voice</span><select id="pm-voice"><option value="">Auto${bestVoice() ? ': ' + esc(bestVoice().name) : ' (best installed)'}</option>${vs.map((v) => `<option value="${esc(v.voiceURI)}"${v.voiceURI === settings.voice ? ' selected' : ''}>${esc(v.name)} (${esc(v.lang)})</option>`).join('')}</select></div>
+    <div class="pm-tip">${vs.length} voices</div>
     ${vs.some((v) => vQual(v) > 1) ? '' : '<div class="pm-tip">Better voices: Settings › Accessibility › Spoken Content › Voices</div>'}
 `;
   $('.pl-more', player).querySelectorAll('[data-rate]').forEach((b) => { b.onclick = () => { settings.rate = +b.dataset.rate; saveSettings(); renderPlMore(); plPaint(); if (pl.playing) speakCurrent(); }; });
