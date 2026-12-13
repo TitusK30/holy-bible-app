@@ -29,8 +29,7 @@ export function initTogether(c) { ctx = c; onTogether(() => { if (ctx.isOpen() &
 export const resetTogetherView = () => { if (tv.mode !== 'create' && tv.mode !== 'join' && tv.mode !== 'friendJoin') tv = { mode: 'home' }; kick(150); };
 // Back from making a new plan for a group: that plan is picked, and its name is the group name.
 export function createWithPlan(id) { tv = { mode: 'create', planId: id || null }; }
-export function openFriend(code) { tv = { mode: 'friendJoin', code: cleanCode(code), found: null }; }
-export function openJoin(code) { tv = { mode: 'join', code: cleanCode(code), found: null }; }
+export function openJoin(code) { tv = { mode: 'join', kind: 'group', code: cleanCode(code), found: null }; }
 export const togetherEditing = () => tv.mode === 'create' || tv.mode === 'join' || tv.mode === 'friendJoin' || !!document.activeElement?.closest?.('.tg-form');
 export function stopTogether() { stopWatch?.(); stopWatch = null; }
 
@@ -99,21 +98,23 @@ async function renderHome(list) {
   const fs = friendsList();
   if (fs.length) frag.append(h('div', 'pl-sec', 'Friends'));
   for (const f of fs) frag.append(swipeCard(friendCard(f), () => dropFriend(f)));
-  const inv = h('button', 'pl-add', `${I.plus}Invite a friend`);
+  const inv = h('button', 'pl-add', `${I.plus}Invite a friend (share my code)`);
   inv.onclick = async () => {
     inv.disabled = true;
     try { const code = await inviteFriend(); await shareFriendLink(code); go({ mode: 'friend', code }); }
     catch (e) { inv.disabled = false; ctx.toast(e.offline ? 'You’re offline' : 'Couldn’t make a code'); }
   };
-  frag.append(inv);
+  const addF = h('button', 'pl-add', 'Add a friend (enter their code)');
+  addF.onclick = () => go({ mode: 'join', kind: 'friend', code: '', found: null });
+  frag.append(inv, addF);
   const gs = groupsList();
   if (gs.length) frag.append(h('div', 'pl-sec', 'Your groups'));
   for (const g of gs) frag.append(swipeCard(await groupCard(g), () => removeGroup(g)));
   const btns = h('div', 'tg-btns');
   const start = h('button', 'pl-add', `${I.plus}Start a group`);
   start.onclick = () => go({ mode: 'create' });
-  const join = h('button', 'pl-add', 'Paste a code');
-  join.onclick = () => go({ mode: 'join', code: '', found: null });
+  const join = h('button', 'pl-add', 'Join a group (enter code)');
+  join.onclick = () => go({ mode: 'join', kind: 'group', code: '', found: null });
   btns.append(start, join);
   frag.append(btns);
   list.replaceChildren(frag);
@@ -216,7 +217,7 @@ async function renderGroup(list, g) {
   inv.innerHTML = `<div class="tg-lbl">Invite code</div><div class="tg-code">${fmtCode(code)}</div>
     <div class="tg-ibtns"><button class="pill" data-x="share">${I.share} Share invite</button><button class="pill" data-x="copy">Copy code</button></div>
     <p class="tg-note">${esc(SHARED_NOTE)}</p>`;
-  const text = `Join my reading group in Holy Bible: Together > Paste a code.\nCode: ${fmtCode(code)}`;
+  const text = `Join my reading group in Holy Bible: Together > Join a group (enter code).\nCode: ${fmtCode(code)}`;
   $('[data-x="share"]', inv).onclick = async () => {
     if (navigator.share) { try { await navigator.share({ text }); } catch {} return; }
     try { await navigator.clipboard.writeText(text); ctx.toast('Invite copied'); } catch {}
@@ -322,20 +323,19 @@ function renderCreate(list) {
 
 // ---------- Join with a code ----------
 function renderJoin(list) {
+  const isF = tv.kind === 'friend';
   const frag = document.createDocumentFragment();
   frag.append(back('Together', () => go({ mode: 'home' })));
-  frag.append(h('div', 'pl-step', '<b>Join a group</b><span>Paste or type the invite code.</span>'));
+  frag.append(h('div', 'pl-step', `<b>${isF ? 'Add a friend' : 'Join a group'}</b><span>${isF ? 'Enter the code your friend sent you.' : 'Enter the group code.'}</span>`));
   if (!me()) { frag.append(profileForm(() => ctx.rerender())); list.replaceChildren(frag); return; }
   const f = h('div', 'tg-form');
   const inp = h('input', 'pf-input tg-code-in');
   inp.placeholder = 'ABCD-EFGH'; inp.autocapitalize = 'characters'; inp.autocomplete = 'off'; inp.spellcheck = false; 
   inp.value = tv.code ? fmtCode(tv.code.padEnd(8, ' ')).trim() : '';
   const err = h('div', 'tg-err'); err.hidden = true;
-  const find = h('button', 'pill solid wide', 'Find group');
+  const find = h('button', 'pill solid wide', isF ? 'Add friend' : 'Find group');
   const result = h('div');
   inp.oninput = () => {
-    const lm = /(join|friend)=([A-Za-z0-9-]+)/i.exec(inp.value);
-    if (lm) { const lc = cleanCode(lm[2]).slice(0, 8); if (lm[1].toLowerCase() === 'friend') { go({ mode: 'friendJoin', code: lc, found: null }); return; } inp.value = lc; }
     const c = cleanCode(inp.value).slice(0, 8);
     const v = c.length > 4 ? `${c.slice(0, 4)}-${c.slice(4)}` : c;
     if (inp.value !== v) inp.value = v;
@@ -349,13 +349,21 @@ function renderJoin(list) {
     if (getGroup(c)) { go({ mode: 'group', code: c }); return; }
     find.disabled = true; find.textContent = 'Looking…';
     try {
+      if (isF) {
+        const fr = await previewFriend(c).catch(() => null);
+        if (fr?.members?.length) { go({ mode: 'friendJoin', code: c, found: null }); return; }
+        const g = await previewGroup(c).catch(() => null);
+        err.hidden = false; err.textContent = g ? 'That is a group code. Use Join a group instead.' : 'No friend has that code. Check it and try again.';
+        find.disabled = false; find.textContent = 'Add friend'; return;
+      }
       const st = await previewGroup(c);
-      const fr = st ? null : await previewFriend(c).catch(() => null);
-      if (fr?.members?.length) { go({ mode: 'friendJoin', code: c, found: null }); return; }
-      if (!st) { err.hidden = false; err.textContent = 'No group or invite has that code. Check it and try again.'; }
+      if (!st) {
+        const fr = await previewFriend(c).catch(() => null);
+        err.hidden = false; err.textContent = fr?.members?.length ? 'That is a friend code. Use Add a friend instead.' : 'No group has that code. Check it and try again.';
+      }
       else { tv.found = st; showFound(st, c); }
     } catch (e) { err.hidden = false; err.textContent = e.offline ? 'You’re offline. Joining needs a connection.' : e.message; }
-    find.disabled = false; find.textContent = 'Find group';
+    find.disabled = false; find.textContent = isF ? 'Add friend' : 'Find group';
   };
   const showFound = (st, c) => {
     const card = h('div', 'pl-card tg-found');
@@ -382,7 +390,7 @@ function renderJoin(list) {
 
 // ---------- Friends ----------
 async function shareFriendLink(code) {
-  const text = `Be my reading friend in Holy Bible: Together > Paste a code.\nCode: ${fmtCode(code)}`;
+  const text = `Be my reading friend in Holy Bible: Together > Add a friend (enter their code).\nCode: ${fmtCode(code)}`;
   if (navigator.share) { try { await navigator.share({ text }); } catch {} return; }
   try { await navigator.clipboard.writeText(text); ctx.toast('Code copied'); } catch {}
 }
