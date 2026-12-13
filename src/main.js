@@ -2383,7 +2383,12 @@ const synth = window.speechSynthesis;
 const pl = { on: false, playing: false, mode: 'bible', book: null, ch: 0, v: 1, left: 1, token: 0, slug: null, n: 0, i: 0, title: '' };
 const PLAY_ICON = '<svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg>';
 const PAUSE_ICON = '<svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="3"/></svg>';
-function voices() { return (synth?.getVoices() || []).filter((v) => /^en/i.test(v.lang)); }
+const vQual = (v) => (/premium|siri/i.test(v.name) ? 3 : /enhanced/i.test(v.name) ? 2 : v.localService === false ? 0 : 1);
+function voices() {
+  const pref = ['en-US', 'en-GB', 'en-AU'];
+  return (synth?.getVoices() || []).filter((v) => /^en/i.test(v.lang)).sort((a, b) => vQual(b) - vQual(a) || (pref.indexOf(a.lang.replace('_', '-')) + 9) % 9 - (pref.indexOf(b.lang.replace('_', '-')) + 9) % 9 || a.name.localeCompare(b.name));
+}
+const bestVoice = () => { const vs = voices(); return vs.length && vQual(vs[0]) > 1 ? vs[0] : null; };
 const isLs = () => pl.mode === 'ls';
 // The sentences of the message being read, when it is the one on screen
 function plSents() {
@@ -2430,7 +2435,7 @@ function speakable(t) {
 function utter(text, token, onend) {
   const u = new SpeechSynthesisUtterance(text);
   u.rate = settings.rate || 1;
-  const vc = voices().find((v) => v.voiceURI === settings.voice);
+  const vc = voices().find((v) => v.voiceURI === settings.voice) || bestVoice();
   if (vc) u.voice = vc;
   u.lang = vc?.lang || 'en-US';
   u.onend = () => { if (token === pl.token && pl.playing) onend(); };
@@ -2590,7 +2595,8 @@ function renderPlMore() {
   $('.pl-more', player).innerHTML = `
     <div class="pm-row"><span>Speed</span><div class="pm-chips">${rates.map((r) => `<button data-rate="${r}" class="${(settings.rate || 1) === r ? 'on' : ''}">${r}×</button>`).join('')}</div></div>
     <div class="pm-row"><span>${isLs() ? 'Messages' : 'Chapters'}</span><div class="pm-chips">${counts.map((c) => `<button data-cnt="${c}" class="${!rangeOn() && String(settings[key] || 1) === String(c) ? 'on' : ''}">${c === 'book' ? 'Whole book' : c}</button>`).join('')}${isLs() ? '' : `<button data-range class="${rangeOn() ? 'on' : ''}">Custom</button>`}</div>${rangeOn() ? '<div class="pm-range"></div>' : ''}</div>
-    <div class="pm-row"><span>Voice</span><select id="pm-voice"><option value="">Default</option>${vs.map((v) => `<option value="${esc(v.voiceURI)}"${v.voiceURI === settings.voice ? ' selected' : ''}>${esc(v.name)} (${esc(v.lang)})</option>`).join('')}</select></div>
+    <div class="pm-row"><span>Voice</span><select id="pm-voice"><option value="">Auto (best installed)</option>${vs.map((v) => `<option value="${esc(v.voiceURI)}"${v.voiceURI === settings.voice ? ' selected' : ''}>${esc(v.name)} (${esc(v.lang)})</option>`).join('')}</select></div>
+    ${vs.some((v) => vQual(v) > 1) ? '' : '<div class="pm-tip">Better voices: Settings › Accessibility › Spoken Content › Voices</div>'}
 `;
   $('.pl-more', player).querySelectorAll('[data-rate]').forEach((b) => { b.onclick = () => { settings.rate = +b.dataset.rate; saveSettings(); renderPlMore(); plPaint(); if (pl.playing) speakCurrent(); }; });
   $('.pl-more', player).querySelectorAll('[data-cnt]').forEach((b) => { b.onclick = () => { const c = b.dataset.cnt; settings[key] = c === 'book' ? 'book' : +c; pl.left = settings[key]; saveSettings(); renderPlMore(); plPaint(); }; });
@@ -2605,6 +2611,10 @@ function renderPlMore() {
   $('#pm-voice').onchange = (e) => { settings.voice = e.target.value; saveSettings(); if (pl.playing) speakCurrent(); };
 }
 synth?.addEventListener?.('voiceschanged', () => { if (player.classList.contains('open')) renderPlMore(); });
+// iOS fills the voice list late and after the app resumes; poke it so premium voices show up
+const refreshVoices = () => { synth?.getVoices(); setTimeout(() => { if (player.classList.contains('open')) renderPlMore(); }, 400); };
+document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshVoices(); });
+refreshVoices(); setTimeout(refreshVoices, 1500);
 $('#btn-listen').onclick = () => (pl.on && !isLs() ? (player.classList.add('on')) : plStart());
 $('#ls-listen').onclick = () => (pl.on && isLs() && plSents() ? (player.classList.add('on')) : plStartLs());
 player.addEventListener('click', (e) => {

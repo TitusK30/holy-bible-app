@@ -1445,3 +1445,5 @@ body:has(#scrim.on) .peek-scrim .scrim-cap { background-color: var(--peek-top-2)
 .card-sw .tg-card { width: 100%; }
 .card-sw.gone { margin-top: 0; }
 .card-sw .ts-del { border-radius: 0 20px 20px 0; }
+
+.pm-tip { font: 12px var(--ui); color: var(--ink-3, var(--ink)); opacity: .7; text-align: center; padding: 4px 8px 0; }
