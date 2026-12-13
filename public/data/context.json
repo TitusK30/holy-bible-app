@@ -1,6 +1,90 @@
 {
   "_about": "Chapter Context pop-ups. Keyed by book id, then chapter. Written as short summaries (not quotes) from the RcV footnotes, cross-references and the Life-study messages mapped to each chapter. Markup: **bold**, {1:21} or {1:12-18} = tappable verse link in the same book. 'book' = the whole-book Summary shown from the Bible page (facts, situation, why it matters, chapter flow, key verses).",
   "Gen": {
+    "book": {
+      "subject": "God created, Satan corrupted, man fell, and Jehovah promised to save",
+      "facts": [
+        [
+          "From",
+          "Moses, the author of the five books of the Law"
+        ],
+        [
+          "Where",
+          "In the wilderness east of Egypt, probably about 1490 B.C., when Exodus was written"
+        ],
+        [
+          "Covers",
+          "From the beginning of creation to the death of Joseph, about 1635 B.C. {1:1} {50:26}"
+        ]
+      ],
+      "situation": [
+        "**God's purpose.** God created man in His own image to express Him and gave him dominion to represent Him and deal with His enemy. He set man before the tree of life. {1:26} {2:9}",
+        "**Satan's corruption.** The earth had become waste after Satan's rebellion, and the serpent then drew man to the tree of knowledge. {1:2} {3:1-6}",
+        "**Man fell, and fell again.** From God's presence to conscience, to murder and a godless culture, to flesh, and finally to the rebellion of Babel. {3:24} {4:16} {6:5} {11:4}",
+        "**Jehovah promised to save.** God promised the seed of the woman, saved Noah through the ark, and then called Abraham out of Babel's world to bring forth a seed in whom all nations would be blessed. {3:15} {6:8} {12:1-3}"
+      ],
+      "why": "Genesis is the seed plot of the whole Bible. Out of a fallen race God calls one family and, through Abraham, Isaac, and Jacob, shows one complete experience: called and justified by the Father, inheriting the Son's grace, and transformed by the Spirit's dealings. The book ends as it began, with man bearing God's image in the matured Jacob and exercising God's dominion in Joseph.",
+      "flow": [
+        "Man made in God's image",
+        "The tree of life and a built bride",
+        "The fall and the promised seed",
+        "Cain's way, and calling on the Lord",
+        "Death reigns, Enoch walks with God",
+        "Man becomes flesh, Noah builds",
+        "Saved through water",
+        "Resurrection and an altar",
+        "Covenant and government",
+        "The nations and Babel",
+        "Babel's tower, Abram's beginning",
+        "Abram called: altar and tent",
+        "Back to the altar, Lot chooses",
+        "Victory and Melchizedek",
+        "The seed and the land",
+        "Hagar and the effort of the flesh",
+        "El Shaddai and circumcision",
+        "Fellowship and intercession",
+        "Sodom, and Lot barely saved",
+        "A hidden weakness exposed",
+        "Isaac born, two wells",
+        "Isaac offered on Moriah",
+        "Sarah buried at Hebron",
+        "A bride for Isaac",
+        "Jacob chosen, the birthright sold",
+        "Isaac inherits and digs wells",
+        "Jacob takes the blessing",
+        "Bethel: the ladder and the stone",
+        "Jacob meets Laban",
+        "Rivalry, sons, and flocks",
+        "Fleeing from Laban",
+        "Wrestling at Peniel",
+        "Esau's welcome, stopping at Shechem",
+        "Trouble at Shechem",
+        "Back to Bethel, transformed",
+        "The generations of Esau",
+        "Joseph's dreams, Joseph sold",
+        "Judah and Tamar",
+        "Joseph shines in Egypt",
+        "Dreams in prison",
+        "From the dungeon to the throne",
+        "The brothers come to Joseph",
+        "Benjamin goes down",
+        "The cup and Judah's plea",
+        "I am Joseph",
+        "Israel goes down to Egypt",
+        "Jacob blesses Pharaoh",
+        "Ephraim and Manasseh blessed",
+        "The twelve tribes foretold",
+        "Joseph's bones and hope"
+      ],
+      "keys": [
+        "1:26",
+        "2:9",
+        "3:15",
+        "12:2-3",
+        "28:12",
+        "50:20"
+      ]
+    },
     "1": {
       "theme": "Man made in God's image for His purpose",
       "intro": "The Bible opens with God, not with man. Verse 1 is God's original creation; verse 2 shows the earth after God's judgment on Satan's rebellion, waste and empty, buried under the waters of death. The six days that follow are God restoring what was damaged and creating further, step by step bringing forth higher and higher life, until He makes man in His own image to express Him and to rule for Him.",
@@ -643,6 +727,257 @@
         "36:31"
       ],
       "watch": "Notice verse 31: Edom had kings long before Israel. God's way with His chosen people is slower and deeper."
+    },
+    "37": {
+      "theme": "Joseph's dreams; Jacob loses his treasure",
+      "intro": "The last fourteen chapters blend the stories of Jacob and Joseph, for in spiritual experience they are one person. Jacob, now transformed, is being matured; Joseph shows the reigning aspect of that mature life, and his life is a copy of Christ's. Here Joseph, his father's beloved, dreams of sheaves and stars bowing to him. His jealous brothers throw him into a pit and sell him, and Jacob mourns the son he loved most.",
+      "points": [
+        "**A shepherd and the beloved.** Joseph, at seventeen, shepherded the flock with his brothers. Israel loved him more than all his sons and made him a special coat, a partiality that brought Jacob more suffering. His brothers hated him. {37:1-4}",
+        "**Sheaves and stars.** In two dreams from God, his brothers' sheaves bowed to his, and the sun, moon, and eleven stars bowed to him. God saw His people not as evil but as sheaves of life and lights in the heavens, and this vision governed Joseph's life. {37:5-11}",
+        "**Sent by his father.** Jacob sent Joseph to see how his brothers were. He went from Hebron and searched until he found them at Dothan, like Christ sent by the Father to His own. {37:12-17}",
+        "**Into the pit, then sold.** The brothers plotted to kill him, but Reuben saved his life and Judah proposed selling him. They sold him to Ishmaelite and Midianite traders for twenty pieces of silver. {37:18-28}",
+        "**Jacob's grief.** They dipped his coat in goat's blood and brought it to Jacob, who mourned and refused comfort. God was taking away the treasure of Jacob's heart to mature him. Joseph was sold in Egypt to Potiphar. {37:29-36}"
+      ],
+      "keys": [
+        "37:3",
+        "37:7",
+        "37:9",
+        "37:28",
+        "37:34-35"
+      ],
+      "watch": "Notice how Joseph's life parallels Christ's: beloved by the father, sent to his brothers, hated by them, and sold for silver."
+    },
+    "38": {
+      "theme": "Judah and Tamar",
+      "intro": "The story pauses to follow Judah, who leaves his brothers and marries a Canaanite. His sons die, and he withholds his last son from Tamar, his widowed daughter-in-law. Tamar disguises herself, and Judah, indulging his lust, fathers twins by her. Set right before Joseph's purity in Egypt, this chapter shows the darkness of the brothers in contrast to Joseph living as a star of light. Yet by grace Perez enters the genealogy of Christ.",
+      "points": [
+        "**Judah went down.** Judah separated from his brothers, married the daughter of a Canaanite named Shua, and had three sons, Er, Onan, and Shelah. {38:1-5}",
+        "**Two sons die.** Er was evil and Jehovah put him to death. Onan refused to raise up seed for his brother, and he died too. {38:6-10}",
+        "**Tamar left waiting.** Judah told Tamar to remain a widow until Shelah grew up, but he never gave him to her. {38:11-14}",
+        "**Judah in the dark.** Tamar veiled herself by the road, and Judah, not knowing her, went in to her, leaving his seal, cord, and staff as a pledge. He behaved blindly, indulging his lust. {38:15-23}",
+        "**More righteous than I.** When Tamar was found pregnant, Judah ordered her burned, until she produced his pledge. He confessed she was more righteous. She bore Perez and Zerah, and Perez appears in the genealogy of Christ. {38:24-30}"
+      ],
+      "keys": [
+        "38:15-16",
+        "38:26",
+        "38:29"
+      ],
+      "watch": "Read this alongside chapter 39. Judah gives in to lust in darkness; Joseph flees from it and shines."
+    },
+    "39": {
+      "theme": "Joseph shines in Potiphar's house and prison",
+      "intro": "Sold as a slave into Egypt, Joseph has Jehovah's presence, and with it prosperity and favor. Potiphar puts everything in his hand. When Potiphar's wife repeatedly tempts him, Joseph refuses and flees, living as a star of light. He is falsely accused and cast into prison, like Christ cast into the prison of death. But Jehovah is with him there too.",
+      "points": [
+        "**Jehovah was with Joseph.** He became a prosperous man in his master's house. Potiphar saw that Jehovah made everything prosper in Joseph's hand. {39:1-3}",
+        "**Blessed for Joseph's sake.** Potiphar made him overseer of all his house, and Jehovah blessed the Egyptian's house because of Joseph. {39:4-6}",
+        "**How can I sin against God?** Potiphar's wife pressed him day after day. Joseph refused, saying he could not do this great evil and sin against God. When she seized his garment, he left it and fled. {39:7-12}",
+        "**Falsely accused.** She used his garment to accuse him, and Potiphar, angry, put Joseph into the prison where the king's prisoners were held. Like Christ, he was rejected, sold, and put into the prison of death. {39:13-20}",
+        "**Favor in the prison.** Even there Jehovah was with Joseph, showed him kindness, and gave him favor with the keeper, who put all the prisoners in his hand. {39:21-23}"
+      ],
+      "keys": [
+        "39:2",
+        "39:9",
+        "39:12",
+        "39:21"
+      ],
+      "watch": "Count how many times you read that Jehovah was with Joseph. His circumstances change; the Lord's presence does not."
+    },
+    "40": {
+      "theme": "Interpreting dreams in prison",
+      "intro": "In prison Joseph is put in charge of two of Pharaoh's officers, the cupbearer and the baker. Each has a troubling dream. Though his own dreams are still unfulfilled, Joseph has the faith and boldness to say that interpretations belong to God and to tell them what their dreams mean. Both come true exactly, confirming him. Yet the cupbearer forgets him, and Joseph waits two more years.",
+      "points": [
+        "**Two officers in custody.** Pharaoh's chief cupbearer and chief baker offended him and were put in the prison where Joseph was. The captain of the guard assigned Joseph to serve them. {40:1-4}",
+        "**Why are your faces sad?** Joseph noticed their trouble. Do not interpretations belong to God? he asked. His own dreams were still unfulfilled, yet he trusted God to reveal theirs. {40:5-8}",
+        "**The vine and the cup.** The cupbearer dreamed of a vine with three branches and pressed grapes into Pharaoh's cup. In three days, Joseph said, he would be restored. Joseph asked to be remembered. {40:9-15}",
+        "**The baskets and the birds.** The baker dreamed of three baskets with birds eating from the top one. In three days, Joseph said, Pharaoh would hang him. {40:16-19}",
+        "**Fulfilled, then forgotten.** On Pharaoh's birthday it happened just as Joseph said. But the chief cupbearer did not remember Joseph; he forgot him. Joseph's trial of waiting continued. {40:20-23}"
+      ],
+      "keys": [
+        "40:8",
+        "40:14",
+        "40:23"
+      ],
+      "watch": "Notice that Joseph is still in prison when he speaks so confidently about God. His faith is tested by waiting."
+    },
+    "41": {
+      "theme": "From the dungeon to the throne",
+      "intro": "Two full years later Pharaoh dreams of seven fat and seven thin cows, seven full and seven thin ears of grain. No one can explain it until the cupbearer remembers Joseph. Brought out of the dungeon at thirty, Joseph tells Pharaoh that God will give the answer, interprets the dreams, and is set over all Egypt. His release and enthronement picture Christ resurrected and exalted, and his gathering of grain pictures Christ as the only source of food for a starving world.",
+      "points": [
+        "**Pharaoh's dreams.** Seven ugly, thin cows ate seven fat cows, and seven thin ears swallowed seven full ears. None of Egypt's magicians or wise men could interpret them. {41:1-8}",
+        "**Out of the dungeon.** The cupbearer remembered Joseph. They brought him hastily out of the pit, a picture of Christ raised from the prison of death. It is not in me, Joseph said; God will answer. {41:9-16}",
+        "**Seven years and seven years.** Joseph explained that God was showing seven years of plenty followed by seven years of severe famine, and advised storing a fifth of the harvest. {41:17-36}",
+        "**Set over all the land.** Pharaoh saw that the Spirit of God was in him and set him over Egypt, giving him his signet ring, fine linen, a gold chain, and a chariot. Like Christ in ascension, Joseph received authority, glory, and gifts. Pharaoh named him Zaphenath-paneah and gave him Asenath, a Gentile wife, a picture of Christ taking the church. {41:37-46}",
+        "**Bread for the whole earth.** Joseph stored grain like the sand of the sea and named his sons Manasseh and Ephraim, forgetting and fruitful. When famine covered the earth, all countries came to Joseph to buy grain. {41:47-57}"
+      ],
+      "keys": [
+        "41:14",
+        "41:16",
+        "41:38",
+        "41:40",
+        "41:57"
+      ],
+      "watch": "Trace the type of Christ: from the pit to the throne in one day, then giving bread to the whole world."
+    },
+    "42": {
+      "theme": "The brothers come to Joseph",
+      "intro": "The famine reaches Canaan, and Jacob sends ten sons to Egypt to buy grain, keeping Benjamin home. They bow before Joseph, not knowing him, fulfilling his dream. Joseph recognizes them and, full of feeling yet ruled by the Spirit, deals wisely: he accuses them of spying, holds Simeon, and demands Benjamin. Their consciences awaken. For Jacob this is one more step in being emptied and matured.",
+      "points": [
+        "**Why do you look at one another?** Jacob heard there was grain in Egypt and sent ten sons, but not Benjamin. God was using the famine to deal with Jacob for his maturity. {42:1-5}",
+        "**They bowed down.** Joseph was governor over the land, and his brothers bowed with their faces to the ground. He knew them, remembered his dreams, and spoke roughly, calling them spies. He was not hasty to reveal his glory. {42:6-17}",
+        "**We are guilty.** Joseph kept them three days in custody and then held Simeon. Among themselves they confessed their guilt over Joseph's distress. Joseph turned away and wept. {42:18-24}",
+        "**Money in the sacks.** Joseph secretly returned their money in their sacks. When they found it, their hearts failed: What is this that God has done to us? {42:25-28}",
+        "**All these things are against me.** Hearing the story, Jacob refused to send Benjamin: Joseph is no more, Simeon is no more, and now Benjamin? He did not yet see that God was working for him. {42:29-38}"
+      ],
+      "keys": [
+        "42:6",
+        "42:21",
+        "42:24",
+        "42:36"
+      ],
+      "watch": "Notice Joseph's tears and his wisdom together. Love and rule work as one to bring his brothers to repentance."
+    },
+    "43": {
+      "theme": "Benjamin goes down to Egypt",
+      "intro": "The famine grows severe, and the grain runs out. Judah pledges himself for Benjamin's safety, and Jacob, at last submitting fully to God's sovereignty, lets the son of his right hand go. At Joseph's house the brothers fear the worst, but Joseph feasts them, gives Benjamin five times as much, and has to leave the room to weep. Chapters 42 to 45 portray how Christ will one day deal with Israel: testing, disciplining, and secretly loving them.",
+      "points": [
+        "**The famine was severe.** The grain ran out, and Judah said they could not go back without Benjamin. Israel was being pressed from every side. {43:1-7}",
+        "**I will be surety.** Judah offered himself as security for the boy and would bear the blame forever if he did not bring him back. {43:8-10}",
+        "**If I am bereaved, I am bereaved.** Jacob sent a present, double money, and Benjamin, praying that El Shaddai would give them mercy. He no longer struggled but submitted to God's hand. {43:11-14}",
+        "**Fear at Joseph's house.** The brothers were brought into Joseph's house and feared they would be made slaves over the returned money. The steward reassured them and brought out Simeon. {43:15-25}",
+        "**A feast and a secret love.** Joseph asked about their father, saw Benjamin, and hurried out to weep. At the meal he seated them by age, to their amazement, and gave Benjamin five portions. They drank and were merry with him, still not knowing who he was. {43:26-34}"
+      ],
+      "keys": [
+        "43:9",
+        "43:14",
+        "43:30",
+        "43:34"
+      ],
+      "watch": "Notice Jacob's words in verse 14. The man who once grasped at everything now lets go and trusts El Shaddai."
+    },
+    "44": {
+      "theme": "The silver cup and Judah's plea",
+      "intro": "Joseph gives his brothers one last test. He has his silver cup hidden in Benjamin's sack, then has them overtaken and accused. Will they abandon Rachel's other son as they once abandoned Joseph? They all return and fall before him. Judah, who once proposed selling Joseph, now offers himself as a slave in Benjamin's place for his father's sake. His changed heart shows that the brothers have been broken.",
+      "points": [
+        "**The cup in Benjamin's sack.** Joseph had his steward fill their sacks, return their money, and put his silver cup in the youngest one's sack. {44:1-5}",
+        "**Found with Benjamin.** Overtaken and accused, they swore that whoever had it should die. The cup was found in Benjamin's sack, and they tore their clothes. {44:6-13}",
+        "**God has found out our iniquity.** They all went back and fell before Joseph. Judah confessed that God had uncovered their guilt and offered all of them as slaves. {44:14-17}",
+        "**For our father's sake.** Judah described how their father's life was bound up with the boy's life and how losing him would bring his gray hair down to Sheol in sorrow. {44:18-31}",
+        "**Let me stay instead.** Judah asked to remain as Joseph's slave in place of Benjamin, for he could not bear to see his father's grief. The one who once sold a brother now gave himself for one. {44:32-34}"
+      ],
+      "keys": [
+        "44:16",
+        "44:30",
+        "44:33"
+      ],
+      "watch": "Compare Judah here with Judah in chapter 37. This is the change Joseph was waiting to see."
+    },
+    "45": {
+      "theme": "I am Joseph: God sent me",
+      "intro": "Judah's plea convinces Joseph that his brothers have been broken. He clears the room and, weeping aloud, says, I am Joseph. He does not blame them; he receives all they did as from God, who sent him ahead to preserve a remnant. He sends them to bring Jacob down, and Jacob's spirit revives at the news, a mature man who blames no one. This pictures Christ revealing Himself to repentant Israel, who will share in His reign.",
+      "points": [
+        "**I am Joseph.** Unable to restrain himself, Joseph made himself known and wept so loudly that Egypt heard. His brothers were too terrified to answer. {45:1-3}",
+        "**God sent me before you.** Do not be grieved, he said; God sent me to preserve life. Joseph did not need to forgive them because he did not blame them. God was keeping a remnant for His purpose, the people who would build His tabernacle. {45:4-8}",
+        "**Come down to me.** Joseph told them to bring his father to Goshen, where he would provide for them through five more years of famine. He kissed all his brothers and wept over them. {45:9-15}",
+        "**Pharaoh's welcome.** Pharaoh offered the best of Egypt and sent wagons. Joseph gave them garments and provisions, telling them not to quarrel on the way. {45:16-24}",
+        "**His spirit revived.** Jacob's heart grew numb, but when he saw the wagons his spirit revived, his soul and spirit divided. It is enough; Joseph my son is alive. He blamed no one, a sign of maturity. {45:25-28}"
+      ],
+      "keys": [
+        "45:3",
+        "45:5",
+        "45:7-8",
+        "45:27-28"
+      ],
+      "watch": "Listen for how often Joseph says God. He sees God's hand behind everything his brothers did."
+    },
+    "46": {
+      "theme": "Israel goes down to Egypt",
+      "intro": "Before leaving the land, Israel stops at Beer-sheba to offer sacrifices to the God of his father Isaac. God speaks to him in the night: do not fear going down to Egypt; there I will make you a great nation, and I will bring you up again. Seventy souls of Jacob's house go down. Father and son meet in Goshen, and Joseph prepares his family to be shepherds set apart from Egypt.",
+      "points": [
+        "**Sacrifices at Beer-sheba.** As a mature man, Israel first went to worship. He offered sacrifices to the God of Isaac, the worship God seeks. {46:1}",
+        "**Do not fear to go down.** God spoke in visions of the night: He would make Jacob a great nation in Egypt, go down with him, and surely bring him up again, and Joseph would close his eyes. {46:2-4}",
+        "**Seventy souls.** Jacob came with his sons, grandsons, and all his possessions. The house of Jacob that came into Egypt numbered seventy. {46:5-27}",
+        "**Now let me die.** Judah went ahead, and Joseph came to Goshen to meet his father. He fell on his neck and wept a long time. Israel said he could die now, having seen his face. {46:28-30}",
+        "**Shepherds in Goshen.** Joseph told his brothers to tell Pharaoh they were shepherds, an abomination to the Egyptians, so that they could live apart in Goshen. {46:31-34}"
+      ],
+      "keys": [
+        "46:1",
+        "46:3-4",
+        "46:27",
+        "46:29"
+      ],
+      "watch": "Notice that Israel worships before he travels, and God speaks before he goes. The move to Egypt is under God's promise."
+    },
+    "47": {
+      "theme": "Jacob blesses Pharaoh; Joseph reigns",
+      "intro": "Joseph presents his father and five brothers to Pharaoh, and they settle in Goshen. The old shepherd stands before the greatest king on earth and blesses him, for the lesser is blessed by the greater. Blessing is the overflow of a mature life. Meanwhile Joseph reigns, supplying food, keeping people alive, and keeping the land producing. Near death, Israel makes Joseph swear to bury him in the good land, not in Egypt.",
+      "points": [
+        "**Settled in Goshen.** Joseph's brothers told Pharaoh they were shepherds, and Pharaoh gave them the best of the land, Goshen, and put them over his own livestock. {47:1-6}",
+        "**Jacob blessed Pharaoh.** Asked his age, Jacob spoke of 130 years, few and evil, a sojourner's days. He blessed Pharaoh coming in and going out. His supplanting hands had become blessing hands. {47:7-10}",
+        "**Joseph sustained them.** Joseph provided bread for his father's household according to their little ones, so they lived and multiplied. {47:11-12}",
+        "**All for bread.** As the famine deepened, the people gave their money, then their livestock, then their land and themselves to Pharaoh for food, and Joseph shepherded them through it. All the food was in Joseph's hand. {47:13-26}",
+        "**Do not bury me in Egypt.** Israel grew and multiplied in Goshen. When his time drew near, he had Joseph swear to bury him with his fathers, and he worshipped at the head of his bed. He saw death as lying down to sleep. {47:27-31}"
+      ],
+      "keys": [
+        "47:7",
+        "47:9",
+        "47:12",
+        "47:30"
+      ],
+      "watch": "Notice who blesses whom. The old sojourner, not the king, is the greater one in this room."
+    },
+    "48": {
+      "theme": "Jacob blesses Ephraim and Manasseh",
+      "intro": "Jacob, ill and nearly blind, gathers his strength to bless Joseph's two sons. He makes them his own sons, replacing Reuben and Simeon, so that Joseph receives the double portion of the birthright. When Joseph places Manasseh at his right hand, Jacob crosses his hands and puts his right hand on Ephraim, the younger. Unlike his father Isaac, who blessed blindly, Jacob blesses with full insight. He speaks of the Triune God who walked with his fathers, shepherded him, and redeemed him.",
+      "points": [
+        "**El Shaddai appeared to me.** Jacob recalled God's appearing at Luz, Bethel, and His promise of fruitfulness and the land. {48:1-4}",
+        "**They are mine.** Jacob made Ephraim and Manasseh his own sons, like Reuben and Simeon, giving Joseph a double portion. The birthright shifted to Joseph. He remembered Rachel's death on the way. {48:5-7}",
+        "**Crossed hands.** Joseph positioned the boys, but Jacob guided his hands knowingly, laying his right hand on the younger, Ephraim. His eyes were dim, but his spirit saw clearly. {48:8-14}",
+        "**The God who shepherded me.** Jacob blessed them by the God before whom Abraham and Isaac walked, the God who shepherded him all his life, and the Angel who redeemed him from all evil: the Father, the Spirit, and the Son. {48:15-16}",
+        "**I know, my son.** Joseph tried to move his father's hand, but Jacob refused: the younger would be greater. He gave Joseph one portion above his brothers and promised God would bring them back to the land of their fathers. {48:17-22}"
+      ],
+      "keys": [
+        "48:5",
+        "48:14",
+        "48:15-16",
+        "48:19"
+      ],
+      "watch": "Compare this with Isaac blessing blindly in chapter 27. The supplanter's hands now carry out God's choice with insight."
+    },
+    "49": {
+      "theme": "Jacob's prophecy over the twelve tribes",
+      "intro": "Gathering his sons, Jacob speaks not as a gifted prophet but as a God-constituted man; his word is God's word. What he says about each son applies to the twelve tribes, and in type to the church. Reuben loses the birthright, Simeon and Levi are scattered for their cruelty, and Judah receives the kingship with the promise of Shiloh. In Judah, Zebulun, and Issachar we see Christ's victory and kingdom, the spreading of the gospel, and the church life. Then Jacob gives his final charge and breathes his last.",
+      "points": [
+        "**Reuben, Simeon, and Levi.** Reuben, the firstborn, lost his preeminence through his lust. Simeon and Levi, cruel in their anger, received no blessing but would be scattered in Israel. {49:1-7}",
+        "**Judah, the lion.** Judah is a young lion, a type of Christ the victorious Lion. The scepter will not depart from him until Shiloh, the peace-bringer, comes. Washing garments in wine pictures a life rich in Christ. Here are Christ's victory, kingdom, and riches. {49:8-12}",
+        "**Zebulun and Issachar.** Zebulun at the haven of ships pictures the gospel going out to the Gentiles. Issachar resting in a pleasant land and bending to serve pictures the members of the Body in the church life. {49:13-15}",
+        "**Dan to Benjamin.** Dan, a serpent biting the horse's heels, warns of apostasy, and Jacob cries, I wait for Your salvation, O Jehovah. Gad, Asher, and Naphtali follow. Joseph is a fruitful bough over the wall, kept strong by the Mighty One of Jacob and blessed without limit; Benjamin is a tearing wolf. {49:16-27}",
+        "**Gathered to his people.** Jacob blessed each one with his own blessing, charged them to bury him in Machpelah, drew his feet into the bed, and was gathered to his people. {49:28-33}"
+      ],
+      "keys": [
+        "49:8-10",
+        "49:18",
+        "49:22",
+        "49:24",
+        "49:33"
+      ],
+      "watch": "Read Judah's blessing slowly. Verses 8 to 12 hold in seed form the gospel of Christ's victory, kingdom, and riches."
+    },
+    "50": {
+      "theme": "Jacob buried; Joseph's last words",
+      "intro": "Joseph weeps over his father, and Egypt mourns seventy days. A great company goes up to bury Jacob in the cave of Machpelah. Back in Egypt the brothers fear revenge, but Joseph assures them that what they meant for evil, God meant for good. Genesis ends where it began: in Jacob man bears God's image, and in Joseph man exercises God's dominion. Yet it is still a shadow, and Joseph dies in faith, charging his brothers to carry his bones up to the good land.",
+      "points": [
+        "**Mourning in Egypt.** Joseph fell on his father's face and wept. The physicians embalmed Israel, and Egypt mourned him seventy days. {50:1-3}",
+        "**Buried in the land.** With Pharaoh's leave, Joseph and a very great company carried Jacob to Canaan and buried him in the cave of Machpelah, as he had charged. {50:4-14}",
+        "**Am I in the place of God?** The brothers feared Joseph would now repay them. Joseph wept and said, You meant evil against me, but God meant it for good, to keep many people alive. He comforted them and spoke to their hearts. {50:15-21}",
+        "**God will surely visit you.** Joseph lived 110 years and saw Ephraim's grandchildren. He told his brothers that God would bring them up to the land He swore to Abraham, Isaac, and Jacob. {50:22-24}",
+        "**Carry up my bones.** Joseph made Israel swear to take his bones with them. He died and was placed in a coffin in Egypt, still waiting for the fulfillment, in faith. {50:25-26}"
+      ],
+      "keys": [
+        "50:19-20",
+        "50:24",
+        "50:25"
+      ],
+      "watch": "Notice that Genesis ends in a coffin in Egypt, yet full of hope. Joseph's bones are a promise that God will bring His people out."
     }
   },
   "Jos": {
