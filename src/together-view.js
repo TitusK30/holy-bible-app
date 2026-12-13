@@ -103,7 +103,7 @@ async function renderHome(list) {
   inv.onclick = async () => {
     inv.disabled = true;
     try { const code = await inviteFriend(); await shareFriendLink(code); go({ mode: 'friend', code }); }
-    catch (e) { inv.disabled = false; ctx.toast(e.offline ? 'You’re offline' : 'Couldn’t make the link'); }
+    catch (e) { inv.disabled = false; ctx.toast(e.offline ? 'You’re offline' : 'Couldn’t make a code'); }
   };
   frag.append(inv);
   const gs = groupsList();
@@ -112,7 +112,7 @@ async function renderHome(list) {
   const btns = h('div', 'tg-btns');
   const start = h('button', 'pl-add', `${I.plus}Start a group`);
   start.onclick = () => go({ mode: 'create' });
-  const join = h('button', 'pl-add', 'Paste a code or link');
+  const join = h('button', 'pl-add', 'Paste a code');
   join.onclick = () => go({ mode: 'join', code: '', found: null });
   btns.append(start, join);
   frag.append(btns);
@@ -216,11 +216,10 @@ async function renderGroup(list, g) {
   inv.innerHTML = `<div class="tg-lbl">Invite code</div><div class="tg-code">${fmtCode(code)}</div>
     <div class="tg-ibtns"><button class="pill" data-x="share">${I.share} Share invite</button><button class="pill" data-x="copy">Copy code</button></div>
     <p class="tg-note">${esc(SHARED_NOTE)}</p>`;
-  const link = `${location.origin}${location.pathname}#join=${code}`;
-  const text = `Join my Bible reading group “${g.group.name}” in the Holy Bible app.\nInvite code: ${fmtCode(code)}\nOpen your app, go to Together, and paste the code.`;
+  const text = `Join my reading group in Holy Bible: Together > Paste a code.\nCode: ${fmtCode(code)}`;
   $('[data-x="share"]', inv).onclick = async () => {
-    if (navigator.share) { try { await navigator.share({ title: g.group.name, text, url: link }); } catch {} return; }
-    try { await navigator.clipboard.writeText(`${text}\n${link}`); ctx.toast('Invite copied'); } catch {}
+    if (navigator.share) { try { await navigator.share({ text }); } catch {} return; }
+    try { await navigator.clipboard.writeText(text); ctx.toast('Invite copied'); } catch {}
   };
   $('[data-x="copy"]', inv).onclick = async () => { try { await navigator.clipboard.writeText(fmtCode(code)); ctx.toast('Code copied'); } catch { ctx.toast(fmtCode(code)); } };
   frag.append(inv);
@@ -325,7 +324,7 @@ function renderCreate(list) {
 function renderJoin(list) {
   const frag = document.createDocumentFragment();
   frag.append(back('Together', () => go({ mode: 'home' })));
-  frag.append(h('div', 'pl-step', '<b>Join a group</b><span>Paste or type the invite code or link.</span>'));
+  frag.append(h('div', 'pl-step', '<b>Join a group</b><span>Paste or type the invite code.</span>'));
   if (!me()) { frag.append(profileForm(() => ctx.rerender())); list.replaceChildren(frag); return; }
   const f = h('div', 'tg-form');
   const inp = h('input', 'pf-input tg-code-in');
@@ -382,14 +381,12 @@ function renderJoin(list) {
 }
 
 // ---------- Friends ----------
-const friendLink = (code) => `${location.origin}${location.pathname}#friend=${code}`;
 async function shareFriendLink(code) {
-  const text = `Be my reading friend in the Holy Bible app so we can keep a streak together.\nInvite code: ${fmtCode(code)}\nOpen your app, go to Together, and paste the code.`;
-  const url = friendLink(code);
-  if (navigator.share) { try { await navigator.share({ title: 'Reading friends', text, url }); } catch {} return; }
-  try { await navigator.clipboard.writeText(`${text}\n${url}`); ctx.toast('Link copied'); } catch {}
+  const text = `Be my reading friend in Holy Bible: Together > Paste a code.\nCode: ${fmtCode(code)}`;
+  if (navigator.share) { try { await navigator.share({ text }); } catch {} return; }
+  try { await navigator.clipboard.writeText(text); ctx.toast('Code copied'); } catch {}
 }
-const fWord = (st, o) => st.pending ? 'Waiting for them to open the link'
+const fWord = (st, o) => st.pending ? 'Waiting for them to enter the code'
   : st.today === 'done' ? 'Both read today'
   : st.mine ? `Waiting on ${o.name}`
   : st.theirs ? `${o.name} has read · your turn`
@@ -425,7 +422,7 @@ async function renderFriend(list, f) {
     <div class="pl-meta"><span>${esc(fWord(st, o))}</span></div>${st.longest > st.count ? `<div class="pl-meta"><span>Longest: ${st.longest} ${st.longest === 1 ? 'day' : 'days'}</span></div>` : ''}`));
   if (nudged) frag.append(h('div', 'tg-nudged big', `${esc(o.name)} is thinking of you. Read today?`));
   if (!o) {
-    const b = h('button', 'pill solid wide', `${I.share} Share the link again`);
+    const b = h('button', 'pill solid wide', `${I.share} Share the code again`);
     b.onclick = () => shareFriendLink(code);
     frag.append(b);
   } else {
@@ -463,7 +460,7 @@ function renderFriendJoin(list) {
   frag.append(back('Together', () => go({ mode: 'home' })));
   if (!me()) { frag.append(h('div', 'pl-step', '<b>Add a friend</b><span>Choose a name your friend will see.</span>'), profileForm(() => ctx.rerender())); list.replaceChildren(frag); return; }
   const code = tv.code;
-  if (!validCode(code)) { frag.append(h('div', 'tg-err', 'That link doesn’t look right.')); list.replaceChildren(frag); return; }
+  if (!validCode(code)) { frag.append(h('div', 'tg-err', 'That code doesn’t look right.')); list.replaceChildren(frag); return; }
   if (getFriend(code)) { go({ mode: 'friend', code }); return; }
   const box = h('div', 'tg-form'), err = h('div', 'tg-err'); err.hidden = true;
   const msg = h('div', 'tg-first', 'Looking…');
