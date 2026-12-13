@@ -7,7 +7,7 @@
 
 export const BASE = import.meta.env.BASE_URL + 'data/';
 export const GROUPS = [
-  ['text', 'Bible text', 'Recovery Version and KJV', (f) => f === 'books.json' || f.startsWith('rv/') || f.startsWith('text/') || f.startsWith('outlines/')],
+  ['text', 'Bible text', 'Recovery Version and KJV', (f) => f === 'books.json' || f === 'context.json' || f.startsWith('rv/') || f.startsWith('text/') || f.startsWith('outlines/')],
   ['notes', 'Footnotes & cross references', 'Every note for all 66 books', (f) => f.startsWith('notes/')],
   ['orig', 'Greek & Hebrew', 'Tap-a-word interlinear and lexicon', (f) => f.startsWith('orig/') || f.startsWith('lex/')],
   ['idx', 'Greek & Hebrew search', 'Search by original word', (f) => f.startsWith('idx/')],
@@ -106,13 +106,15 @@ export async function checkAll() {
 // The reader's way to load a data file: a file known to be out of date comes straight from the
 // network (and replaces the saved copy); everything else goes through the service worker's cache.
 // Offline, or if the network fails, the saved copy is used.
+// Small files that change often (chapter Context / book Summary text) are fetched fresh when online.
+const FRESH = new Set(['context.json']);
 export async function dataFetch(f) {
   const want = stale[f];
-  if (want != null && navigator.onLine) {
+  if ((want != null || FRESH.has(f)) && navigator.onLine) {
     try {
       const r = await fetch(urlOf(f), { cache: 'no-cache', headers: { 'x-fill': '1' } });
       if (r.ok) {
-        try { await (await caches.open(cacheFor(f))).put(urlOf(f), r.clone()); noteSaved(f, want); check.behind = Object.keys(stale).length; } catch {}
+        try { await (await caches.open(cacheFor(f))).put(urlOf(f), r.clone()); if (want != null) noteSaved(f, want); check.behind = Object.keys(stale).length; } catch {}
         return r;
       }
     } catch {}
