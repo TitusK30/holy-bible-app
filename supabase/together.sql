@@ -209,3 +209,140 @@ end $$;
 
 -- Live updates use Supabase Realtime "broadcast" pings (on by default in every project); no setup needed here.
 -- Done. Copy the Project URL and the anon public key into src/together-config.js.
+
+
+-- =============================================================================
+--  FRIENDS (added later; safe to run again)
+--  Two people become friends through an invite link. Stored per person: a display name,
+--  a color, the list of days they read (dates only), and for plans they marked public to
+--  friends: the plan's name, percent done and whether today's reading is done.
+--  Never notes, highlights, prayers, or any Bible or Life-study text.
+-- =============================================================================
+create table if not exists public.together_friends (
+  code        text primary key check (code ~ '^[A-HJ-NP-Z2-9]{8}$'),
+  created_at  timestamptz not null default now()
+);
+create table if not exists public.together_friend_members (
+  code      text not null references public.together_friends(code) on delete cascade,
+  id        text not null check (id ~ '^[a-z0-9]{6,32}$'),
+  secret    text not null check (char_length(secret) between 16 and 64),
+  name      text not null check (char_length(name) between 1 and 30),
+  color     text not null check (color ~ '^#[0-9a-fA-F]{6}$'),
+  days      jsonb not null default '[]'::jsonb check (jsonb_typeof(days) = 'array' and pg_column_size(days) <= 20000),
+  plans     jsonb not null default '[]'::jsonb check (jsonb_typeof(plans) = 'array' and pg_column_size(plans) <= 12000),
+  joined_at timestamptz not null default now(),
+  seen_at   timestamptz not null default now(),
+  primary key (code, id)
+);
+create table if not exists public.together_friend_nudges (
+  code         text not null,
+  from_member  text not null,
+  to_member    text not null,
+  day          date not null,
+  primary key (code, from_member, to_member, day),
+  foreign key (code, from_member) references public.together_friend_members(code, id) on delete cascade,
+  foreign key (code, to_member)   references public.together_friend_members(code, id) on delete cascade
+);
+alter table public.together_friends        enable row level security;
+alter table public.together_friend_members enable row level security;
+alter table public.together_friend_nudges  enable row level security;
+revoke all on public.together_friends, public.together_friend_members, public.together_friend_nudges from public;
+do $$ begin
+  if exists (select 1 from pg_roles where rolname = 'anon') then
+    revoke all on public.together_friends, public.together_friend_members, public.together_friend_nudges from anon;
+  end if;
+  if exists (select 1 from pg_roles where rolname = 'authenticated') then
+    revoke all on public.together_friends, public.together_friend_members, public.together_friend_nudges from authenticated;
+  end if;
+end $$;
+
+create or replace function public.together_friend_auth(p_code text, p_member text, p_secret text)
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  if not exists (select 1 from together_friend_members where code = p_code and id = p_member and secret = p_secret) then
+    raise exception 'not a friend here' using errcode = '42501';
+  end if;
+end $$;
+
+create or replace function public.together_friend_get(p_code text)
+returns jsonb language sql stable security definer set search_path = public as $$
+  select jsonb_build_object(
+    'code', f.code, 'created', f.created_at,
+    'members', coalesce((
+      select jsonb_agg(jsonb_build_object('id', m.id, 'name', m.name, 'color', m.color, 'days', m.days,
+                                          'plans', m.plans, 'joined', m.joined_at, 'seen', m.seen_at) order by m.joined_at)
+      from together_friend_members m where m.code = f.code), '[]'::jsonb),
+    'nudges', coalesce((
+      select jsonb_agg(jsonb_build_object('from', n.from_member, 'to', n.to_member, 'day', n.day))
+      from together_friend_nudges n where n.code = f.code and n.day >= current_date - 7), '[]'::jsonb))
+  from together_friends f where f.code = p_code;
+$$;
+
+create or replace function public.together_friend_create(p_code text, p_member text, p_secret text, p_name text, p_color text, p_days jsonb default '[]'::jsonb, p_plans jsonb default '[]'::jsonb)
+returns jsonb language plpgsql security definer set search_path = public as $$
+begin
+  insert into together_friends (code) values (p_code);  -- a used code fails with 23505
+  insert into together_friend_members (code, id, secret, name, color, days, plans) values (p_code, p_member, p_secret, p_name, p_color, p_days, p_plans);
+  return together_friend_get(p_code);
+end $$;
+
+-- Join (two people at most), or update your own name, color, days and public plans. Null when there is no such link.
+create or replace function public.together_friend_sync(p_code text, p_member text, p_secret text, p_name text, p_color text, p_days jsonb default '[]'::jsonb, p_plans jsonb default '[]'::jsonb)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare old_secret text;
+begin
+  if not exists (select 1 from together_friends where code = p_code) then return null; end if;
+  select secret into old_secret from together_friend_members where code = p_code and id = p_member;
+  if found then
+    if old_secret <> p_secret then raise exception 'not a friend here' using errcode = '42501'; end if;
+    update together_friend_members set name = p_name, color = p_color, days = p_days, plans = p_plans, seen_at = now()
+      where code = p_code and id = p_member;
+  else
+    if (select count(*) from together_friend_members where code = p_code) >= 2 then
+      raise exception 'This invite was already used.' using errcode = '54000';
+    end if;
+    insert into together_friend_members (code, id, secret, name, color, days, plans) values (p_code, p_member, p_secret, p_name, p_color, p_days, p_plans);
+  end if;
+  return together_friend_get(p_code);
+end $$;
+
+create or replace function public.together_friend_nudge(p_code text, p_member text, p_secret text, p_to text, p_day date)
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  perform together_friend_auth(p_code, p_member, p_secret);
+  if p_day not between current_date - 1 and current_date + 1 then raise exception 'bad day'; end if;
+  if not exists (select 1 from together_friend_members where code = p_code and id = p_to) then raise exception 'not a friend here'; end if;
+  insert into together_friend_nudges (code, from_member, to_member, day) values (p_code, p_member, p_to, p_day) on conflict do nothing;
+  delete from together_friend_nudges where code = p_code and day < current_date - 30;
+end $$;
+
+create or replace function public.together_friend_leave(p_code text, p_member text, p_secret text)
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  perform together_friend_auth(p_code, p_member, p_secret);
+  delete from together_friend_members where code = p_code and id = p_member;
+  if not exists (select 1 from together_friend_members where code = p_code) then
+    delete from together_friends where code = p_code;
+  end if;
+end $$;
+
+revoke all on function public.together_friend_auth(text, text, text) from public;
+revoke all on function public.together_friend_get(text) from public;
+revoke all on function public.together_friend_create(text, text, text, text, text, jsonb, jsonb) from public;
+revoke all on function public.together_friend_sync(text, text, text, text, text, jsonb, jsonb) from public;
+revoke all on function public.together_friend_nudge(text, text, text, text, date) from public;
+revoke all on function public.together_friend_leave(text, text, text) from public;
+do $$
+declare r text;
+begin
+  foreach r in array array['anon', 'authenticated'] loop
+    if exists (select 1 from pg_roles where rolname = r) then
+      execute format('revoke all on function public.together_friend_auth(text, text, text) from %I', r);
+      execute format('grant execute on function public.together_friend_get(text) to %I', r);
+      execute format('grant execute on function public.together_friend_create(text, text, text, text, text, jsonb, jsonb) to %I', r);
+      execute format('grant execute on function public.together_friend_sync(text, text, text, text, text, jsonb, jsonb) to %I', r);
+      execute format('grant execute on function public.together_friend_nudge(text, text, text, text, date) to %I', r);
+      execute format('grant execute on function public.together_friend_leave(text, text, text) to %I', r);
+    end if;
+  end loop;
+end $$;

@@ -87,10 +87,11 @@ export async function computeStreak(today = streakToday()) {
   for (const d of anyRead) if (d < start) start = d;
   if (dayDiff(start, today) > 3000) start = addDays(today, -3000);
   let cur = 0, longest = 0, lastGrace = null, ts = 'rest';
+  const doneDays = [];
   for (let d = start; d <= today; d = addDays(d, 1)) {
     let s = classify(infos, anyRead, d);
     if (isPaused(d) && s !== 'done') s = 'pause';
-    if (s === 'done') { cur++; longest = Math.max(longest, cur); }
+    if (s === 'done') { cur++; longest = Math.max(longest, cur); doneDays.push(d); }
     else if (s === 'miss' && d < today) {
       if (cur > 0 && (!lastGrace || dayDiff(lastGrace, d) >= 7)) { s = 'grace'; lastGrace = d; }
       else cur = 0;
@@ -100,7 +101,7 @@ export async function computeStreak(today = streakToday()) {
   // Would leaving today unread break the streak? Only when there is one and the weekly grace day is used up.
   const graceLeft = !lastGrace || dayDiff(lastGrace, today) >= 7;
   const state = ts === 'done' ? 'done' : ts === 'pause' ? 'pause' : ts === 'miss' ? (cur > 0 && !graceLeft ? 'risk' : 'due') : 'rest';
-  return { count: cur, longest, today: state, day: today };
+  return { count: cur, longest, today: state, day: today, doneDays };
 }
 
 // ---------- One plan's own streak ----------

@@ -25,7 +25,7 @@ import { partLabel } from './plans.js';
 import { streakChips } from './streak.js';
 import { startTogether } from './together.js';
 import { swipeToDelete } from './swipe.js';
-import { initTogether, renderTogether, resetTogetherView, createWithPlan, openJoin, togetherEditing, stopTogether } from './together-view.js';
+import { initTogether, renderTogether, resetTogetherView, createWithPlan, openJoin, openFriend, togetherEditing, stopTogether } from './together-view.js';
 
 const $ = (s, el = document) => el.querySelector(s);
 const h = (tag, cls, html) => {
@@ -2270,11 +2270,13 @@ function refreshReadViews() {
 
 // An invite link (…#join=CODE) opens Together with the code filled in.
 const bootJoin = /^#join=([A-Za-z0-9-]+)/.exec(location.hash); // read before the reader rewrites the address
+const bootFriend = /^#friend=([A-Za-z0-9-]+)/.exec(location.hash);
 function joinFromHash(first) {
-  const m = /^#join=([A-Za-z0-9-]+)/.exec(location.hash) || (first ? bootJoin : null);
+  const fm = /^#friend=([A-Za-z0-9-]+)/.exec(location.hash) || (first ? bootFriend : null);
+  const m = fm || /^#join=([A-Za-z0-9-]+)/.exec(location.hash) || (first ? bootJoin : null);
   if (!m) return false;
-  if (location.hash.startsWith('#join=')) history.replaceState(null, '', location.pathname + location.search + `#/${pos.book}/${pos.ch}`);
-  openJoin(m[1]);
+  if (/^#(join|friend)=/.test(location.hash)) history.replaceState(null, '', location.pathname + location.search + `#/${pos.book}/${pos.ch}`);
+  if (fm) openFriend(m[1]); else openJoin(m[1]);
   if (booksPanel.classList.contains('on')) { panelTab = 'together'; renderPanel(); } else instantOpen(booksPanel, () => openBooks('together'));
   return true;
 }

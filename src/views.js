@@ -291,6 +291,15 @@ async function renderDetail(list, p) {
     <div class="pl-hero-t"><div class="pl-name big">${esc(p.name)}</div><div class="pl-meta">${statusLine(p, s)}</div></div>`);
   frag.append(hero);
   if (!s.notStarted && !s.finished) hero.querySelector('.pl-name').append(await planStreakChip(p, ctx.openSheet));
+  const vis = h('div', 'sk-pause pl-vis', `<span><b>Visible to friends</b><small>${p.pub ? 'Friends see this plan’s name and progress.' : 'Private. Only you see this plan.'}</small></span><button class="toggle${p.pub ? ' on' : ''}" aria-label="Visible to friends"></button>`);
+  vis.querySelector('.toggle').onclick = () => {
+    const np = getPlan(p.id) || p;
+    if (np.pub) delete np.pub; else np.pub = true;
+    savePlan(np);
+    dispatchEvent(new Event('friend-plans-changed'));
+    ctx.rerenderPanel();
+  };
+  frag.append(vis);
   const [chD, chT] = s.chapters, [mD, mT] = s.messages;
   const doneStat = chT && mT
     ? `<b>${chD}<small>/${chT}</small></b><span>chapters · ${mD}/${mT} msgs</span>`

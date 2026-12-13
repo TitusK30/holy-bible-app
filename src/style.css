@@ -1447,3 +1447,17 @@ body:has(#scrim.on) .peek-scrim .scrim-cap { background-color: var(--peek-top-2)
 .card-sw .ts-del { border-radius: 0 20px 20px 0; }
 
 .pm-tip { font: 12px var(--ui); color: var(--ink-3, var(--ink)); opacity: .7; text-align: center; padding: 4px 8px 0; }
+
+/* ---------- Friends (Together) ---------- */
+.tg-fl { display: flex; align-items: center; gap: 12px; text-align: left; }
+.tg-flame { display: flex; flex: 0 0 auto; }
+.tg-flame .flame-n { width: 34px; height: 40px; }
+.tg-av.pend { background: transparent; border: 1.5px dashed var(--line); color: var(--ink-3, var(--ink)); }
+.tg-fhero { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 18px 0 14px; text-align: center; }
+.tg-fav { display: flex; gap: 10px; }
+.tg-fflame .flame-n { width: 72px; height: 84px; }
+.tg-fplan .tg-ch { align-items: center; }
+.tg-ft { font: 500 12px var(--ui); color: var(--ink-3, var(--ink)); opacity: 0.75; white-space: nowrap; }
+.tg-ft.done { color: var(--accent); opacity: 1; }
+.pl-vis { border-top: none; padding: 6px 18px 10px; }
+.tg-note.pad { padding: 0 24px; text-align: center; margin: 18px 0 4px; }

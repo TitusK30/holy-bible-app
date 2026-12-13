@@ -17,7 +17,7 @@
 // Network failures throw an error with .offline = true.
 import { TOGETHER } from './together-config.js';
 import { getStore, saveStore, onReadChange } from './user.js';
-import { getPlan, savePlan, plansList, planLayout, unitDay, ymd } from './plans.js';
+import { getPlan, savePlan, plansList, planLayout, planStatus, unitDone, unitDay, ymd, addDays, dayDiff } from './plans.js';
 import { computeStreak, streakToday } from './streak.js';
 
 // ---------- Codes and ids ----------
@@ -54,6 +54,16 @@ function mockAdapter() {
     if (x && x.secret !== m.secret) throw new Error('not a member');
     if (!x && Object.keys(g.members).length >= 50) throw new Error('This group is full.');
     g.members[m.id] = { ...(x || { joined: now }), id: m.id, secret: m.secret, name: m.name, color: m.color, streak: m.streak || 0, streakDay: m.streakDay || null, seen: now };
+  };
+  const fState = (f) => f && ({
+    code: f.code, created: f.created, nudges: f.nudges.slice(-50),
+    members: Object.values(f.members).sort((a, b) => a.joined.localeCompare(b.joined)).map(({ secret, ...m }) => m),
+  });
+  const fUp = (f, m, days, plans) => {
+    const x = f.members[m.id], now = new Date().toISOString();
+    if (x && x.secret !== m.secret) throw new Error('not a friend here');
+    if (!x && Object.keys(f.members).length >= 2) throw new Error('This invite was already used.');
+    f.members[m.id] = { ...(x || { joined: now }), id: m.id, secret: m.secret, name: m.name, color: m.color, days: days || [], plans: plans || [], seen: now };
   };
   const api = {
     kind: 'mock',
@@ -108,6 +118,39 @@ function mockAdapter() {
       if (!g.nudges.some((n) => n.from === member.id && n.to === to && n.day === day)) g.nudges.push({ from: member.id, to, day });
       put(d); changed(code);
     },
+    // ----- friends -----
+    async friendCreate(code, m, days, plans) {
+      guard();
+      const d = db(); d.__f ||= {};
+      if (d.__f[code]) throw Object.assign(new Error('taken'), { taken: true });
+      d.__f[code] = { code, created: new Date().toISOString(), members: {}, nudges: [] };
+      fUp(d.__f[code], m, days, plans); put(d); changed(code);
+      return fState(d.__f[code]);
+    },
+    async friendGet(code) { guard(); return fState(db().__f?.[code]) || null; },
+    async friendSync(code, m, days, plans) {
+      guard();
+      const d = db(); const f = d.__f?.[code];
+      if (!f) return null;
+      fUp(f, m, days, plans); put(d); changed(code);
+      return fState(f);
+    },
+    async friendNudge(code, m, to, day) {
+      guard();
+      const d = db(); const f = d.__f?.[code];
+      if (!f || f.members[m.id]?.secret !== m.secret || !f.members[to]) throw new Error('not a friend here');
+      if (!f.nudges.some((n) => n.from === m.id && n.to === to && n.day === day)) f.nudges.push({ from: m.id, to, day });
+      put(d); changed(code);
+    },
+    async friendLeave(code, m) {
+      guard();
+      const d = db(); const f = d.__f?.[code]; if (!f) return;
+      if (f.members[m.id]?.secret !== m.secret) throw new Error('not a friend here');
+      delete f.members[m.id];
+      f.nudges = f.nudges.filter((n) => n.from !== m.id && n.to !== m.id);
+      if (!Object.keys(f.members).length) delete d.__f[code];
+      put(d); changed(code);
+    },
     listen(code, cb) {
       const f = (c) => { if (c === code) cb(); };
       const onBus = (e) => f(e.data), onLocal = (e) => f(e.detail);
@@ -127,6 +170,12 @@ function mockAdapter() {
     async fakeMark(code, m, items, day = ymd()) { await api.mark(code, m, Object.fromEntries(items.map((k) => [k, day])), []); },
     async fakeStreak(code, m, streak) { await api.join(code, { ...m, streak, streakDay: ymd() }); },
     async fakeNudge(code, m, to) { await api.nudge(code, m, to, ymd()); },
+    // friends: pretend to be the other person (days = list of 'YYYY-MM-DD')
+    async fakeFriend(code, name, days = [], plans = [], color = COLORS[5], m) {
+      m ||= { id: 'f' + rand(10, 'abcdefghijkmnpqrstuvwxyz23456789'), secret: rand(24, ABC), name, color };
+      await api.friendSync(code, { ...m, name, color }, days, plans); return m;
+    },
+    async fakeFriendNudge(code, m, to) { await api.friendNudge(code, m, to, ymd()); },
   };
   return api;
 }
@@ -172,6 +221,11 @@ function supabaseAdapter(url, key) {
     mark: (code, m, set, unset) => rpc('together_mark', { p_code: code, ...mem(m), p_set: set, p_unset: unset }),
     leave: (code, m) => rpc('together_leave', { p_code: code, ...mem(m) }),
     nudge: (code, m, to, day) => rpc('together_nudge', { p_code: code, ...mem(m), p_to: to, p_day: day }),
+    friendCreate: (code, m, days, plans) => rpc('together_friend_create', { p_code: code, ...mem(m), p_name: m.name, p_color: m.color, p_days: days, p_plans: plans }),
+    friendGet: (code) => rpc('together_friend_get', { p_code: code }),
+    friendSync: (code, m, days, plans) => rpc('together_friend_sync', { p_code: code, ...mem(m), p_name: m.name, p_color: m.color, p_days: days, p_plans: plans }),
+    friendNudge: (code, m, to, day) => rpc('together_friend_nudge', { p_code: code, ...mem(m), p_to: to, p_day: day }),
+    friendLeave: (code, m) => rpc('together_friend_leave', { p_code: code, ...mem(m) }),
     // Live updates use Supabase Realtime "broadcast" on a channel named from a hash of the code.
     // The pings carry no data; on a ping the app fetches the group again through together_get.
     listen(code, cb) {
@@ -218,13 +272,14 @@ export const connected = () => !!server();
 
 // ---------- Local state ----------
 // { me: { id, secret, name, color }, groups: { code: { ...group state, planId, sent, synced, err } }, leaving: [code], seenNudges: {} }
-const S = () => { const s = getStore('together'); s.groups ||= {}; s.leaving ||= []; return s; };
+const S = () => { const s = getStore('together'); s.groups ||= {}; s.leaving ||= []; s.friends ||= {}; s.leavingFriends ||= []; return s; };
 const save = () => saveStore('together');
 export const me = () => S().me || null;
 export function setMe({ name, color }) {
   const s = S();
   s.me = { id: s.me?.id || rand(12, 'abcdefghijkmnpqrstuvwxyz23456789'), secret: s.me?.secret || rand(32, ABC), name: name.trim().slice(0, 30), color };
   for (const g of Object.values(s.groups)) g.profileSent = null;
+  for (const f of Object.values(s.friends)) f.sentSig = null;
   save(); changedLocal(); kick();
 }
 export const groupsList = () => Object.values(S().groups).sort((a, b) => (a.joinedAt || '').localeCompare(b.joinedAt || ''));
@@ -398,7 +453,12 @@ async function syncAll() {
         try { if (s.me) await sv.leave(code, s.me); } catch (e) { if (e.offline) throw e; }
         s.leaving = s.leaving.filter((c) => c !== code); save();
       }
+      for (const code of s.leavingFriends.slice()) {
+        try { if (s.me) await sv.friendLeave(code, s.me); } catch (e) { if (e.offline) throw e; }
+        s.leavingFriends = s.leavingFriends.filter((c) => c !== code); save();
+      }
       for (const code of Object.keys(s.groups)) await syncGroup(code);
+      for (const code of Object.keys(s.friends)) await syncFriend(code);
       syncState.offline = false; syncState.last = new Date().toISOString();
     } catch (e) {
       if (e.offline) syncState.offline = true;
@@ -412,6 +472,7 @@ export function startTogether() {
   if (!server()) return;
   onReadChange(() => kick());
   addEventListener('streak-changed', () => kick());
+  addEventListener('friend-plans-changed', () => kick(500));
   addEventListener('online', () => kick(300));
   document.addEventListener('visibilitychange', () => { if (!document.hidden) kick(500); });
   kick(3000);
@@ -426,4 +487,138 @@ export function watch(code, onUpdate) {
   const stopLive = sv.listen(code, () => { clearTimeout(t); t = setTimeout(pull, 250); });
   const poll = setInterval(() => { if (!document.hidden) pull(); }, 30000);
   return () => { stopLive(); clearInterval(poll); clearTimeout(t); };
+}
+
+
+// ============================================================================
+//  FRIENDS: two people linked by an invite link. Independent of any plan.
+//  What leaves the phone: name, color, the dates you read on (dates only), and for plans you marked
+//  "visible to friends": plan name, percent done, and whether today's reading is done.
+// ============================================================================
+const fcode = (c) => S().friends[c] || null;
+export const friendsList = () => Object.values(S().friends).sort((a, b) => (a.joinedAt || '').localeCompare(b.joinedAt || ''));
+export const getFriend = fcode;
+export const friendOther = (f) => (f.members || []).find((x) => x.id !== me()?.id) || null;
+export const friendMe = (f) => (f.members || []).find((x) => x.id === me()?.id) || null;
+
+// Plans visible to friends: name, how far, and today's state only
+export async function publicPlans() {
+  const out = [];
+  for (const p of plansList()) {
+    if (!p.pub) continue;
+    const s = await planStatus(p).catch(() => null);
+    if (!s) continue;
+    const units = s.today?.units || [];
+    out.push({ id: p.id, name: String(p.name || 'Plan').slice(0, 60), pct: Math.round(s.pct * 1000) / 1000,
+      today: s.notStarted ? 'soon' : s.finished ? 'finished' : units.length ? (units.every((u) => unitDone(p, u)) ? 'done' : 'due') : 'rest' });
+  }
+  return out.slice(0, 20);
+}
+let mineMemo = null;
+onReadChange(() => { mineMemo = null; });
+addEventListener('friend-plans-changed', () => { mineMemo = null; });
+addEventListener('streak-changed', () => { mineMemo = null; });
+async function mine() {
+  if (mineMemo && Date.now() - mineMemo.t < 1500) return mineMemo.v;
+  const m = me();
+  if (!m) throw new Error('Choose a name first.');
+  const s = await computeStreak().catch(() => null);
+  const v = { ...m, days: (s?.doneDays || []).slice(-400), plans: await publicPlans() };
+  mineMemo = { t: Date.now(), v };
+  return v;
+}
+const rememberFriend = (st, extra = {}) => {
+  const s = S();
+  s.friends[st.code] = { ...(s.friends[st.code] || {}), ...st, ...extra, synced: new Date().toISOString(), err: null, gone: false };
+  save();
+  return s.friends[st.code];
+};
+// Start a friendship: makes the link's code. The friend opens the link and accepts.
+export async function inviteFriend() {
+  const sv = server(); const m = await mine();
+  for (let i = 0; i < 5; i++) {
+    const code = newCode();
+    try {
+      const st = await sv.friendCreate(code, m, m.days, m.plans);
+      rememberFriend(st, { joinedAt: new Date().toISOString(), sentSig: JSON.stringify([m.name, m.color, m.days, m.plans]) });
+      changedLocal();
+      return code;
+    } catch (e) { if (!e.taken) throw e; }
+  }
+  throw new Error('Could not make an invite. Please try again.');
+}
+export async function previewFriend(code) { return server().friendGet(code); }
+export async function acceptFriend(code) {
+  const m = await mine();
+  const st = await server().friendSync(code, m, m.days, m.plans);
+  if (!st) return null;
+  rememberFriend(st, { joinedAt: new Date().toISOString(), sentSig: JSON.stringify([m.name, m.color, m.days, m.plans]) });
+  server().ping(code);
+  changedLocal();
+  return getFriend(code);
+}
+export function removeFriend(code) {
+  const s = S();
+  delete s.friends[code];
+  if (!s.leavingFriends.includes(code)) s.leavingFriends.push(code);
+  save(); changedLocal(); kick();
+}
+export async function sendFriendNudge(code, toId) {
+  await server().friendNudge(code, await mine(), toId, ymd());
+  server().ping(code);
+  await refreshFriend(code);
+}
+export function friendNudgesForMe(f) {
+  const id = me()?.id, since = addDays(ymd(), -2);
+  return (f.nudges || []).filter((n) => n.to === id && n.day >= since);
+}
+async function syncFriend(code) {
+  const sv = server(); const f = fcode(code);
+  if (!sv || !f || !me()) return;
+  const m = await mine();
+  const mm = friendMe(f);
+  if (mm) { mm.days = m.days; mm.plans = m.plans; save(); } // my own side is current right away, even offline
+  const sig = JSON.stringify([m.name, m.color, m.days, m.plans]);
+  let st;
+  if (f.sentSig !== sig) { st = await sv.friendSync(code, m, m.days, m.plans); if (st) { f.sentSig = sig; sv.ping(code); } }
+  else st = await sv.friendGet(code);
+  if (!st || !st.members.some((x) => x.id === me().id)) { f.gone = true; save(); return; }
+  rememberFriend(st);
+}
+export async function refreshFriend(code) {
+  try { await syncFriend(code); syncState.offline = false; }
+  catch (e) { if (e.offline) syncState.offline = true; else { const f = fcode(code); if (f) { f.err = e.message; save(); } } }
+  changedLocal();
+}
+export function watchFriend(code, onUpdate) {
+  const sv = server();
+  if (!sv) return () => {};
+  let t = null;
+  const pull = async () => { await refreshFriend(code); onUpdate(); };
+  const stopLive = sv.listen(code, () => { clearTimeout(t); t = setTimeout(pull, 250); });
+  const poll = setInterval(() => { if (!document.hidden) pull(); }, 30000);
+  return () => { stopLive(); clearInterval(poll); clearTimeout(t); };
+}
+
+// The friends' streak: a day counts only when BOTH read (a plan's portion, a Bible chapter, or a Life-study
+// message; 4 AM day). Same forgiveness as the other streaks: one missed day in 7 is forgiven.
+// today: 'done' (both read) | 'due' (waiting on someone) | 'risk' (missing today would break it)
+export function friendStreak(f, today = streakToday()) {
+  const a = new Set(friendMe(f)?.days || []);
+  const o = friendOther(f);
+  const b = new Set(o?.days || []);
+  const both = [...a].filter((d) => b.has(d)).sort();
+  const res = { count: 0, longest: 0, today: 'due', day: today, mine: a.has(today), theirs: b.has(today), pending: !o };
+  if (!both.length) return res;
+  let cur = 0, lastGrace = null;
+  for (let d = both[0]; d <= today; d = addDays(d, 1)) {
+    if (a.has(d) && b.has(d)) { cur++; res.longest = Math.max(res.longest, cur); }
+    else if (d < today) {
+      if (cur > 0 && (!lastGrace || dayDiff(lastGrace, d) >= 7)) lastGrace = d; else cur = 0;
+    }
+  }
+  res.count = cur;
+  const graceLeft = !lastGrace || dayDiff(lastGrace, today) >= 7;
+  res.today = a.has(today) && b.has(today) ? 'done' : cur > 0 && !graceLeft ? 'risk' : 'due';
+  return res;
 }

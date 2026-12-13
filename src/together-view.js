@@ -2,10 +2,12 @@
 import {
   connected, me, setMe, groupsList, getGroup, createGroup, previewGroup, joinGroup, leaveGroup, sendNudge,
   nudgesForMe, refresh, watch, onTogether, syncState, myMarks, cleanCode, validCode, fmtCode, COLORS, kick,
+  friendsList, getFriend, friendOther, friendMe, friendStreak, friendNudgesForMe, inviteFriend, previewFriend, acceptFriend,
+  removeFriend, sendFriendNudge, refreshFriend, watchFriend,
 } from './together.js';
 import { swipeCard } from './views.js';
 import { plansList, getPlan, savePlan, deletePlan, planLayout, scopeLabel, ymd, fmtDay, dayDiff } from './plans.js';
-import { FLAME } from './streak.js';
+import { FLAME, flameSvg } from './streak.js';
 
 const $ = (s, el = document) => el.querySelector(s);
 const h = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
@@ -24,11 +26,12 @@ let ctx;
 let tv = { mode: 'home' }; // home | create | join {code, found} | group {code}
 let stopWatch = null;
 export function initTogether(c) { ctx = c; onTogether(() => { if (ctx.isOpen() && !togetherEditing()) ctx.rerender(); }); }
-export const resetTogetherView = () => { if (tv.mode !== 'create' && tv.mode !== 'join') tv = { mode: 'home' }; kick(150); };
+export const resetTogetherView = () => { if (tv.mode !== 'create' && tv.mode !== 'join' && tv.mode !== 'friendJoin') tv = { mode: 'home' }; kick(150); };
 // Back from making a new plan for a group: that plan is picked, and its name is the group name.
 export function createWithPlan(id) { tv = { mode: 'create', planId: id || null }; }
+export function openFriend(code) { tv = { mode: 'friendJoin', code: cleanCode(code), found: null }; }
 export function openJoin(code) { tv = { mode: 'join', code: cleanCode(code), found: null }; }
-export const togetherEditing = () => tv.mode === 'create' || tv.mode === 'join' || !!document.activeElement?.closest?.('.tg-form');
+export const togetherEditing = () => tv.mode === 'create' || tv.mode === 'join' || tv.mode === 'friendJoin' || !!document.activeElement?.closest?.('.tg-form');
 export function stopTogether() { stopWatch?.(); stopWatch = null; }
 
 const avatar = (m, cls = '') => `<span class="tg-av ${cls}" style="--c:${esc(m.color)}">${esc((m.name || '?').trim().charAt(0).toUpperCase())}</span>`;
@@ -36,9 +39,12 @@ const go = (next) => { tv = next; ctx.rerender(); };
 function back(label, fn) { const b = h('button', 'ls-back', `${I.back}${esc(label)}`); b.onclick = fn; return b; }
 
 export async function renderTogether(list) {
-  if (tv.mode !== 'group') stopTogether();
+  if (tv.mode !== 'group' && tv.mode !== 'friend') stopTogether();
   if (!connected()) return list.replaceChildren(notConnected());
   if (tv.mode === 'group' && !getGroup(tv.code)) tv = { mode: 'home' };
+  if (tv.mode === 'friend' && !getFriend(tv.code)) tv = { mode: 'home' };
+  if (tv.mode === 'friend') return renderFriend(list, getFriend(tv.code));
+  if (tv.mode === 'friendJoin') return renderFriendJoin(list);
   if (tv.mode === 'create') return renderCreate(list);
   if (tv.mode === 'join') return renderJoin(list);
   if (tv.mode === 'group') return renderGroup(list, getGroup(tv.code));
@@ -90,6 +96,16 @@ async function renderHome(list) {
   you.onclick = () => { const f = profileForm(() => ctx.closeSheet(), true); ctx.openSheet(wrapSheet('Your name and color', f), 'half'); };
   frag.append(you);
   const sl = syncLine(); if (sl) frag.append(sl);
+  const fs = friendsList();
+  if (fs.length) frag.append(h('div', 'pl-sec', 'Friends'));
+  for (const f of fs) frag.append(swipeCard(friendCard(f), () => dropFriend(f)));
+  const inv = h('button', 'pl-add', `${I.plus}Invite a friend`);
+  inv.onclick = async () => {
+    inv.disabled = true;
+    try { const code = await inviteFriend(); await shareFriendLink(code); go({ mode: 'friend', code }); }
+    catch (e) { inv.disabled = false; ctx.toast(e.offline ? 'You’re offline' : 'Couldn’t make the link'); }
+  };
+  frag.append(inv);
   const gs = groupsList();
   if (gs.length) frag.append(h('div', 'pl-sec', 'Your groups'));
   for (const g of gs) frag.append(swipeCard(await groupCard(g), () => removeGroup(g)));
@@ -359,5 +375,109 @@ function renderJoin(list) {
   if (tv.found && validCode(tv.code)) showFound(tv.found, tv.code);
   else if (validCode(tv.code)) find.click();
   else setTimeout(() => inp.focus(), 250);
+}
+
+// ---------- Friends ----------
+const friendLink = (code) => `${location.origin}${location.pathname}#friend=${code}`;
+async function shareFriendLink(code) {
+  const text = 'Be my reading friend in the Holy Bible app so we can keep a streak together.';
+  const url = friendLink(code);
+  if (navigator.share) { try { await navigator.share({ title: 'Reading friends', text, url }); } catch {} return; }
+  try { await navigator.clipboard.writeText(`${text}\n${url}`); ctx.toast('Link copied'); } catch {}
+}
+const fWord = (st, o) => st.pending ? 'Waiting for them to open the link'
+  : st.today === 'done' ? 'Both read today'
+  : st.mine ? `Waiting on ${o.name}`
+  : st.theirs ? `${o.name} has read · your turn`
+  : st.today === 'risk' ? 'Both read today to keep it' : 'Neither has read yet today';
+function friendCard(f) {
+  const o = friendOther(f), st = friendStreak(f);
+  const card = h('button', 'pl-card tg-card tg-fcard');
+  card.innerHTML = `<div class="tg-ch"><div class="tg-fl">${o ? avatar(o) : '<span class="tg-av pend">?</span>'}<div><div class="pl-name">${esc(o ? o.name : 'Invite sent')}</div><div class="pl-meta"><span>${esc(fWord(st, o))}</span></div></div></div>
+    <span class="tg-flame">${flameSvg(st.count, st.today)}</span></div>
+    ${friendNudgesForMe(f).length ? `<div class="tg-nudged">${esc(o?.name || 'A friend')} is thinking of you. Read today?</div>` : ''}${f.gone ? '<div class="tg-err">This friendship was removed.</div>' : ''}`;
+  card.onclick = () => go({ mode: 'friend', code: f.code });
+  return card;
+}
+function dropFriend(f) {
+  const o = friendOther(f);
+  removeFriend(f.code);
+  ctx.rerender();
+  ctx.toast(o ? `Removed ${o.name}` : 'Invite removed');
+}
+const TODAY = { done: 'read today', due: 'not yet today', rest: 'nothing due', soon: 'not started', finished: 'finished' };
+async function renderFriend(list, f) {
+  const code = f.code, o = friendOther(f), my = friendMe(f), st = friendStreak(f);
+  const frag = document.createDocumentFragment();
+  const top = h('div', 'pl-topbar');
+  top.append(back('Together', () => { stopTogether(); go({ mode: 'home' }); }));
+  frag.append(top);
+  const sl = syncLine(); if (sl) frag.append(sl);
+  if (f.gone) frag.append(h('div', 'tg-err', 'This friendship was removed.'));
+  const nudged = friendNudgesForMe(f).length && o;
+  frag.append(h('div', 'tg-fhero', `<div class="tg-fav">${my ? avatar(my, 'lg') : ''}${o ? avatar(o, 'lg') : '<span class="tg-av lg pend">?</span>'}</div>
+    <div class="tg-fflame">${flameSvg(st.count, st.today)}</div>
+    <div class="pl-name big">${esc(o ? `You and ${o.name}` : 'Waiting for a friend')}</div>
+    <div class="pl-meta"><span>${esc(fWord(st, o))}</span></div>${st.longest > st.count ? `<div class="pl-meta"><span>Longest: ${st.longest} ${st.longest === 1 ? 'day' : 'days'}</span></div>` : ''}`));
+  if (nudged) frag.append(h('div', 'tg-nudged big', `${esc(o.name)} is thinking of you. Read today?`));
+  if (!o) {
+    const b = h('button', 'pill solid wide', `${I.share} Share the link again`);
+    b.onclick = () => shareFriendLink(code);
+    frag.append(b);
+  } else {
+    const myT = (f.nudges || []).some((n) => n.from === my?.id && n.to === o.id && n.day === ymd());
+    if (!st.theirs) {
+      const b = h('button', 'pill wide tg-nudge', myT ? 'Nudge sent today' : 'Send a quiet nudge');
+      b.disabled = myT;
+      b.onclick = async () => {
+        b.disabled = true;
+        try { await sendFriendNudge(code, o.id); b.textContent = 'Nudge sent today'; } catch (e) { b.disabled = false; ctx.toast(e.offline ? 'You’re offline' : 'Couldn’t send'); }
+      };
+      frag.append(b);
+    }
+    const plans = o.plans || [];
+    frag.append(h('div', 'pl-sec', `${esc(o.name)}’s plans`));
+    if (!plans.length) frag.append(h('div', 'tg-first', `${esc(o.name)} hasn’t shared a plan.`));
+    for (const p of plans) {
+      const pct = Math.round(p.pct * 1000) / 10;
+      frag.append(h('div', 'pl-card tg-fplan', `<div class="tg-ch"><div class="pl-name">${esc(p.name)}</div><span class="tg-ft ${esc(p.today)}">${esc(TODAY[p.today] || '')}</span></div>
+        <div class="pl-prog"><div class="pl-bar"><i style="width:${pct}%;background:${esc(o.color)}"></i></div><span>${pct}%</span></div>`));
+    }
+  }
+  const leave = h('button', 'tg-leave', o ? 'Remove friend' : 'Cancel invite');
+  leave.onclick = () => {
+    if (leave.dataset.sure) { removeFriend(code); stopTogether(); go({ mode: 'home' }); return; }
+    leave.dataset.sure = '1'; leave.textContent = 'Tap again to remove';
+    setTimeout(() => { delete leave.dataset.sure; leave.textContent = o ? 'Remove friend' : 'Cancel invite'; }, 4000);
+  };
+  frag.append(h('p', 'tg-note pad', 'Friends see your name, the days you read, and only the plans you mark visible. Never notes, highlights, or prayers.'), leave);
+  list.replaceChildren(frag);
+  if (!stopWatch) { stopWatch = watchFriend(code, () => {}); refreshFriend(code); }
+}
+function renderFriendJoin(list) {
+  const frag = document.createDocumentFragment();
+  frag.append(back('Together', () => go({ mode: 'home' })));
+  if (!me()) { frag.append(h('div', 'pl-step', '<b>Add a friend</b><span>Choose a name your friend will see.</span>'), profileForm(() => ctx.rerender())); list.replaceChildren(frag); return; }
+  const code = tv.code;
+  if (!validCode(code)) { frag.append(h('div', 'tg-err', 'That link doesn’t look right.')); list.replaceChildren(frag); return; }
+  if (getFriend(code)) { go({ mode: 'friend', code }); return; }
+  const box = h('div', 'tg-form'), err = h('div', 'tg-err'); err.hidden = true;
+  const msg = h('div', 'tg-first', 'Looking…');
+  box.append(msg, err);
+  frag.append(box);
+  list.replaceChildren(frag);
+  previewFriend(code).then((st) => {
+    const o = st?.members?.[0];
+    if (!st || !o) { msg.remove(); err.hidden = false; err.textContent = 'This invite no longer exists.'; return; }
+    if (st.members.length >= 2) { msg.remove(); err.hidden = false; err.textContent = 'This invite was already used.'; return; }
+    msg.replaceWith(h('div', 'tg-fhero', `${avatar(o, 'lg')}<div class="pl-name big">${esc(o.name)} wants to read with you</div><div class="pl-meta"><span>Keep a streak together by both reading each day.</span></div>`));
+    const b = h('button', 'pill solid wide', 'Accept');
+    b.onclick = async () => {
+      b.disabled = true; b.textContent = 'Adding…';
+      try { const f = await acceptFriend(code); if (!f) throw new Error('This invite no longer exists.'); go({ mode: 'friend', code }); }
+      catch (e) { b.disabled = false; b.textContent = 'Accept'; err.hidden = false; err.textContent = e.offline ? 'You’re offline. Adding a friend needs a connection.' : e.message; }
+    };
+    box.insertBefore(b, err);
+  }).catch((e) => { msg.remove(); err.hidden = false; err.textContent = e.offline ? 'You’re offline. Adding a friend needs a connection.' : e.message; });
 }
 export { kick };
