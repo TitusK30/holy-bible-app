@@ -105,6 +105,14 @@ export function toggleRead(book, ch, on) {
   if (next) marked();
   return next;
 }
+// Mark a whole list of chapters read (keeping dates already there) or clear them, in one save
+export function setReadMany(book, chs, on) {
+  const now = new Date().toISOString();
+  for (const ch of chs) { const k = `${book}.${ch}`; if (on) store.read[k] ||= now; else delete store.read[k]; }
+  save('read');
+  readChanged();
+  if (on) marked();
+}
 export function recentReads(n = 6) {
   return Object.entries(store.read).sort((a, b) => b[1].localeCompare(a[1])).slice(0, n)
     .map(([k, at]) => { const [book, ch] = k.split('.'); return { book, ch: +ch, at }; });
@@ -123,6 +131,19 @@ export function toggleLsRead(slug, n, on) {
   readChanged();
   if (next) marked();
   return next;
+}
+export function setLsReadMany(slug, nums, on) {
+  const now = new Date().toISOString();
+  let prog = false;
+  for (const n of nums) {
+    const k = `${slug}.${n}`;
+    if (on) store.lsread[k] ||= now;
+    else { delete store.lsread[k]; if (store.lsprog[k]) { delete store.lsprog[k]; prog = true; } }
+  }
+  save('lsread');
+  if (prog) save('lsprog');
+  readChanged();
+  if (on) marked();
 }
 // Sections of a message read so far (for plans that split long messages): { "john.3": { sectionIndex: isoDate } }
 export const lsSecDates = (slug, n) => store.lsprog[`${slug}.${n}`] || {};

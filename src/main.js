@@ -9,7 +9,7 @@ import {
 import { describeMorph } from './morph.js';
 import {
   COLORS, getVerseHL, setVerseHL, migrateVerseHL, getNotes, addNote, editNote, deleteNote, restoreNote, allNotes,
-  readDate, toggleRead, readCount, lsReadDate, toggleLsRead, lsReadCount, lsReadTotal, getLsHL, setLsHL, migrateLs, remapLs, topicsList, getTopic, createTopic, updateTopic, deleteTopic, restoreTopic, addToTopic, removeFromTopic, exportAll, importAll, fmtDate,
+  readDate, toggleRead, setReadMany, setLsReadMany, readCount, lsReadDate, toggleLsRead, lsReadCount, lsReadTotal, getLsHL, setLsHL, migrateLs, remapLs, topicsList, getTopic, createTopic, updateTopic, deleteTopic, restoreTopic, addToTopic, removeFromTopic, exportAll, importAll, fmtDate,
   prayersList, getPrayer, addPrayer, editPrayer, toggleAmen, deletePrayer, addPrayerNote, editPrayerNote, deletePrayerNote, onReadChange, lsSecDates, setLsSections, lsPartly,
   fnKey, getFnHL, setFnHL, xnotesList, getXNote, addXNote, editXNote, deleteXNote, restoreXNote, xnotesFor,
 } from './user.js';
@@ -1534,6 +1534,7 @@ function trackerRows(list, bs, onChange) {
       const k = readCount(b.id);
       $('.ct', head).textContent = `${k}/${b.chapters}`;
       $('.bar i', head).style.width = (k / b.chapters) * 100 + '%';
+      $('.trk-all', grid)?._paint();
     };
     head.onclick = () => {
       const open = !row.classList.contains('open');
@@ -1555,6 +1556,12 @@ function trackerRows(list, bs, onChange) {
           cb.oncontextmenu = (e) => e.preventDefault();
           grid.append(cb);
         }
+        const all = selectAllBtn(() => readCount(b.id) >= b.chapters, (on) => {
+          setReadMany(b.id, Array.from({ length: b.chapters }, (_, i) => i + 1), on);
+          grid.querySelectorAll('.trk-c').forEach((cb) => cb.classList.toggle('done', on));
+          row._paint(); info.classList.remove('on'); onChange();
+        });
+        grid.prepend(all);
         grid.append(info);
         info.textContent = 'Tap to mark read · hold a circle to see its date'; info.classList.remove('on');
       }
@@ -1567,6 +1574,31 @@ function trackerRows(list, bs, onChange) {
     info.classList.add('on');
     info.innerHTML = d ? `${esc(refLabel(book, c))} · read ${esc(fmtDate(d, true))}` : `${esc(refLabel(book, c))} · not read yet`;
   }
+}
+
+// "Select all" / "Deselect all" for one open book in the tracker. Deselecting asks for a second tap,
+// since it clears the dates those chapters were read.
+function selectAllBtn(allDone, apply) {
+  const wrap = h('div', 'trk-all-row');
+  const btn = h('button', 'trk-all');
+  wrap.append(btn);
+  let sure = false, t;
+  wrap._paint = btn._paint = () => {
+    const full = allDone();
+    if (!full) sure = false;
+    btn.textContent = sure ? 'Tap again to deselect all' : full ? 'Deselect all' : 'Select all';
+    btn.classList.toggle('full', full);
+    btn.classList.toggle('warn', sure);
+  };
+  btn.onclick = () => {
+    clearTimeout(t);
+    if (!allDone()) { apply(true); sure = false; }
+    else if (!sure) { sure = true; t = setTimeout(() => { sure = false; btn._paint(); }, 3000); }
+    else { sure = false; apply(false); }
+    btn._paint();
+  };
+  btn._paint();
+  return wrap;
 }
 
 // hold a circle (about half a second) to peek at its date without changing it
@@ -1602,6 +1634,7 @@ async function renderLsTracker(list) {
       const k = lsReadCount(b.slug);
       $('.ct', head).textContent = `${k}/${b.nums.length}`;
       $('.bar i', head).style.width = (k / b.nums.length) * 100 + '%';
+      $('.trk-all', grid)?._paint();
     };
     head.onclick = () => {
       const open = !row.classList.contains('open');
@@ -1628,6 +1661,11 @@ async function renderLsTracker(list) {
         };
         grid.append(cb);
       }
+      grid.prepend(selectAllBtn(() => b.nums.every((q) => lsReadDate(b.slug, q)), (on) => {
+        setLsReadMany(b.slug, b.nums, on);
+        grid.querySelectorAll('.trk-c').forEach((cb) => { cb.classList.toggle('done', on); cb.classList.remove('part'); });
+        row._paint(); info.classList.remove('on'); paint();
+      }));
       grid.append(info);
       info.textContent = 'Tap to mark read · hold a circle to see its date'; info.classList.remove('on');
     };

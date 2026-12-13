@@ -1387,3 +1387,10 @@ body:has(#scrim.on) .peek-scrim .scrim-cap { background-color: var(--peek-top-2)
   background-color: var(--bg); background-image: linear-gradient(to right, transparent min(320px, 84vw), var(--scrim-top) min(320px, 84vw)); }
 .ts-cover { position: fixed; top: 0; left: 0; right: 0; height: 12px; background: var(--bg); z-index: 2147483000; pointer-events: none; transition: none; }
 
+
+/* Tracker: per-book Select all / Deselect all */
+.trk-all-row { grid-column: 1 / -1; display: flex; justify-content: flex-end; margin: -2px 0 2px; }
+.trk-all { padding: 6px 14px; border-radius: 99px; font-size: 13px; color: color-mix(in srgb, var(--sec, var(--accent)) 82%, var(--ink)); background: color-mix(in srgb, var(--sec, var(--accent)) 13%, transparent); transition: transform 0.15s, background 0.2s, color 0.2s; -webkit-tap-highlight-color: transparent; }
+.trk-all:active { transform: scale(0.95); }
+.trk-all.full { color: var(--ink-2); background: var(--bg-2); }
+.trk-all.warn { color: var(--accent); background: var(--accent-soft); }

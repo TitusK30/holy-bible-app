@@ -162,3 +162,9 @@
 :root[data-theme='bright'] :is(.dr-txt small, .set-row2, .sr-sub, .pl-meta, .ring-sub, .pl-stats span, .s-status, .peek-sub) { font-weight: 600; }
 :root[data-theme='bright'] .close-btn { font-weight: 800; color: var(--b-d); }
 :root[data-theme='bright'] :is(.pu-t, .pl-day .r, .pl-day .d) { font-family: var(--ui); font-weight: 700; }
+
+/* Tracker: per-book Select all / Deselect all, chunky like the circles */
+:root[data-theme='bright'] .trk-all { font-weight: 800; font-size: 13px; letter-spacing: 0.04em; text-transform: uppercase; background: var(--card); color: var(--sec, var(--b-d)); border: 2px solid var(--line); box-shadow: 0 3px 0 var(--line); border-radius: 14px; padding: 6px 14px; }
+:root[data-theme='bright'] .trk-all.full { color: var(--ink-3); }
+:root[data-theme='bright'] .trk-all.warn { color: var(--r); border-color: color-mix(in srgb, var(--r) 45%, var(--line)); }
+:root[data-theme='bright'] .trk-all:active { transform: translateY(3px); box-shadow: none; }
