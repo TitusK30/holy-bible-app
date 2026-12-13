@@ -34,7 +34,7 @@
 :root[data-theme='bright'][data-shade='dark'] .dr-ico { background: color-mix(in srgb, var(--c) 20%, var(--bg)); }
 :root[data-theme='bright'][data-shade='dark'] .dr-item.on .dr-ico { background: var(--c); }
 :root[data-theme='bright'][data-shade='dark'] .chip.on { color: #fff; }
-:root[data-theme='bright'][data-shade='dark'] .ctx-pill { background: #3a2a0d; color: #ffb020; box-shadow: 0 3px 0 #7a5410; }
+:root[data-theme='bright'][data-shade='dark'] :is(.ctx-pill, .bsum-pill) { background: #3a2a0d; color: #ffb020; box-shadow: 0 3px 0 #7a5410; }
 
 /* ---------- Settings: 8 themes in two rows of four ---------- */
 .set-themes { grid-template-columns: repeat(4, 1fr); gap: 12px 4px; }

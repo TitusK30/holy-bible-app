@@ -67,7 +67,7 @@
 :root[data-theme='bright'] .peek-go:active { transform: translateY(4px); box-shadow: none; }
 :root[data-theme='bright'] .ls-pill { background: var(--b-soft); color: var(--b-d); font-weight: 800; box-shadow: 0 3px 0 var(--b-edge); }
 :root[data-theme='bright'] .ls-pill:active { transform: translateY(3px); box-shadow: none; }
-:root[data-theme='bright'] .ctx-pill { background: #fff4e0; color: #e08600; font-weight: 800; box-shadow: 0 3px 0 #ffc86b; }
+:root[data-theme='bright'] :is(.ctx-pill, .bsum-pill) { background: #fff4e0; color: #e08600; font-weight: 800; box-shadow: 0 3px 0 #ffc86b; }
 :root[data-theme='bright'] .ctx-pill:active { transform: translateY(3px); box-shadow: none; }
 :root[data-theme='bright'] .ctx-key { font-weight: 800; color: var(--b-d); background: var(--b-soft); box-shadow: 0 3px 0 var(--b-edge); }
 :root[data-theme='bright'] .ctx-theme { font-family: var(--ui); font-weight: 800; font-size: 23px; }

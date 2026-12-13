@@ -494,13 +494,6 @@ body.no-votd .votd, body.no-votd .votd-float { display: none; }
 .ctx { padding-bottom: 6px; }
 .ctx .peek-kicker { color: var(--gold); }
 .ctx-theme { font-family: var(--serif); font-size: 25px; line-height: 1.2; font-weight: 600; color: var(--ink); margin: 0 0 14px; }
-.ctx-arc { margin: 0 0 16px; }
-.ctx-arc-t { font: 600 11.5px var(--ui); letter-spacing: 0.05em; text-transform: uppercase; color: var(--ink-3); margin-bottom: 7px; }
-.ctx-steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
-.ctx-step { display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; font: 500 11.5px/1.25 var(--ui); color: var(--ink-3); padding: 7px 2px 8px; border-radius: 12px; background: var(--line); }
-.ctx-step i { font-style: normal; font: 700 12px var(--ui); width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; background: var(--bg); color: var(--ink-2); }
-.ctx-step.on { background: color-mix(in srgb, var(--gold) 16%, transparent); color: var(--ink); font-weight: 600; }
-.ctx-step.on i { background: var(--gold); color: #fff; }
 .ctx-intro { font-family: var(--serif); font-size: 18px; line-height: 1.55; color: var(--ink); margin: 0 0 14px; }
 .ctx-points { list-style: none; margin: 0 0 16px; padding: 0; }
 .ctx-points li { position: relative; padding: 0 0 0 18px; margin: 0 0 11px; font-family: var(--serif); font-size: 16.5px; line-height: 1.5; color: var(--ink-2); opacity: 0; transform: translateY(8px); }
@@ -516,6 +509,22 @@ body.no-votd .votd, body.no-votd .votd-float { display: none; }
 .ctx a.ctx-key { font: 600 14px var(--ui); color: var(--accent); background: var(--accent-soft); padding: 7px 13px; border-radius: 999px; text-decoration: none; cursor: pointer; }
 .ctx a.ctx-key:active { transform: scale(0.96); }
 .ctx-watch { border-left: 3px solid var(--gold); padding: 2px 0 2px 12px; margin: 0 0 6px; }
+/* Book Summary: pill on an open book row (Bible page) and its sheet */
+.bsum-pill { margin: 0 14px 0 auto; padding: 5px 13px; border-radius: 999px; font: 500 13px var(--ui); background: color-mix(in srgb, var(--gold) 14%, transparent); color: color-mix(in srgb, var(--gold) 82%, var(--ink)); opacity: 0; transform: scale(0.9); pointer-events: none; transition: opacity 0.25s var(--ease), transform 0.25s var(--ease); }
+.book-row.open .bsum-pill { opacity: 1; transform: none; pointer-events: auto; }
+.bsum-pill:active { transform: scale(0.95); }
+.bs-facts { display: grid; grid-template-columns: auto 1fr; gap: 7px 14px; margin: 0 0 18px; padding: 12px 14px; border-radius: 14px; background: var(--line); }
+.bs-k { font: 600 11.5px/1.9 var(--ui); letter-spacing: 0.05em; text-transform: uppercase; color: var(--gold); }
+.bs-v { font-family: var(--serif); font-size: 16.5px; line-height: 1.45; color: var(--ink); }
+.bsum .ctx-points li { margin-bottom: 9px; }
+.bs-why { margin: 4px 0 18px; }
+.bs-why p { font-style: normal; color: var(--ink); }
+.bs-flow { margin: 0 0 16px; }
+.bs-ch { width: 100%; display: flex; align-items: center; gap: 12px; padding: 9px 4px; text-align: left; border-bottom: 0.5px solid var(--line); font-family: var(--serif); font-size: 17px; color: var(--ink); }
+.bs-ch i { font-style: normal; flex: none; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font: 700 12px var(--ui); background: var(--gold); color: #fff; }
+.bs-ch span { flex: 1; }
+.bs-ch svg { width: 16px; height: 16px; fill: none; stroke: var(--ink-3); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.bs-ch:active { background: var(--accent-soft); }
 .ctx-watch p { margin: 0; font-family: var(--serif); font-style: italic; font-size: 16.5px; line-height: 1.5; color: var(--ink-2); }
 .ls-list { padding: 4px 6px 26px; }
 .ls-list-head { font-family: var(--ui); font-size: 12.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); padding: 6px 16px 10px; }

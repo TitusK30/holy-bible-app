@@ -4,7 +4,7 @@ import './theme-bright-dark.css';
 import './celebrate.js';
 import {
   loadBooks, getBooks, getBook, loadText, loadOrig, lookupLex, tokenize, alignTokens,
-  safeInline, plainText, approxTokens, hasRV, loadFootnotes, loadOutline, loadContext, fmtTranslit, forgetData,
+  safeInline, plainText, approxTokens, hasRV, loadFootnotes, loadOutline, loadContext, loadBookSummary, fmtTranslit, forgetData,
 } from './data.js';
 import { describeMorph } from './morph.js';
 import {
@@ -346,28 +346,51 @@ function openContext(book, ch, ctx) {
   const box = h('div', 'ctx');
   box.append(h('div', 'peek-kicker', `${esc(refLabel(book, ch))} · Context`));
   box.append(h('div', 'ctx-theme', esc(ctx.theme)));
-  if (ctx.arc?.steps?.length) {
-    const arc = h('div', 'ctx-arc', `<div class="ctx-arc-t">${esc(ctx.arc.title)}</div>`);
-    const row = h('div', 'ctx-steps');
-    ctx.arc.steps.forEach((st, i) => row.append(h('span', `ctx-step${i + 1 === ch ? ' on' : ''}`, `<i>${i + 1}</i>${esc(st)}`)));
-    arc.append(row);
-    box.append(arc);
-  }
   box.append(h('p', 'ctx-intro', ctxInline(ctx.intro, book)));
   const ul = h('ul', 'ctx-points');
   ctx.points.forEach((pt, i) => { const li = h('li', '', ctxInline(pt, book)); li.style.setProperty('--i', i); ul.append(li); });
   box.append(ul);
-  if (ctx.keys?.length) {
-    const keys = h('div', 'ctx-keys', '<div class="ctx-h">Key verses</div>');
-    const row = h('div', 'ctx-key-row');
-    for (const k of ctx.keys) row.insertAdjacentHTML('beforeend', ctxInline(`{${k}}`, book).replace('class="ctx-ref"', 'class="ctx-key"'));
-    keys.append(row);
-    box.append(keys);
-  }
+  if (ctx.keys?.length) box.append(ctxKeys(ctx.keys, book));
   if (ctx.watch) box.append(h('div', 'ctx-watch', `<div class="ctx-h">As you read</div><p>${ctxInline(ctx.watch, book)}</p>`));
   const foot = h('div', 'peek-foot');
   const go = h('button', 'peek-go', `Start reading <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>`);
   go.onclick = () => closePeek(true);
+  foot.append(go);
+  openPeek(box, foot);
+  peeks[peeks.length - 1].classList.add('peek-tall', 'ctx-peek');
+}
+
+function ctxKeys(list, book) {
+  const keys = h('div', 'ctx-keys', '<div class="ctx-h">Key verses</div>');
+  const row = h('div', 'ctx-key-row');
+  for (const k of list) row.insertAdjacentHTML('beforeend', ctxInline(`{${k}}`, book).replace('class="ctx-ref"', 'class="ctx-key"'));
+  keys.append(row);
+  return keys;
+}
+// Whole-book Summary (from the Bible page): facts, the situation, why it matters, the chapters' flow
+function openBookSummary(book, sm) {
+  const box = h('div', 'ctx bsum');
+  box.append(h('div', 'peek-kicker', `${esc(getBook(book).name)} · Summary`));
+  box.append(h('div', 'ctx-theme', esc(sm.subject)));
+  box.append(h('div', 'bs-facts', sm.facts.map(([k, v]) => `<div class="bs-k">${esc(k)}</div><div class="bs-v">${ctxInline(v, book)}</div>`).join('')));
+  box.append(h('div', 'ctx-h', 'The situation'));
+  const ul = h('ul', 'ctx-points');
+  sm.situation.forEach((pt, i) => { const li = h('li', '', ctxInline(pt, book)); li.style.setProperty('--i', i); ul.append(li); });
+  box.append(ul);
+  box.append(h('div', 'ctx-watch bs-why', `<div class="ctx-h">Why it matters</div><p>${ctxInline(sm.why, book)}</p>`));
+  if (sm.flow?.length) {
+    const fl = h('div', 'bs-flow', '<div class="ctx-h">The flow</div>');
+    sm.flow.forEach((t, i) => {
+      const r = h('button', 'bs-ch', `<i>${i + 1}</i><span>${esc(t)}</span><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>`);
+      r.onclick = () => { closePeek(true); closePanel(booksPanel); show(book, i + 1); };
+      fl.append(r);
+    });
+    box.append(fl);
+  }
+  if (sm.keys?.length) box.append(ctxKeys(sm.keys, book));
+  const foot = h('div', 'peek-foot');
+  const go = h('button', 'peek-go', `Start reading <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>`);
+  go.onclick = () => { closePeek(true); closePanel(booksPanel); show(book, 1); };
   foot.append(go);
   openPeek(box, foot);
   peeks[peeks.length - 1].classList.add('peek-tall', 'ctx-peek');
@@ -1532,6 +1555,14 @@ function renderBooks() {
       list.querySelectorAll('.book-row.open').forEach((r) => { r.classList.remove('open'); $('.chap-grid', r).style.maxHeight = '0'; });
       if (open) { row.classList.add('open'); grid.style.maxHeight = grid.scrollHeight + 40 + 'px'; setTimeout(() => row.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 120); }
     };
+    // a Summary pill shows on the row while the book is open (only books that have one)
+    loadBookSummary(b.id).then((sm) => {
+      if (!sm) return;
+      const sp = h('span', 'bsum-pill', 'Summary');
+      sp.setAttribute('role', 'button');
+      sp.onclick = (e) => { e.stopPropagation(); openBookSummary(b.id, sm); };
+      btn.insertBefore(sp, $('.n', btn));
+    });
     row.append(btn, grid);
     list.append(row);
     if (row.classList.contains('open')) requestAnimationFrame(() => { grid.style.maxHeight = grid.scrollHeight + 40 + 'px'; });

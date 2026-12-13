@@ -1,9 +1,41 @@
 {
-  "_about": "Chapter Context pop-ups. Keyed by book id, then chapter. Written as short summaries (not quotes) from the RcV footnotes, cross-references and the Life-study messages mapped to each chapter. Markup: **bold**, {1:21} or {1:12-18} = tappable verse link in the same book. 'arc' = the book's line of thought, one short label per chapter.",
+  "_about": "Chapter Context pop-ups. Keyed by book id, then chapter. Written as short summaries (not quotes) from the RcV footnotes, cross-references and the Life-study messages mapped to each chapter. Markup: **bold**, {1:21} or {1:12-18} = tappable verse link in the same book. 'book' = the whole-book Summary shown from the Bible page (facts, situation, why it matters, chapter flow, key verses).",
   "Php": {
-    "arc": {
-      "title": "The experience of Christ",
-      "steps": ["Lived & magnified", "Our pattern", "Our goal", "Our strength"]
+    "book": {
+      "subject": "Experiencing Christ: Christ as our living, pattern, goal, power, and secret",
+      "facts": [
+        [
+          "From",
+          "Paul, with Timothy {1:1}"
+        ],
+        [
+          "Where",
+          "A prisoner in Rome, guarded by Caesar's imperial guard, about A.D. 64 {1:13}"
+        ],
+        [
+          "To",
+          "The saints in Philippi with their overseers and deacons, the first church raised up in Europe {1:1}"
+        ]
+      ],
+      "situation": [
+        "**Paul in chains.** He was bound not for preaching but for defending the gospel against those who mixed it with law and circumcision. Awaiting Caesar, he could live or die. {1:20}",
+        "**Rivals.** Some believers preached Christ out of envy, hoping to add weight to his bonds. {1:15-17}",
+        "**Outside pressure.** Judaizers pushed law and circumcision, and others lived for their appetites. {3:2} {3:18-19}",
+        "**The Philippians.** Loving and generous, the one church that kept supplying Paul's needs, yet divided in their thinking, down to two sisters at odds. {4:2} {4:15-16}"
+      ],
+      "why": "Philippians is not a book of doctrine but of experience. Under real pressure, chained, opposed, and facing death, Paul is full of joy, because Christ is his life and his living. The answer to opposition and division is not more effort but more Christ, lived out in our daily life.",
+      "flow": [
+        "Christ lived out and magnified",
+        "Christ our pattern",
+        "Christ our goal",
+        "Christ our strength and secret"
+      ],
+      "keys": [
+        "1:21",
+        "2:5",
+        "3:8",
+        "4:13"
+      ]
     },
     "1": {
       "theme": "Living Christ and magnifying Him",
@@ -15,7 +47,12 @@
         "**To live is Christ.** Christ is not only Paul's life but his living; the two live as one person. To depart and be with Christ would be better, but Paul chooses to remain for the saints' progress and joy. {1:20-26}",
         "**One spirit, one soul.** Stand firm in one spirit and strive together with one soul along with the faith of the gospel. Being one in soul needs a transformed mind, a theme that runs through the whole book. {1:27-30}"
       ],
-      "keys": ["1:19", "1:20", "1:21", "1:27"],
+      "keys": [
+        "1:19",
+        "1:20",
+        "1:21",
+        "1:27"
+      ],
       "watch": "Notice how often joy, fellowship, and the gospel appear. Paul's circumstances never set the tone; Christ does."
     },
     "2": {
@@ -28,7 +65,12 @@
         "**Shine as luminaries.** No murmurings (from the emotion) or reasonings (from the mind). Like the moon reflecting the sun, we shine in a crooked generation by holding forth the word of life. {2:14-16}",
         "**Poured out and like-souled.** Paul rejoices to be poured out as a drink offering on the sacrifice of their faith. Timothy, like-souled with Paul, and Epaphroditus, who risked his life, show what genuine care for the church looks like. {2:17-30}"
       ],
-      "keys": ["2:2", "2:5", "2:12-13", "2:15-16"],
+      "keys": [
+        "2:2",
+        "2:5",
+        "2:12-13",
+        "2:15-16"
+      ],
       "watch": "Look for the words mind, think, and soul. The whole chapter aims at one thing: Christ filling our thinking so that we are one."
     },
     "3": {
@@ -41,7 +83,13 @@
         "**One thing I do.** Forgetting even his past experiences of Christ, Paul stretches forward and pursues toward the goal for the prize of God's upward calling. All of us, whatever our stage, walk by this same rule. {3:12-16}",
         "**Citizens of the heavens.** Unlike those whose god is their belly, we await the Savior who will transfigure our body to be like His glorious body. God's salvation ends here: spirit regenerated, soul transformed, body transfigured. {3:17-21}"
       ],
-      "keys": ["3:7-8", "3:9", "3:10", "3:13-14", "3:20-21"],
+      "keys": [
+        "3:7-8",
+        "3:9",
+        "3:10",
+        "3:13-14",
+        "3:20-21"
+      ],
       "watch": "Follow the staircase in verses 8 to 11: gain Christ, be found in Him, know Him, be conformed to His death, attain the out-resurrection."
     },
     "4": {
@@ -54,7 +102,13 @@
         "**The secret of sufficiency.** Abased or abounding, filled or hungry, Paul has been initiated into the secret: he can do all things in the One who makes him dynamic within. {4:10-13}",
         "**Giving as fellowship.** The Philippians' gifts were fellowship in the gospel and a sweet-smelling sacrifice to God, and God will fill their every need according to His riches, in glory, in Christ Jesus. The book ends with grace with your spirit, where all this experience takes place. {4:14-23}"
       ],
-      "keys": ["4:4", "4:6-7", "4:13", "4:19", "4:23"],
+      "keys": [
+        "4:4",
+        "4:6-7",
+        "4:13",
+        "4:19",
+        "4:23"
+      ],
       "watch": "Watch for in the Lord and in Him. Every virtue here is Christ Himself, lived out by someone joined to Him."
     }
   }
