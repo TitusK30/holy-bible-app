@@ -1,5 +1,304 @@
 {
   "_about": "Chapter Context pop-ups. Keyed by book id, then chapter. Written as short summaries (not quotes) from the RcV footnotes, cross-references and the Life-study messages mapped to each chapter. Markup: **bold**, {1:21} or {1:12-18} = tappable verse link in the same book. 'book' = the whole-book Summary shown from the Bible page (facts, situation, why it matters, chapter flow, key verses).",
+  "Gal": {
+    "book": {
+      "subject": "Christ replacing the law, versus religion and tradition",
+      "facts": [
+        [
+          "From",
+          "The apostle Paul, with all the brothers who were with him {1:1-2}"
+        ],
+        [
+          "Where",
+          "Corinth, on his second ministry journey, about A.D. 54, before his imprisonment"
+        ],
+        [
+          "To",
+          "The churches in Galatia, raised up when Paul was held there by a physical weakness {4:13}"
+        ]
+      ],
+      "situation": [
+        "**Bewitched.** After Paul left, Judaizers came in insisting on circumcision and law keeping. The believers were turning from the grace of Christ back to the law. {1:6-7} {3:1}",
+        "**Paul's gospel questioned.** So he shows that his gospel came not from man but by a revelation of Jesus Christ. {1:11-12}",
+        "**Even Peter wavered.** Peter drew back from eating with Gentile believers, and Paul withstood him for the truth of the gospel. {2:11-14}",
+        "**What was at stake.** To go back to the law is to be brought to nothing from Christ and to fall from grace. {5:4}"
+      ],
+      "why": "Galatians shows that Christ has replaced the law and stands against religion and tradition. God does not want law keepers but sons, people with His Son revealed in them, who receive the Spirit, walk by the Spirit, and live as a new creation.",
+      "flow": [
+        "God's Son revealed in us, not religion",
+        "No longer I, but Christ",
+        "The Spirit, the blessing of the gospel",
+        "Sons of God, with Christ formed in us",
+        "Free in Christ, walking by the Spirit",
+        "Sowing to the Spirit, a new creation"
+      ],
+      "keys": [
+        "1:15-16",
+        "2:20",
+        "3:14",
+        "4:19",
+        "5:16",
+        "6:15"
+      ]
+    },
+    "1": {
+      "theme": "God's Son revealed in us, not religion",
+      "intro": "Paul skips his usual thanksgiving and comes straight to the problem: the Galatians were turning from the grace of Christ to another \"gospel\" of law keeping. He shows that his gospel came by revelation, and that the turning point of his own life was not a better religion but God revealing His Son in him.",
+      "points": [
+        "**Raised from the dead.** Paul's apostleship came through Christ and through God who raised Him. The law deals with the old creation, but the gospel makes us a new creation in resurrection. {1:1-3}",
+        "**Rescued out of this evil age.** Christ gave Himself to rescue us out of the present evil age, which here means the religious world, the Jewish religion. {1:4-5}",
+        "**No other gospel.** Law keeping cannot set anyone free; it only brings people back into bondage. Anyone who perverts the gospel of Christ is under a curse. {1:6-10}",
+        "**From religion to the Son.** Paul had been advanced in Judaism and zealous for traditions. Then God, who set him apart and called him by grace, was pleased to reveal His Son in him, an inward seeing of a living Person. {1:11-16}",
+        "**Not from man.** Paul did not confer with flesh and blood. He went to Arabia and later to Gentile regions, showing that his gospel was received directly from the Lord. {1:16-24}"
+      ],
+      "keys": [
+        "1:4",
+        "1:6-7",
+        "1:15-16"
+      ],
+      "watch": "Notice the contrast between Judaism with its traditions (vv. 13-14) and the Son of God revealed in Paul (v. 16)."
+    },
+    "2": {
+      "theme": "No longer I, but Christ",
+      "intro": "Paul shows that his gospel stood the test in Jerusalem and that he kept the truth of the gospel even when Peter wavered. The chapter climbs to one of the Bible's great verses: through the law we died to the law, Christ lives in us, and we now live Him by faith.",
+      "points": [
+        "**Freedom guarded.** Titus, a Gentile, was not compelled to be circumcised. Paul would not yield to the false brothers who wanted to bring the believers into slavery. {2:1-5}",
+        "**One gospel, two spheres.** The leaders in Jerusalem added nothing to Paul. They saw that he was entrusted with the gospel to the Gentiles, as Peter was to the Jews. {2:6-10}",
+        "**Peter withstood.** Peter withdrew from eating with Gentile believers out of fear, and even Barnabas was carried away. Paul rebuked him openly for not walking by the truth, the reality, of the gospel. {2:11-14}",
+        "**Justified by faith.** No one is justified by works of law, but through faith in Christ, an organic union with Him. {2:15-18}",
+        "**Crucified with Christ.** Through law we died to law so that we might live to God. The old \"I\" was crucified, yet a new \"I\" lives with Christ living in it. To turn back to law would make Christ's death without cause. {2:19-21}"
+      ],
+      "keys": [
+        "2:16",
+        "2:19",
+        "2:20"
+      ],
+      "watch": "In verse 20, \"no longer I\" is not an exchanged life: Paul still says \"I live.\" He and Christ have one life and one living."
+    },
+    "3": {
+      "theme": "The Spirit, the blessing of the gospel",
+      "intro": "\"O foolish Galatians!\" Having begun by the Spirit, would they now be perfected by the flesh? Paul goes back before Moses to Abraham. God's promise to Abraham was the gospel, and its blessing, fulfilled in Christ, is the Spirit, received by faith, not by works of law.",
+      "points": [
+        "**Begun by the Spirit.** They believed in the crucified Christ and received the Spirit by the hearing of faith. God keeps supplying the Spirit bountifully, not because of works of law. {3:1-5}",
+        "**Back to Abraham.** Abraham believed God and it was counted as righteousness. Those of faith are his sons and are blessed with him. {3:6-9}",
+        "**The curse and the blessing.** All who rely on works of law are under a curse. Christ became a curse for us, so that the blessing of Abraham would reach the nations and we would receive the promised Spirit through faith. {3:10-14}",
+        "**Promise before law.** The promise came first and is permanent; the law came 430 years later, added because of transgressions, until the seed should come. That seed is Christ. The law cannot give life. {3:15-22}",
+        "**From guardian to sons.** The law was a child-conductor that kept God's people until Christ. Now, by faith we are sons of God, baptized into Christ, all one in Him, Abraham's seed and heirs of the promise. {3:23-29}"
+      ],
+      "keys": [
+        "3:2-3",
+        "3:13-14",
+        "3:16",
+        "3:26-29"
+      ],
+      "watch": "Look for faith versus law, Spirit versus flesh, and promise versus law. Each pair points to Christ replacing the law."
+    },
+    "4": {
+      "theme": "Sons of God, with Christ formed in us",
+      "intro": "Under the law God's people were like minors under guardians, no better than slaves. In the fullness of time God sent His Son to redeem us into sonship, and the Spirit of His Son into our hearts crying, \"Abba, Father!\" Paul travails again until Christ is formed in them, and an allegory of two women shows the two covenants.",
+      "points": [
+        "**From slaves to sons.** Born of a woman and under law, the Son redeemed those under law so that we might receive sonship. The Triune God makes us heirs: the Father sent, the Son redeemed, the Spirit cries within. {4:1-7}",
+        "**Why go back?** Having known God, the Galatians were returning to weak and poor elementary principles, observing days, months, seasons, and years. {4:8-11}",
+        "**Paul's tender appeal.** They once welcomed him in his weakness and would have given him their eyes. Now he asks, \"Where is your blessedness?\" {4:12-18}",
+        "**Until Christ is formed.** Christ was born into them at their regeneration; Paul travails again until Christ is fully grown in them. {4:19-20}",
+        "**Two women, two covenants.** Hagar, the slave woman, is the law, bearing children for slavery. Sarah, the free woman, is the covenant of promise, grace. We are children of the Jerusalem above, born according to the Spirit. {4:21-31}"
+      ],
+      "keys": [
+        "4:4-6",
+        "4:19",
+        "4:26",
+        "4:31"
+      ],
+      "watch": "Follow the change of status: child, slave, son, heir. Sonship, not law keeping, is God's goal."
+    },
+    "5": {
+      "theme": "Free in Christ, walking by the Spirit",
+      "intro": "Christ set us free for freedom, so don't be entangled again with a yoke of slavery. Turning to the law severs us from Christ and is a fall from grace. Yet freedom is not license for the flesh: we serve one another in love, and we walk by the Spirit, who produces fruit that no law can.",
+      "points": [
+        "**Stand fast.** Receiving circumcision as a condition of salvation would make Christ profit nothing. To be justified by law is to be brought to nothing from Christ and fallen from grace. {5:1-6}",
+        "**A little leaven.** The Judaizers' teaching was leaven that would spread through the whole lump. Circumcision is the shadow; the cross is the reality. {5:7-12}",
+        "**Freedom to serve.** Do not turn freedom into an occasion for the flesh; through love serve one another. The whole law is fulfilled in one word: love your neighbor. {5:13-15}",
+        "**Spirit versus flesh.** Walk by the Spirit and you will not fulfill the lust of the flesh. The works of the flesh are many; the fruit of the Spirit is love, joy, peace, and more. {5:16-23}",
+        "**Crucified and in step.** Those of Christ have crucified the flesh with its passions. If we live by the Spirit, let us also walk in step with the Spirit, not seeking vainglory. {5:24-26}"
+      ],
+      "keys": [
+        "5:1",
+        "5:4",
+        "5:16",
+        "5:22-23",
+        "5:25"
+      ],
+      "watch": "There are two \"walks\" here: the daily walk by the Spirit (v. 16) and walking in line, by rule, by the Spirit (v. 25)."
+    },
+    "6": {
+      "theme": "Sowing to the Spirit, a new creation",
+      "intro": "Walking by the Spirit shows up in practical life: restoring a fallen brother, bearing one another's burdens, sowing to the Spirit, and doing good to all. Paul ends in his own large letters, boasting only in the cross, which crucified him to the religious world, because what counts is a new creation.",
+      "points": [
+        "**Restore and bear.** Those who are spiritual restore a fallen one in a spirit of meekness. Bearing one another's burdens fulfills the law of Christ, the law of love. {6:1-5}",
+        "**Two kinds of sowing.** Whoever sows to the flesh reaps corruption; whoever sows to the Spirit reaps eternal life. So let us not lose heart in doing good, especially to the household of the faith. {6:6-10}",
+        "**A good show in the flesh.** The Judaizers wanted the Galatians circumcised so they could boast in their flesh and avoid persecution for the cross. {6:11-13}",
+        "**Only the cross.** Paul boasts only in the cross of Christ, through which the religious world has been crucified to him and he to it. Neither circumcision nor uncircumcision counts, but a new creation. {6:14-16}",
+        "**The brands of Jesus.** Paul bears in his body the marks of a faithful slave of Christ. The grace of our Lord Jesus Christ be with your spirit. {6:17-18}"
+      ],
+      "keys": [
+        "6:2",
+        "6:8",
+        "6:14-15",
+        "6:18"
+      ],
+      "watch": "\"This rule\" in verse 16 is the rule of the new creation: living by the Spirit, not keeping ordinances."
+    }
+  },
+  "Eph": {
+    "book": {
+      "subject": "The church: the mystery of Christ, His Body and fullness, becoming the fullness of God",
+      "facts": [
+        [
+          "From",
+          "The apostle Paul {1:1}"
+        ],
+        [
+          "Where",
+          "A prisoner in Rome, bound with a chain, about A.D. 64 {3:1} {6:20}"
+        ],
+        [
+          "To",
+          "The saints in Ephesus, the faithful in Christ Jesus {1:1}"
+        ]
+      ],
+      "situation": [
+        "**A revelation to unveil.** The mystery hidden through the ages was made known to Paul by revelation. From prison he unveils God's eternal purpose: Christ and the church. {3:3-5}",
+        "**Jews and Gentiles.** The Gentile believers had once been far off, without Christ and without God. Paul shows they are now fellow heirs and fellow members of one Body. {2:12-13} {3:6}",
+        "**A prisoner in the Lord.** His chains became the ground for his plea that they walk worthily of their calling. {4:1}",
+        "**Real opposition.** Behind every human opposition stand spiritual forces in the heavenlies, so the church must stand as one warrior. {6:12}"
+      ],
+      "why": "Ephesians shows the church as God sees it. Chosen in eternity, redeemed by Christ, and sealed with the Spirit, the church is Christ's Body, the new man, God's kingdom, household, and dwelling place, Christ's bride, and a warrior. It becomes the fullness of the One who fills all in all.",
+      "flow": [
+        "The Body of Christ, His fullness",
+        "Saved by grace, built into one new man",
+        "The mystery of Christ, Christ making His home in us",
+        "Walking worthily: oneness, growth, the new man",
+        "Walking in love and light, filled in spirit",
+        "The church as God's warrior"
+      ],
+      "keys": [
+        "1:22-23",
+        "2:15",
+        "3:16-19",
+        "4:3",
+        "5:18",
+        "6:11"
+      ]
+    },
+    "1": {
+      "theme": "The church, the Body of Christ, His fullness",
+      "intro": "Paul begins by blessing God for every spiritual blessing in Christ, from God's choosing us before the foundation of the world to the Spirit as the pledge of our inheritance. Then he prays for a spirit of wisdom and revelation to see it all. The chapter ends with the church, mentioned here for the first time, as the Body of Christ, the fullness of the One who fills all in all.",
+      "points": [
+        "**The Father planned.** He chose us in Christ to be holy and without blemish, and marked us out beforehand for sonship, all to the praise of the glory of His grace. {1:3-6}",
+        "**The Son accomplished.** In Christ we have redemption through His blood. God made known the mystery of His will: His economy to head up all things in Christ. {1:7-12}",
+        "**The Spirit applied.** We were sealed with the Holy Spirit, who is also the pledge, the foretaste, of God as our inheritance until our full redemption. {1:13-14}",
+        "**Eyes opened.** Paul prays that we may know the hope of God's calling, the riches of the glory of His inheritance in the saints, and the surpassing greatness of His power toward us. {1:15-19}",
+        "**Power to the church.** The power that raised Christ, seated Him far above all, and subjected all things under His feet now operates toward us. Christ was given as Head over all things to the church, His Body, His fullness. {1:20-23}"
+      ],
+      "keys": [
+        "1:4-5",
+        "1:10",
+        "1:17-18",
+        "1:22-23"
+      ],
+      "watch": "Notice the repeated phrase \"to the praise of His glory\" (vv. 6, 12, 14). It marks the Father, the Son, and the Spirit each blessing us."
+    },
+    "2": {
+      "theme": "Saved by grace, built into one new man",
+      "intro": "Chapter 1 showed what the church is; chapter 2 shows the material it came from and how God made it. We were dead in offenses and sins, but God, rich in mercy, made us alive with Christ, raised us, and seated us in the heavenlies. On the cross Christ abolished the ordinances that divided Jews and Gentiles and created the two into one new man.",
+      "points": [
+        "**Dead and enslaved.** We were dead in offenses and sins, following the age of this world, the ruler of the air, and the lusts of our flesh. Ephesians sees us not mainly as sinners but as dead persons. {2:1-3}",
+        "**Alive, raised, seated.** God made us alive together with Christ, raised us up together, and seated us together in the heavenlies. This is salvation by grace through faith, not of works. {2:4-9}",
+        "**God's masterpiece.** We are His poem, created in Christ Jesus for good works that He prepared beforehand. {2:10}",
+        "**One new man.** We Gentiles were once far off, without Christ, without hope, without God. Christ is our peace: He abolished the law of commandments in ordinances and created Jews and Gentiles into one new man. {2:11-18}",
+        "**A dwelling place.** We are fellow citizens of God's kingdom and members of His household, being built together into a holy temple, God's dwelling place in our spirit. {2:19-22}"
+      ],
+      "keys": [
+        "2:5-6",
+        "2:10",
+        "2:15",
+        "2:21-22"
+      ],
+      "watch": "Count the aspects of the church in this chapter: the new man, the kingdom (fellow citizens), the household, and the dwelling place of God."
+    },
+    "3": {
+      "theme": "The mystery of Christ, and Christ making His home in us",
+      "intro": "Chapters 1 and 2 reveal the church; this chapter shows how the church is constituted. Paul, a prisoner in Christ, received the stewardship of God's grace to announce the unsearchable riches of Christ. When God's people enjoy those riches, they become the church. Paul then prays that Christ would make His home in our hearts so that we may be filled unto all the fullness of God.",
+      "points": [
+        "**The mystery of Christ.** Hidden in past generations, it is now revealed in spirit to the apostles and prophets: the Gentiles are fellow heirs, fellow members of the Body, and fellow partakers of the promise. {3:1-7}",
+        "**Unsearchable riches.** To Paul, less than the least of all saints, this grace was given: to announce the unsearchable riches of Christ as the gospel. {3:8}",
+        "**God's multifarious wisdom.** The economy of the mystery hidden in God is now made known through the church to the rulers in the heavenlies. {3:9-13}",
+        "**Strengthened inside.** Paul bows his knees to the Father, asking that we be strengthened with power through His Spirit into the inner man, so that Christ may make His home in our hearts through faith. {3:14-17}",
+        "**Unto all the fullness of God.** Rooted and grounded in love, we can apprehend the breadth, length, height, and depth, and know the knowledge-surpassing love of Christ. To Him be the glory in the church and in Christ Jesus. {3:18-21}"
+      ],
+      "keys": [
+        "3:8-10",
+        "3:16-17",
+        "3:19",
+        "3:20-21"
+      ],
+      "watch": "Paul prays twice in Ephesians: in chapter 1 for revelation concerning the church, and here for experience of Christ unto the fullness of God."
+    },
+    "4": {
+      "theme": "Walking worthily: oneness, growth, and the new man",
+      "intro": "Here the book turns from revelation (chs. 1-3) to our walk (chs. 4-6). The first step of a walk worthy of God's calling is keeping the oneness of the Spirit. The ascended Christ gave gifted persons to perfect the saints so that every member functions and the Body builds itself up in love. In daily life we put off the old man and put on the new, learning Christ as the reality is in Jesus.",
+      "points": [
+        "**Keep the oneness.** Walk worthily in lowliness, meekness, and long-suffering, keeping the oneness of the Spirit, which rests on seven ones: one Body, one Spirit, one hope, one Lord, one faith, one baptism, one God and Father. {4:1-6}",
+        "**Gifts from the ascended Christ.** He gave apostles, prophets, evangelists, and shepherds and teachers to perfect the saints for the one work of the ministry: building up the Body of Christ. {4:7-12}",
+        "**Arriving at the stature.** Until we all arrive at the oneness of the faith and at the measure of the stature of the fullness of Christ, no longer tossed by winds of teaching. {4:13-14}",
+        "**Growing into the Head.** Holding to truth in love, we grow up into Christ in all things; out from Him the Body, each part functioning, builds itself up in love. {4:15-16}",
+        "**Old man off, new man on.** Not walking in the vanity of the mind, we put off the old man, are renewed in the spirit of the mind, and put on the new man. Let grace and reality govern our words, and don't grieve the Holy Spirit. {4:17-32}"
+      ],
+      "keys": [
+        "4:3",
+        "4:11-12",
+        "4:15-16",
+        "4:22-24"
+      ],
+      "watch": "Grace and reality (truth) are the basic elements of the daily walk in this chapter."
+    },
+    "5": {
+      "theme": "Walking in love and light, filled in spirit",
+      "intro": "As beloved children we imitate God by walking in love, as Christ loved us and gave Himself up. We were once darkness but now are light in the Lord. Being filled in spirit overflows in speaking, singing, thanking, and submitting to one another, and it shows in married life, a picture of the great mystery: Christ and the church.",
+      "points": [
+        "**Walk in love.** Be imitators of God, walking in love as Christ gave Himself for us, an offering and a sacrifice of sweet savor to God. {5:1-7}",
+        "**Walk as children of light.** Once darkness, now light in the Lord. The fruit of the light is in goodness, righteousness, and truth. Christ will shine on those who awake. {5:8-14}",
+        "**Filled in spirit.** Redeem the time. Don't be drunk with wine, but be filled in spirit, speaking in psalms, hymns, and spiritual songs, singing to the Lord, and always giving thanks. {5:15-21}",
+        "**Wives and husbands.** Wives are subject to their own husbands as the church is to Christ. Husbands love their wives as Christ loved the church and gave Himself up for her. {5:22-25}",
+        "**A glorious bride.** Christ sanctifies the church by the washing of the water in the word, to present her to Himself glorious, without spot or wrinkle. This is the great mystery: Christ and the church. {5:26-33}"
+      ],
+      "keys": [
+        "5:2",
+        "5:8",
+        "5:18-19",
+        "5:25-27",
+        "5:32"
+      ],
+      "watch": "Love and light are the basic elements here, as grace and reality were in chapter 4. Watch also for the church as the bride."
+    },
+    "6": {
+      "theme": "The church as God's warrior",
+      "intro": "After words to children, parents, slaves, and masters, Paul shows the last aspect of the church: a warrior. Our wrestling is not against flesh and blood but against the spiritual forces of evil in the heavenlies. Empowered in the Lord, we take up the whole armor of God, which is for the whole Body, and stand.",
+      "points": [
+        "**In the Lord at home and at work.** Children obey and honor their parents; fathers don't provoke their children. Slaves serve as slaves of Christ, and masters remember they have a Master in heaven. {6:1-9}",
+        "**Empowered to stand.** Be empowered in the Lord and in the might of His strength, and put on the whole armor of God to stand against the stratagems of the devil. {6:10-13}",
+        "**The armor.** Gird your loins with truth, put on the breastplate of righteousness, shoe your feet with the firm foundation of the gospel of peace, and take up the shield of faith against the flaming darts. {6:14-16}",
+        "**The sword is the word.** Receive the helmet of salvation and the sword of the Spirit, which Spirit is the word of God, by means of all prayer and petition, praying at every time in spirit for all the saints. {6:17-18}",
+        "**An ambassador in a chain.** Paul asks for utterance to make known the mystery of the gospel boldly. Grace be with all who love our Lord Jesus Christ in incorruptibility. {6:19-24}"
+      ],
+      "keys": [
+        "6:10-11",
+        "6:12",
+        "6:17-18"
+      ],
+      "watch": "In chapter 2 we sit with Christ, in chapters 4-5 we walk, and here we stand: the position and the life must issue in standing against the enemy."
+    }
+  },
   "Php": {
     "book": {
       "subject": "Experiencing Christ: Christ as our living, pattern, goal, power, and secret",
@@ -110,6 +409,117 @@
         "4:23"
       ],
       "watch": "Watch for in the Lord and in Him. Every virtue here is Christ Himself, lived out by someone joined to Him."
+    }
+  },
+  "Col": {
+    "book": {
+      "subject": "Christ, the all-inclusive One, having the first place in all things",
+      "facts": [
+        [
+          "From",
+          "Paul the apostle, with Timothy the brother {1:1}"
+        ],
+        [
+          "Where",
+          "A prisoner in Rome, about A.D. 64, written with Philemon {4:3} {4:18}"
+        ],
+        [
+          "To",
+          "The saints in Colossae, a church Paul had not visited, raised up through Epaphras {1:2} {1:7}"
+        ]
+      ],
+      "situation": [
+        "**Culture had crept in.** Gnostic philosophy, Jewish ordinances, mysticism, and asceticism were mixing into the church life and replacing Christ. {2:8}",
+        "**Angel worship.** False teachers said the saints were unworthy to come to God directly and must go through angels, robbing them of their prize. {2:18}",
+        "**Rules for the body.** \"Do not handle, nor taste, nor touch\" looked wise but had no value against the indulgence of the flesh. {2:20-23}",
+        "**Paul's struggle.** Though absent, he labored and struggled for them, that their hearts would be knit together in love and they would know Christ, the mystery of God. {2:1-2}"
+      ],
+      "why": "Against every substitute, Colossians shows how all-inclusive Christ is: the image of the invisible God, the Firstborn of creation and of resurrection, the One in whom all the fullness dwells. He is the saints' allotted portion, their life, the reality of every shadow, the Head of the Body, and everything in the new man.",
+      "flow": [
+        "Christ, the preeminent One and our portion",
+        "Walking in Christ, rooted, made full, holding the Head",
+        "Christ our life and the constituent of the new man",
+        "Persevering in prayer, the new man in practice"
+      ],
+      "keys": [
+        "1:12",
+        "1:18",
+        "1:27",
+        "2:9-10",
+        "3:4",
+        "3:11"
+      ]
+    },
+    "1": {
+      "theme": "Christ, the preeminent One and our portion",
+      "intro": "Culture was replacing Christ at Colossae, so Paul presents Christ in all His preeminence. The Father has qualified us for our share of the allotted portion, Christ Himself, and has transferred us into the kingdom of the Son of His love. Then comes one of the highest views of Christ in the Bible, followed by Paul's ministry: Christ in you, the hope of glory.",
+      "points": [
+        "**Faith, love, and hope.** By faith we receive Christ, by love we enjoy Him, and as we live Him we lay up hope in the heavens. Paul prays they would be filled with the full knowledge of God's will in spiritual wisdom. {1:3-11}",
+        "**Our allotted portion.** Like Israel's share of the good land, God qualified us for our share of Christ, delivered us out of the authority of darkness, and transferred us into the kingdom of the Son of His love. {1:12-14}",
+        "**First in creation and in resurrection.** Christ is the image of the invisible God and the Firstborn of all creation; all things were created in Him and hold together in Him. He is also the Head of the Body and the Firstborn from the dead, that He might have the first place in all things. {1:15-18}",
+        "**All the fullness.** In Him all the fullness was pleased to dwell, and through Him to reconcile all things, making peace through the blood of His cross. {1:19-23}",
+        "**Christ in you.** Paul fills up what is lacking of the afflictions of Christ for His Body, completes the word of God, and announces the mystery: Christ in you, the hope of glory, to present every man full-grown in Christ. {1:24-29}"
+      ],
+      "keys": [
+        "1:12-13",
+        "1:15-18",
+        "1:19",
+        "1:27-28"
+      ],
+      "watch": "Notice \"all\" and \"all things\" throughout verses 15-20. Christ is first in God's old creation and in His new creation."
+    },
+    "2": {
+      "theme": "Walking in Christ, rooted, made full, holding the Head",
+      "intro": "Christ is the mystery of God, in whom are hidden all the treasures of wisdom. As we received Him, so we should walk in Him, rooted in Him like plants in rich soil. In Him dwells all the fullness of the Godhead bodily, and in Him we are made full. So we need no philosophy, ordinances, angel worship, or asceticism; these are only shadows, and Christ is the body.",
+      "points": [
+        "**The mystery of God.** Paul struggles for their hearts to be knit together in love, unto the full knowledge of the mystery of God, Christ. Don't be deluded by persuasive speech. {2:1-5}",
+        "**Walk in Him.** As you received Christ Jesus the Lord, walk in Him, rooted and being built up in Him. Beware of philosophy according to tradition and the elements of the world, not according to Christ. {2:6-8}",
+        "**Made full in Him.** All the fullness of the Godhead dwells in Christ bodily, and we are made full in Him. In Him we were circumcised by putting off the body of the flesh, buried with Him in baptism, and raised with Him through faith. {2:9-12}",
+        "**The cross.** God made us alive with Christ, wiped out the ordinances that were against us, nailing them to the cross, and stripped off the evil rulers and authorities. {2:13-15}",
+        "**Christ is the body.** Food, drink, feasts, new moons, and Sabbaths are shadows; the body is of Christ. Don't let anyone defraud you of your prize through angel worship or ascetic rules. Hold the Head, from whom the whole Body grows with the growth of God. {2:16-23}"
+      ],
+      "keys": [
+        "2:6-7",
+        "2:9-10",
+        "2:17",
+        "2:19"
+      ],
+      "watch": "Look for the many \"in Him\" phrases and their opposites: philosophy, tradition, ordinances, and shadows, all ways of replacing Christ."
+    },
+    "3": {
+      "theme": "Christ our life, the constituent of the new man",
+      "intro": "Since we were raised with Christ, we seek the things above, where He sits. Our life is hidden with Christ in God, and Christ is our life. Living Him, we put to death our earthly members, put off the old man, and put on the new man, where there cannot be Greek and Jew, but Christ is all and in all. The peace of Christ arbitrates in our hearts and His word dwells in us richly.",
+      "points": [
+        "**The things above.** Raised with Christ, set your mind on the things above, not on the things on the earth. You died, and your life is hidden with Christ in God. {3:1-3}",
+        "**Christ our life.** When Christ, our life, is manifested, we too will be manifested with Him in glory. {3:4}",
+        "**Off with the old.** Put to death your members on the earth, put away anger and malice, and put off the old man with its practices. {3:5-9}",
+        "**Christ is all.** The new man is being renewed unto full knowledge according to the image of its Creator. In it there is no Greek or Jew, slave or free, but Christ is all and in all. {3:10-11}",
+        "**Peace and the word.** Put on compassion, kindness, and above all love. Let the peace of Christ arbitrate in your hearts and the word of Christ dwell in you richly, singing with grace to God. Christ is then expressed in wives, husbands, children, parents, slaves, and masters. {3:12-25}"
+      ],
+      "keys": [
+        "3:1-2",
+        "3:4",
+        "3:10-11",
+        "3:15-16"
+      ],
+      "watch": "This chapter is the sister passage of Ephesians 4-6. Here the stress is on Christ as life and His word, where Ephesians stresses spirit and being filled."
+    },
+    "4": {
+      "theme": "Persevering in prayer, the new man in practice",
+      "intro": "Paul closes with prayer and fellowship. Persevere in prayer, watching with thanksgiving. Walk in wisdom toward outsiders, with words seasoned with salt. The greetings that follow show the new man in practice: Jews and Gentiles, slaves and free, working together and caring for the churches.",
+      "points": [
+        "**Masters too.** Masters give their slaves what is just and fair, knowing they also have a Master in heaven. {4:1}",
+        "**Persevere in prayer.** Watch in prayer with thanksgiving, and pray for Paul, that God would open a door for the word to speak the mystery of Christ. {4:2-4}",
+        "**Wise words.** Walk in wisdom toward those outside, redeeming the time. Let your word always be with grace, seasoned with salt. {4:5-6}",
+        "**The new man in practice.** Tychicus, Onesimus, Aristarchus, Mark, Justus, Epaphras, Luke, and Demas, from many backgrounds, labor together for the saints. Epaphras struggles in prayer that they stand full-grown in God's will. {4:7-14}",
+        "**Churches in homes.** Greet the church in the house of Nymphas and read this letter in Laodicea too. Archippus is to fulfill his ministry. Remember my bonds. Grace be with you. {4:15-18}"
+      ],
+      "keys": [
+        "4:2",
+        "4:6",
+        "4:12"
+      ],
+      "watch": "Notice how many different kinds of people work together in verses 7-14. That is the new man of chapter 3 lived out."
     }
   }
 }
