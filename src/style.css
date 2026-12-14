@@ -1461,3 +1461,8 @@ body:has(#scrim.on) .peek-scrim .scrim-cap { background-color: var(--peek-top-2)
 .tg-ft.done { color: var(--accent); opacity: 1; }
 .pl-vis { border-top: none; padding: 6px 18px 10px; }
 .tg-note.pad { padding: 0 24px; text-align: center; margin: 18px 0 4px; }
+
+.bs-flow-h { display: flex; align-items: center; justify-content: space-between; width: 100%; background: none; border: 0; padding: 0 0 8px; cursor: pointer; font-family: var(--ui); }
+.bs-flow-h svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: transform .2s; }
+.bs-flow:not(.bs-collapsed) .bs-flow-h svg { transform: rotate(180deg); }
+.bs-flow.bs-collapsed .bs-ch { display: none; }

@@ -380,7 +380,9 @@ function openBookSummary(book, sm) {
   box.append(ul);
   box.append(h('div', 'ctx-watch bs-why', `<div class="ctx-h">Why it matters</div><p>${ctxInline(sm.why, book)}</p>`));
   if (sm.flow?.length) {
-    const fl = h('div', 'bs-flow', '<div class="ctx-h">The flow</div>');
+    const fl = h('div', 'bs-flow bs-collapsed', '<button class="ctx-h bs-flow-h" aria-expanded="false">The flow<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>');
+    const fh = fl.firstChild;
+    fh.onclick = () => { const c = fl.classList.toggle('bs-collapsed'); fh.setAttribute('aria-expanded', String(!c)); };
     sm.flow.forEach((t, i) => {
       const r = h('button', 'bs-ch', `<i>${i + 1}</i><span>${esc(t)}</span><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>`);
       r.onclick = () => { closePeek(true); closePanel(booksPanel); show(book, i + 1); };
@@ -2426,8 +2428,9 @@ function plPaint() {
 const BOOK_ABBR = { Gen: 'Genesis', Exo: 'Exodus', Lev: 'Leviticus', Num: 'Numbers', Deut: 'Deuteronomy', Josh: 'Joshua', Judg: 'Judges', Sam: 'Samuel', Kings: 'Kings', Chron: 'Chronicles', Neh: 'Nehemiah', Esth: 'Esther', Psa: 'Psalm', Prov: 'Proverbs', Eccl: 'Ecclesiastes', Isa: 'Isaiah', Jer: 'Jeremiah', Lam: 'Lamentations', Ezek: 'Ezekiel', Dan: 'Daniel', Hos: 'Hosea', Obad: 'Obadiah', Mic: 'Micah', Nah: 'Nahum', Hab: 'Habakkuk', Zeph: 'Zephaniah', Hag: 'Haggai', Zech: 'Zechariah', Mal: 'Malachi', Matt: 'Matthew', Rom: 'Romans', Cor: 'Corinthians', Gal: 'Galatians', Eph: 'Ephesians', Phil: 'Philippians', Col: 'Colossians', Thes: 'Thessalonians', Tim: 'Timothy', Philem: 'Philemon', Heb: 'Hebrews', Pet: 'Peter', Rev: 'Revelation', Jas: 'James' };
 function speakable(t) {
   return t
-    .replace(/\b(1|2|3|I|II|III)?\s?([A-Z][a-z]+)\.(?=\s*\d)/g, (m, num, ab) => (BOOK_ABBR[ab] ? `${num ? num + ' ' : ''}${BOOK_ABBR[ab]}` : m))
-    .replace(/(\d+):(\d+)\s*[-–]\s*(\d+)(?!:)/g, '$1:$2 to $3')
+    .replace(/\b(?:(1|2|3|I|II|III)\s)?([A-Z][a-z]+)\.(?=\s*\d)/g, (m, num, ab) => (BOOK_ABBR[ab] ? `${num ? num + ' ' : ''}${BOOK_ABBR[ab]}` : m))
+    .replace(/(?<![\d:])(\d{1,3}):(?!0\d)(\d{1,3})(?:\s*[-–]\s*(\d{1,3})(?::(\d{1,3}))?)?(?![\d:]|\s*[ap]\.?m\b)/gi, (m, c, v, a, b) =>
+      b ? `${c} verse ${v} to ${a} verse ${b}` : a ? `${c} verse ${v} to ${a}` : `${c} verse ${v}`)
     .replace(/\bvv?\.\s*(?=\d)/g, 'verse ');
 }
 function utter(text, token, onend) {
