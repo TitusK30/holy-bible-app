@@ -9,7 +9,7 @@ import {
 import { describeMorph } from './morph.js';
 import {
   COLORS, getVerseHL, setVerseHL, migrateVerseHL, getNotes, addNote, editNote, deleteNote, restoreNote, allNotes,
-  readDate, toggleRead, setReadMany, setLsReadMany, readCount, lsReadDate, toggleLsRead, lsReadCount, lsReadTotal, getLsHL, setLsHL, migrateLs, remapLs, topicsList, getTopic, createTopic, updateTopic, deleteTopic, restoreTopic, addToTopic, removeFromTopic, exportAll, importAll, fmtDate,
+  readDate, toggleRead, setReadMany, setLsReadMany, readCount, lsReadDate, toggleLsRead, lsReadCount, lsReadTotal, getLsHL, setLsHL, migrateLs, remapLs, topicsList, getTopic, createTopic, updateTopic, deleteTopic, restoreTopic, addToTopic, removeFromTopic, exportAll, importAll, fmtDate, hasBM, setBM, bookmarksList,
   prayersList, getPrayer, addPrayer, editPrayer, toggleAmen, deletePrayer, addPrayerNote, editPrayerNote, deletePrayerNote, onReadChange, lsSecDates, setLsSections, lsPartly,
   fnKey, getFnHL, setFnHL, xnotesList, getXNote, addXNote, editXNote, deleteXNote, restoreXNote, xnotesFor,
 } from './user.js';
@@ -42,6 +42,16 @@ const settings = { ...DEFAULTS, ...JSON.parse(localStorage.getItem('settings') |
 const saveSettings = () => localStorage.setItem('settings', JSON.stringify(settings));
 let pos = JSON.parse(localStorage.getItem('pos') || 'null') || { book: 'Jhn', ch: 1 };
 const savePos = () => localStorage.setItem('pos', JSON.stringify(pos));
+// Resume: remember the verse at the top of the screen (plus how far into it) so the app reopens on the same line.
+let resumeAt = pos.rv ? { book: pos.book, ch: pos.ch, v: pos.rv, off: pos.ro || 0 } : null;
+function saveScroll() {
+  if (resumeAt) return; // still restoring
+  const pane = panes[1], st = pane.scrollTop;
+  let hit = null;
+  for (const ve of pane.querySelectorAll('.verse')) { if (ve.offsetTop + ve.offsetHeight > st + 70) { hit = ve; break; } }
+  pos = { book: pos.book, ch: pos.ch, rv: hit ? +hit.dataset.v : 0, ro: hit ? Math.round(st - hit.offsetTop) : 0 };
+  savePos();
+}
 
 // ---------- Theme & type ----------
 function applySettings() {
@@ -111,6 +121,14 @@ const outlineHead = (it) => {
     ? `<div class="ol-t">(${t})</div>${r}`
     : `<div class="ol-t"><span class="ol-n">${esc(it.n)}</span> ${t}</div>${r}`);
 };
+const bmFlag = () => h('button', 'bm-flag', '<svg viewBox="0 0 24 24"><path d="M7.5 3h9v18l-4.5-3.6L7.5 21z"/></svg>');
+function repaintBM(book, ch, v) {
+  for (const ve of document.querySelectorAll(`.chapter[data-book="${book}"][data-ch="${ch}"] .verse[data-v="${v}"]`)) {
+    const f = ve.querySelector('.bm-flag');
+    if (hasBM(book, ch, v) && !f) ve.append(bmFlag());
+    else if (!hasBM(book, ch, v) && f) f.remove();
+  }
+}
 async function renderChapter(book, ch) {
   const el = h('article', 'chapter');
   el.dataset.book = book;
@@ -167,6 +185,7 @@ async function renderChapter(book, ch) {
     ve.dataset.v = v;
     const vn = h('span', 'vn', String(v));
     ve.append(vn);
+    if (hasBM(book, ch, v)) ve.append(bmFlag());
     const tagged = /\[[GH]\d+\]/.test(vt);
     const toks = tagged ? alignTokens(tokenize(vt), words[i]) : approxTokens(vt, kjvVerses[i], words[i]);
     let html = '';
@@ -961,7 +980,7 @@ async function show(book, ch, verse, opts = {}) {
   }
   const token = ++rendering;
   pos = { book, ch };
-  savePos();
+  if (!(resumeAt && !verse && resumeAt.book === book && resumeAt.ch === ch)) savePos();
   history.replaceState(null, '', `#/${book}/${ch}${verse ? '/' + verse : ''}`);
   setTitle(book, ch);
   const prev = step(book, ch, -1);
@@ -970,6 +989,20 @@ async function show(book, ch, verse, opts = {}) {
   if (token !== rendering) return;
   panes[1].replaceChildren(cur);
   panes[1].scrollTop = 0;
+  if (resumeAt && !verse && resumeAt.book === book && resumeAt.ch === ch) {
+    // fonts and images can still shift the layout, so settle on the spot again until the reader touches the page
+    const ra = resumeAt, pane = panes[1];
+    const put = () => { const ve = pane.querySelector(`.verse[data-v="${ra.v}"]`); if (ve) pane.scrollTop = Math.max(0, ve.offsetTop + ra.off); };
+    put();
+    let moved = false;
+    const stop = () => { moved = true; };
+    pane.addEventListener('pointerdown', stop, { once: true, passive: true });
+    pane.addEventListener('wheel', stop, { once: true, passive: true });
+    const again = () => { if (!moved && pane.firstChild?.dataset?.ch == ch) put(); };
+    document.fonts?.ready.then(again);
+    setTimeout(again, 350); setTimeout(again, 900);
+  }
+  resumeAt = null;
   pager.scrollLeft = pager.clientWidth;
   if (opts.fromRight != null) panes[1].animate([{ opacity: 0.4 }, { opacity: 1 }], { duration: 220, easing: 'ease-out' });
   showBar(true);
@@ -1069,6 +1102,12 @@ function settle() {
     .then((el) => { if (token === rendering) { panes[idx].replaceChildren(el); panes[idx].scrollTop = 0; } });
 }
 pager.addEventListener('scroll', onPagerScroll, { passive: true });
+{
+  let t = 0;
+  panes[1].addEventListener('scroll', () => { clearTimeout(t); t = setTimeout(saveScroll, 250); }, { passive: true });
+  addEventListener('pagehide', saveScroll);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) saveScroll(); });
+}
 if ('onscrollend' in window) pager.addEventListener('scrollend', () => { clearTimeout(settleTimer); settle(); });
 addEventListener('resize', () => { pager.scrollLeft = pager.clientWidth; });
 
@@ -1344,6 +1383,13 @@ pager.addEventListener('click', (e) => {
   if (jump) { focusVerse(+jump.dataset.jump, jump.closest('.pane'), true); return; }
   const go = e.target.closest('[data-go]');
   if (go) { pager.scrollTo({ left: go.dataset.go < 0 ? 0 : pager.clientWidth * 2, behavior: 'smooth' }); return; }
+  const bf = e.target.closest('.bm-flag');
+  if (bf) {
+    const bv = +bf.closest('.verse').dataset.v;
+    setBM(book, ch, bv, false); repaintBM(book, ch, bv);
+    toast('Bookmark removed', { label: 'Undo', fn: () => { setBM(book, ch, bv, true); repaintBM(book, ch, bv); } });
+    return;
+  }
   const mk = e.target.closest('.mark-read');
   const pn = e.target.closest('.plan-next');
   if (pn) { openUnit(pn._unit); return; }
@@ -1415,6 +1461,7 @@ function openVerseMenu(ve) {
       <button class="dot clear${cur ? '' : ' on'}" data-c="" aria-label="No highlight"></button></div>
     <div class="vm-actions">
       <button data-a="note"><svg viewBox="0 0 24 24"><path d="M5 4h14v12H9l-4 4z"/></svg>Note</button>
+      <button data-a="bm"><svg viewBox="0 0 24 24"><path d="M7.5 3h9v18l-4.5-3.6L7.5 21z"/></svg>${hasBM(book, ch, v) ? 'Unmark' : 'Bookmark'}</button>
       <button data-a="topic"><svg viewBox="0 0 24 24"><path d="M6 4h12v16l-6-4-6 4z"/></svg>Topic</button>
       <button data-a="il"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h10M4 17h7"/></svg>Interlinear</button>
       <button data-a="copy"><svg viewBox="0 0 24 24"><rect x="8" y="8" width="11" height="12" rx="2"/><path d="M5 15V5a1 1 0 0 1 1-1h9"/></svg>Copy</button>
@@ -1436,6 +1483,11 @@ function openVerseMenu(ve) {
       closeVerseMenu();
     };
   });
+  vmenu.querySelector('[data-a="bm"]').onclick = () => {
+    const on = !hasBM(book, ch, v);
+    setBM(book, ch, v, on); repaintBM(book, ch, v); closeVerseMenu();
+    toast(on ? 'Bookmarked' : 'Bookmark removed');
+  };
   vmenu.querySelector('[data-a="note"]').onclick = () => { closeVerseMenu(); openNotes(book, ch, v, true); };
   vmenu.querySelector('[data-a="topic"]').onclick = () => { closeVerseMenu(); openTopicPicker({ type: 'v', book, ch, v }); };
   vmenu.querySelector('[data-a="il"]').onclick = () => { closeVerseMenu(); showVerse(book, ch, v); };
@@ -1527,6 +1579,7 @@ function renderPanel() {
   if (panelTab === 'books') renderBooks();
   else if (panelTab === 'reading') renderTracker();
   else if (panelTab === 'study') renderStudy();
+  else if (panelTab === 'bookmarks') renderBookmarks();
   else if (panelTab === 'topics') renderTopics();
   else if (panelTab === 'prayers') renderPrayers();
   else if (panelTab === 'plans') renderPlans($('#book-list'));
@@ -1758,6 +1811,33 @@ async function renderLsTracker(list) {
 }
 
 // ---------- All notes ----------
+async function renderBookmarks() {
+  const list = $('#book-list');
+  list.replaceChildren();
+  const all = bookmarksList();
+  if (!all.length) {
+    list.append(h('div', 'empty', '<svg viewBox="0 0 24 24"><path d="M7.5 3h9v18l-4.5-3.6L7.5 21z"/></svg><p>Mark your place anywhere.</p><p class="sub">Hold a verse number and choose Bookmark. Tap its ribbon in the text to remove it.</p>'));
+    return;
+  }
+  list.append(h('div', 's-status', `${all.length} bookmark${all.length > 1 ? 's' : ''}`));
+  for (const b of all) {
+    if (!getBook(b.book)) continue;
+    const row = h('div', 'bm-row');
+    const go = h('button', 'bm-go', `<span class="bm-ref">${esc(refLabel(b.book, b.ch, b.v))}</span><span class="bm-txt"></span>`);
+    const del = h('button', 'bm-del', '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>');
+    del.setAttribute('aria-label', 'Remove bookmark');
+    row.append(go, del);
+    list.append(row);
+    verseContext(b.book, b.ch, b.v).then(({ verse }) => { $('.bm-txt', go).textContent = plainText(verse).replace(/\s+/g, ' ').trim(); }).catch(() => {});
+    go.onclick = () => { closePanel(booksPanel); show(b.book, b.ch, b.v); };
+    del.onclick = () => {
+      setBM(b.book, b.ch, b.v, false); repaintBM(b.book, b.ch, b.v);
+      row.classList.add('gone');
+      setTimeout(() => { if (panelTab === 'bookmarks' && booksPanel.classList.contains('on')) renderBookmarks(); }, 220);
+      toast('Bookmark removed', { label: 'Undo', fn: () => { setBM(b.book, b.ch, b.v, true); repaintBM(b.book, b.ch, b.v); if (panelTab === 'bookmarks') renderBookmarks(); } });
+    };
+  }
+}
 function renderAllNotes() {
   const list = $('#book-list');
   list.replaceChildren();
@@ -2073,6 +2153,7 @@ const PAGES = [
   { id: 'reading', tab: 'reading', title: 'Tracker', sub: 'Chapters you’ve read', icon: '<circle cx="12" cy="12" r="8"/><path d="M8.5 12.3l2.4 2.4 4.8-5"/>' },
   { id: 'plans', tab: 'plans', title: 'Plans', sub: 'Reading plans', icon: '<rect x="4" y="5.5" width="16" height="14.5" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4M8.5 14l2 2 4-4"/>' },
   { id: 'together', tab: 'together', title: 'Together', sub: 'Read a plan with others', icon: '<circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19c.6-3.3 2.8-5.2 5.5-5.2s4.9 1.9 5.5 5.2"/><circle cx="16.6" cy="9.3" r="2.6"/><path d="M15.4 13.9c2.6-.2 4.5 1.5 5.1 4.6"/>' },
+  { id: 'bookmarks', tab: 'bookmarks', title: 'Bookmarks', sub: 'Places you’ve marked', icon: '<path d="M7.5 3h9v18l-4.5-3.6L7.5 21z"/>' },
   { id: 'notes', tab: 'notes', title: 'Notes', sub: 'Your own comments', icon: '<path d="M5 4h14v12H9l-4 4z"/>' },
   { id: 'topics', tab: 'topics', title: 'Topics', sub: 'Verses gathered by theme', icon: '<path d="M6 4h12v16l-6-4-6 4z"/>' },
   { id: 'prayers', tab: 'prayers', title: 'Prayers', sub: 'Keep a prayer log', icon: '<path d="M12 3.5c2.6 3 4.6 5.6 4.6 8.7a4.6 4.6 0 0 1-9.2 0c0-1.6.6-3 1.6-4.3.3 1.4 1 2.3 2 2.7-.5-2.6.1-4.9 1-7.1z"/><path d="M6 20.5h12"/>' },
