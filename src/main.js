@@ -9,7 +9,7 @@ import {
 import { describeMorph } from './morph.js';
 import {
   COLORS, getVerseHL, setVerseHL, migrateVerseHL, getNotes, addNote, editNote, deleteNote, restoreNote, allNotes,
-  readDate, toggleRead, setReadMany, setLsReadMany, readCount, lsReadDate, toggleLsRead, lsReadCount, lsReadTotal, getLsHL, setLsHL, migrateLs, remapLs, topicsList, getTopic, createTopic, updateTopic, deleteTopic, restoreTopic, addToTopic, removeFromTopic, exportAll, importAll, fmtDate, hasBM, setBM, bookmarksList,
+  readDate, toggleRead, setReadMany, setLsReadMany, readCount, lsReadDate, toggleLsRead, lsReadCount, lsReadTotal, getLsHL, setLsHL, migrateLs, remapLs, topicsList, getTopic, createTopic, updateTopic, deleteTopic, restoreTopic, addToTopic, removeFromTopic, exportAll, importAll, fmtDate, hasBM, setBM, bookmarksList, lsBMFor, lsBMAt, setLsBM, lsBMList,
   prayersList, getPrayer, addPrayer, editPrayer, toggleAmen, deletePrayer, addPrayerNote, editPrayerNote, deletePrayerNote, onReadChange, lsSecDates, setLsSections, lsPartly,
   fnKey, getFnHL, setFnHL, xnotesList, getXNote, addXNote, editXNote, deleteXNote, restoreXNote, xnotesFor,
 } from './user.js';
@@ -536,7 +536,27 @@ function paintFn(item) {
     COLORS.forEach((x) => g.el.classList.toggle('hl-' + x, x === c));
   });
   paintXNotes(f.words, f.notes(), f.tx);
+  paintLsBM(item);
 }
+// Life-study bookmarks: a small ribbon after the marked words; tap removes it (with Undo)
+function paintLsBM(item) {
+  const f = item._fn;
+  item.querySelectorAll('.lsbm-flag').forEach((x) => x.remove());
+  if (!f?.bm) return;
+  for (const m of f.bm.list()) {
+    const last = f.words[Math.min(m.b, f.words.length - 1)];
+    if (!last) continue;
+    const btn = h('button', 'lsbm-flag', '<svg viewBox="0 0 24 24"><path d="M7.5 3h9v18l-4.5-3.6L7.5 21z"/></svg>');
+    btn.setAttribute('aria-label', 'Remove bookmark');
+    btn.onclick = (e) => {
+      e.preventDefault(); e.stopPropagation();
+      setLsBM(m.slug, m.n, m.a, m.b, '', '', false); paintLsBM(item);
+      toast('Bookmark removed', { label: 'Undo', fn: () => { setLsBM(m.slug, m.n, m.a, m.b, m.quote, m.title, true); paintLsBM(item); if (panelTab === 'bookmarks') renderBookmarks(); } });
+    };
+    last.after(btn);
+  }
+}
+const paintLsBM_all = () => { if (lsArt?.isConnected) paintLsBM(lsArt); };
 function fnFlash(item, a, b) {
   const ws = item._fn?.words || [];
   for (let i = a; i <= b; i++) ws[i]?.classList.add('flash');
@@ -550,7 +570,8 @@ let fnSel = null; // { item, a, b }
 let fnDrag = null, fnHoldDone = false, fnJustDragged = 0;
 const fnBar = h('div', 'sel-bar', `<div class="fb-colors"></div><div class="fb-actions">
   <button data-a="note"><svg viewBox="0 0 24 24"><path d="M5 4h14v12H9l-4 4z"/></svg>Note</button>
-  <button data-a="topic"><svg viewBox="0 0 24 24"><path d="M6 4h12v16l-6-4-6 4z"/></svg>Topic</button>
+  <button data-a="bm"><svg viewBox="0 0 24 24"><path d="M7.5 3h9v18l-4.5-3.6L7.5 21z"/></svg>Mark</button>
+  <button data-a="topic"><svg viewBox="0 0 24 24"><path d="M9.5 4L8 20M16 4l-1.5 16M5 9h15M4 15h15"/></svg>Topic</button>
   <button data-a="copy"><svg viewBox="0 0 24 24"><rect x="8" y="8" width="11" height="12" rx="2"/><path d="M5 15V5a1 1 0 0 1 1-1h9"/></svg><span>Copy</span></button>
   <button data-a="share"><svg viewBox="0 0 24 24"><path d="M12 15V4M8 8l4-4 4 4"/><path d="M6 11v8.5h12V11"/></svg>Share</button>
   <button data-a="done" class="fb-x" aria-label="Done"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`);
@@ -651,6 +672,7 @@ function fnShowBar() {
   box.querySelectorAll('[data-c]').forEach((b) => {
     b.onclick = () => { f.setHL(fnSel.a, fnSel.b, b.dataset.c || null); repaintFns(); fnClearSel(); };
   });
+  fnBar.querySelector('[data-a="bm"]').hidden = !f.bm;
   fnPaintSel();
   fnBar.classList.add('on');
   fnPlaceBar();
@@ -682,6 +704,13 @@ fnBar.querySelector('[data-a="note"]').onclick = () => {
   const f = fnSel.item._fn, { a, b } = fnSel, src = { ...fnSrc(), quote: fnSelText() };
   fnClearSel();
   if (f.note) f.note(a, b, src); else openXNote(src);
+};
+fnBar.querySelector('[data-a="bm"]').onclick = () => {
+  const item = fnSel.item, f = item._fn, { a, b } = fnSel;
+  const q = fnSelText().replace(/\s+/g, ' ').trim();
+  const r = f.bm.add(a, b, q);
+  fnClearSel(); paintLsBM(item);
+  toast(r ? 'Bookmarked' : 'Already bookmarked');
 };
 fnBar.querySelector('[data-a="topic"]').onclick = () => { openTopicPicker({ ...fnSrc(), text: fnSelText() }, fnClearSel); };
 fnBar.querySelector('[data-a="copy"]').onclick = async (e) => {
@@ -1815,11 +1844,28 @@ async function renderBookmarks() {
   const list = $('#book-list');
   list.replaceChildren();
   const all = bookmarksList();
-  if (!all.length) {
-    list.append(h('div', 'empty', '<svg viewBox="0 0 24 24"><path d="M7.5 3h9v18l-4.5-3.6L7.5 21z"/></svg><p>Mark your place anywhere.</p><p class="sub">Hold a verse number and choose Bookmark. Tap its ribbon in the text to remove it.</p>'));
+  const lsAll = lsBMList().sort((x, y) => y.at.localeCompare(x.at));
+  if (!all.length && !lsAll.length) {
+    list.append(h('div', 'empty', '<svg viewBox="0 0 24 24"><path d="M7.5 3h9v18l-4.5-3.6L7.5 21z"/></svg><p>Mark your place anywhere.</p><p class="sub">Hold a verse number and choose Bookmark, or select words in a Life-study message and tap Mark. Tap a ribbon in the text to remove it.</p>'));
     return;
   }
-  list.append(h('div', 's-status', `${all.length} bookmark${all.length > 1 ? 's' : ''}`));
+  const cnt = all.length + lsAll.length;
+  list.append(h('div', 's-status', `${cnt} bookmark${cnt > 1 ? 's' : ''}`));
+  for (const m of lsAll) {
+    const row = h('div', 'bm-row');
+    const go = h('button', 'bm-go', `<span class="bm-ref">${esc(m.title || 'Life-study')} · message ${m.n}</span><span class="bm-txt">${esc(m.quote || '')}</span>`);
+    const del = h('button', 'bm-del', '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>');
+    del.setAttribute('aria-label', 'Remove bookmark');
+    row.append(go, del);
+    list.append(row);
+    go.onclick = () => { openMessage(m.slug, m.n, { focus: m.a, to: m.b, w: 1 }); };
+    del.onclick = () => {
+      setLsBM(m.slug, m.n, m.a, m.b, '', '', false); paintLsBM_all();
+      row.classList.add('gone');
+      setTimeout(() => { if (panelTab === 'bookmarks' && booksPanel.classList.contains('on')) renderBookmarks(); }, 220);
+      toast('Bookmark removed', { label: 'Undo', fn: () => { setLsBM(m.slug, m.n, m.a, m.b, m.quote, m.title, true); paintLsBM_all(); if (panelTab === 'bookmarks') renderBookmarks(); } });
+    };
+  }
   for (const b of all) {
     if (!getBook(b.book)) continue;
     const row = h('div', 'bm-row');
@@ -3115,6 +3161,10 @@ function lsSetup(art, slug, n) {
     getHL: () => getLsHL(slug, n), setHL: (a, b, c) => setLsHL(slug, n, a, b, c), notes: () => xnotesFor('ls', `${slug}.${n}`),
     src: (a, b) => ({ type: 'ls', slug, n, a, b, w: 1, title: title() }),
     cite: () => `${title() || 'Life-study'}, message ${n}`,
+    bm: {
+      list: () => lsBMFor(slug, n),
+      add: (a, b, q) => { if (lsBMAt(slug, n, a)) return false; setLsBM(slug, n, a, b, q.length > 220 ? q.slice(0, 220) + '…' : q, title(), true); return true; },
+    },
   };
   art.classList.add('fn-sel-ok');
   lsArt = art;

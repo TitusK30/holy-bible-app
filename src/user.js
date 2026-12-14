@@ -1,7 +1,7 @@
 // On-device user data: highlights, notes, reading tracker. Stored in localStorage.
-const KEYS = { hl: 'u.highlights', notes: 'u.notes', read: 'u.read', lsread: 'u.lsread', topics: 'u.topics', lshl: 'u.lshl', lswhl: 'u.lswhl', prayers: 'u.prayers', plans: 'u.plans', lsprog: 'u.lsprog', streak: 'u.streak', together: 'u.together', fnhl: 'u.fnhl', xnotes: 'u.xnotes', lsfix: 'u.lsfix', vhl: 'u.vhl', bm: 'u.bm' };
+const KEYS = { hl: 'u.highlights', notes: 'u.notes', read: 'u.read', lsread: 'u.lsread', topics: 'u.topics', lshl: 'u.lshl', lswhl: 'u.lswhl', prayers: 'u.prayers', plans: 'u.plans', lsprog: 'u.lsprog', streak: 'u.streak', together: 'u.together', fnhl: 'u.fnhl', xnotes: 'u.xnotes', lsfix: 'u.lsfix', vhl: 'u.vhl', bm: 'u.bm', lsbm: 'u.lsbm' };
 const load = (k) => { try { return JSON.parse(localStorage.getItem(k) || '{}'); } catch { return {}; } };
-const store = { hl: load(KEYS.hl), notes: load(KEYS.notes), read: load(KEYS.read), lsread: load(KEYS.lsread), topics: load(KEYS.topics), lshl: load(KEYS.lshl), lswhl: load(KEYS.lswhl), prayers: load(KEYS.prayers), plans: load(KEYS.plans), lsprog: load(KEYS.lsprog), streak: load(KEYS.streak), together: load(KEYS.together), fnhl: load(KEYS.fnhl), xnotes: load(KEYS.xnotes), lsfix: load(KEYS.lsfix), vhl: load(KEYS.vhl), bm: load(KEYS.bm) };
+const store = { hl: load(KEYS.hl), notes: load(KEYS.notes), read: load(KEYS.read), lsread: load(KEYS.lsread), topics: load(KEYS.topics), lshl: load(KEYS.lshl), lswhl: load(KEYS.lswhl), prayers: load(KEYS.prayers), plans: load(KEYS.plans), lsprog: load(KEYS.lsprog), streak: load(KEYS.streak), together: load(KEYS.together), fnhl: load(KEYS.fnhl), xnotes: load(KEYS.xnotes), lsfix: load(KEYS.lsfix), vhl: load(KEYS.vhl), bm: load(KEYS.bm), lsbm: load(KEYS.lsbm) };
 // plans.js keeps its data here too, so Back up / Restore covers them
 export const getStore = (k) => store[k];
 export const saveStore = (k) => save(k);
@@ -345,6 +345,17 @@ export function bookmarksList() {
   return Object.entries(store.bm).map(([k, e]) => { const [book, ch, v] = k.split('.'); return { book, ch: +ch, v: +v, at: e.at || '' }; })
     .sort((a, b) => b.at.localeCompare(a.at));
 }
+
+// Life-study bookmarks: { "slug.n.a": { slug, n, a, b, quote, title, at } } (word range in the message)
+const lsbmKey = (slug, n, a) => `${slug}.${n}.${a}`;
+export const lsBMFor = (slug, n) => Object.values(store.lsbm).filter((x) => x.slug === slug && x.n === n);
+export const lsBMAt = (slug, n, a) => store.lsbm[lsbmKey(slug, n, a)] || null;
+export function setLsBM(slug, n, a, b, quote, title, on) {
+  const k = lsbmKey(slug, n, a);
+  if (on) store.lsbm[k] = { slug, n, a, b, quote, title, at: new Date().toISOString() }; else delete store.lsbm[k];
+  save('lsbm');
+}
+export const lsBMList = () => Object.values(store.lsbm);
 
 // Backup
 export function exportAll() {
