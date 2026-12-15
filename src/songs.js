@@ -133,7 +133,7 @@ export async function renderSongs(ctx) {
   }
   if (!list.isConnected || !list.classList.contains('songs-body')) return;
   if (state.open != null) return openSong(ctx, data, state.open);
-  setTitle('Songs');
+  setTitle('Hymns');
 
   const head = h('div', 'sg-head');
   const search = h('div', 'search-box sg-search', '<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><input type="text" placeholder="Title, lyrics or number" autocomplete="off" autocorrect="off" autocapitalize="off" enterkeyhint="search"><button class="clear-x" aria-label="Clear"><svg viewBox="0 0 24 24"><path d="M8 8l8 8M16 8l-8 8"/></svg></button>');
