@@ -79,21 +79,9 @@ function spread(ref, target) {
   for (const [pos, c] of ins) { out += p.slice(last, pos) + `[${c}]`; last = pos; }
   return out + p.slice(last);
 }
-// every stanza of a section gets chords: ones written in the song stay as they are,
-// the others borrow the chord pattern of the first chorded stanza of the same kind
+// chords appear only where Songbase wrote them (usually the first stanza and the chorus)
 export function withChords(secs) {
-  for (const sc of secs) {
-    const has = (st) => st.lines.some((l) => l.includes('['));
-    const chorded = sc.st.filter(has);
-    for (const st of sc.st) {
-      st.out = st.lines;
-      if (has(st) || !chorded.length) continue;
-      const ref = chorded.find((r) => r.chorus === st.chorus) || chorded[0];
-      const rm = ref.lines.map(chordMap);
-      st.out = st.lines.map((l, i) => spread(rm[i % rm.length], l));
-      st.inferred = true;
-    }
-  }
+  for (const sc of secs) for (const st of sc.st) st.out = st.lines;
   return secs;
 }
 
@@ -180,8 +168,7 @@ export async function renderSongs(ctx) {
   hBtn.onclick = () => { state.saved = !state.saved; pop.hidden = true; draw(); results(); };
   head.append(row, pop);
   const box = h('div', 'sg-list');
-  const foot = h('div', 'sg-foot', 'Songs from <b>Songbase</b> (songbase.life), used with permission.');
-  list.append(head, box, foot);
+  list.append(head, box);
   clr.classList.toggle('on', !!state.q);
 
   const rowOf = (s, snip) => {
@@ -277,13 +264,26 @@ function openSong(ctx, data, id) {
     <button class="sg-hrt${isFav(id) ? ' on' : ''}" aria-label="Save song">${HEART}</button>`);
   const body = h('div', 'sg-song');
   body.style.setProperty('--sgfs', ui.fs + 'px');
+  let tune = Math.max(0, secs.findIndex((x) => x.head));
   const paint = () => {
     const on = ui.chords && hasChords;
     body.classList.toggle('chords', on);
     body.replaceChildren();
     body.append(h('h2', 'sg-title', esc(s.title)));
-    for (const sc of secs) {
-      if (sc.head) body.append(h('div', 'sg-sec', esc(sc.head)));
+    const tunes = secs.filter((x) => x.head && (x.notes.length || x.st.length));
+    if (tunes.length > 1) {
+      const tabs = h('div', 'sg-tunes');
+      secs.forEach((sc, i) => {
+        if (!sc.head) return;
+        const b = h('button', `sg-tune${i === tune ? ' on' : ''}`, esc(sc.head));
+        b.onclick = () => { tune = i; paint(); };
+        tabs.append(b);
+      });
+      body.append(tabs);
+    }
+    secs.forEach((sc, i) => {
+      if (tunes.length > 1 && sc.head && i !== tune) return;
+      if (tunes.length <= 1 && sc.head) body.append(h('div', 'sg-sec', esc(sc.head)));
       if (sc.notes.length) body.append(h('div', 'sg-note', sc.notes.map(esc).join(' · ')));
       for (const st of sc.st) {
         const d = h('div', `sg-st${st.chorus ? ' chorus' : ''}`);
@@ -291,7 +291,7 @@ function openSong(ctx, data, id) {
         for (const l of st.out) d.append(h('div', 'sg-ln', lineHtml(l, on, esc)));
         body.append(d);
       }
-    }
+    });
     if (!hasChords) body.append(h('div', 'sg-note', 'No chords for this song.'));
   };
   const chBtn = bar.querySelector('.sg-ch');
