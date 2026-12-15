@@ -180,8 +180,10 @@ export async function renderSongs(ctx) {
 
   const rowOf = (s, snip) => {
     const b = h('button', 'sg-row');
-    const nums = `${s.hn ? `<span>H${s.hn}</span>` : ''}${s.bn ? `<span>B${s.bn}</span>` : ''}`;
-    b.innerHTML = `<span class="sg-num">${nums}</span><span class="sg-t"><b>${esc(s.title)}</b>${snip ? `<small>${snip}</small>` : ''}</span>${isFav(s.id) ? `<span class="sg-fav">${HEART}</span>` : ''}`;
+    // numbers show only when the filter is narrowed (not All): Hymnal -> H, Blue -> B, both -> both
+    const narrowed = !(ui.src.hymnal && ui.src.blue && ui.src.general) && !state.saved;
+    const nums = narrowed ? `${ui.src.hymnal && s.hn ? `<span>H${s.hn}</span>` : ''}${ui.src.blue && s.bn ? `<span>B${s.bn}</span>` : ''}` : '';
+    b.innerHTML = `${nums ? `<span class="sg-num">${nums}</span>` : ''}<span class="sg-t"><b>${esc(s.title)}</b>${snip ? `<small>${snip}</small>` : ''}</span>${isFav(s.id) ? `<span class="sg-fav">${HEART}</span>` : ''}`;
     b.onclick = () => { state.scroll = list.scrollTop; state.open = s.id; renderSongs(ctx); };
     return b;
   };
