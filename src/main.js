@@ -1009,7 +1009,7 @@ async function show(book, ch, verse, opts = {}) {
     if (bk.chapters === 1 && ch > 1 && !verse) verse = ch;
     ch = Math.min(Math.max(1, ch), bk.chapters);
   }
-  listenFrom = verse ? { book, ch, v: +verse } : null;
+  listenFrom = verse && opts.bm ? { book, ch, v: +verse } : null; // only a tap on a bookmark sets it
   const token = ++rendering;
   pos = { book, ch };
   if (!(resumeAt && !verse && resumeAt.book === book && resumeAt.ch === ch)) savePos();
@@ -1861,7 +1861,7 @@ async function renderBookmarks() {
     del.setAttribute('aria-label', 'Remove bookmark');
     row.append(go, del);
     list.append(row);
-    go.onclick = () => { openMessage(m.slug, m.n, { focus: m.a, to: m.b, w: 1 }); };
+    go.onclick = () => { openMessage(m.slug, m.n, { focus: m.a, to: m.b, w: 1, bm: 1 }); };
     del.onclick = () => {
       setLsBM(m.slug, m.n, m.a, m.b, '', '', false); paintLsBM_all();
       row.classList.add('gone');
@@ -1878,7 +1878,7 @@ async function renderBookmarks() {
     row.append(go, del);
     list.append(row);
     verseContext(b.book, b.ch, b.v).then(({ verse }) => { $('.bm-txt', go).textContent = plainText(verse).replace(/\s+/g, ' ').trim(); }).catch(() => {});
-    go.onclick = () => { closePanel(booksPanel); show(b.book, b.ch, b.v); };
+    go.onclick = () => { closePanel(booksPanel); show(b.book, b.ch, b.v, { bm: 1 }); };
     del.onclick = () => {
       setBM(b.book, b.ch, b.v, false); repaintBM(b.book, b.ch, b.v);
       row.classList.add('gone');
@@ -2614,7 +2614,8 @@ async function speakCurrent() {
   if (token !== pl.token) return;
   const verses = t.chapters[pl.ch - 1] || [];
   if (rangeOn() && pastRangeEnd()) return rangeDone();
-  if (pl.v > verses.length) return nextChapter(token);
+  if (pl.v > verses.length) { localStorage.removeItem('lastlisten'); return nextChapter(token); }
+  localStorage.setItem('lastlisten', JSON.stringify({ m: 'b', book: pl.book, ch: pl.ch, v: pl.v }));
   let text = plainText(verses[pl.v - 1]);
   if (pl.v === 1) text = `${getBook(pl.book).name}, chapter ${pl.ch}. ` + text;
   utter(text, token, () => { pl.v++; plPaint(); speakCurrent(); });
@@ -2627,7 +2628,8 @@ async function speakLs(token) {
     ss = plSents();
     if (!ss) { pl.playing = false; plPaint(); return; }
   }
-  if (pl.i >= ss.length) return nextMessage(token);
+  if (pl.i >= ss.length) { localStorage.removeItem('lastlisten'); return nextMessage(token); }
+  localStorage.setItem('lastlisten', JSON.stringify({ m: 'l', slug: pl.slug, n: pl.n, i: pl.i }));
   let text = speakable(ss[pl.i].textContent.trim());
   if (pl.i === 0) text = `${pl.title}. ` + text;
   if (!text) { pl.i++; return speakCurrent(); }
@@ -2717,12 +2719,14 @@ async function renderRange(box) {
     renderRange(box);
   }; });
 }
-function plOpen() { player.classList.add('on'); player.setAttribute('aria-hidden', 'false'); pl.playing = true; speakCurrent(); }
+function plOpen() { listenFrom = null; lsListenFrom = null; player.classList.add('on'); player.setAttribute('aria-hidden', 'false'); pl.playing = true; speakCurrent(); }
 function plStart() {
   if (!synth) { alert('Read aloud is not available on this device.'); return; }
   pl.on = true; pl.mode = 'bible'; pl.book = pos.book; pl.ch = pos.ch;
   const firstVisible = [...panes[1].querySelectorAll('.verse')].find((ve) => ve.getBoundingClientRect().bottom > 110);
   pl.v = firstVisible ? +firstVisible.dataset.v : 1;
+  const ll = JSON.parse(localStorage.getItem('lastlisten') || 'null');
+  if (ll?.m === 'b' && ll.book === pos.book && ll.ch === pos.ch && ll.v > 0) pl.v = ll.v;
   if (listenFrom && listenFrom.book === pos.book && listenFrom.ch === pos.ch) {
     const ve = panes[1].querySelector(`.verse[data-v="${listenFrom.v}"]`);
     const r = ve?.getBoundingClientRect();
@@ -2740,6 +2744,8 @@ async function plStartLs() {
   const ss = plSents() || [];
   const k = ss.findIndex((x) => x.getBoundingClientRect().bottom > top);
   pl.i = Math.max(0, k);
+  const ll = JSON.parse(localStorage.getItem('lastlisten') || 'null');
+  if (ll?.m === 'l' && ll.slug === lsCur.slug && ll.n === lsCur.n && ll.i < ss.length) pl.i = ll.i;
   if (lsListenFrom && lsListenFrom.slug === lsCur.slug && lsListenFrom.n === lsCur.n) {
     const w = lsBodyEl.querySelector(`.ls-text .fw[data-i="${lsListenFrom.a}"]`);
     const si = w ? ss.indexOf(w.closest('.s')) : -1;
@@ -2846,7 +2852,7 @@ async function openMessage(slug, n, opts = {}) {
   const b = lsBook(m, slug);
   if (!b) return;
   lsCur = { slug, n };
-  lsListenFrom = opts.focus != null && opts.w ? { slug, n, a: opts.focus } : null;
+  lsListenFrom = opts.focus != null && opts.w && opts.bm ? { slug, n, a: opts.focus } : null;
   if (pl.on && isLs() && !opts.keepAudio && (pl.slug !== slug || pl.n !== n)) plStop();
   hideLsBack();
   const sp = spans(m, slug, n);
