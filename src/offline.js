@@ -11,6 +11,7 @@ export const GROUPS = [
   ['notes', 'Footnotes & cross references', 'Every note for all 66 books', (f) => f.startsWith('notes/')],
   ['orig', 'Greek & Hebrew', 'Tap-a-word interlinear and lexicon', (f) => f.startsWith('orig/') || f.startsWith('lex/')],
   ['idx', 'Greek & Hebrew search', 'Search by original word', (f) => f.startsWith('idx/')],
+  ['songs', 'Songs', 'Hymnal and Blue Songbook, with chords', (f) => f === 'songs.json'],
   ['ls', 'Life-study', '1,984 messages', (f) => f === 'ls-map.json' || f === 'ls-sec.json' || f.startsWith('ls/')],
 ];
 const cacheFor = (f) => (f.startsWith('ls') ? 'ls-v1' : 'bible-data-v1');

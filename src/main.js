@@ -26,6 +26,8 @@ import { partLabel } from './plans.js';
 import { streakChips } from './streak.js';
 import { startTogether } from './together.js';
 import { swipeToDelete } from './swipe.js';
+import { renderSongs, resetSongs } from './songs.js';
+import './songs.css';
 import { initTogether, renderTogether, resetTogetherView, createWithPlan, openJoin, togetherEditing, stopTogether } from './together-view.js';
 
 const $ = (s, el = document) => el.querySelector(s);
@@ -1609,7 +1611,9 @@ function renderPanel() {
   $('#books-top').hidden = !(panelTab === 'books' || panelTab === 'study');
   $('#panel-streak').hidden = !['reading', 'books', 'study'].includes(panelTab);
   if (!$('#panel-streak').hidden) paintHeaderStreak();
+  $('#book-list').classList.remove('songs-body');
   if (panelTab === 'books') renderBooks();
+  else if (panelTab === 'songs') renderSongs({ list: $('#book-list'), h, esc, toast, setTitle: (t) => { $('#books-title').textContent = t; } });
   else if (panelTab === 'reading') renderTracker();
   else if (panelTab === 'study') renderStudy();
   else if (panelTab === 'bookmarks') renderBookmarks();
@@ -2200,6 +2204,7 @@ const PAGES = [
   { id: 'read', title: 'Read', icon: '<path d="M12 6.5C10.2 5.2 7.6 4.6 4 4.6v13.2c3.6 0 6.2.6 8 1.9 1.8-1.3 4.4-1.9 8-1.9V4.6c-3.6 0-6.2.6-8 1.9zM12 6.5v13.2"/>' },
   { id: 'books', tab: 'books', title: 'Bible', sub: 'Books and chapters', icon: '<rect x="4" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.6"/>' },
   { id: 'study', tab: 'study', title: 'Life-Study', sub: 'Messages by chapter', icon: '<path d="M6 4h9.5L19 7.5V20H6z"/><path d="M9 10h7M9 13.5h7M9 17h4.5"/>' },
+  { id: 'songs', tab: 'songs', title: 'Songs', sub: 'Hymnal and Blue Songbook', icon: '<path d="M9 17.5V5.5l10-2v12"/><circle cx="6.5" cy="17.5" r="2.5"/><circle cx="16.5" cy="15.5" r="2.5"/>' },
   { id: 'reading', tab: 'reading', title: 'Tracker', sub: 'Chapters you’ve read', icon: '<circle cx="12" cy="12" r="8"/><path d="M8.5 12.3l2.4 2.4 4.8-5"/>' },
   { id: 'plans', tab: 'plans', title: 'Plans', sub: 'Reading plans', icon: '<rect x="4" y="5.5" width="16" height="14.5" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4M8.5 14l2 2 4-4"/>' },
   { id: 'together', tab: 'together', title: 'Together', sub: 'Connect with others', icon: '<circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19c.6-3.3 2.8-5.2 5.5-5.2s4.9 1.9 5.5 5.2"/><circle cx="16.6" cy="9.3" r="2.6"/><path d="M15.4 13.9c2.6-.2 4.5 1.5 5.1 4.6"/>' },
@@ -2277,6 +2282,7 @@ function goPage(id) {
   if (id === 'study' && lsPanel.classList.contains('on')) { lsToList(); return; }
   if (id === 'search') return instantOpen(searchPanel, () => openSearch());
   if (id === 'settings') return instantOpen(setPanel, openSettings);
+  if (id === 'songs') resetSongs();
   if (id === 'plans') resetPlansView();
   if (id === 'together') resetTogetherView();
   if (booksPanel.classList.contains('on')) {

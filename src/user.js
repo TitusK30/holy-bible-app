@@ -1,7 +1,7 @@
 // On-device user data: highlights, notes, reading tracker. Stored in localStorage.
-const KEYS = { hl: 'u.highlights', notes: 'u.notes', read: 'u.read', lsread: 'u.lsread', topics: 'u.topics', lshl: 'u.lshl', lswhl: 'u.lswhl', prayers: 'u.prayers', plans: 'u.plans', lsprog: 'u.lsprog', streak: 'u.streak', together: 'u.together', fnhl: 'u.fnhl', xnotes: 'u.xnotes', lsfix: 'u.lsfix', vhl: 'u.vhl', bm: 'u.bm', lsbm: 'u.lsbm' };
+const KEYS = { hl: 'u.highlights', notes: 'u.notes', read: 'u.read', lsread: 'u.lsread', topics: 'u.topics', lshl: 'u.lshl', lswhl: 'u.lswhl', prayers: 'u.prayers', plans: 'u.plans', lsprog: 'u.lsprog', streak: 'u.streak', together: 'u.together', fnhl: 'u.fnhl', xnotes: 'u.xnotes', lsfix: 'u.lsfix', vhl: 'u.vhl', bm: 'u.bm', lsbm: 'u.lsbm', songfav: 'u.songfav' };
 const load = (k) => { try { return JSON.parse(localStorage.getItem(k) || '{}'); } catch { return {}; } };
-const store = { hl: load(KEYS.hl), notes: load(KEYS.notes), read: load(KEYS.read), lsread: load(KEYS.lsread), topics: load(KEYS.topics), lshl: load(KEYS.lshl), lswhl: load(KEYS.lswhl), prayers: load(KEYS.prayers), plans: load(KEYS.plans), lsprog: load(KEYS.lsprog), streak: load(KEYS.streak), together: load(KEYS.together), fnhl: load(KEYS.fnhl), xnotes: load(KEYS.xnotes), lsfix: load(KEYS.lsfix), vhl: load(KEYS.vhl), bm: load(KEYS.bm), lsbm: load(KEYS.lsbm) };
+const store = { hl: load(KEYS.hl), notes: load(KEYS.notes), read: load(KEYS.read), lsread: load(KEYS.lsread), topics: load(KEYS.topics), lshl: load(KEYS.lshl), lswhl: load(KEYS.lswhl), prayers: load(KEYS.prayers), plans: load(KEYS.plans), lsprog: load(KEYS.lsprog), streak: load(KEYS.streak), together: load(KEYS.together), fnhl: load(KEYS.fnhl), xnotes: load(KEYS.xnotes), lsfix: load(KEYS.lsfix), vhl: load(KEYS.vhl), bm: load(KEYS.bm), lsbm: load(KEYS.lsbm), songfav: load(KEYS.songfav) };
 // plans.js keeps its data here too, so Back up / Restore covers them
 export const getStore = (k) => store[k];
 export const saveStore = (k) => save(k);
@@ -359,7 +359,7 @@ export const lsBMList = () => Object.values(store.lsbm);
 
 // Backup
 // Plain localStorage keys kept in the backup too (settings, reading position, small "seen" markers)
-const EXTRA = { settings: 'settings', pos: 'pos', votdSeen: 'votdSeen', streakSeen: 'streak-seen' };
+const EXTRA = { settings: 'settings', pos: 'pos', votdSeen: 'votdSeen', streakSeen: 'streak-seen', songsUi: 'songsUi' };
 let restoreHook = null;
 export const onRestore = (fn) => { restoreHook = fn; };
 export function exportAll() {
