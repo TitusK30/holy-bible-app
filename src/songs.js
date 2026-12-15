@@ -97,7 +97,7 @@ function lineHtml(line, chords, esc) {
   }
   pieces.push([pend, line.slice(last)]);
   let html = '', word = '', pc = '';
-  const seg = (c, t) => `<span class="sg"><i class="c">${esc(c)}</i><span class="t">${esc(t)}</span></span>`;
+  const seg = (c, t) => `<span class="sg"><i class="c">${esc(c)}</i><span class="t">${t ? esc(t) : '&#8203;'}</span></span>`;
   const close = () => { if (word) html += `<span class="w">${word}</span>`; word = ''; };
   for (const [c, t] of pieces) {
     let carry = c || pc; pc = '';
