@@ -260,7 +260,7 @@ function openSong(ctx, data, id) {
   const bar = h('div', 'sg-bar', `<button class="icon-btn sg-back" aria-label="Back to songs"><svg viewBox="0 0 24 24"><path d="M19 12H5.5M11 6l-6 6 6 6"/></svg></button>
     <div class="sg-bt"><b>${esc(s.title)}</b><small>${esc(nums)}</small></div>
     <button class="sg-ch${ui.chords && hasChords ? ' on' : ''}" aria-pressed="${ui.chords && hasChords}"${hasChords ? '' : ' disabled'}>Chords</button>
-    <button class="sg-pl${ui.play ? ' on' : ''}" aria-label="Guitar mode: compact view" aria-pressed="${ui.play}"><svg viewBox="0 0 24 24"><path d="M9 6.5l1.5 1.5M13 4l2 2M15.5 4.5l4 4M17 6l-5.5 5.5"/><path d="M10.5 9.8c-1.6-.9-3.5-.2-4.2 1.4-.4 1-1.4 1.5-2.2 1.9-1.6.8-1.5 3 0 4.3 1.3 1.2 3 2.6 4.6 2.6 2.5 0 4.2-1.7 4.6-3.6.2-1 .9-1.5.8-3.2z"/></svg></button>
+    <button class="sg-pl${ui.play ? ' on' : ''}" aria-label="Guitar mode: compact view" aria-pressed="${ui.play}"><svg viewBox="0 0 24 24"><path d="M9 17.5V6.5l10-2v11"/><circle cx="6.5" cy="17.5" r="2.5"/><circle cx="16.5" cy="15.5" r="2.5"/><path d="M9 10l10-2"/></svg></button>
     <button class="sg-sz" aria-label="Text size"><span>A</span><b>A</b></button>
     <button class="sg-hrt${isFav(id) ? ' on' : ''}" aria-label="Save song">${HEART}</button>`);
   const body = h('div', 'sg-song');
@@ -274,6 +274,7 @@ function openSong(ctx, data, id) {
     body.classList.toggle('play', !!ui.play);
     body.replaceChildren();
     if (!ui.play) body.append(h('h2', 'sg-title', esc(s.title)));
+    if (!ui.play && nums) body.append(h('div', 'sg-meta', esc(nums)));
     const tunes = secs.filter((x) => x.head && (x.notes.length || x.st.length));
     if (tunes.length > 1) {
       // one button: shows the tune you are on; tap to switch to the next one

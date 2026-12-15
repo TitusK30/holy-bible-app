@@ -109,3 +109,52 @@
 /* guitar mode: phrases flow side by side to use the full width (chords stay over their words) */
 .sg-song.play .sg-ln { display: inline-block; vertical-align: bottom; margin-right: 1.1em; min-height: 0; }
 .sg-song.play.chords .sg-ln { margin-bottom: 0.25em; padding-top: 0.05em; }
+
+/* ===== calm polish (visual only) ===== */
+.sg-head { padding: 10px 16px 12px; gap: 0; border-bottom: none; background: linear-gradient(var(--bg) 82%, transparent); }
+.sg-hrow { gap: 10px; }
+.sg-search { background: var(--bg-2); border: none; border-radius: 16px; height: 44px; }
+.sg-search input { font-size: 16.5px; }
+.sg-ic { width: 44px; height: 44px; border-radius: 50%; background: var(--bg-2); color: var(--ink-3); }
+.sg-ic.on { color: var(--accent); background: var(--accent-soft); }
+.sg-ic svg { width: 20px; height: 20px; stroke-width: 1.6; }
+.sg-pop { margin-top: 8px; width: 244px; padding: 8px; border-radius: 20px; border: none; box-shadow: 0 14px 40px rgba(0,0,0,0.22), 0 0 0 0.5px var(--line); animation: sgIn .16s ease-out; transform-origin: top right; }
+@keyframes sgIn { from { opacity: 0; transform: scale(.94) translateY(-4px); } }
+.sg-chk { padding: 12px; border-radius: 12px; font-size: 16px; }
+.sg-chk i { width: 22px; height: 22px; border-radius: 50%; border-width: 1.6px; }
+.sg-chk input:checked + i::after { width: 5px; height: 9px; }
+.sg-count { padding: 4px 24px 8px; font-size: 12.5px; letter-spacing: .02em; }
+.sg-list { padding: 0 10px; }
+.sg-row { gap: 12px; padding: 13px 12px; border-bottom: none; border-radius: 14px; position: relative; }
+.sg-row::after { content: ''; position: absolute; left: 76px; right: 12px; bottom: 0; height: 0.5px; background: var(--line); }
+.sg-row:active { background: var(--bg-2); }
+.sg-num { flex: 0 0 52px; gap: 3px; font-size: 11.5px; font-weight: 600; letter-spacing: .02em; }
+.sg-num span { padding: 2px 8px; border-radius: 9px; background: var(--accent-soft); color: var(--accent); }
+.sg-num span + span { background: color-mix(in srgb, var(--gold) 14%, transparent); color: var(--gold); }
+.sg-t b { font-size: 18.5px; font-weight: 450; line-height: 1.28; }
+.sg-t small { font-size: 12.5px; opacity: .85; }
+.sg-fav { width: 16px; height: 16px; opacity: .9; }
+/* reader */
+.sg-bar { gap: 2px; padding: 8px 10px 8px 4px; border-bottom: none; background: color-mix(in srgb, var(--bg) 88%, transparent); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+.sg-bt b { font-size: 15px; font-weight: 450; }
+.sg-bt small { font-size: 11px; letter-spacing: .02em; }
+.sg-ch { height: 34px; padding: 0 14px; border-radius: 17px; font-size: 13.5px; background: transparent; color: var(--ink-3); border: 1.2px solid var(--line); }
+.sg-ch.on { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
+.sg-pl, .sg-sz, .sg-hrt { width: 38px; height: 38px; border-radius: 50%; color: var(--ink-3); }
+.sg-pl.on, .sg-sz.on { background: var(--accent-soft); color: var(--accent); }
+.sg-hrt.on { color: var(--accent); }
+.sg-zoom { top: 54px; border: none; box-shadow: 0 12px 34px rgba(0,0,0,0.2), 0 0 0 0.5px var(--line); animation: sgIn .16s ease-out; }
+.sg-fit { background: var(--accent-soft); }
+.sg-song { padding: 8px 24px 56px; }
+.sg-title { font-size: 1.45em; font-weight: 450; margin: 10px 0 4px; line-height: 1.2; letter-spacing: -.005em; }
+.sg-meta { font: 500 11.5px var(--ui); letter-spacing: .09em; text-transform: uppercase; color: var(--ink-3); margin: 0 0 20px; }
+.sg-tune { padding: 9px 14px; border-radius: 14px; font-size: 11.5px; background: color-mix(in srgb, var(--gold) 11%, transparent); border: none; color: var(--gold); }
+.sg-tune.on { background: color-mix(in srgb, var(--gold) 16%, transparent); color: var(--gold); }
+.sg-tune svg { opacity: .8; }
+.sg-note { font-size: 12.5px; color: var(--ink-3); }
+.sg-st { margin-bottom: 1.25em; }
+.sg-lab { color: var(--ink-3); font-weight: 500; opacity: .75; }
+.sg-st.chorus { border-left-width: 2px; border-left-color: color-mix(in srgb, var(--accent) 28%, transparent); }
+.sg .c { font-weight: 600; opacity: .92; }
+.sg-song.play { padding: 6px 16px 40px; }
+.sg-song.play .sg-st { margin-bottom: .5em; }
