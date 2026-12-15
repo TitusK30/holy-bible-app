@@ -106,3 +106,6 @@
 .sg-song.play.chords .sg-ln { padding: 0.02em 0; margin-bottom: 0.08em; }
 .sg-song.play .sg .c { font-size: 0.7em; min-height: 1.1em; line-height: 1.1; }
 .sg-song.play .sg .t { line-height: 1.2; }
+/* guitar mode: phrases flow side by side to use the full width (chords stay over their words) */
+.sg-song.play .sg-ln { display: inline-block; vertical-align: bottom; margin-right: 1.1em; min-height: 0; }
+.sg-song.play.chords .sg-ln { margin-bottom: 0.25em; padding-top: 0.05em; }
