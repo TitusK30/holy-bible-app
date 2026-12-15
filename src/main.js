@@ -43,6 +43,8 @@ const saveSettings = () => localStorage.setItem('settings', JSON.stringify(setti
 let pos = JSON.parse(localStorage.getItem('pos') || 'null') || { book: 'Jhn', ch: 1 };
 const savePos = () => localStorage.setItem('pos', JSON.stringify(pos));
 // Resume: remember the verse at the top of the screen (plus how far into it) so the app reopens on the same line.
+let listenFrom = null; // where a bookmark/jump landed: audio starts there while it is still on screen
+let lsListenFrom = null;
 let resumeAt = pos.rv ? { book: pos.book, ch: pos.ch, v: pos.rv, off: pos.ro || 0 } : null;
 function saveScroll() {
   if (resumeAt) return; // still restoring
@@ -1007,6 +1009,7 @@ async function show(book, ch, verse, opts = {}) {
     if (bk.chapters === 1 && ch > 1 && !verse) verse = ch;
     ch = Math.min(Math.max(1, ch), bk.chapters);
   }
+  listenFrom = verse ? { book, ch, v: +verse } : null;
   const token = ++rendering;
   pos = { book, ch };
   if (!(resumeAt && !verse && resumeAt.book === book && resumeAt.ch === ch)) savePos();
@@ -1134,8 +1137,8 @@ pager.addEventListener('scroll', onPagerScroll, { passive: true });
 {
   let t = 0;
   panes[1].addEventListener('scroll', () => { clearTimeout(t); t = setTimeout(saveScroll, 250); }, { passive: true });
-  addEventListener('pagehide', saveScroll);
-  document.addEventListener('visibilitychange', () => { if (document.hidden) saveScroll(); });
+  addEventListener('pagehide', () => { saveScroll(); saveLsPos(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { saveScroll(); saveLsPos(); } });
 }
 if ('onscrollend' in window) pager.addEventListener('scrollend', () => { clearTimeout(settleTimer); settle(); });
 addEventListener('resize', () => { pager.scrollLeft = pager.clientWidth; });
@@ -2442,6 +2445,15 @@ function parseHash() {
   if (!getBook(pos.book)) pos = { book: 'Jhn', ch: 1 };
   const hp = parseHash();
   await show(hp?.book || pos.book, hp?.ch || pos.ch, hp?.v);
+  try {
+    const lp = JSON.parse(localStorage.getItem('lspos') || 'null');
+    if (lp && lp.slug && !hp?.v) {
+      lsPanel.classList.add('instant');
+      lsResumeBlock = true;
+      await openMessage(lp.slug, lp.n, { resume: lp });
+      setTimeout(() => { lsResumeBlock = false; lsPanel.classList.remove('instant'); }, 1000);
+    }
+  } catch { lsResumeBlock = false; }
   autoSync();
   paintHeaderStreak();
   // newer data files arrived (a new build): reload the chapter on screen if the reader is at its top
@@ -2504,6 +2516,20 @@ function maybeDailyVerse() {
 const lsPanel = $('#ls-panel');
 const lsBodyEl = $('#ls-body');
 let lsCur = null;
+// ---------- Resume: only the Bible reader or a Life-study message is restored on reopen ----------
+let lsResumeBlock = false; // true until the saved message has finished restoring
+function saveLsPos() {
+  if (!lsPanel.classList.contains('on') || !lsCur || lsResumeBlock) { if (!lsPanel.classList.contains('on')) localStorage.removeItem('lspos'); return; }
+  const art = $('.ls-text', lsBodyEl);
+  if (!art) return;
+  const top = lsBodyEl.getBoundingClientRect().top;
+  let hit = null;
+  for (const el of art.querySelectorAll('.s')) { if (el.getBoundingClientRect().bottom > top + 70) { hit = el; break; } }
+  localStorage.setItem('lspos', JSON.stringify({ slug: lsCur.slug, n: lsCur.n, i: hit ? +hit.dataset.i : 0, o: hit ? Math.round(top - hit.getBoundingClientRect().top) : 0 }));
+}
+lsBodyEl.addEventListener('scroll', () => { clearTimeout(lsBodyEl._t); lsBodyEl._t = setTimeout(saveLsPos, 250); }, { passive: true });
+new MutationObserver(() => { if (!lsPanel.classList.contains('on')) localStorage.removeItem('lspos'); else saveLsPos(); }).observe(lsPanel, { attributes: true, attributeFilter: ['class'] });
+
 // One player for the Bible (verse by verse) and for Life-study messages (sentence by sentence).
 const player = $('#player');
 const synth = window.speechSynthesis;
@@ -2697,6 +2723,11 @@ function plStart() {
   pl.on = true; pl.mode = 'bible'; pl.book = pos.book; pl.ch = pos.ch;
   const firstVisible = [...panes[1].querySelectorAll('.verse')].find((ve) => ve.getBoundingClientRect().bottom > 110);
   pl.v = firstVisible ? +firstVisible.dataset.v : 1;
+  if (listenFrom && listenFrom.book === pos.book && listenFrom.ch === pos.ch) {
+    const ve = panes[1].querySelector(`.verse[data-v="${listenFrom.v}"]`);
+    const r = ve?.getBoundingClientRect();
+    if (r && r.bottom > 56 && r.top < innerHeight) pl.v = listenFrom.v;
+  }
   pl.left = settings.chapters || 1;
   plOpen();
 }
@@ -2709,6 +2740,12 @@ async function plStartLs() {
   const ss = plSents() || [];
   const k = ss.findIndex((x) => x.getBoundingClientRect().bottom > top);
   pl.i = Math.max(0, k);
+  if (lsListenFrom && lsListenFrom.slug === lsCur.slug && lsListenFrom.n === lsCur.n) {
+    const w = lsBodyEl.querySelector(`.ls-text .fw[data-i="${lsListenFrom.a}"]`);
+    const si = w ? ss.indexOf(w.closest('.s')) : -1;
+    const r = w?.getBoundingClientRect();
+    if (si >= 0 && r.bottom > lsBodyEl.getBoundingClientRect().top && r.top < innerHeight) pl.i = si;
+  }
   pl.left = settings.lsMsgs || 1;
   plOpen();
 }
@@ -2809,6 +2846,7 @@ async function openMessage(slug, n, opts = {}) {
   const b = lsBook(m, slug);
   if (!b) return;
   lsCur = { slug, n };
+  lsListenFrom = opts.focus != null && opts.w ? { slug, n, a: opts.focus } : null;
   if (pl.on && isLs() && !opts.keepAudio && (pl.slug !== slug || pl.n !== n)) plStop();
   hideLsBack();
   const sp = spans(m, slug, n);
@@ -2849,6 +2887,17 @@ async function openMessage(slug, n, opts = {}) {
     lsBodyEl.append(slot);
     paintLsPlanSlot(slot, slug, n);
     if (opts.part) markPart(opts.part);
+    if (opts.resume) {
+      const ra = opts.resume;
+      const put = () => { const el = lsBodyEl.querySelector(`.ls-text .s[data-i="${ra.i}"]`); if (el) lsBodyEl.scrollTop = Math.max(0, lsBodyEl.scrollTop + el.getBoundingClientRect().top - lsBodyEl.getBoundingClientRect().top + ra.o); };
+      put();
+      let moved = false;
+      const stop = () => { moved = true; };
+      lsBodyEl.addEventListener('pointerdown', stop, { once: true, passive: true });
+      lsBodyEl.addEventListener('wheel', stop, { once: true, passive: true });
+      const again = () => { if (!moved && lsCur?.slug === slug && lsCur.n === n) put(); };
+      document.fonts?.ready.then(again); setTimeout(again, 350); setTimeout(again, 900);
+    }
   } catch {
     lsBodyEl.innerHTML = '<div class="ls-load">This message could not be loaded. Check your connection and try again.</div>';
   }
