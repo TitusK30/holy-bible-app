@@ -272,14 +272,11 @@ function openSong(ctx, data, id) {
     body.append(h('h2', 'sg-title', esc(s.title)));
     const tunes = secs.filter((x) => x.head && (x.notes.length || x.st.length));
     if (tunes.length > 1) {
-      const tabs = h('div', 'sg-tunes');
-      secs.forEach((sc, i) => {
-        if (!sc.head) return;
-        const b = h('button', `sg-tune${i === tune ? ' on' : ''}`, esc(sc.head));
-        b.onclick = () => { tune = i; paint(); };
-        tabs.append(b);
-      });
-      body.append(tabs);
+      // one button: shows the tune you are on; tap to switch to the next one
+      const ids = secs.map((x, i) => (x.head ? i : -1)).filter((i) => i >= 0);
+      const b = h('button', 'sg-tune on', `<span>${esc(secs[tune].head)}</span><svg viewBox="0 0 24 24"><path d="M7 9h11l-3-3M17 15H6l3 3"/></svg>`);
+      b.onclick = () => { tune = ids[(ids.indexOf(tune) + 1) % ids.length]; paint(); };
+      body.append(h('div', 'sg-tunes')); body.lastChild.append(b);
     }
     secs.forEach((sc, i) => {
       if (tunes.length > 1 && sc.head && i !== tune) return;
