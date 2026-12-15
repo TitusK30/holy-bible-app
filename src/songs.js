@@ -5,7 +5,7 @@ import { dataFetch } from './offline.js';
 import { getStore, saveStore } from './user.js';
 
 const UI_KEY = 'songsUi'; // { chords, fs, src } -- also in the backup (EXTRA in user.js)
-const ui = { chords: true, fs: 19, src: { hymnal: true, blue: true, general: true }, ...(() => { try { return JSON.parse(localStorage.getItem(UI_KEY)) || {}; } catch { return {}; } })() };
+const ui = { chords: true, fs: 19, pfs: 15, play: false, src: { hymnal: true, blue: true, general: true }, ...(() => { try { return JSON.parse(localStorage.getItem(UI_KEY)) || {}; } catch { return {}; } })() };
 const saveUi = () => { try { localStorage.setItem(UI_KEY, JSON.stringify(ui)); } catch {} };
 
 let dataP = null;
@@ -87,7 +87,7 @@ export function withChords(secs) {
 
 // one line as chord-over-lyric segments; words never break in the middle
 function lineHtml(line, chords, esc) {
-  if (!chords) return esc(plain(line));
+  if (!chords || !line.includes('[')) return esc(plain(line));
   const pieces = []; // [chord, text]
   let last = 0, pend = '';
   for (const m of line.matchAll(CH)) {
@@ -260,16 +260,20 @@ function openSong(ctx, data, id) {
   const bar = h('div', 'sg-bar', `<button class="icon-btn sg-back" aria-label="Back to songs"><svg viewBox="0 0 24 24"><path d="M19 12H5.5M11 6l-6 6 6 6"/></svg></button>
     <div class="sg-bt"><b>${esc(s.title)}</b><small>${esc(nums)}</small></div>
     <button class="sg-ch${ui.chords && hasChords ? ' on' : ''}" aria-pressed="${ui.chords && hasChords}"${hasChords ? '' : ' disabled'}>Chords</button>
+    <button class="sg-pl${ui.play ? ' on' : ''}" aria-label="Guitar mode: compact view" aria-pressed="${ui.play}"><svg viewBox="0 0 24 24"><path d="M9 6.5l1.5 1.5M13 4l2 2M15.5 4.5l4 4M17 6l-5.5 5.5"/><path d="M10.5 9.8c-1.6-.9-3.5-.2-4.2 1.4-.4 1-1.4 1.5-2.2 1.9-1.6.8-1.5 3 0 4.3 1.3 1.2 3 2.6 4.6 2.6 2.5 0 4.2-1.7 4.6-3.6.2-1 .9-1.5.8-3.2z"/></svg></button>
     <button class="sg-sz" aria-label="Text size"><span>A</span><b>A</b></button>
     <button class="sg-hrt${isFav(id) ? ' on' : ''}" aria-label="Save song">${HEART}</button>`);
   const body = h('div', 'sg-song');
-  body.style.setProperty('--sgfs', ui.fs + 'px');
+  const sizeKey = () => (ui.play ? 'pfs' : 'fs');
+  const applySize = () => body.style.setProperty('--sgfs', ui[sizeKey()] + 'px');
+  applySize();
   let tune = Math.max(0, secs.findIndex((x) => x.head));
   const paint = () => {
     const on = ui.chords && hasChords;
     body.classList.toggle('chords', on);
+    body.classList.toggle('play', !!ui.play);
     body.replaceChildren();
-    body.append(h('h2', 'sg-title', esc(s.title)));
+    if (!ui.play) body.append(h('h2', 'sg-title', esc(s.title)));
     const tunes = secs.filter((x) => x.head && (x.notes.length || x.st.length));
     if (tunes.length > 1) {
       // one button: shows the tune you are on; tap to switch to the next one
@@ -281,7 +285,8 @@ function openSong(ctx, data, id) {
     secs.forEach((sc, i) => {
       if (tunes.length > 1 && sc.head && i !== tune) return;
       if (tunes.length <= 1 && sc.head) body.append(h('div', 'sg-sec', esc(sc.head)));
-      if (sc.notes.length) body.append(h('div', 'sg-note', sc.notes.map(esc).join(' · ')));
+      const nts = ui.play ? sc.notes.filter((n) => /capo/i.test(n)) : sc.notes;
+      if (nts.length) body.append(h('div', 'sg-note', nts.map(esc).join(' · ')));
       for (const st of sc.st) {
         const d = h('div', `sg-st${st.chorus ? ' chorus' : ''}`);
         if (st.label) d.append(h('span', 'sg-lab', esc(st.label)));
@@ -300,13 +305,28 @@ function openSong(ctx, data, id) {
     paint();
     list.scrollTop = frac * Math.max(1, list.scrollHeight - list.clientHeight);
   };
-  const zoom = h('div', 'sg-zoom', '<span class="s">A</span><input type="range" min="14" max="34" step="0.5" aria-label="Text size"><span class="l">A</span>');
+  const zoom = h('div', 'sg-zoom', '<span class="s">A</span><input type="range" min="10" max="34" step="0.5" aria-label="Text size"><span class="l">A</span>');
   zoom.hidden = true;
+  zoom.insertAdjacentHTML('beforeend', '<button class="sg-fit">Fit</button>');
   const rg = zoom.querySelector('input');
-  rg.value = ui.fs;
-  const fill = () => rg.style.setProperty('--p', ((rg.value - 14) / 20 * 100) + '%');
+  rg.value = ui[sizeKey()];
+  const fill = () => rg.style.setProperty('--p', ((rg.value - 10) / 24 * 100) + '%');
   fill();
-  rg.oninput = () => { ui.fs = +rg.value; fill(); body.style.setProperty('--sgfs', ui.fs + 'px'); };
+  rg.oninput = () => { ui[sizeKey()] = +rg.value; fill(); applySize(); };
+  // Fit: the biggest text size at which the whole song fits on one screen (guitar mode)
+  zoom.querySelector('.sg-fit').onclick = () => {
+    const room = () => list.clientHeight - bar.offsetHeight - 6;
+    let lo = 12, hi = 28;
+    for (let i = 0; i < 7; i++) { const mid = (lo + hi) / 2; body.style.setProperty('--sgfs', mid + 'px'); if (body.offsetHeight <= room()) lo = mid; else hi = mid; }
+    ui[sizeKey()] = Math.round(lo * 2) / 2; rg.value = ui[sizeKey()]; fill(); applySize(); saveUi(); list.scrollTop = 0; zoom.hidden = true; bar.querySelector('.sg-sz').classList.remove('on');
+  };
+  const plBtn = bar.querySelector('.sg-pl');
+  plBtn.onclick = () => {
+    ui.play = !ui.play; saveUi(); plBtn.classList.toggle('on', ui.play); plBtn.setAttribute('aria-pressed', String(ui.play));
+    zoom.classList.toggle('play', ui.play); rg.value = ui[sizeKey()]; fill(); applySize(); paint(); list.scrollTop = 0;
+    ctx.toast?.(ui.play ? 'Guitar mode: compact, tap Aa then Fit to fit the song on one screen' : 'Reading mode');
+  };
+  zoom.classList.toggle('play', !!ui.play);
   rg.onchange = saveUi;
   const szBtn = bar.querySelector('.sg-sz');
   szBtn.onclick = () => { zoom.hidden = !zoom.hidden; szBtn.classList.toggle('on', !zoom.hidden); };
