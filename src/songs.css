@@ -158,3 +158,10 @@
 .sg .c { font-weight: 600; opacity: .92; }
 .sg-song.play { padding: 6px 16px 40px; }
 .sg-song.play .sg-st { margin-bottom: .5em; }
+
+/* tune: a small faint pill hugging its word */
+.sg-tunes { display: block; margin: 2px 0 10px; }
+.sg-tune { display: inline-flex; width: auto; flex: none; gap: 6px; padding: 3px 10px; border-radius: 999px; font-size: 10.5px; letter-spacing: .07em; background: color-mix(in srgb, var(--gold) 9%, transparent); color: var(--gold); opacity: .9; }
+.sg-tune.on { background: color-mix(in srgb, var(--gold) 9%, transparent); }
+.sg-tune svg { width: 12px; height: 12px; }
+.sg-song.play .sg-tune { padding: 2px 9px; font-size: 10px; }

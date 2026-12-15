@@ -259,8 +259,7 @@ function openSong(ctx, data, id) {
   list.replaceChildren();
   const bar = h('div', 'sg-bar', `<button class="icon-btn sg-back" aria-label="Back to songs"><svg viewBox="0 0 24 24"><path d="M19 12H5.5M11 6l-6 6 6 6"/></svg></button>
     <div class="sg-bt"><b>${esc(s.title)}</b><small>${esc(nums)}</small></div>
-    <button class="sg-ch${ui.chords && hasChords ? ' on' : ''}" aria-pressed="${ui.chords && hasChords}"${hasChords ? '' : ' disabled'}>Chords</button>
-    <button class="sg-pl${ui.play ? ' on' : ''}" aria-label="Guitar mode: compact view" aria-pressed="${ui.play}"><svg viewBox="0 0 24 24"><path d="M9 17.5V6.5l10-2v11"/><circle cx="6.5" cy="17.5" r="2.5"/><circle cx="16.5" cy="15.5" r="2.5"/><path d="M9 10l10-2"/></svg></button>
+    <button class="sg-pl${ui.play ? ' on' : ''}" aria-label="Chords and compact view" aria-pressed="${ui.play}"><svg viewBox="0 0 24 24"><path d="M9 17.5V6.5l10-2v11"/><circle cx="6.5" cy="17.5" r="2.5"/><circle cx="16.5" cy="15.5" r="2.5"/><path d="M9 10l10-2"/></svg></button>
     <button class="sg-sz" aria-label="Text size"><span>A</span><b>A</b></button>
     <button class="sg-hrt${isFav(id) ? ' on' : ''}" aria-label="Save song">${HEART}</button>`);
   const body = h('div', 'sg-song');
@@ -269,7 +268,7 @@ function openSong(ctx, data, id) {
   applySize();
   let tune = Math.max(0, secs.findIndex((x) => x.head));
   const paint = () => {
-    const on = ui.chords && hasChords;
+    const on = !!ui.play && hasChords;
     body.classList.toggle('chords', on);
     body.classList.toggle('play', !!ui.play);
     body.replaceChildren();
@@ -295,16 +294,7 @@ function openSong(ctx, data, id) {
         body.append(d);
       }
     });
-    if (!hasChords) body.append(h('div', 'sg-note', 'No chords for this song.'));
-  };
-  const chBtn = bar.querySelector('.sg-ch');
-  chBtn.onclick = () => {
-    ui.chords = !(ui.chords && hasChords); saveUi();
-    chBtn.classList.toggle('on', ui.chords); chBtn.setAttribute('aria-pressed', String(ui.chords));
-    // keep the same spot on screen while the lines get taller or shorter
-    const frac = list.scrollTop / Math.max(1, list.scrollHeight - list.clientHeight);
-    paint();
-    list.scrollTop = frac * Math.max(1, list.scrollHeight - list.clientHeight);
+    if (ui.play && !hasChords) body.append(h('div', 'sg-note', 'No chords for this song.'));
   };
   const zoom = h('div', 'sg-zoom', '<span class="s">A</span><input type="range" min="10" max="34" step="0.5" aria-label="Text size"><span class="l">A</span>');
   zoom.hidden = true;
@@ -325,7 +315,7 @@ function openSong(ctx, data, id) {
   plBtn.onclick = () => {
     ui.play = !ui.play; saveUi(); plBtn.classList.toggle('on', ui.play); plBtn.setAttribute('aria-pressed', String(ui.play));
     zoom.classList.toggle('play', ui.play); rg.value = ui[sizeKey()]; fill(); applySize(); paint(); list.scrollTop = 0;
-    ctx.toast?.(ui.play ? 'Guitar mode: compact, tap Aa then Fit to fit the song on one screen' : 'Reading mode');
+    ctx.toast?.(ui.play ? 'Chords + compact view' : 'Lyrics only');
   };
   zoom.classList.toggle('play', !!ui.play);
   rg.onchange = saveUi;
