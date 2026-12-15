@@ -33,7 +33,14 @@ export function parseSong(text) {
   for (const raw of text.split('\n')) {
     const t = raw.trim();
     if (raw.startsWith('###')) { flush(); const s = secs[secs.length - 1]; if (s.head || s.st.length || s.notes.length) secs.push({ head: '', notes: [], st: [] }); sec().head = t.replace(/^#+\s*/, ''); continue; }
-    if (raw.startsWith('#')) { flush(); sec().notes.push(t.replace(/^#+\s*/, '')); continue; }
+    if (raw.startsWith('#')) {
+      flush();
+      const nt = t.replace(/^#+\s*/, '');
+      // "# Chorus 1" / "# (Chorus 1)" / "# Bridge" between stanzas = where to sing it; keep them in place
+      if (sec().st.length || /^\(?\s*(pre-?\s*)?(chorus|refrain|bridge|tag|verse|interlude|intro|outro|ending|coda)\b/i.test(nt)) sec().st.push({ marker: nt });
+      else sec().notes.push(nt);
+      continue;
+    }
     if (!t) { flush(); continue; }
     if (/^\d+$/.test(t) && !cur) { label = t; continue; }
     if (!cur) cur = { label, chorus: false, lines: [] };
@@ -81,7 +88,7 @@ function spread(ref, target) {
 }
 // chords appear only where Songbase wrote them (usually the first stanza and the chorus)
 export function withChords(secs) {
-  for (const sc of secs) for (const st of sc.st) st.out = st.lines;
+  for (const sc of secs) for (const st of sc.st) if (!st.marker) st.out = st.lines;
   return secs;
 }
 
@@ -289,6 +296,7 @@ function openSong(ctx, data, id) {
       const nts = ui.play ? sc.notes.filter((n) => /capo/i.test(n)) : sc.notes;
       if (nts.length) body.append(h('div', 'sg-note', nts.map(esc).join(' · ')));
       for (const st of sc.st) {
+        if (st.marker) { body.append(h('div', `sg-mark${/^\(/.test(st.marker) ? ' ref' : ''}`, esc(st.marker))); continue; }
         const d = h('div', `sg-st${st.chorus ? ' chorus' : ''}`);
         if (st.label) d.append(h('span', 'sg-lab', esc(st.label)));
         for (const l of st.out) d.append(h('div', 'sg-ln', lineHtml(l, on, esc)));

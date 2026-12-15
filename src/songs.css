@@ -165,3 +165,9 @@
 .sg-tune.on { background: color-mix(in srgb, var(--gold) 9%, transparent); }
 .sg-tune svg { width: 12px; height: 12px; }
 .sg-song.play .sg-tune { padding: 2px 9px; font-size: 10px; }
+
+/* where to sing what: "Chorus 1" label above a chorus, "(Chorus 1)" reminder after a stanza */
+.sg-mark { font: 600 11px var(--ui); letter-spacing: .08em; text-transform: uppercase; color: var(--gold); margin: 1.1em 0 .35em; opacity: .9; }
+.sg-mark.ref { color: var(--ink-3); text-transform: none; letter-spacing: .02em; font-weight: 500; font-style: italic; margin: .1em 0 .9em; opacity: .85; }
+.sg-song.play .sg-mark { margin: .6em 0 .2em; font-size: 10px; }
+.sg-song.play .sg-mark.ref { margin: .05em 0 .5em; }
