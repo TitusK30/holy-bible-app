@@ -247,7 +247,7 @@ function openSong(ctx, data, id) {
   const s = data.byId.get(id);
   if (!s) { state.open = null; return renderSongs(ctx); }
   const nums = [s.hn ? `Hymnal ${s.hn}` : '', s.bn ? `Blue Songbook ${s.bn}` : ''].filter(Boolean).join(' · ');
-  setTitle(s.hn ? `Hymn ${s.hn}` : `Blue ${s.bn}`);
+  setTitle(s.hn ? `Hymn ${s.hn}` : s.bn ? `Blue ${s.bn}` : s.title);
   const secs = withChords(parseSong(s.lyrics));
   const hasChords = s.lyrics.includes('[');
   list.replaceChildren();
