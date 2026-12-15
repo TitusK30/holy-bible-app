@@ -254,6 +254,7 @@ function openSong(ctx, data, id) {
   if (!s) { state.open = null; return renderSongs(ctx); }
   const nums = [s.hn ? `Hymnal ${s.hn}` : '', s.bn ? `Blue Songbook ${s.bn}` : ''].filter(Boolean).join(' · ');
   setTitle(s.hn ? `Hymn ${s.hn}` : s.bn ? `Blue ${s.bn}` : s.title);
+  ui.play = true; // every song opens with the music note on (chords + compact), already fitted
   const secs = withChords(parseSong(s.lyrics));
   const hasChords = s.lyrics.includes('[');
   list.replaceChildren();
@@ -279,7 +280,7 @@ function openSong(ctx, data, id) {
       // one button: shows the tune you are on; tap to switch to the next one
       const ids = secs.map((x, i) => (x.head ? i : -1)).filter((i) => i >= 0);
       const b = h('button', 'sg-tune on', `<span>${esc(secs[tune].head)}</span><svg viewBox="0 0 24 24"><path d="M7 9h11l-3-3M17 15H6l3 3"/></svg>`);
-      b.onclick = () => { tune = ids[(ids.indexOf(tune) + 1) % ids.length]; paint(); };
+      b.onclick = () => { tune = ids[(ids.indexOf(tune) + 1) % ids.length]; paint(); if (ui.play) doFit(); };
       body.append(h('div', 'sg-tunes')); body.lastChild.append(b);
     }
     secs.forEach((sc, i) => {
@@ -305,16 +306,20 @@ function openSong(ctx, data, id) {
   fill();
   rg.oninput = () => { ui[sizeKey()] = +rg.value; fill(); applySize(); };
   // Fit: the biggest text size at which the whole song fits on one screen (guitar mode)
-  zoom.querySelector('.sg-fit').onclick = () => {
+  const doFit = () => {
     const room = () => list.clientHeight - bar.offsetHeight - 6;
     let lo = 12, hi = 28;
     for (let i = 0; i < 7; i++) { const mid = (lo + hi) / 2; body.style.setProperty('--sgfs', mid + 'px'); if (body.offsetHeight <= room()) lo = mid; else hi = mid; }
-    ui[sizeKey()] = Math.round(lo * 2) / 2; rg.value = ui[sizeKey()]; fill(); applySize(); saveUi(); list.scrollTop = 0; zoom.hidden = true; bar.querySelector('.sg-sz').classList.remove('on');
+    ui[sizeKey()] = Math.round(lo * 2) / 2; rg.value = ui[sizeKey()]; fill(); applySize(); list.scrollTop = 0;
+  };
+  zoom.querySelector('.sg-fit').onclick = () => {
+    doFit(); saveUi(); zoom.hidden = true; bar.querySelector('.sg-sz').classList.remove('on');
   };
   const plBtn = bar.querySelector('.sg-pl');
   plBtn.onclick = () => {
     ui.play = !ui.play; saveUi(); plBtn.classList.toggle('on', ui.play); plBtn.setAttribute('aria-pressed', String(ui.play));
     zoom.classList.toggle('play', ui.play); rg.value = ui[sizeKey()]; fill(); applySize(); paint(); list.scrollTop = 0;
+    if (ui.play) doFit();
     ctx.toast?.(ui.play ? 'Chords + compact view' : 'Lyrics only');
   };
   zoom.classList.toggle('play', !!ui.play);
@@ -327,4 +332,5 @@ function openSong(ctx, data, id) {
   list.append(bar, zoom, body);
   paint();
   list.scrollTop = 0;
+  requestAnimationFrame(() => { if (ui.play) doFit(); });
 }
