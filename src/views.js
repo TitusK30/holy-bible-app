@@ -977,7 +977,7 @@ export async function renderSettings(body) {
   frag.append(group('Offline', off));
 
   // data
-  const data = h('div', 'set-data', `<p>Save or upload a backup of your device’s highlights, notes, topics, prayers, plans, and reading tracker</p><div class="sd-btns"><button class="pill" data-x="export">Save</button><button class="pill" data-x="import">Upload</button></div><input type="file" accept=".json,application/json" hidden>`);
+  const data = h('div', 'set-data', `<p>Save or upload a backup of your device’s highlights, notes, topics, prayers, plans, bookmarks, Together, streaks, settings, and reading tracker</p><div class="sd-btns"><button class="pill" data-x="export">Save</button><button class="pill" data-x="import">Upload</button></div><input type="file" accept=".json,application/json" hidden>`);
   $('[data-x="export"]', data).onclick = async () => {
     const file = new File([exportAll()], `bible-backup-${ymd()}.json`, { type: 'application/json' });
     if (navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file], title: 'Bible backup' }); } catch {} return; }
@@ -993,7 +993,7 @@ export async function renderSettings(body) {
     if (!d || d.app !== 'holy-bible') { ctx.toast('That is not a backup file from this app'); return; }
     $('.sd-confirm', data)?.remove();
     const when = d.exported ? new Date(d.exported).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : '';
-    const box = h('div', 'sd-confirm', `<p>Replace everything on this phone with the backup${when ? ` from <b>${esc(when)}</b>` : ''}? Your highlights, notes, topics, prayers, plans, and reading tracker here will be swapped for the ones in the file.</p><div class="sd-btns"><button class="pill solid" data-x="yes">Replace</button><button class="pill" data-x="no">Cancel</button></div>`);
+    const box = h('div', 'sd-confirm', `<p>Replace everything on this phone with the backup${when ? ` from <b>${esc(when)}</b>` : ''}? Your highlights, notes, topics, prayers, plans, reading tracker, bookmarks, Together groups and settings here will be swapped for the ones in the file.</p><div class="sd-btns"><button class="pill solid" data-x="yes">Replace</button><button class="pill" data-x="no">Cancel</button></div>`);
     $('[data-x="no"]', box).onclick = () => box.remove();
     $('[data-x="yes"]', box).onclick = () => {
       const before = exportAll();

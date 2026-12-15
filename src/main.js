@@ -9,7 +9,7 @@ import {
 import { describeMorph } from './morph.js';
 import {
   COLORS, getVerseHL, setVerseHL, migrateVerseHL, getNotes, addNote, editNote, deleteNote, restoreNote, allNotes,
-  readDate, toggleRead, setReadMany, setLsReadMany, readCount, lsReadDate, toggleLsRead, lsReadCount, lsReadTotal, getLsHL, setLsHL, migrateLs, remapLs, topicsList, getTopic, createTopic, updateTopic, deleteTopic, restoreTopic, addToTopic, removeFromTopic, exportAll, importAll, fmtDate, hasBM, setBM, bookmarksList, lsBMFor, lsBMAt, setLsBM, lsBMList,
+  readDate, toggleRead, setReadMany, setLsReadMany, readCount, lsReadDate, toggleLsRead, lsReadCount, lsReadTotal, getLsHL, setLsHL, migrateLs, remapLs, topicsList, getTopic, createTopic, updateTopic, deleteTopic, restoreTopic, addToTopic, removeFromTopic, exportAll, importAll, onRestore, fmtDate, hasBM, setBM, bookmarksList, lsBMFor, lsBMAt, setLsBM, lsBMList,
   prayersList, getPrayer, addPrayer, editPrayer, toggleAmen, deletePrayer, addPrayerNote, editPrayerNote, deletePrayerNote, onReadChange, lsSecDates, setLsSections, lsPartly,
   fnKey, getFnHL, setFnHL, xnotesList, getXNote, addXNote, editXNote, deleteXNote, restoreXNote, xnotesFor,
 } from './user.js';
@@ -2332,6 +2332,15 @@ initTogether({
   newPlanForGroup: () => { newPlanForGroup(); panelTab = 'plans'; renderPanel(); },
   openPlan: (id) => { showPlanDetail(id); panelTab = 'plans'; renderPanel(); },
   editPlan: (id) => { showPlanEdit(id); panelTab = 'plans'; renderPanel(); },
+});
+// After Upload (restore): pick up the restored settings and reading position in memory
+onRestore(() => {
+  const src = settings.source;
+  for (const k of Object.keys(settings)) delete settings[k];
+  Object.assign(settings, DEFAULTS, JSON.parse(localStorage.getItem('settings') || '{}'), { source: src });
+  const p = JSON.parse(localStorage.getItem('pos') || 'null');
+  if (p && getBook(p.book)) { pos = p; resumeAt = p.rv ? { book: p.book, ch: p.ch, v: p.rv, off: p.ro || 0 } : null; }
+  applySettings();
 });
 initViews({
   openSheet: (el, st) => openSheet(el, st, true),

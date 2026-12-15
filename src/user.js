@@ -358,8 +358,14 @@ export function setLsBM(slug, n, a, b, quote, title, on) {
 export const lsBMList = () => Object.values(store.lsbm);
 
 // Backup
+// Plain localStorage keys kept in the backup too (settings, reading position, small "seen" markers)
+const EXTRA = { settings: 'settings', pos: 'pos', votdSeen: 'votdSeen', streakSeen: 'streak-seen' };
+let restoreHook = null;
+export const onRestore = (fn) => { restoreHook = fn; };
 export function exportAll() {
-  return JSON.stringify({ app: 'holy-bible', version: 1, exported: new Date().toISOString(), ...store }, null, 1);
+  const extra = {};
+  for (const [n, k] of Object.entries(EXTRA)) { const v = localStorage.getItem(k); if (v != null) extra[n] = v; }
+  return JSON.stringify({ app: 'holy-bible', version: 2, exported: new Date().toISOString(), ...store, extra }, null, 1);
 }
 export function importAll(json) {
   const d = JSON.parse(json);
@@ -368,6 +374,11 @@ export function importAll(json) {
   for (const k of Object.keys(KEYS)) { if (k in d) { store[k] = d[k] || {}; save(k); } }
   // a backup from before the Life-study title clean-up holds the old word numbers: move them again
   if (!('lsfix' in d)) { store.lsfix = {}; save('lsfix'); }
+  // settings, resume position etc. (backups made before these were saved simply leave them as they are)
+  if (d.extra && typeof d.extra === 'object') {
+    for (const [n, k] of Object.entries(EXTRA)) { if (typeof d.extra[n] === 'string') localStorage.setItem(k, d.extra[n]); }
+  }
+  try { restoreHook?.(); } catch {}
   readChanged();
 }
 
