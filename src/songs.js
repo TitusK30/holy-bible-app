@@ -1,11 +1,11 @@
 // Songs page: the English Hymnal and the Blue Songbook (data from Songbase, used with permission).
-// Browse by book and number, search titles / lyrics / numbers, a calm lyric reader with a one-tap
+// Filter by book (Hymnal / Blue / General) and number, search titles / lyrics / numbers, a calm lyric reader with a one-tap
 // Chords button that puts the chords over EVERY stanza (not only the first), and saved songs.
 import { dataFetch } from './offline.js';
 import { getStore, saveStore } from './user.js';
 
-const UI_KEY = 'songsUi'; // { chords, fs } -- also in the backup (EXTRA in user.js)
-const ui = { chords: true, fs: 19, ...(() => { try { return JSON.parse(localStorage.getItem(UI_KEY)) || {}; } catch { return {}; } })() };
+const UI_KEY = 'songsUi'; // { chords, fs, src } -- also in the backup (EXTRA in user.js)
+const ui = { chords: true, fs: 19, src: { hymnal: true, blue: true, general: true }, ...(() => { try { return JSON.parse(localStorage.getItem(UI_KEY)) || {}; } catch { return {}; } })() };
 const saveUi = () => { try { localStorage.setItem(UI_KEY, JSON.stringify(ui)); } catch {} };
 
 let dataP = null;
@@ -125,7 +125,9 @@ function lineHtml(line, chords, esc) {
 }
 
 // ---------- the page ----------
-const state = { book: 'hymnal', q: '', open: null, scroll: 0 };
+const state = { saved: false, q: '', open: null, scroll: 0 };
+const FILTER = '<svg viewBox="0 0 24 24"><path d="M4 6h16M7 12h10M10 18h4"/></svg>';
+const inSrc = (s) => (ui.src.hymnal && s.hn) || (ui.src.blue && s.bn) || (ui.src.general && !s.hn && !s.bn);
 export const resetSongs = () => { state.q = ''; state.open = null; state.scroll = 0; };
 const favs = () => getStore('songfav');
 const isFav = (id) => !!favs()[id];
@@ -150,24 +152,41 @@ export async function renderSongs(ctx) {
   const input = search.querySelector('input'), clr = search.querySelector('.clear-x');
   input.value = state.q;
   const nHym = data.songs.filter((s) => s.hn).length, nBlue = data.songs.filter((s) => s.bn).length;
-  const seg = h('div', 'seg sg-seg');
+  const nGen = data.songs.length - data.songs.filter((s) => s.hn || s.bn).length;
+  const fBtn = h('button', 'sg-ic sg-fbtn', FILTER); fBtn.setAttribute('aria-label', 'Filter songs');
+  const hBtn = h('button', 'sg-ic sg-sv', HEART); hBtn.setAttribute('aria-label', 'Saved songs');
+  const row = h('div', 'sg-hrow'); row.append(search, fBtn, hBtn);
+  const pop = h('div', 'sg-pop');
+  pop.hidden = true;
   const draw = () => {
-    seg.innerHTML = [['hymnal', `Hymnal`], ['blue', `Blue`], ['all', 'All'], ['saved', `${HEART} ${Object.keys(favs()).length || ''}`.trim()]]
-      .map(([k, t]) => `<button data-b="${k}" class="${k === state.book ? 'on' : ''}"${k === 'saved' ? ' aria-label="Saved songs"' : ''}>${t}</button>`).join('');
-    seg.querySelectorAll('button').forEach((b) => { b.onclick = () => { state.book = b.dataset.b; draw(); results(); }; });
+    const all = ui.src.hymnal && ui.src.blue && ui.src.general;
+    fBtn.classList.toggle('on', !all || pop.hidden === false);
+    fBtn.classList.toggle('dot', !all);
+    hBtn.classList.toggle('on', state.saved);
+    const n = Object.keys(favs()).length;
+    hBtn.dataset.n = n && !state.saved ? String(n) : '';
+    pop.innerHTML = [['hymnal', 'Hymnal', nHym], ['blue', 'Blue Songbook', nBlue], ['general', 'General', nGen]]
+      .map(([k, t, c]) => `<label class="sg-chk"><input type="checkbox" data-k="${k}"${ui.src[k] ? ' checked' : ''}><i></i><span>${t}</span><em>${c}</em></label>`).join('');
+    pop.querySelectorAll('input').forEach((i) => {
+      i.onchange = () => {
+        ui.src[i.dataset.k] = i.checked;
+        if (!ui.src.hymnal && !ui.src.blue && !ui.src.general) { ui.src[i.dataset.k] = true; i.checked = true; }
+        saveUi(); state.saved = false; draw(); results();
+      };
+    });
   };
-  head.append(search, seg);
+  input.addEventListener('focus', () => { if (!pop.hidden) { pop.hidden = true; draw(); } });
+  fBtn.onclick = () => { pop.hidden = !pop.hidden; draw(); };
+  hBtn.onclick = () => { state.saved = !state.saved; pop.hidden = true; draw(); results(); };
+  head.append(row, pop);
   const box = h('div', 'sg-list');
   const foot = h('div', 'sg-foot', 'Songs from <b>Songbase</b> (songbase.life), used with permission.');
   list.append(head, box, foot);
   clr.classList.toggle('on', !!state.q);
 
-  const numOf = (s) => (state.book === 'blue' ? s.bn : s.hn);
   const rowOf = (s, snip) => {
     const b = h('button', 'sg-row');
-    const nums = state.book === 'all' || state.book === 'saved'
-      ? `${s.hn ? `<span>H${s.hn}</span>` : ''}${s.bn ? `<span>B${s.bn}</span>` : ''}`
-      : `<span>${numOf(s)}</span>`;
+    const nums = `${s.hn ? `<span>H${s.hn}</span>` : ''}${s.bn ? `<span>B${s.bn}</span>` : ''}`;
     b.innerHTML = `<span class="sg-num">${nums}</span><span class="sg-t"><b>${esc(s.title)}</b>${snip ? `<small>${snip}</small>` : ''}</span>${isFav(s.id) ? `<span class="sg-fav">${HEART}</span>` : ''}`;
     b.onclick = () => { state.scroll = list.scrollTop; state.open = s.id; renderSongs(ctx); };
     return b;
@@ -186,17 +205,17 @@ export async function renderSongs(ctx) {
     clr.classList.toggle('on', !!state.q);
     box.replaceChildren();
     let rows = [], snips = new Map();
-    const pool = state.book === 'hymnal' ? data.songs.filter((s) => s.hn)
-      : state.book === 'blue' ? data.songs.filter((s) => s.bn)
-        : state.book === 'saved' ? data.songs.filter((s) => isFav(s.id)) : data.songs;
+    const pool = state.saved ? data.songs.filter((s) => isFav(s.id)) : data.songs.filter(inSrc);
+    const only = !state.saved && ui.src.hymnal !== ui.src.blue && !ui.src.general ? (ui.src.hymnal ? 'hn' : 'bn') : '';
     if (!q) {
-      rows = state.book === 'hymnal' || state.book === 'blue' ? [...pool].sort((a, b) => numOf(a) - numOf(b))
-        : state.book === 'saved' ? [...pool].sort((a, b) => favs()[b.id].localeCompare(favs()[a.id]))
+      rows = only ? [...pool].sort((a, b) => a[only] - b[only])
+        : state.saved ? [...pool].sort((a, b) => favs()[b.id].localeCompare(favs()[a.id]))
           : [...pool].sort((a, b) => nrm(a).t.localeCompare(nrm(b).t));
     } else if (/^\d+$/.test(q)) {
-      const hit = (s) => (state.book === 'all' || state.book === 'saved' ? [s.hn, s.bn] : [numOf(s)]).some((n) => n && String(n).startsWith(q));
-      const exact = (s) => (state.book === 'all' || state.book === 'saved' ? [s.hn, s.bn] : [numOf(s)]).some((n) => String(n) === q);
-      rows = pool.filter(hit).sort((a, b) => (exact(b) - exact(a)) || ((numOf(a) || a.hn || a.bn) - (numOf(b) || b.hn || b.bn)));
+      const nn = (s) => [ui.src.hymnal || state.saved ? s.hn : 0, ui.src.blue || state.saved ? s.bn : 0];
+      const hit = (s) => nn(s).some((n) => n && String(n).startsWith(q));
+      const exact = (s) => nn(s).some((n) => String(n) === q);
+      rows = pool.filter(hit).sort((a, b) => (exact(b) - exact(a)) || ((a.hn || a.bn) - (b.hn || b.bn)));
     } else {
       const terms = norm(q).split(' ').filter(Boolean);
       const phrase = ' ' + terms.join(' ');
@@ -224,7 +243,7 @@ export async function renderSongs(ctx) {
       rows = sc.map((x) => x[1]);
     }
     if (!rows.length) {
-      box.append(h('div', 'empty', state.book === 'saved' && !q
+      box.append(h('div', 'empty', state.saved && !q
         ? `<svg viewBox="0 0 24 24"><path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.4a4.3 4.3 0 0 1 7.5 2.4C19.5 15.4 12 20 12 20z"/></svg><p>No saved songs yet.</p><p class="sub">Open a song and tap the heart.</p>`
         : '<p>No songs found.</p>'));
       return;
@@ -254,8 +273,7 @@ function openSong(ctx, data, id) {
   const bar = h('div', 'sg-bar', `<button class="icon-btn sg-back" aria-label="Back to songs"><svg viewBox="0 0 24 24"><path d="M19 12H5.5M11 6l-6 6 6 6"/></svg></button>
     <div class="sg-bt"><b>${esc(s.title)}</b><small>${esc(nums)}</small></div>
     <button class="sg-ch${ui.chords && hasChords ? ' on' : ''}" aria-pressed="${ui.chords && hasChords}"${hasChords ? '' : ' disabled'}>Chords</button>
-    <button class="sg-sz" data-d="-1" aria-label="Smaller text">A<small>−</small></button>
-    <button class="sg-sz" data-d="1" aria-label="Larger text">A<small>+</small></button>
+    <button class="sg-sz" aria-label="Text size"><span>A</span><b>A</b></button>
     <button class="sg-hrt${isFav(id) ? ' on' : ''}" aria-label="Save song">${HEART}</button>`);
   const body = h('div', 'sg-song');
   body.style.setProperty('--sgfs', ui.fs + 'px');
@@ -285,13 +303,20 @@ function openSong(ctx, data, id) {
     paint();
     list.scrollTop = frac * Math.max(1, list.scrollHeight - list.clientHeight);
   };
-  bar.querySelectorAll('.sg-sz').forEach((b) => {
-    b.onclick = () => { ui.fs = Math.max(14, Math.min(34, ui.fs + (+b.dataset.d) * 1.5)); saveUi(); body.style.setProperty('--sgfs', ui.fs + 'px'); };
-  });
+  const zoom = h('div', 'sg-zoom', '<span class="s">A</span><input type="range" min="14" max="34" step="0.5" aria-label="Text size"><span class="l">A</span>');
+  zoom.hidden = true;
+  const rg = zoom.querySelector('input');
+  rg.value = ui.fs;
+  const fill = () => rg.style.setProperty('--p', ((rg.value - 14) / 20 * 100) + '%');
+  fill();
+  rg.oninput = () => { ui.fs = +rg.value; fill(); body.style.setProperty('--sgfs', ui.fs + 'px'); };
+  rg.onchange = saveUi;
+  const szBtn = bar.querySelector('.sg-sz');
+  szBtn.onclick = () => { zoom.hidden = !zoom.hidden; szBtn.classList.toggle('on', !zoom.hidden); };
   const hrt = bar.querySelector('.sg-hrt');
   hrt.onclick = () => { const on = toggleFav(id); hrt.classList.toggle('on', on); ctx.toast?.(on ? 'Song saved' : 'Removed from saved'); };
   bar.querySelector('.sg-back').onclick = () => { state.open = null; renderSongs(ctx); };
-  list.append(bar, body);
+  list.append(bar, zoom, body);
   paint();
   list.scrollTop = 0;
 }
