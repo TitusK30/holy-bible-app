@@ -199,14 +199,26 @@ export async function renderSongs(ctx) {
       rows = pool.filter(hit).sort((a, b) => (exact(b) - exact(a)) || ((numOf(a) || a.hn || a.bn) - (numOf(b) || b.hn || b.bn)));
     } else {
       const terms = norm(q).split(' ').filter(Boolean);
+      const phrase = ' ' + terms.join(' ');
+      const wordHit = (txt, w, last) => (last ? txt.includes(' ' + w) : txt.includes(' ' + w + ' '));
       const sc = [];
+      // Tier 1: the typed words as an exact phrase (like Songbase). Tier 2 (only if no phrase matches):
+      // every word starts a word somewhere in the title/lyrics (whole words, not substrings).
       for (const s of pool) {
-        const x = nrm(s);
-        const inT = terms.every((w) => x.t.includes(w));
-        const inL = !inT && terms.every((w) => (x.t + ' ' + x.l).includes(w));
-        if (!inT && !inL) continue;
-        sc.push([inT ? (x.t.startsWith(terms[0]) ? 0 : 1) : 2, s]);
-        if (inL) snips.set(s.id, snippet(s, terms));
+        const x = nrm(s), T = ' ' + x.t, L = ' ' + x.l;
+        if (T.includes(phrase)) sc.push([T.startsWith(phrase) ? 0 : 1, s]);
+        else if (L.includes(phrase)) { sc.push([2, s]); snips.set(s.id, snippet(s, terms)); }
+      }
+      if (!sc.length) {
+        for (const s of pool) {
+          const x = nrm(s), T = ' ' + x.t, L = ' ' + x.t + ' ' + x.l;
+          const n = terms.length;
+          const inT = terms.every((w, i) => wordHit(T, w, i === n - 1));
+          const inL = !inT && terms.every((w, i) => wordHit(L, w, i === n - 1));
+          if (!inT && !inL) continue;
+          sc.push([inT ? 3 : 4, s]);
+          if (inL) snips.set(s.id, snippet(s, terms));
+        }
       }
       sc.sort((a, b) => a[0] - b[0] || nrm(a[1]).t.localeCompare(nrm(b[1]).t));
       rows = sc.map((x) => x[1]);
