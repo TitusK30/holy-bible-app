@@ -1,3 +1,4 @@
+import './gate.js';
 import './style.css';
 import './theme-bright.css';
 import './theme-bright-dark.css';

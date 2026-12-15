@@ -29,13 +29,17 @@ function dataManifest() {
   };
 }
 
+// Unique per build: lets a launching app tell whether the server has a newer build (src/gate.js).
+const BUILD = Date.now().toString(36);
+
 export default defineConfig({
   base: './',
+  define: { __BUILD__: JSON.stringify(BUILD) },
   plugins: [
     dataManifest(),
-    { name: 'app-version', generateBundle() { this.emitFile({ type: 'asset', fileName: 'version.json', source: JSON.stringify({ version: VERSION }) }); } },
+    { name: 'app-version', generateBundle() { this.emitFile({ type: 'asset', fileName: 'version.json', source: JSON.stringify({ version: VERSION, build: BUILD }) }); } },
     VitePWA({
-      registerType: 'autoUpdate',
+      registerType: 'autoUpdate', // skipWaiting + clientsClaim: a new service worker takes over as soon as it installs
       includeAssets: ['icons/*.png'],
       manifest: {
         name: 'Holy Bible · Interlinear',
@@ -55,7 +59,7 @@ export default defineConfig({
       },
       workbox: {
         // Stamps the version into sw.js, so a new VERSION always ships a new service worker.
-        additionalManifestEntries: [{ url: 'version.json', revision: VERSION }],
+        additionalManifestEntries: [{ url: 'version.json', revision: BUILD }],
         globPatterns: ['**/*.{js,css,html,woff2,png}', 'data/books.json'],
         globIgnores: ['data/**/!(books).json', 'data/ls/**'],
         maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
