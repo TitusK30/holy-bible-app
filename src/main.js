@@ -2586,13 +2586,29 @@ function plPaint() {
   else { el = panes[1].querySelector(`.chapter[data-book="${pl.book}"][data-ch="${pl.ch}"] .verse[data-v="${pl.v}"]`); sc = panes[1]; }
   if (el) {
     el.classList.add('speaking');
-    const r = el.getBoundingClientRect();
-    if (pl.playing && (r.top < 90 || r.bottom > innerHeight - 140)) {
-      const top = isLs() ? r.top - sc.getBoundingClientRect().top + sc.scrollTop - 140 : el.offsetTop - 140;
-      sc.scrollTo({ top, behavior: 'smooth' });
-    }
+    plPinEl = el; plPinSc = sc;
+    if (plTouches > 0) plPinWait = true; // finger is down: highlight moves on, but don't yank the view
+    else plPin();
   }
 }
+// Don't re-pin the spoken verse while a finger is on the screen; pin once on release
+let plTouches = 0, plPinWait = false, plPinEl = null, plPinSc = null;
+function plPin() {
+  plPinWait = false;
+  const el = plPinEl, sc = plPinSc;
+  if (!el || !sc || !pl.playing || !el.isConnected || !el.classList.contains('speaking')) return;
+  const r = el.getBoundingClientRect();
+  if (r.top < 90 || r.bottom > innerHeight - 140) {
+    const top = isLs() ? r.top - sc.getBoundingClientRect().top + sc.scrollTop - 140 : el.offsetTop - 140;
+    sc.scrollTo({ top, behavior: 'smooth' });
+  }
+}
+const plTouchSync = (e) => {
+  plTouches = e.touches ? e.touches.length : 0;
+  if (plTouches === 0 && plPinWait) plPin();
+};
+['touchstart', 'touchend', 'touchcancel'].forEach((t) => document.addEventListener(t, plTouchSync, { passive: true, capture: true }));
+addEventListener('blur', () => plTouchSync({ touches: [] }));
 // Say "Col. 3:4" and "Gen. 2:7-9" naturally
 const BOOK_ABBR = { Gen: 'Genesis', Exo: 'Exodus', Lev: 'Leviticus', Num: 'Numbers', Deut: 'Deuteronomy', Josh: 'Joshua', Judg: 'Judges', Sam: 'Samuel', Kings: 'Kings', Chron: 'Chronicles', Neh: 'Nehemiah', Esth: 'Esther', Psa: 'Psalm', Prov: 'Proverbs', Eccl: 'Ecclesiastes', Isa: 'Isaiah', Jer: 'Jeremiah', Lam: 'Lamentations', Ezek: 'Ezekiel', Dan: 'Daniel', Hos: 'Hosea', Obad: 'Obadiah', Mic: 'Micah', Nah: 'Nahum', Hab: 'Habakkuk', Zeph: 'Zephaniah', Hag: 'Haggai', Zech: 'Zechariah', Mal: 'Malachi', Matt: 'Matthew', Rom: 'Romans', Cor: 'Corinthians', Gal: 'Galatians', Eph: 'Ephesians', Phil: 'Philippians', Col: 'Colossians', Thes: 'Thessalonians', Tim: 'Timothy', Philem: 'Philemon', Heb: 'Hebrews', Pet: 'Peter', Rev: 'Revelation', Jas: 'James' };
 function speakable(t) {
