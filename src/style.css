@@ -1568,3 +1568,8 @@ body:has(#player.ls) #pl-scrim { z-index: 44; }
 .tg-invrow.sent .st { color: var(--ink-3); }
 .tg-sheet:has(> .tg-invrow:first-child) { padding: 0 22px; } .tg-invrow:first-child { border-top: 0; } .tg-fhero ~ .tg-sheet, .pl-step ~ .tg-sheet { padding: 0 22px 8px; }
 .tg-picks { margin: 0 0 14px; }
+
+.tg-addf.sm { margin-top: 2px; padding: 3px 9px 3px 6px; border: 0; border-radius: 12px; background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent); font: 500 11px var(--ui); display: inline-flex; align-items: center; gap: 2px; white-space: nowrap; }
+.tg-addf.sm svg { width: 11px; height: 11px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
+.tg-addf.sm:disabled { background: none; color: var(--ink-3); }
+.tg-cm { max-width: 92px; }

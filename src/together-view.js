@@ -4,6 +4,7 @@ import {
   nudgesForMe, refresh, watch, onTogether, syncState, myMarks, cleanCode, validCode, fmtCode, COLORS, kick,
   friendsList, getFriend, friendOther, friendMe, friendStreak, friendNudgesForMe, inviteFriend, previewFriend, acceptFriend,
   removeFriend, sendFriendNudge, refreshFriend, watchFriend, sharingReads, setSharingReads, readsByDay, readLabels,
+  isFriendId, friendRequested, requestFriend,
   inviteFriendsTo, invitedFriends, invitationsForMe, dismissInvitation,
   circlesList, getCircle, circleMe, circleOthers, circleStreak, createCircle, previewCircle, joinCircle, leaveCircle, refreshCircle, watchCircle,
 } from './together.js';
@@ -304,6 +305,8 @@ function memberSheet(g, m, { all, total, marks }) {
       try { await sendNudge(g.group.code, m.id); b.textContent = 'Nudge sent today'; } catch (e) { b.disabled = false; ctx.toast(e.offline ? 'You’re offline' : 'Couldn’t send'); }
     };
     box.append(b, h('p', 'tg-note', `${esc(m.name)} will see a small note on their Together page. No notifications.`));
+    const af = addFriendBtn('group', g.group.code, m, true);
+    if (af) box.append(af);
   }
   ctx.openSheet(box, 'half');
 }
@@ -479,6 +482,23 @@ function openDaySheet(people, day = streakToday()) {
   strip.scrollLeft = 0;
 }
 
+// ---------- Add a friend from a circle or group ----------
+// Small "+ Add friend" for someone you share a circle/group with but aren't friends with yet.
+function addFriendBtn(kind, scope, m, big) {
+  const my = me();
+  if (!my || !m || m.id === my.id || isFriendId(m.id)) return null;
+  const asked = friendRequested(m.id);
+  const b = h('button', big ? 'pill wide tg-addf' : 'tg-addf sm', asked ? 'Friend request sent' : `${I.plus}Add friend`);
+  b.disabled = asked;
+  b.onclick = async (e) => {
+    e.stopPropagation();
+    b.disabled = true;
+    try { await requestFriend(kind, scope, m.id); b.textContent = 'Friend request sent'; }
+    catch (err) { b.disabled = false; ctx.toast(err.offline ? 'You’re offline' : err.status === 404 ? 'Needs the latest SQL' : 'Couldn’t add'); }
+  };
+  return b;
+}
+
 // ---------- Invite friends from inside the app ----------
 function inviteButton(kind, code, name) {
   const fs = friendsList().filter((f) => friendOther(f) && !f.gone);
@@ -545,7 +565,12 @@ function renderCircle(list, c) {
   const open = () => openDaySheet((c.members || []).map((x) => x.id === my?.id ? { ...x, mine: true } : x));
   $('.tg-fflame', hero).onclick = open;
   const row = h('div', 'tg-crow');
-  for (const x of st.who) row.append(h('div', 'tg-cm' + (x.today ? ' read' : ''), `${avatar(x, 'lg')}<span>${esc(x.id === my?.id ? 'You' : x.name)}</span>`));
+  for (const x of st.who) {
+    const cell = h('div', 'tg-cm' + (x.today ? ' read' : ''), `${avatar(x, 'lg')}<span>${esc(x.id === my?.id ? 'You' : x.name)}</span>`);
+    const af = addFriendBtn('circle', code, x);
+    if (af) cell.append(af);
+    row.append(cell);
+  }
   frag.append(row);
   const dayBtn = h('button', 'pl-add subtle', 'Day by day');
   dayBtn.onclick = open;

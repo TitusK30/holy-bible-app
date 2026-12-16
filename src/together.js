@@ -151,6 +151,13 @@ function mockAdapter() {
       if (!f || f.members[m.id]?.secret !== m.secret) throw new Error('not a friend here');
       f.members[m.id].invites = invites; put(d); changed(code);
     },
+    async offerSend(kind, scope, m, to, friendCode) {
+      guard();
+      const d = db(); (d.__o ||= []).push({ id: Date.now() + Math.random(), to, from: m.id, name: m.name, code: friendCode });
+      put(d);
+    },
+    async offersGet(m) { guard(); return (db().__o || []).filter((o) => o.to === m.id); },
+    async offersAck(m, ids) { guard(); const d = db(); d.__o = (d.__o || []).filter((o) => !ids.includes(o.id)); put(d); },
     async friendNudge(code, m, to, day) {
       guard();
       const d = db(); const f = d.__f?.[code];
@@ -271,6 +278,9 @@ function supabaseAdapter(url, key) {
     circleGet: (code) => rpc('together_circle_get', { p_code: code }),
     circleSync: (code, m, days, reads, create) => rpc('together_circle_sync', { p_code: code, ...mem(m), p_name: m.name, p_color: m.color, p_days: days, p_reads: reads, p_create: !!create }),
     circleLeave: (code, m) => rpc('together_circle_leave', { p_code: code, ...mem(m) }),
+    offerSend: (kind, scope, m, to, friendCode) => rpc('together_offer_send', { p_kind: kind, p_scope: scope, ...mem(m), p_to: to, p_friend_code: friendCode }),
+    offersGet: (m) => rpc('together_offers_get', mem(m)),
+    offersAck: (m, ids) => rpc('together_offers_ack', { ...mem(m), p_ids: ids }),
     friendInvites: (code, m, invites) => rpc('together_friend_invites', { p_code: code, ...mem(m), p_invites: invites }),
     friendReads: (code, m, reads) => rpc('together_friend_reads', { p_code: code, ...mem(m), p_reads: reads }),
     friendNudge: (code, m, to, day) => rpc('together_friend_nudge', { p_code: code, ...mem(m), p_to: to, p_day: day }),
@@ -514,6 +524,7 @@ async function syncAll() {
       for (const code of Object.keys(s.groups)) await syncGroup(code);
       for (const code of Object.keys(s.friends)) await syncFriend(code);
       for (const code of Object.keys(s.circles)) await syncCircle(code);
+      await takeOffers();
       syncState.offline = false; syncState.last = new Date().toISOString();
     } catch (e) {
       if (e.offline) syncState.offline = true;
@@ -737,6 +748,33 @@ export function jointStreak(lists, today = streakToday()) {
   const graceLeft = !lastGrace || dayDiff(lastGrace, today) >= 7;
   res.today = all(today) ? 'done' : cur > 0 && !graceLeft ? 'risk' : 'due';
   return res;
+}
+
+// ---------- Add a friend from a circle or group ----------
+// People who share a circle or group but aren't friends: one taps "add friend". The app makes a friend code and
+// leaves it for the other person (server-side, checked against the shared circle/group); their app accepts it.
+export const isFriendId = (id) => friendsList().some((f) => friendOther(f)?.id === id);
+export const friendRequested = (id) => { const c = (S().offered || {})[id]; return !!(c && getFriend(c)); };
+export async function requestFriend(kind, scope, toId) {
+  const sv = server(); const m = await mine();
+  const code = await inviteFriend();
+  try { await sv.offerSend(kind, scope, m, toId, code); }
+  catch (e) { removeFriend(code); throw e; }
+  (S().offered ||= {})[toId] = code; save(); changedLocal();
+  sv.ping(code);
+}
+async function takeOffers() {
+  const sv = server(), s = S();
+  if (!s.me || s.noOffers) return;
+  let list;
+  try { list = await sv.offersGet(s.me); }
+  catch (e) { if (e.offline) throw e; if (e.status === 404) s.noOffers = true; return; }
+  const done = [];
+  for (const o of list || []) {
+    try { if (!isFriendId(o.from) && validCode(o.code) && !getFriend(o.code)) await acceptFriend(o.code); done.push(o.id); }
+    catch (e) { if (e.offline) throw e; done.push(o.id); }
+  }
+  if (done.length) { try { await sv.offersAck(s.me, done); } catch (e) { if (e.offline) throw e; } changedLocal(); }
 }
 
 // ---------- Invites between friends ----------

@@ -531,3 +531,87 @@ begin
     end if;
   end loop;
 end $$;
+
+
+-- =============================================================================
+--  ADD A FRIEND FROM A CIRCLE OR GROUP (added later; safe to run again)
+--  Two people in the same streak circle or reading group who aren't friends yet: one taps "add friend"
+--  (the app makes a friend code and leaves it here for them) and the other app accepts it quietly.
+-- =============================================================================
+create table if not exists public.together_offers (
+  id          bigint generated always as identity primary key,
+  to_member   text not null,
+  from_member text not null,
+  from_name   text not null,
+  friend_code text not null,
+  created_at  timestamptz not null default now(),
+  unique (to_member, friend_code)
+);
+alter table public.together_offers enable row level security;
+revoke all on public.together_offers from public;
+do $$
+declare r text;
+begin
+  foreach r in array array['anon', 'authenticated'] loop
+    if exists (select 1 from pg_roles where rolname = r) then
+      execute format('revoke all on public.together_offers from %I', r);
+    end if;
+  end loop;
+end $$;
+
+create or replace function public.together_offer_send(p_kind text, p_scope text, p_member text, p_secret text, p_to text, p_friend_code text)
+returns void language plpgsql security definer set search_path = public as $$
+declare nm text; ok_to boolean;
+begin
+  if p_kind = 'circle' then
+    select name into nm from together_circle_members where code = p_scope and id = p_member and secret = p_secret;
+    select exists (select 1 from together_circle_members where code = p_scope and id = p_to) into ok_to;
+  elsif p_kind = 'group' then
+    select name into nm from together_members where code = p_scope and id = p_member and secret = p_secret;
+    select exists (select 1 from together_members where code = p_scope and id = p_to) into ok_to;
+  else
+    raise exception 'bad kind';
+  end if;
+  if nm is null or not ok_to then raise exception 'not in this circle or group' using errcode = '42501'; end if;
+  if not exists (select 1 from together_friends where code = p_friend_code) then raise exception 'no such invite'; end if;
+  insert into together_offers (to_member, from_member, from_name, friend_code) values (p_to, p_member, nm, p_friend_code) on conflict do nothing;
+  delete from together_offers where created_at < now() - interval '30 days';
+end $$;
+
+create or replace function public.together_offers_get(p_member text, p_secret text)
+returns jsonb language plpgsql stable security definer set search_path = public as $$
+begin
+  if not (exists (select 1 from together_members where id = p_member and secret = p_secret)
+       or exists (select 1 from together_circle_members where id = p_member and secret = p_secret)
+       or exists (select 1 from together_friend_members where id = p_member and secret = p_secret)) then
+    raise exception 'unknown member' using errcode = '42501';
+  end if;
+  return coalesce((select jsonb_agg(jsonb_build_object('id', o.id, 'from', o.from_member, 'name', o.from_name, 'code', o.friend_code) order by o.id)
+    from together_offers o where o.to_member = p_member), '[]'::jsonb);
+end $$;
+
+create or replace function public.together_offers_ack(p_member text, p_secret text, p_ids jsonb)
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  if not (exists (select 1 from together_members where id = p_member and secret = p_secret)
+       or exists (select 1 from together_circle_members where id = p_member and secret = p_secret)
+       or exists (select 1 from together_friend_members where id = p_member and secret = p_secret)) then
+    raise exception 'unknown member' using errcode = '42501';
+  end if;
+  delete from together_offers where to_member = p_member and id in (select (jsonb_array_elements_text(p_ids))::bigint);
+end $$;
+
+revoke all on function public.together_offer_send(text, text, text, text, text, text) from public;
+revoke all on function public.together_offers_get(text, text) from public;
+revoke all on function public.together_offers_ack(text, text, jsonb) from public;
+do $$
+declare r text;
+begin
+  foreach r in array array['anon', 'authenticated'] loop
+    if exists (select 1 from pg_roles where rolname = r) then
+      execute format('grant execute on function public.together_offer_send(text, text, text, text, text, text) to %I', r);
+      execute format('grant execute on function public.together_offers_get(text, text) to %I', r);
+      execute format('grant execute on function public.together_offers_ack(text, text, jsonb) to %I', r);
+    end if;
+  end loop;
+end $$;
