@@ -67,6 +67,8 @@ function mockAdapter() {
     if (!x && Object.keys(f.members).length >= 2) throw new Error('This invite was already used.');
     f.members[m.id] = { ...(x || { joined: now }), id: m.id, secret: m.secret, name: m.name, color: m.color, days: days || [], plans: plans || [], seen: now };
   };
+  const cState = (c) => c && ({ code: c.code, created: c.created,
+    members: Object.values(c.members).sort((a, b) => a.joined.localeCompare(b.joined)).map(({ secret, ...m }) => m) });
   const api = {
     kind: 'mock',
     async create({ code, name, plan, member }) {
@@ -159,6 +161,29 @@ function mockAdapter() {
       if (!Object.keys(f.members).length) delete d.__f[code];
       put(d); changed(code);
     },
+    // ----- streak circles -----
+    async circleGet(code) { guard(); return cState(db().__c?.[code]) || null; },
+    async circleSync(code, m, days, reads, create) {
+      guard();
+      const d = db(); d.__c ||= {};
+      let c = d.__c[code];
+      if (create) { if (c) throw Object.assign(new Error('taken'), { taken: true }); c = d.__c[code] = { code, created: new Date().toISOString(), members: {} }; }
+      if (!c) return null;
+      const x = c.members[m.id];
+      if (x && x.secret !== m.secret) throw new Error('not in this circle');
+      if (!x && Object.keys(c.members).length >= 30) throw new Error('This circle is full.');
+      c.members[m.id] = { ...(x || { joined: new Date().toISOString() }), id: m.id, secret: m.secret, name: m.name, color: m.color, days: days || [], reads: reads || null, seen: new Date().toISOString() };
+      put(d); changed(code);
+      return cState(c);
+    },
+    async circleLeave(code, m) {
+      guard();
+      const d = db(); const c = d.__c?.[code]; if (!c) return;
+      if (c.members[m.id]?.secret !== m.secret) throw new Error('not in this circle');
+      delete c.members[m.id];
+      if (!Object.keys(c.members).length) delete d.__c[code];
+      put(d); changed(code);
+    },
     listen(code, cb) {
       const f = (c) => { if (c === code) cb(); };
       const onBus = (e) => f(e.data), onLocal = (e) => f(e.detail);
@@ -182,6 +207,10 @@ function mockAdapter() {
     async fakeFriend(code, name, days = [], plans = [], color = COLORS[5], m) {
       m ||= { id: 'f' + rand(10, 'abcdefghijkmnpqrstuvwxyz23456789'), secret: rand(24, ABC), name, color };
       await api.friendSync(code, { ...m, name, color }, days, plans); return m;
+    },
+    async fakeCircle(code, name, days = [], reads = null, color = COLORS[4], m) {
+      m ||= { id: 'c' + rand(10, 'abcdefghijkmnpqrstuvwxyz23456789'), secret: rand(24, ABC), name, color };
+      await api.circleSync(code, { ...m, name, color }, days, reads, false); return m;
     },
     async fakeReads(code, m, reads) { await api.friendReads(code, m, reads); },
     async fakeFriendNudge(code, m, to) { await api.friendNudge(code, m, to, ymd()); },
@@ -233,6 +262,9 @@ function supabaseAdapter(url, key) {
     friendCreate: (code, m, days, plans) => rpc('together_friend_create', { p_code: code, ...mem(m), p_name: m.name, p_color: m.color, p_days: days, p_plans: plans }),
     friendGet: (code) => rpc('together_friend_get', { p_code: code }),
     friendSync: (code, m, days, plans) => rpc('together_friend_sync', { p_code: code, ...mem(m), p_name: m.name, p_color: m.color, p_days: days, p_plans: plans }),
+    circleGet: (code) => rpc('together_circle_get', { p_code: code }),
+    circleSync: (code, m, days, reads, create) => rpc('together_circle_sync', { p_code: code, ...mem(m), p_name: m.name, p_color: m.color, p_days: days, p_reads: reads, p_create: !!create }),
+    circleLeave: (code, m) => rpc('together_circle_leave', { p_code: code, ...mem(m) }),
     friendReads: (code, m, reads) => rpc('together_friend_reads', { p_code: code, ...mem(m), p_reads: reads }),
     friendNudge: (code, m, to, day) => rpc('together_friend_nudge', { p_code: code, ...mem(m), p_to: to, p_day: day }),
     friendLeave: (code, m) => rpc('together_friend_leave', { p_code: code, ...mem(m) }),
@@ -282,7 +314,7 @@ export const connected = () => !!server();
 
 // ---------- Local state ----------
 // { me: { id, secret, name, color }, groups: { code: { ...group state, planId, sent, synced, err } }, leaving: [code], seenNudges: {} }
-const S = () => { const s = getStore('together'); s.groups ||= {}; s.leaving ||= []; s.friends ||= {}; s.leavingFriends ||= []; return s; };
+const S = () => { const s = getStore('together'); s.groups ||= {}; s.leaving ||= []; s.friends ||= {}; s.leavingFriends ||= []; s.circles ||= {}; s.leavingCircles ||= []; return s; };
 const save = () => saveStore('together');
 export const me = () => S().me || null;
 export function setMe({ name, color }) {
@@ -290,6 +322,7 @@ export function setMe({ name, color }) {
   s.me = { id: s.me?.id || rand(12, 'abcdefghijkmnpqrstuvwxyz23456789'), secret: s.me?.secret || rand(32, ABC), name: name.trim().slice(0, 30), color };
   for (const g of Object.values(s.groups)) g.profileSent = null;
   for (const f of Object.values(s.friends)) f.sentSig = null;
+  for (const c of Object.values(s.circles)) c.sentSig = null;
   save(); changedLocal(); kick();
 }
 export const groupsList = () => Object.values(S().groups).sort((a, b) => (a.joinedAt || '').localeCompare(b.joinedAt || ''));
@@ -467,8 +500,13 @@ async function syncAll() {
         try { if (s.me) await sv.friendLeave(code, s.me); } catch (e) { if (e.offline) throw e; }
         s.leavingFriends = s.leavingFriends.filter((c) => c !== code); save();
       }
+      for (const code of s.leavingCircles.slice()) {
+        try { if (s.me) await sv.circleLeave(code, s.me); } catch (e) { if (e.offline) throw e; }
+        s.leavingCircles = s.leavingCircles.filter((c) => c !== code); save();
+      }
       for (const code of Object.keys(s.groups)) await syncGroup(code);
       for (const code of Object.keys(s.friends)) await syncFriend(code);
+      for (const code of Object.keys(s.circles)) await syncCircle(code);
       syncState.offline = false; syncState.last = new Date().toISOString();
     } catch (e) {
       if (e.offline) syncState.offline = true;
@@ -667,21 +705,109 @@ export function watchFriend(code, onUpdate) {
 // message; 4 AM day). Same forgiveness as the other streaks: one missed day in 7 is forgiven.
 // today: 'done' (both read) | 'due' (waiting on someone) | 'risk' (missing today would break it)
 export function friendStreak(f, today = streakToday()) {
-  const a = new Set(friendMe(f)?.days || []);
-  const o = friendOther(f);
-  const b = new Set(o?.days || []);
-  const both = [...a].filter((d) => b.has(d)).sort();
-  const res = { count: 0, longest: 0, today: 'due', day: today, mine: a.has(today), theirs: b.has(today), pending: !o };
+  const a = friendMe(f), o = friendOther(f);
+  const res = jointStreak([a?.days || [], ...(o ? [o.days || []] : [])], today);
+  return { ...res, today: o ? res.today : 'due', mine: new Set(a?.days || []).has(today), theirs: new Set(o?.days || []).has(today), pending: !o };
+}
+
+// One streak for any number of people: a day counts only when EVERY member read (strict; no gentle option).
+// A person who leaves simply stops being asked. One missed day in 7 is forgiven.
+export function jointStreak(lists, today = streakToday()) {
+  const sets = lists.map((l) => new Set(l));
+  const res = { count: 0, longest: 0, today: 'due', day: today };
+  if (!sets.length) return res;
+  const all = (d) => sets.every((x) => x.has(d));
+  const both = [...sets[0]].filter(all).sort();
   if (!both.length) return res;
   let cur = 0, lastGrace = null;
   for (let d = both[0]; d <= today; d = addDays(d, 1)) {
-    if (a.has(d) && b.has(d)) { cur++; res.longest = Math.max(res.longest, cur); }
+    if (all(d)) { cur++; res.longest = Math.max(res.longest, cur); }
     else if (d < today) {
       if (cur > 0 && (!lastGrace || dayDiff(lastGrace, d) >= 7)) lastGrace = d; else cur = 0;
     }
   }
   res.count = cur;
   const graceLeft = !lastGrace || dayDiff(lastGrace, today) >= 7;
-  res.today = a.has(today) && b.has(today) ? 'done' : cur > 0 && !graceLeft ? 'risk' : 'due';
+  res.today = all(today) ? 'done' : cur > 0 && !graceLeft ? 'risk' : 'due';
   return res;
+}
+
+// ============================================================================
+//  STREAK CIRCLES: two or more people (friends or a whole group) opt in to one shared streak, whatever plans
+//  each follows. Strict: a day counts only if everyone in the circle read. Joining and leaving is per person.
+// ============================================================================
+export const circlesList = () => Object.values(S().circles).sort((a, b) => (a.joinedAt || '').localeCompare(b.joinedAt || ''));
+export const getCircle = (c) => S().circles[c] || null;
+export const circleMe = (c) => (c.members || []).find((x) => x.id === me()?.id) || null;
+export const circleOthers = (c) => (c.members || []).filter((x) => x.id !== me()?.id);
+export function circleStreak(c, today = streakToday()) {
+  const ms = c.members || [];
+  const res = jointStreak(ms.map((m) => m.days || []), today);
+  res.who = ms.map((m) => ({ ...m, today: (m.days || []).includes(today) }));
+  res.pending = ms.length < 2;
+  if (res.pending) { res.count = 0; res.today = 'due'; }
+  return res;
+}
+const rememberCircle = (st, extra = {}) => {
+  const s = S();
+  s.circles[st.code] = { ...(s.circles[st.code] || {}), ...st, ...extra, synced: new Date().toISOString(), err: null, gone: false };
+  save();
+  return s.circles[st.code];
+};
+const circleSig = (m) => JSON.stringify([m.name, m.color, m.days, m.reads]);
+export async function createCircle() {
+  const sv = server(); const m = await mine();
+  for (let i = 0; i < 5; i++) {
+    const code = newCode();
+    try {
+      const st = await sv.circleSync(code, m, m.days, m.reads, true);
+      rememberCircle(st, { joinedAt: new Date().toISOString(), sentSig: circleSig(m) });
+      changedLocal();
+      return code;
+    } catch (e) { if (!e.taken) throw e; }
+  }
+  throw new Error('Could not make a code. Please try again.');
+}
+export async function previewCircle(code) { return server().circleGet(code); }
+export async function joinCircle(code) {
+  const m = await mine();
+  const st = await server().circleSync(code, m, m.days, m.reads, false);
+  if (!st) return null;
+  rememberCircle(st, { joinedAt: new Date().toISOString(), sentSig: circleSig(m) });
+  server().ping(code);
+  changedLocal();
+  return getCircle(code);
+}
+export function leaveCircle(code) {
+  const s = S();
+  delete s.circles[code];
+  if (!s.leavingCircles.includes(code)) s.leavingCircles.push(code);
+  save(); changedLocal(); kick();
+}
+async function syncCircle(code) {
+  const sv = server(); const c = getCircle(code);
+  if (!sv || !c || !me()) return;
+  const m = await mine();
+  const mm = circleMe(c);
+  if (mm) { mm.days = m.days; mm.reads = m.reads; save(); }
+  const sig = circleSig(m);
+  let st;
+  if (c.sentSig !== sig) { st = await sv.circleSync(code, m, m.days, m.reads, false); if (st) { c.sentSig = sig; sv.ping(code); } }
+  else st = await sv.circleGet(code);
+  if (!st || !st.members.some((x) => x.id === me().id)) { c.gone = true; save(); return; }
+  rememberCircle(st);
+}
+export async function refreshCircle(code) {
+  try { await syncCircle(code); syncState.offline = false; }
+  catch (e) { if (e.offline) syncState.offline = true; else { const c = getCircle(code); if (c) { c.err = e.message; save(); } } }
+  changedLocal();
+}
+export function watchCircle(code, onUpdate) {
+  const sv = server();
+  if (!sv) return () => {};
+  let t = null;
+  const pull = async () => { await refreshCircle(code); onUpdate(); };
+  const stopLive = sv.listen(code, () => { clearTimeout(t); t = setTimeout(pull, 250); });
+  const poll = setInterval(() => { if (!document.hidden) pull(); }, 30000);
+  return () => { stopLive(); clearInterval(poll); clearTimeout(t); };
 }

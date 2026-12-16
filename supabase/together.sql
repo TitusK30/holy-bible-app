@@ -389,3 +389,101 @@ begin
     end if;
   end loop;
 end $$;
+
+
+-- =============================================================================
+--  STREAK CIRCLES (added later; safe to run again)
+--  Two or more people opt in to one shared streak, whatever plans each one follows. Stored per person:
+--  a display name, a color, the dates they read (dates only) and, only if they choose, which chapters and
+--  messages they read each day (names only). Never notes, highlights, prayers or text.
+-- =============================================================================
+create table if not exists public.together_circles (
+  code        text primary key check (code ~ '^[A-HJ-NP-Z2-9]{8}$'),
+  created_at  timestamptz not null default now()
+);
+create table if not exists public.together_circle_members (
+  code      text not null references public.together_circles(code) on delete cascade,
+  id        text not null check (id ~ '^[a-z0-9]{6,32}$'),
+  secret    text not null check (char_length(secret) between 16 and 64),
+  name      text not null check (char_length(name) between 1 and 30),
+  color     text not null check (color ~ '^#[0-9a-fA-F]{6}$'),
+  days      jsonb not null default '[]'::jsonb check (jsonb_typeof(days) = 'array' and pg_column_size(days) <= 20000),
+  reads     jsonb check (reads is null or (jsonb_typeof(reads) = 'object' and pg_column_size(reads) <= 60000)),
+  joined_at timestamptz not null default now(),
+  seen_at   timestamptz not null default now(),
+  primary key (code, id)
+);
+alter table public.together_circles        enable row level security;
+alter table public.together_circle_members enable row level security;
+revoke all on public.together_circles, public.together_circle_members from public;
+do $$
+declare r text;
+begin
+  foreach r in array array['anon', 'authenticated'] loop
+    if exists (select 1 from pg_roles where rolname = r) then
+      execute format('revoke all on public.together_circles, public.together_circle_members from %I', r);
+    end if;
+  end loop;
+end $$;
+
+create or replace function public.together_circle_get(p_code text)
+returns jsonb language sql stable security definer set search_path = public as $$
+  select jsonb_build_object(
+    'code', c.code, 'created', c.created_at,
+    'members', coalesce((
+      select jsonb_agg(jsonb_build_object('id', m.id, 'name', m.name, 'color', m.color, 'days', m.days,
+                                          'reads', m.reads, 'joined', m.joined_at, 'seen', m.seen_at) order by m.joined_at)
+      from together_circle_members m where m.code = c.code), '[]'::jsonb))
+  from together_circles c where c.code = p_code;
+$$;
+
+-- Makes the circle (when p_create) or joins / updates my own entry. Returns null when the circle doesn't exist.
+create or replace function public.together_circle_sync(p_code text, p_member text, p_secret text, p_name text, p_color text, p_days jsonb, p_reads jsonb, p_create boolean default false)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare old_secret text;
+begin
+  if p_create then
+    insert into together_circles (code) values (p_code);  -- a used code fails with 23505
+  elsif not exists (select 1 from together_circles where code = p_code) then
+    return null;
+  end if;
+  select secret into old_secret from together_circle_members where code = p_code and id = p_member;
+  if found then
+    if old_secret <> p_secret then raise exception 'not in this circle' using errcode = '42501'; end if;
+    update together_circle_members set name = p_name, color = p_color, days = p_days, reads = p_reads, seen_at = now()
+      where code = p_code and id = p_member;
+  else
+    if (select count(*) from together_circle_members where code = p_code) >= 30 then
+      raise exception 'This circle is full.' using errcode = '54000';
+    end if;
+    insert into together_circle_members (code, id, secret, name, color, days, reads) values (p_code, p_member, p_secret, p_name, p_color, p_days, p_reads);
+  end if;
+  return together_circle_get(p_code);
+end $$;
+
+create or replace function public.together_circle_leave(p_code text, p_member text, p_secret text)
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  if not exists (select 1 from together_circle_members where code = p_code and id = p_member and secret = p_secret) then
+    raise exception 'not in this circle' using errcode = '42501';
+  end if;
+  delete from together_circle_members where code = p_code and id = p_member;
+  if not exists (select 1 from together_circle_members where code = p_code) then
+    delete from together_circles where code = p_code;
+  end if;
+end $$;
+
+revoke all on function public.together_circle_get(text) from public;
+revoke all on function public.together_circle_sync(text, text, text, text, text, jsonb, jsonb, boolean) from public;
+revoke all on function public.together_circle_leave(text, text, text) from public;
+do $$
+declare r text;
+begin
+  foreach r in array array['anon', 'authenticated'] loop
+    if exists (select 1 from pg_roles where rolname = r) then
+      execute format('grant execute on function public.together_circle_get(text) to %I', r);
+      execute format('grant execute on function public.together_circle_sync(text, text, text, text, text, jsonb, jsonb, boolean) to %I', r);
+      execute format('grant execute on function public.together_circle_leave(text, text, text) to %I', r);
+    end if;
+  end loop;
+end $$;
