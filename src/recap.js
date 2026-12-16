@@ -1,4 +1,4 @@
-// Weekly recap: a quiet card at the bottom of the Plans page. Everything is computed on this phone from
+// Weekly recap ("Last 7 Days"): a quiet card at the bottom of the Plans page. Everything is computed on this phone from
 // the reading tracker, plans and streak; nothing is stored and nothing nags.
 import { getStore } from './user.js';
 import { streakDayOf, streakToday, computeStreak } from './streak.js';
@@ -41,6 +41,6 @@ export async function recapCard() {
 
   const card = document.createElement('section');
   card.className = 'recap';
-  card.innerHTML = `<h3>This week</h3>` + rows.map(([a, b]) => `<div class="rc-row"><span>${esc(a)}</span><b>${esc(b)}</b></div>`).join('');
+  card.innerHTML = `<h3>Last 7 Days</h3>` + rows.map(([a, b]) => `<div class="rc-row"><span>${esc(a)}</span><b>${esc(b)}</b></div>`).join('');
   return card;
 }
