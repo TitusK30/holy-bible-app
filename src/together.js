@@ -18,7 +18,9 @@
 import { TOGETHER } from './together-config.js';
 import { getStore, saveStore, onReadChange } from './user.js';
 import { getPlan, savePlan, plansList, planLayout, planStatus, scopeLabel, unitDone, unitDay, ymd, addDays, dayDiff } from './plans.js';
-import { computeStreak, streakToday } from './streak.js';
+import { computeStreak, streakToday, streakDayOf } from './streak.js';
+import { getBook, getBooks } from './data.js';
+import { lsMap, lsBook, lsShort } from './ls.js';
 
 // ---------- Codes and ids ----------
 const ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no I, O, 0, 1
@@ -135,6 +137,12 @@ function mockAdapter() {
       fUp(f, m, days, plans); put(d); changed(code);
       return fState(f);
     },
+    async friendReads(code, m, reads) {
+      guard();
+      const d = db(); const f = d.__f?.[code];
+      if (!f || f.members[m.id]?.secret !== m.secret) throw new Error('not a friend here');
+      f.members[m.id].reads = reads; put(d); changed(code);
+    },
     async friendNudge(code, m, to, day) {
       guard();
       const d = db(); const f = d.__f?.[code];
@@ -175,6 +183,7 @@ function mockAdapter() {
       m ||= { id: 'f' + rand(10, 'abcdefghijkmnpqrstuvwxyz23456789'), secret: rand(24, ABC), name, color };
       await api.friendSync(code, { ...m, name, color }, days, plans); return m;
     },
+    async fakeReads(code, m, reads) { await api.friendReads(code, m, reads); },
     async fakeFriendNudge(code, m, to) { await api.friendNudge(code, m, to, ymd()); },
   };
   return api;
@@ -224,6 +233,7 @@ function supabaseAdapter(url, key) {
     friendCreate: (code, m, days, plans) => rpc('together_friend_create', { p_code: code, ...mem(m), p_name: m.name, p_color: m.color, p_days: days, p_plans: plans }),
     friendGet: (code) => rpc('together_friend_get', { p_code: code }),
     friendSync: (code, m, days, plans) => rpc('together_friend_sync', { p_code: code, ...mem(m), p_name: m.name, p_color: m.color, p_days: days, p_plans: plans }),
+    friendReads: (code, m, reads) => rpc('together_friend_reads', { p_code: code, ...mem(m), p_reads: reads }),
     friendNudge: (code, m, to, day) => rpc('together_friend_nudge', { p_code: code, ...mem(m), p_to: to, p_day: day }),
     friendLeave: (code, m) => rpc('together_friend_leave', { p_code: code, ...mem(m) }),
     // Live updates use Supabase Realtime "broadcast" on a channel named from a hash of the code.
@@ -501,6 +511,44 @@ export const getFriend = fcode;
 export const friendOther = (f) => (f.members || []).find((x) => x.id !== me()?.id) || null;
 export const friendMe = (f) => (f.members || []).find((x) => x.id === me()?.id) || null;
 
+// ---------- What I read, day by day (only names: book + chapter, Life-study message; never text) ----------
+// Keys: "Gen.1" a Bible chapter · "ls:john.3" a whole message · "lss:john.3.2" one section of a message
+export const sharingReads = () => !!S().shareReads;
+export function setSharingReads(on) {
+  S().shareReads = !!on; mineMemo = null; save(); changedLocal(); kick(200);
+}
+export function readsByDay(limit = 45) {
+  const since = addDays(streakToday(), -limit), out = {};
+  const put = (iso, key) => { const d = streakDayOf(iso); if (d && d > since) (out[d] ||= []).length < 200 && out[d].push(key); };
+  for (const [k, iso] of Object.entries(getStore('read') || {})) put(iso, k);
+  const whole = getStore('lsread') || {};
+  for (const [k, iso] of Object.entries(whole)) put(iso, 'ls:' + k);
+  for (const [k, secs] of Object.entries(getStore('lsprog') || {})) {
+    if (whole[k]) continue;
+    for (const [i, iso] of Object.entries(secs || {})) put(iso, `lss:${k}.${i}`);
+  }
+  return out;
+}
+// Readable lines for one day's keys: ["Genesis 1–3, 5", "Life-study of John · Message 3"]
+export async function readLabels(keys) {
+  const m = await lsMap().catch(() => null);
+  const ch = {}, ls = [], secs = {};
+  for (const k of keys || []) {
+    if (k.startsWith('lss:')) { const [, slug, n, i] = /^lss:(.+)\.(\d+)\.(\d+)$/.exec(k) || []; if (slug) (secs[`${slug}|${n}`] ||= []).push(+i + 1); }
+    else if (k.startsWith('ls:')) { const [, slug, n] = /^ls:(.+)\.(\d+)$/.exec(k) || []; if (slug) ls.push([slug, +n]); }
+    else { const [b, c] = k.split('.'); if (b && +c) (ch[b] ||= []).push(+c); }
+  }
+  const range = (a) => { a = [...new Set(a)].sort((x, y) => x - y); const o = []; for (let i = 0; i < a.length;) { let j = i; while (a[j + 1] === a[j] + 1) j++; o.push(j > i ? `${a[i]}–${a[j]}` : `${a[i]}`); i = j + 1; } return o.join(', '); };
+  const order = getBooks().map((b) => b.id);
+  const lines = Object.keys(ch).sort((a, b) => order.indexOf(a) - order.indexOf(b)).map((b) => `${getBook(b)?.name || b} ${range(ch[b])}`);
+  const title = (slug) => { const b = lsBook(m, slug); return b ? lsShort(b.title) : slug; };
+  const byBook = {};
+  for (const [slug, n] of ls) (byBook[slug] ||= []).push(n);
+  for (const [slug, ns] of Object.entries(byBook)) lines.push(`Life-study of ${title(slug)} · Message${ns.length > 1 ? 's' : ''} ${range(ns)}`);
+  for (const [k, a] of Object.entries(secs)) { const [slug, n] = k.split('|'); lines.push(`Life-study of ${title(slug)} · Message ${n} · §${range(a)}`); }
+  return lines;
+}
+
 // Plans visible to friends: name, how far, and today's state only
 export async function publicPlans() {
   const out = [];
@@ -531,7 +579,7 @@ async function mine() {
   const m = me();
   if (!m) throw new Error('Choose a name first.');
   const s = await computeStreak().catch(() => null);
-  const v = { ...m, days: (s?.doneDays || []).slice(-400), plans: await publicPlans() };
+  const v = { ...m, days: (s?.doneDays || []).slice(-400), plans: await publicPlans(), reads: sharingReads() ? readsByDay() : null };
   mineMemo = { t: Date.now(), v };
   return v;
 }
@@ -586,10 +634,17 @@ async function syncFriend(code) {
   const m = await mine();
   const mm = friendMe(f);
   if (mm) { mm.days = m.days; mm.plans = m.plans; save(); } // my own side is current right away, even offline
+  if (mm) mm.reads = m.reads;
   const sig = JSON.stringify([m.name, m.color, m.days, m.plans]);
   let st;
   if (f.sentSig !== sig) { st = await sv.friendSync(code, m, m.days, m.plans); if (st) { f.sentSig = sig; sv.ping(code); } }
   else st = await sv.friendGet(code);
+  // reading details go up separately; an older server without them keeps working
+  const rsig = JSON.stringify(m.reads);
+  if (st && f.readsSig !== rsig && !S().noReads) {
+    try { await sv.friendReads(code, m, m.reads); f.readsSig = rsig; sv.ping(code); st = await sv.friendGet(code) || st; }
+    catch (e) { if (e.offline) throw e; if (e.status === 404) S().noReads = true; }
+  }
   if (!st || !st.members.some((x) => x.id === me().id)) { f.gone = true; save(); return; }
   rememberFriend(st);
 }

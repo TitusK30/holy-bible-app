@@ -346,3 +346,46 @@ begin
     end if;
   end loop;
 end $$;
+
+
+-- =============================================================================
+--  FRIEND READING DETAILS (added later; safe to run again)
+--  Each person may choose to share which Bible chapters and Life-study messages they read on which
+--  days (book / chapter / message names only, never notes, highlights, prayers or text). Null = not shared.
+-- =============================================================================
+alter table public.together_friend_members add column if not exists reads jsonb;
+alter table public.together_friend_members drop constraint if exists together_friend_reads_ck;
+alter table public.together_friend_members add constraint together_friend_reads_ck
+  check (reads is null or (jsonb_typeof(reads) = 'object' and pg_column_size(reads) <= 60000));
+
+create or replace function public.together_friend_get(p_code text)
+returns jsonb language sql stable security definer set search_path = public as $$
+  select jsonb_build_object(
+    'code', f.code, 'created', f.created_at,
+    'members', coalesce((
+      select jsonb_agg(jsonb_build_object('id', m.id, 'name', m.name, 'color', m.color, 'days', m.days,
+                                          'plans', m.plans, 'reads', m.reads, 'joined', m.joined_at, 'seen', m.seen_at) order by m.joined_at)
+      from together_friend_members m where m.code = f.code), '[]'::jsonb),
+    'nudges', coalesce((
+      select jsonb_agg(jsonb_build_object('from', n.from_member, 'to', n.to_member, 'day', n.day))
+      from together_friend_nudges n where n.code = f.code and n.day >= current_date - 7), '[]'::jsonb))
+  from together_friends f where f.code = p_code;
+$$;
+
+create or replace function public.together_friend_reads(p_code text, p_member text, p_secret text, p_reads jsonb)
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  perform together_friend_auth(p_code, p_member, p_secret);
+  update together_friend_members set reads = p_reads, seen_at = now() where code = p_code and id = p_member;
+end $$;
+
+revoke all on function public.together_friend_reads(text, text, text, jsonb) from public;
+do $$
+declare r text;
+begin
+  foreach r in array array['anon', 'authenticated'] loop
+    if exists (select 1 from pg_roles where rolname = r) then
+      execute format('grant execute on function public.together_friend_reads(text, text, text, jsonb) to %I', r);
+    end if;
+  end loop;
+end $$;

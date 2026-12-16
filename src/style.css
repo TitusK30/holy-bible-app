@@ -1517,3 +1517,26 @@ body:has(#player.ls) #pl-scrim { z-index: 44; }
 .tg-fd { display: flex; justify-content: space-between; gap: 16px; padding: 11px 0; font: 14px/1.4 var(--ui); color: var(--ink-2); border-bottom: 1px solid var(--line, rgba(128,128,128,.18)); }
 .tg-fd:last-child { border-bottom: 0; }
 .tg-fd b { font-weight: 600; color: var(--ink); text-align: right; }
+
+/* Together: share toggle, flame button, day-by-day sheet */
+.tg-share { margin-top: 8px; cursor: pointer; }
+.tg-fflame { background: none; border: 0; padding: 0; cursor: pointer; }
+.tg-day .tg-sh-t { padding-bottom: 8px; }
+.tg-dstrip { display: flex; gap: 6px; overflow-x: auto; padding: 4px 0 10px; scrollbar-width: none; }
+.tg-dstrip::-webkit-scrollbar { display: none; }
+.tg-dstrip button { flex: none; width: 42px; padding: 6px 0 8px; border: 0; border-radius: 14px; background: var(--bg-2); color: var(--ink); display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.tg-dstrip button small { font: 11px var(--ui); color: var(--ink-3); }
+.tg-dstrip button b { font: 500 16px var(--serif); }
+.tg-dstrip button i { width: 6px; height: 6px; border-radius: 50%; background: transparent; border: 1px solid var(--line); }
+.tg-dstrip button i.some { border-color: var(--accent); }
+.tg-dstrip button i.all { background: var(--accent); border-color: var(--accent); }
+.tg-dstrip button.on { background: var(--accent); color: #fff; }
+.tg-dstrip button.on small { color: rgba(255, 255, 255, 0.8); }
+.tg-dstrip button.on i { border-color: #fff; }
+.tg-dstrip button.on i.all { background: #fff; }
+.tg-drow { display: flex; gap: 12px; padding: 10px 0; border-top: 0.5px solid var(--line); }
+.tg-drow:first-child { border-top: 0; }
+.tg-drow b { display: block; font: 500 15px var(--ui); color: var(--ink); }
+.tg-drow > div > span, .tg-drow em { display: block; font: 14px var(--serif); color: var(--ink-2, var(--ink)); font-style: normal; margin-top: 2px; }
+.tg-drow em { color: var(--ink-3); font: 13.5px var(--ui); }
+.tg-you > .toggle { flex: 0 0 50px; }

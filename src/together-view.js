@@ -3,11 +3,11 @@ import {
   connected, me, setMe, groupsList, getGroup, createGroup, previewGroup, joinGroup, leaveGroup, sendNudge,
   nudgesForMe, refresh, watch, onTogether, syncState, myMarks, cleanCode, validCode, fmtCode, COLORS, kick,
   friendsList, getFriend, friendOther, friendMe, friendStreak, friendNudgesForMe, inviteFriend, previewFriend, acceptFriend,
-  removeFriend, sendFriendNudge, refreshFriend, watchFriend,
+  removeFriend, sendFriendNudge, refreshFriend, watchFriend, sharingReads, setSharingReads, readsByDay, readLabels,
 } from './together.js';
 import { swipeCard } from './views.js';
 import { plansList, getPlan, savePlan, deletePlan, planLayout, scopeLabel, ymd, fmtDay, dayDiff } from './plans.js';
-import { FLAME, flameSvg } from './streak.js';
+import { FLAME, flameSvg, streakToday } from './streak.js';
 
 const $ = (s, el = document) => el.querySelector(s);
 const h = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
@@ -97,6 +97,9 @@ async function renderHome(list) {
   const you = h('button', 'tg-you', `${avatar(m)}<span><b>${esc(m.name)}</b><small>How you appear in groups</small></span><i>Edit</i>`);
   you.onclick = () => { const f = profileForm(() => ctx.closeSheet(), true); ctx.openSheet(wrapSheet('Your name and color', f), 'half'); };
   frag.append(you);
+  const sh = h('button', 'tg-you tg-share', `<span><b>Share what I read</b><small>Chapters and messages</small></span><span class="toggle${sharingReads() ? ' on' : ''}"></span>`);
+  sh.onclick = () => { setSharingReads(!sharingReads()); $('.toggle', sh).classList.toggle('on', sharingReads()); };
+  frag.append(sh);
   const sl = syncLine(); if (sl) frag.append(sl);
   const fs = friendsList();
   if (fs.length) frag.append(h('div', 'pl-sec', 'Friends'));
@@ -402,6 +405,42 @@ function renderJoin(list) {
   else setTimeout(() => inp.focus(), 250);
 }
 
+// ---------- Who read what, day by day ----------
+// people: [{ id, name, color, days: [dates], reads: {date: [keys]} | null, mine }]. My own reading always comes
+// from this phone; other people's details show only when they chose to share them.
+function openDaySheet(people, day = streakToday()) {
+  const t = streakToday();
+  const you = me();
+  people = people.map((p) => p.mine || p.id === you?.id ? { ...p, mine: true, reads: readsByDay(), days: [...new Set([...(p.days || []), ...Object.keys(readsByDay())])] } : p);
+  const box = h('div', 'tg-day');
+  const days = Array.from({ length: 30 }, (_, i) => { const [y, m, d] = t.split('-').map(Number); return ymd(new Date(y, m - 1, d - i)); });
+  const strip = h('div', 'tg-dstrip');
+  const body = h('div', 'tg-dbody');
+  const paint = async () => {
+    strip.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.d === day));
+    const rows = await Promise.all(people.map(async (p) => {
+      const read = (p.days || []).includes(day), keys = p.reads?.[day];
+      const lines = keys?.length ? await readLabels(keys) : [];
+      return `<div class="tg-drow">${avatar(p)}<div><b>${esc(p.mine ? 'You' : p.name)}</b>${lines.length
+        ? lines.map((l) => `<span>${esc(l)}</span>`).join('')
+        : `<em>${read ? (p.mine || p.reads ? 'Read' : 'Read · details not shared') : 'Did not read'}</em>`}</div></div>`;
+    }));
+    body.innerHTML = rows.join('');
+  };
+  for (const d of days) {
+    const [, mm, dd] = d.split('-').map(Number);
+    const wd = fmtDay(d, { weekday: 'narrow' });
+    const b = h('button', '', `<small>${esc(wd)}</small><b>${dd}</b><i class="${people.every((p) => (p.days || []).includes(d)) ? 'all' : people.some((p) => (p.days || []).includes(d)) ? 'some' : ''}"></i>`);
+    b.dataset.d = d;
+    b.onclick = () => { day = d; paint(); };
+    strip.append(b);
+  }
+  box.append(h('div', 'tg-sh-t', 'Day by day'), strip, body);
+  ctx.openSheet(box, 'half');
+  paint();
+  strip.scrollLeft = 0;
+}
+
 // ---------- Friends ----------
 async function shareFriendLink(code) {
   const text = `Be my reading friend in Holy Bible: Together > Add a friend (enter their code).\nCode: ${fmtCode(code)}`;
@@ -439,9 +478,10 @@ async function renderFriend(list, f) {
   if (f.gone) frag.append(h('div', 'tg-err', 'This friendship was removed.'));
   const nudged = friendNudgesForMe(f).length && o;
   frag.append(h('div', 'tg-fhero', `<div class="tg-fav">${my ? avatar(my, 'lg') : ''}${o ? avatar(o, 'lg') : '<span class="tg-av lg pend">?</span>'}</div>
-    <div class="tg-fflame">${flameSvg(st.count, st.today)}</div>
+    <button class="tg-fflame" aria-label="See what was read">${flameSvg(st.count, st.today)}</button>
     <div class="pl-name big">${esc(o ? `You and ${o.name}` : 'Waiting for a friend')}</div>
     <div class="pl-meta"><span>${esc(fWord(st, o))}</span></div>${st.longest > st.count ? `<div class="pl-meta"><span>Longest: ${st.longest} ${st.longest === 1 ? 'day' : 'days'}</span></div>` : ''}`));
+  $('.tg-fflame', frag).onclick = () => openDaySheet([my && { ...my, mine: true }, o].filter(Boolean));
   if (nudged) frag.append(h('div', 'tg-nudged big', `${esc(o.name)} is thinking of you. Read today?`));
   if (!o) {
     const b = h('button', 'pill solid wide', `${I.share} Share the code again`);
