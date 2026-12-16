@@ -149,7 +149,7 @@ async function renderHome(list) {
   frag.append(addF);
   const open = connectOpen;
   const wrap = h('div', 'tg-connect' + (open ? ' open' : ''));
-  const tog = h('button', 'tg-conn-t', `<span>Connect with friends &amp; groups</span>${I.chev}`);
+  const tog = h('button', 'tg-conn-t', `<span>Connect with friends and form groups</span>${I.chev}`);
   tog.setAttribute('aria-expanded', String(open));
   const body = h('div', 'tg-conn-b'); const inner = h('div', 'tg-conn-i'); inner.append(btns); body.append(inner);
   tog.onclick = () => { connectOpen = !connectOpen; wrap.classList.toggle('open', connectOpen); tog.setAttribute('aria-expanded', String(connectOpen)); };
