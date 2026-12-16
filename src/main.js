@@ -2587,25 +2587,44 @@ function plPaint() {
   if (el) {
     el.classList.add('speaking');
     plPinEl = el; plPinSc = sc;
-    if (plTouches > 0) plPinWait = true; // finger is down: highlight moves on, but don't yank the view
+    if (plSettling) { /* release pin pending: it will use the latest verse */ } else if (plTouches > 0) plPinWait = true; // finger is down: highlight moves on, but don't yank the view
     else plPin();
   }
 }
 // Don't re-pin the spoken verse while a finger is on the screen; pin once on release
 let plTouches = 0, plPinWait = false, plPinEl = null, plPinSc = null;
+let plPinTimer = 0, plSettling = false;
 function plPin() {
-  plPinWait = false;
+  plPinWait = false; plSettling = false;
+  clearTimeout(plPinTimer);
   const el = plPinEl, sc = plPinSc;
   if (!el || !sc || !pl.playing || !el.isConnected || !el.classList.contains('speaking')) return;
   const r = el.getBoundingClientRect();
   if (r.top < 90 || r.bottom > innerHeight - 140) {
-    const top = isLs() ? r.top - sc.getBoundingClientRect().top + sc.scrollTop - 140 : el.offsetTop - 140;
-    sc.scrollTo({ top, behavior: 'smooth' });
+    // Always measured from the live position, so it never aims at a stale spot
+    const top = r.top - sc.getBoundingClientRect().top + sc.scrollTop - 140;
+    sc.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
   }
+}
+// After the last finger lifts, let any momentum scroll finish, then pin the latest verse once
+function plPinAfterSettle() {
+  clearTimeout(plPinTimer); plSettling = true;
+  const t0 = Date.now();
+  let last = -1;
+  const tick = () => {
+    const sc = plPinSc;
+    const y = sc ? sc.scrollTop : 0;
+    if (plTouches > 0) { plSettling = false; return; }
+    if (y === last || Date.now() - t0 > 2500) { plPin(); return; }
+    last = y;
+    plPinTimer = setTimeout(tick, 140);
+  };
+  plPinTimer = setTimeout(tick, 60);
 }
 const plTouchSync = (e) => {
   plTouches = e.touches ? e.touches.length : 0;
-  if (plTouches === 0 && plPinWait) plPin();
+  if (plTouches > 0) { clearTimeout(plPinTimer); if (plSettling) { plSettling = false; plPinWait = true; } }
+  else if (plPinWait) plPinAfterSettle();
 };
 ['touchstart', 'touchend', 'touchcancel'].forEach((t) => document.addEventListener(t, plTouchSync, { passive: true, capture: true }));
 addEventListener('blur', () => plTouchSync({ touches: [] }));
