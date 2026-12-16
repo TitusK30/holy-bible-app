@@ -2632,16 +2632,29 @@ function speakable(t) {
       b ? `${c} verse ${v} to ${a} verse ${b}` : a ? `${c} verse ${v} to ${a}` : `${c} verse ${v}`)
     .replace(/\bvv?\.\s*(?=\d)/g, 'verse ');
 }
+const plKey = () => (isLs() ? `${pl.slug}|${pl.n}|${pl.i}` : `${pl.book}|${pl.ch}|${pl.v}`);
 function utter(text, token, onend) {
   const u = new SpeechSynthesisUtterance(text);
   u.rate = settings.rate || 1;
   const vc = voices().find((v) => v.voiceURI === settings.voice) || bestVoice();
   if (vc) u.voice = vc;
   u.lang = vc?.lang || 'en-US';
-  u.onend = () => { if (token === pl.token && pl.playing) onend(); };
+  // Only the utterance currently on air, still at the unit it started on, may advance the position
+  // (a cancelled one can fire a late 'end' on iOS and would otherwise add a second +1 / undo a back step).
+  const k0 = plKey();
+  pl.u = u;
+  let t0 = 0, retried = false;
+  u.onstart = () => { t0 = Date.now(); };
+  u.onend = () => {
+    if (!(pl.u === u && token === pl.token && pl.playing && plKey() === k0)) return;
+    // iOS can report an instant 'end' for an utterance spoken right after cancel(): not real, say it again
+    if (t0 && Date.now() - t0 < 300 && text.length > 30 && !retried) { retried = true; t0 = 0; setTimeout(() => { if (pl.u === u && token === pl.token && pl.playing) synth.speak(u); }, 150); return; }
+    pl.u = null; onend();
+  };
   u.onerror = () => {};
   plPaint();
-  synth.speak(u);
+  // a short gap after cancel(): iOS mishandles speak() issued in the same tick
+  setTimeout(() => { if (pl.u === u && token === pl.token && pl.playing) synth.speak(u); }, 90);
 }
 async function speakCurrent() {
   const token = ++pl.token;
@@ -2827,7 +2840,7 @@ async function plStepOnce(d) {
 }
 function plStep(d) {
   plStepPending++;
-  pl.token++; synth?.cancel(); // silence at once; the new unit is spoken after the last queued tap
+  pl.token++; pl.u = null; synth?.cancel(); // silence at once; the new unit is spoken after the last queued tap
   plStepQ = plStepQ.then(() => plStepOnce(d)).catch(() => {}).then(() => {
     if (--plStepPending > 0) return;
     plPaint();
