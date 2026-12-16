@@ -17,7 +17,7 @@
 // Network failures throw an error with .offline = true.
 import { TOGETHER } from './together-config.js';
 import { getStore, saveStore, onReadChange } from './user.js';
-import { getPlan, savePlan, plansList, planLayout, planStatus, unitDone, unitDay, ymd, addDays, dayDiff } from './plans.js';
+import { getPlan, savePlan, plansList, planLayout, planStatus, scopeLabel, unitDone, unitDay, ymd, addDays, dayDiff } from './plans.js';
 import { computeStreak, streakToday } from './streak.js';
 
 // ---------- Codes and ids ----------
@@ -509,7 +509,15 @@ export async function publicPlans() {
     const s = await planStatus(p).catch(() => null);
     if (!s) continue;
     const units = s.today?.units || [];
-    out.push({ id: p.id, name: String(p.name || 'Plan').slice(0, 60), pct: Math.round(s.pct * 1000) / 1000,
+    const nm = (x) => Math.round(x * 10) / 10;
+    const unit = p.ls === 'only' ? 'message' : 'chapter';
+    const pd = s.perDay || {};
+    const pace = p.pace === 'perWeek' && p.perWeek ? `${nm(p.perWeek)} ${unit}${p.perWeek > 1 ? 's' : ''} a week`
+      : pd.avg ? `${nm(pd.avg)} ${unit}${pd.avg > 1.1 ? 's' : ''} a day` : '';
+    // plan details a friend can open: scope, pace, dates and counts only (never text, notes or highlights)
+    const d = { scope: String(scopeLabel(p) || '').slice(0, 120), pace: pace.slice(0, 60), start: p.start, end: s.end,
+      week: (p.week || []).length || 7, ch: s.chapters, msg: s.messages, ls: p.ls || 'none', ahead: s.ahead || 0, behind: s.behind || 0 };
+    out.push({ id: p.id, name: String(p.name || 'Plan').slice(0, 60), pct: Math.round(s.pct * 1000) / 1000, d,
       today: s.notStarted ? 'soon' : s.finished ? 'finished' : units.length ? (units.every((u) => unitDone(p, u)) ? 'done' : 'due') : 'rest' });
   }
   return out.slice(0, 20);

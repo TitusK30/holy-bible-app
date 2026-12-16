@@ -1511,3 +1511,9 @@ body:has(#player.ls) #pl-scrim { z-index: 44; }
 .tg-connect .tg-btns { padding-top: 10px; }
 .tg-connect .tg-btns .pl-add { width: 100%; margin: 10px 0 0; }
 .tg-connect .tg-btns { padding-top: 0; }
+
+.tg-fplan { display: block; width: calc(100% - 28px); box-sizing: border-box; padding: 10px 16px 12px; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.tg-fdetail { padding: 4px 16px; }
+.tg-fd { display: flex; justify-content: space-between; gap: 16px; padding: 11px 0; font: 14px/1.4 var(--ui); color: var(--ink-2); border-bottom: 1px solid var(--line, rgba(128,128,128,.18)); }
+.tg-fd:last-child { border-bottom: 0; }
+.tg-fd b { font-weight: 600; color: var(--ink); text-align: right; }

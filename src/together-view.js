@@ -39,10 +39,12 @@ const go = (next) => { tv = next; ctx.rerender(); };
 function back(label, fn) { const b = h('button', 'ls-back', `${I.back}${esc(label)}`); b.onclick = fn; return b; }
 
 export async function renderTogether(list) {
-  if (tv.mode !== 'group' && tv.mode !== 'friend') stopTogether();
+  if (tv.mode !== 'group' && tv.mode !== 'friend' && tv.mode !== 'friendplan') stopTogether();
   if (!connected()) return list.replaceChildren(notConnected());
   if (tv.mode === 'group' && !getGroup(tv.code)) tv = { mode: 'home' };
   if (tv.mode === 'friend' && !getFriend(tv.code)) tv = { mode: 'home' };
+  if (tv.mode === 'friendplan' && !getFriend(tv.code)) tv = { mode: 'home' };
+  if (tv.mode === 'friendplan') return renderFriendPlan(list, getFriend(tv.code), tv.id);
   if (tv.mode === 'friend') return renderFriend(list, getFriend(tv.code));
   if (tv.mode === 'friendJoin') return renderFriendJoin(list);
   if (tv.mode === 'create') return renderCreate(list);
@@ -457,12 +459,13 @@ async function renderFriend(list, f) {
       frag.append(b);
     }
     const plans = o.plans || [];
-    frag.append(h('div', 'pl-sec', `${esc(o.name)}’s plans`));
-    if (!plans.length) frag.append(h('div', 'tg-first', `${esc(o.name)} hasn’t shared a plan.`));
+    if (plans.length) frag.append(h('div', 'pl-sec', `${esc(o.name)}’s plans`));
     for (const p of plans) {
       const pct = Math.round(p.pct * 1000) / 10;
-      frag.append(h('div', 'pl-card tg-fplan', `<div class="tg-ch"><div class="pl-name">${esc(p.name)}</div><span class="tg-ft ${esc(p.today)}">${esc(TODAY[p.today] || '')}</span></div>
-        <div class="pl-prog"><div class="pl-bar"><i style="width:${pct}%;background:${esc(o.color)}"></i></div><span>${pct}%</span></div>`));
+      const card = h('button', 'pl-card tg-fplan', `<div class="tg-ch"><div class="pl-name">${esc(p.name)}</div><span class="tg-ft ${esc(p.today)}">${esc(TODAY[p.today] || '')}</span></div>
+        <div class="pl-prog"><div class="pl-bar"><i style="width:${pct}%;background:${esc(o.color)}"></i></div><span>${pct}%</span></div>`);
+      card.onclick = () => go({ mode: 'friendplan', code, id: p.id });
+      frag.append(card);
     }
   }
   const leave = h('button', 'tg-leave', o ? 'Remove friend' : 'Cancel invite');
@@ -471,9 +474,39 @@ async function renderFriend(list, f) {
     leave.dataset.sure = '1'; leave.textContent = 'Tap again to remove';
     setTimeout(() => { delete leave.dataset.sure; leave.textContent = o ? 'Remove friend' : 'Cancel invite'; }, 4000);
   };
-  frag.append(h('p', 'tg-note pad', 'Friends see your name, the days you read, and only the plans you mark visible. Never notes, highlights, or prayers.'), leave);
+  frag.append(leave);
   list.replaceChildren(frag);
   if (!stopWatch) { stopWatch = watchFriend(code, () => {}); refreshFriend(code); }
+}
+function renderFriendPlan(list, f, id) {
+  const o = friendOther(f), p = (o?.plans || []).find((x) => x.id === id);
+  if (!o || !p) { tv = { mode: 'friend', code: f.code }; return renderFriend(list, f); }
+  const d = p.d || {}, pct = Math.round(p.pct * 1000) / 10;
+  const frag = document.createDocumentFragment();
+  const top = h('div', 'pl-topbar');
+  top.append(back(o.name, () => go({ mode: 'friend', code: f.code })));
+  frag.append(top);
+  const r = 46, c = 2 * Math.PI * r;
+  frag.append(h('div', 'pl-hero', `<div class="pl-ring"><svg viewBox="0 0 110 110"><circle cx="55" cy="55" r="${r}" class="track"/><circle cx="55" cy="55" r="${r}" class="fill${p.pct ? '' : ' zero'}" stroke-dasharray="${c}" stroke-dashoffset="${c * (1 - p.pct)}" style="stroke:${esc(o.color)}"/></svg><div><b>${Math.round(pct)}<small>%</small></b></div></div>
+    <div class="pl-hero-t"><div class="pl-name big">${esc(p.name)}</div><div class="pl-meta"><span>${esc(o.name)} · ${esc(TODAY[p.today] || '')}</span></div></div>`));
+  const [cD, cT] = d.ch || [0, 0], [mD, mT] = d.msg || [0, 0];
+  const done = cT && mT ? `<b>${cD}<small>/${cT}</small></b><span>chapters · ${mD}/${mT} msgs</span>`
+    : mT ? `<b>${mD}<small>/${mT}</small></b><span>messages done</span>`
+    : cT ? `<b>${cD.toLocaleString()}<small>/${cT.toLocaleString()}</small></b><span>chapters done</span>`
+    : `<b>${pct}<small>%</small></b><span>done</span>`;
+  const fin = d.end ? `<b>${esc(fmtDay(d.end, { month: 'short', day: 'numeric' }))}</b><span>${esc(d.end.slice(0, 4))} · finish</span>` : '';
+  frag.append(h('div', 'pl-stats', `<div>${done}</div>${d.pace ? `<div><b>${esc(d.pace.split(' ')[0])}</b><span>${esc(d.pace.split(' ').slice(1).join(' '))}</span></div>` : ''}${fin ? `<div>${fin}</div>` : ''}`));
+  const rows = [];
+  if (d.scope) rows.push(['Includes', d.scope + (d.ls === 'paired' ? ' + Life-study' : '')]);
+  if (d.start) rows.push(['Started', fmtDay(d.start)]);
+  if (d.week) rows.push(['Reading days', d.week >= 7 ? 'Every day' : `${d.week} days a week`]);
+  if (d.ahead) rows.push(['Pace', `${d.ahead} ${d.ahead === 1 ? 'day' : 'days'} ahead`]);
+  else if (d.behind) rows.push(['Pace', `${d.behind} ${d.behind === 1 ? 'day' : 'days'} behind`]);
+  const days = new Set(o.days || []);
+  if (d.start) { const n = [...days].filter((x) => x >= d.start).length; rows.push(['Days read since start', String(n)]); }
+  if (rows.length) frag.append(h('div', 'pl-card tg-fdetail', rows.map(([k, v]) => `<div class="tg-fd"><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join('')));
+  if (!p.d) frag.append(h('p', 'tg-note pad', `More details will show once ${esc(o.name)} opens the app again.`));
+  list.replaceChildren(frag);
 }
 function renderFriendJoin(list) {
   const frag = document.createDocumentFragment();
