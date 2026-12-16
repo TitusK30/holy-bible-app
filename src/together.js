@@ -659,6 +659,16 @@ export async function inviteFriend() {
   }
   throw new Error('Could not make an invite. Please try again.');
 }
+// The code shown on the Add friend page: a fresh invite each time the page opens. Ones that were never copied
+// are dropped again, so unused invites don't pile up.
+export async function newFriendCode() {
+  for (const f of friendsList()) if (!friendOther(f) && f.fromPage && !f.copied) removeFriend(f.code);
+  const code = await inviteFriend();
+  const f = getFriend(code); if (f) { f.fromPage = true; save(); }
+  return code;
+}
+export function friendCodeCopied(code) { const f = getFriend(code); if (f) { f.copied = true; save(); } }
+export function dropUnusedFriendCode(code) { const f = getFriend(code); if (f && !f.copied && !friendOther(f)) removeFriend(code); }
 export async function previewFriend(code) { return server().friendGet(code); }
 export async function acceptFriend(code) {
   const m = await mine();

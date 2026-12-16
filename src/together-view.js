@@ -4,6 +4,7 @@ import {
   nudgesForMe, refresh, watch, onTogether, syncState, myMarks, cleanCode, validCode, fmtCode, COLORS, kick,
   friendsList, getFriend, friendOther, friendMe, friendStreak, friendNudgesForMe, inviteFriend, previewFriend, acceptFriend,
   removeFriend, sendFriendNudge, refreshFriend, watchFriend, sharingReads, setSharingReads, readsByDay, readLabels,
+  newFriendCode, friendCodeCopied, dropUnusedFriendCode,
   isFriendId, friendRequested, requestFriend,
   inviteFriendsTo, invitedFriends, invitationsForMe, dismissInvitation,
   circlesList, getCircle, circleMe, circleOthers, circleStreak, createCircle, previewCircle, joinCircle, leaveCircle, refreshCircle, watchCircle,
@@ -20,6 +21,7 @@ const I = {
   chev: '<svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>',
   plus: '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',
   people: '<svg viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19c.6-3.3 2.8-5.2 5.5-5.2s4.9 1.9 5.5 5.2"/><circle cx="16.6" cy="9.3" r="2.6"/><path d="M15.4 13.9c2.6-.2 4.5 1.5 5.1 4.6"/></svg>',
+  copy: '<svg viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="11" height="11" rx="2.5"/><path d="M15.5 8.5V6A2.5 2.5 0 0 0 13 3.5H6A2.5 2.5 0 0 0 3.5 6v7A2.5 2.5 0 0 0 6 15.5h2.5"/></svg>',
   share: '<svg viewBox="0 0 24 24"><path d="M12 15V4M8 8l4-4 4 4"/><path d="M6 11v8.5h12V11"/></svg>',
   cloud: '<svg viewBox="0 0 24 24"><path d="M7 18a4.5 4.5 0 0 1-.6-9A6 6 0 0 1 18 10.5 3.8 3.8 0 0 1 17.5 18z"/></svg>',
 };
@@ -126,19 +128,8 @@ async function renderHome(list) {
   const fs = friendsList();
   if (fs.length) frag.append(h('div', 'pl-sec', 'Friends'));
   for (const f of fs) frag.append(swipeCard(friendCard(f), () => dropFriend(f)));
-  const inv = h('button', 'pl-add', `${I.plus}Invite a friend (share my code)`);
-  inv.onclick = async () => {
-    inv.disabled = true;
-    let code = null;
-    try {
-      code = await inviteFriend();
-      if (await shareFriendLink(code)) go({ mode: 'friend', code });
-      else { removeFriend(code); inv.disabled = false; }   // share sheet dismissed: nothing was sent, stay here
-    }
-    catch (e) { if (code) removeFriend(code); inv.disabled = false; ctx.toast(e.offline ? 'You’re offline' : 'Couldn’t make a code'); }
-  };
-  const addF = h('button', 'pl-add', 'Add a friend (enter their code)');
-  addF.onclick = () => go({ mode: 'join', kind: 'friend', code: '', found: null });
+  const addF = h('button', 'pl-add', `${I.plus}Add friend`);
+  addF.onclick = () => go({ mode: 'join', kind: 'friend', code: '', found: null, mine: null });
   const cs = circlesList();
   if (cs.length) frag.append(h('div', 'pl-sec', 'Circles'));
   for (const c of cs) frag.append(swipeCard(circleCard(c), () => dropCircle(c)));
@@ -154,7 +145,8 @@ async function renderHome(list) {
   start.onclick = () => go({ mode: 'create' });
   const join = h('button', 'pl-add', 'Join a group (enter code)');
   join.onclick = () => go({ mode: 'join', kind: 'group', code: '', found: null });
-  btns.append(inv, addF, newC, start);
+  btns.append(newC, start);
+  frag.append(addF);
   const open = connectOpen;
   const wrap = h('div', 'tg-connect' + (open ? ' open' : ''));
   const tog = h('button', 'tg-conn-t', `<span>Connect with friends &amp; groups</span>${I.chev}`);
@@ -377,9 +369,22 @@ function renderCreate(list) {
 function renderJoin(list) {
   const isF = tv.kind === 'friend', isC = tv.kind === 'circle';
   const frag = document.createDocumentFragment();
-  frag.append(back('Together', () => go({ mode: 'home' })));
+  frag.append(back('Together', () => { if (isF && tv.mine) dropUnusedFriendCode(tv.mine); go({ mode: 'home' }); }));
   frag.append(h('div', 'pl-step', `<b>${isF ? 'Add a friend' : isC ? 'Join a circle' : 'Join a group'}</b><span>${isF ? 'Enter the code your friend sent you.' : isC ? 'Enter the circle code.' : 'Enter the group code.'}</span>`));
   if (!me()) { frag.append(profileForm(() => ctx.rerender())); list.replaceChildren(frag); return; }
+  if (isF) {
+    const bar = h('div', 'tg-mycode', `<div><small>My code</small><b>${tv.mine ? esc(fmtCode(tv.mine)) : '····-····'}</b></div><button class="tg-copy" aria-label="Copy my code">${I.copy}</button>`);
+    const cp = $('.tg-copy', bar), shown = $('b', bar);
+    const fill = (c) => { shown.textContent = fmtCode(c); };
+    if (!tv.mine) newFriendCode().then((c) => { tv.mine = c; fill(c); }).catch((e) => { shown.textContent = e.offline ? 'Offline' : 'Unavailable'; });
+    cp.onclick = async () => {
+      if (!tv.mine) return;
+      try { await navigator.clipboard.writeText(fmtCode(tv.mine)); } catch {}
+      friendCodeCopied(tv.mine); cp.classList.add('done'); ctx.toast('Code copied');
+      setTimeout(() => cp.classList.remove('done'), 1500);
+    };
+    frag.append(bar);
+  }
   const f = h('div', 'tg-form');
   const inp = h('input', 'pf-input tg-code-in');
   inp.placeholder = 'ABCD-EFGH'; inp.autocapitalize = 'characters'; inp.autocomplete = 'off'; inp.spellcheck = false; 
@@ -642,9 +647,7 @@ function renderCircleJoin(list) {
 
 // ---------- Friends ----------
 async function shareFriendLink(code) {
-  const text = `Be my reading friend in Holy Bible: Together > Add a friend (enter their code).\nCode: ${fmtCode(code)}`;
-  if (navigator.share) { try { await navigator.share({ text }); return true; } catch { return false; } }
-  try { await navigator.clipboard.writeText(text); ctx.toast('Code copied'); return true; } catch { return false; }
+  try { await navigator.clipboard.writeText(fmtCode(code)); ctx.toast('Code copied'); return true; } catch { ctx.toast(fmtCode(code)); return false; }
 }
 const fWord = (st, o) => st.pending ? 'Waiting for them to enter the code'
   : st.today === 'done' ? 'Both read today'
@@ -683,7 +686,7 @@ async function renderFriend(list, f) {
   $('.tg-fflame', frag).onclick = () => openDaySheet([my && { ...my, mine: true }, o].filter(Boolean));
   if (nudged) frag.append(h('div', 'tg-nudged big', `${esc(o.name)} is thinking of you. Read today?`));
   if (!o) {
-    const b = h('button', 'pill solid wide', `${I.share} Share the code again`);
+    const b = h('button', 'pill solid wide', `${I.share} Copy the code again`);
     b.onclick = () => shareFriendLink(code);
     frag.append(b);
   } else {

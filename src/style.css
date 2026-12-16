@@ -1573,3 +1573,10 @@ body:has(#player.ls) #pl-scrim { z-index: 44; }
 .tg-addf.sm svg { width: 11px; height: 11px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
 .tg-addf.sm:disabled { background: none; color: var(--ink-3); }
 .tg-cm { max-width: 92px; }
+
+.tg-mycode { display: flex; align-items: center; justify-content: space-between; margin: 14px 14px 4px; padding: 14px 14px 14px 18px; background: var(--card); border: 0.5px solid var(--line); border-radius: 18px; }
+.tg-mycode small { display: block; font: 12px var(--ui); color: var(--ink-3); }
+.tg-mycode b { display: block; font: 500 26px var(--ui); letter-spacing: 0.14em; color: var(--ink); margin-top: 2px; }
+.tg-copy { width: 40px; height: 40px; border: 0; border-radius: 12px; background: var(--bg-2); color: var(--ink-2, var(--ink)); display: flex; align-items: center; justify-content: center; align-self: flex-start; transition: background .2s, color .2s; }
+.tg-copy svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.tg-copy.done { background: color-mix(in srgb, var(--accent) 22%, transparent); color: var(--accent); }
