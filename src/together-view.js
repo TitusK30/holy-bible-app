@@ -125,7 +125,7 @@ async function renderHome(list) {
     no.onclick = () => { dismissInvitation(iv.id); };
     frag.append(card);
   }
-  const fs = friendsList();
+  const fs = friendsList().filter((f) => friendOther(f) || f.gone); // an unused invite code stays out of sight
   if (fs.length) frag.append(h('div', 'pl-sec', 'Friends'));
   for (const f of fs) frag.append(swipeCard(friendCard(f), () => dropFriend(f)));
   const addF = h('button', 'pl-add', `${I.plus}Add friend`);
