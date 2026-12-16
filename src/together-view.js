@@ -102,8 +102,13 @@ async function renderHome(list) {
   const inv = h('button', 'pl-add', `${I.plus}Invite a friend (share my code)`);
   inv.onclick = async () => {
     inv.disabled = true;
-    try { const code = await inviteFriend(); await shareFriendLink(code); go({ mode: 'friend', code }); }
-    catch (e) { inv.disabled = false; ctx.toast(e.offline ? 'You’re offline' : 'Couldn’t make a code'); }
+    let code = null;
+    try {
+      code = await inviteFriend();
+      if (await shareFriendLink(code)) go({ mode: 'friend', code });
+      else { removeFriend(code); inv.disabled = false; }   // share sheet dismissed: nothing was sent, stay here
+    }
+    catch (e) { if (code) removeFriend(code); inv.disabled = false; ctx.toast(e.offline ? 'You’re offline' : 'Couldn’t make a code'); }
   };
   const addF = h('button', 'pl-add', 'Add a friend (enter their code)');
   addF.onclick = () => go({ mode: 'join', kind: 'friend', code: '', found: null });
@@ -398,8 +403,8 @@ function renderJoin(list) {
 // ---------- Friends ----------
 async function shareFriendLink(code) {
   const text = `Be my reading friend in Holy Bible: Together > Add a friend (enter their code).\nCode: ${fmtCode(code)}`;
-  if (navigator.share) { try { await navigator.share({ text }); } catch {} return; }
-  try { await navigator.clipboard.writeText(text); ctx.toast('Code copied'); } catch {}
+  if (navigator.share) { try { await navigator.share({ text }); return true; } catch { return false; } }
+  try { await navigator.clipboard.writeText(text); ctx.toast('Code copied'); return true; } catch { return false; }
 }
 const fWord = (st, o) => st.pending ? 'Waiting for them to enter the code'
   : st.today === 'done' ? 'Both read today'
