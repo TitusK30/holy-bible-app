@@ -1500,3 +1500,14 @@ body:has(#player.ls) #pl-scrim { z-index: 44; }
 .pl-jump .pr-line select { padding: 9px 4px; font-size: 15px; width: 64px; }
 .pl-jump .pr-line select.pr-b { flex: 1; width: auto; }
 .pl-jump .pj-ls { width: 100%; padding: 9px; font: 15px var(--ui); color: var(--ink); background: var(--bg-2); border: 0; border-radius: 10px; text-align: center; text-align-last: center; -webkit-appearance: none; appearance: none; }
+
+.tg-connect { margin: 18px 14px 0; }
+.tg-conn-t { display: flex; align-items: center; justify-content: space-between; width: 100%; padding: 12px 16px; background: var(--card); border: 0.5px solid var(--line); border-radius: 18px; font: 500 15px var(--ui); color: var(--ink-2); text-align: left; }
+.tg-conn-t svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; color: var(--ink-3); transform: rotate(90deg); transition: transform 0.3s ease; }
+.tg-connect.open .tg-conn-t svg { transform: rotate(-90deg); }
+.tg-conn-b { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 0.3s ease; }
+.tg-connect.open .tg-conn-b { grid-template-rows: 1fr; }
+.tg-conn-i { overflow: hidden; min-height: 0; }
+.tg-connect .tg-btns { padding-top: 10px; }
+.tg-connect .tg-btns .pl-add { width: 100%; margin: 10px 0 0; }
+.tg-connect .tg-btns { padding-top: 0; }

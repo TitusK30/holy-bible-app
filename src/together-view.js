@@ -34,6 +34,7 @@ export const togetherEditing = () => tv.mode === 'create' || tv.mode === 'join' 
 export function stopTogether() { stopWatch?.(); stopWatch = null; }
 
 const avatar = (m, cls = '') => `<span class="tg-av ${cls}" style="--c:${esc(m.color)}">${esc((m.name || '?').trim().charAt(0).toUpperCase())}</span>`;
+let connectOpen = false;
 const go = (next) => { tv = next; ctx.rerender(); };
 function back(label, fn) { const b = h('button', 'ls-back', `${I.back}${esc(label)}`); b.onclick = fn; return b; }
 
@@ -106,7 +107,6 @@ async function renderHome(list) {
   };
   const addF = h('button', 'pl-add', 'Add a friend (enter their code)');
   addF.onclick = () => go({ mode: 'join', kind: 'friend', code: '', found: null });
-  frag.append(inv, addF);
   const gs = groupsList();
   if (gs.length) frag.append(h('div', 'pl-sec', 'Your groups'));
   for (const g of gs) frag.append(swipeCard(await groupCard(g), () => removeGroup(g)));
@@ -115,8 +115,15 @@ async function renderHome(list) {
   start.onclick = () => go({ mode: 'create' });
   const join = h('button', 'pl-add', 'Join a group (enter code)');
   join.onclick = () => go({ mode: 'join', kind: 'group', code: '', found: null });
-  btns.append(start, join);
-  frag.append(btns);
+  btns.append(inv, addF, start, join);
+  const open = connectOpen;
+  const wrap = h('div', 'tg-connect' + (open ? ' open' : ''));
+  const tog = h('button', 'tg-conn-t', `<span>Connect with friends &amp; groups</span>${I.chev}`);
+  tog.setAttribute('aria-expanded', String(open));
+  const body = h('div', 'tg-conn-b'); const inner = h('div', 'tg-conn-i'); inner.append(btns); body.append(inner);
+  tog.onclick = () => { connectOpen = !connectOpen; wrap.classList.toggle('open', connectOpen); tog.setAttribute('aria-expanded', String(connectOpen)); };
+  wrap.append(tog, body);
+  frag.append(wrap);
   list.replaceChildren(frag);
 }
 function wrapSheet(title, el) { const w = h('div', 'tg-sheet'); w.append(h('div', 'tg-sh-t', esc(title)), el); return w; }
