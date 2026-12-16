@@ -203,6 +203,15 @@ function mockAdapter() {
       if (!Object.keys(c.members).length) delete d.__c[code];
       put(d); changed(code);
     },
+    async react(scope, code, m, to, day, emoji) {
+      guard();
+      const d = db(); const r = (d.__r ||= []);
+      const i = r.findIndex((x) => x.scope === scope && x.code === code && x.from === m.id && x.to === to && x.day === day);
+      if (i >= 0) r.splice(i, 1);
+      if (emoji) r.push({ scope, code, from: m.id, to, day, emoji });
+      put(d); changed(code);
+    },
+    async reactionsGet(scope, code) { guard(); return (db().__r || []).filter((x) => x.scope === scope && x.code === code).map(({ from, to, day, emoji }) => ({ from, to, day, emoji })); },
     listen(code, cb) {
       const f = (c) => { if (c === code) cb(); };
       const onBus = (e) => f(e.data), onLocal = (e) => f(e.detail);
@@ -290,6 +299,8 @@ function supabaseAdapter(url, key) {
     offersAck: (m, ids) => rpc('together_offers_ack', { ...mem(m), p_ids: ids }),
     friendInvites: (code, m, invites) => rpc('together_friend_invites', { p_code: code, ...mem(m), p_invites: invites }),
     friendReads: (code, m, reads) => rpc('together_friend_reads', { p_code: code, ...mem(m), p_reads: reads }),
+    react: (scope, code, m, to, day, emoji) => rpc('together_react', { p_scope: scope, p_code: code, ...mem(m), p_to: to, p_day: day, p_emoji: emoji || null }),
+    reactionsGet: (scope, code, m) => rpc('together_reactions_get', { p_scope: scope, p_code: code, ...mem(m) }),
     friendNudge: (code, m, to, day) => rpc('together_friend_nudge', { p_code: code, ...mem(m), p_to: to, p_day: day }),
     friendLeave: (code, m) => rpc('together_friend_leave', { p_code: code, ...mem(m) }),
     // Live updates use Supabase Realtime "broadcast" on a channel named from a hash of the code.
@@ -932,4 +943,17 @@ export function watchCircle(code, onUpdate) {
   const stopLive = sv.listen(code, () => { clearTimeout(t); t = setTimeout(pull, 250); });
   const poll = setInterval(() => { if (!document.hidden) pull(); }, 30000);
   return () => { stopLive(); clearInterval(poll); clearTimeout(t); };
+}
+
+// ----- Reactions: one quiet tap on someone's reading day (no text, no notifications) -----
+export const REACTIONS = ['🙏', '❤️', '🙌', '👏'];
+export async function getReactions(scope, code) {
+  const sv = server();
+  return await sv.reactionsGet(scope, code, await mine());
+}
+// emoji null removes my reaction. Errors bubble up (offline, or status 404 = SQL not run yet).
+export async function sendReaction(scope, code, to, day, emoji) {
+  const sv = server();
+  await sv.react(scope, code, await mine(), to, day, emoji);
+  sv.ping(code);
 }

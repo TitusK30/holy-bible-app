@@ -8,6 +8,7 @@ import {
   isFriendId, friendRequested, requestFriend,
   renameCircle,
   inviteFriendsTo, invitedFriends, invitationsForMe, dismissInvitation,
+  getReactions, sendReaction, REACTIONS,
   circlesList, getCircle, circleMe, circleOthers, circleStreak, createCircle, previewCircle, joinCircle, leaveCircle, refreshCircle, watchCircle,
 } from './together.js';
 import { swipeCard } from './views.js';
@@ -456,7 +457,7 @@ function renderJoin(list) {
 // ---------- Who read what, day by day ----------
 // people: [{ id, name, color, days: [dates], reads: {date: [keys]} | null, mine }]. My own reading always comes
 // from this phone; other people's details show only when they chose to share them.
-function openDaySheet(people, day = streakToday()) {
+function openDaySheet(people, scope, code, day = streakToday()) {
   const t = streakToday();
   const you = me();
   people = people.map((p) => p.mine || p.id === you?.id ? { ...p, mine: true, reads: readsByDay(), days: [...new Set([...(p.days || []), ...Object.keys(readsByDay())])] } : p);
@@ -464,16 +465,44 @@ function openDaySheet(people, day = streakToday()) {
   const days = Array.from({ length: 30 }, (_, i) => { const [y, m, d] = t.split('-').map(Number); return ymd(new Date(y, m - 1, d - i)); });
   const strip = h('div', 'tg-dstrip');
   const body = h('div', 'tg-dbody');
+  let reacts = [], reactErr = '';
+  const myId = you?.id;
+  const reload = async () => { try { reacts = (await getReactions(scope, code)) || []; } catch { reacts = null; } };
+  const react = async (to, emoji) => {
+    const prev = reacts;
+    reacts = [...(reacts || []).filter((x) => !(x.from === myId && x.to === to && x.day === day)), ...(emoji ? [{ from: myId, to, day, emoji }] : [])];
+    paint();
+    try { await sendReaction(scope, code, to, day, emoji); }
+    catch (e) { reacts = prev; paint(); ctx.toast(e.offline ? 'You’re offline' : e.status === 404 ? 'Needs the latest SQL' : 'Couldn’t send'); }
+  };
   const paint = async () => {
     strip.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.d === day));
     const rows = await Promise.all(people.map(async (p) => {
       const read = (p.days || []).includes(day), keys = p.reads?.[day];
       const lines = keys?.length ? await readLabels(keys) : [];
-      return `<div class="tg-drow">${avatar(p)}<div><b>${esc(p.mine ? 'You' : p.name)}</b>${lines.length
+      const got = (reacts || []).filter((x) => x.to === p.id && x.day === day);
+      const mineR = got.find((x) => x.from === myId)?.emoji;
+      const who = (id) => people.find((q) => q.id === id)?.name || '';
+      const canReact = reacts && !p.mine && read && p.id;
+      const chips = got.length ? `<div class="tg-rx">${got.map((x) => `<span title="${esc(x.from === myId ? 'You' : who(x.from))}">${x.emoji}</span>`).join('')}</div>` : '';
+      return `<div class="tg-drow" data-id="${esc(p.id || '')}">${avatar(p)}<div class="tg-dmain"><b>${esc(p.mine ? 'You' : p.name)}</b>${lines.length
         ? lines.map((l) => `<span>${esc(l)}</span>`).join('')
-        : `<em>${read ? (p.mine || p.reads ? 'Read' : 'Read · details not shared') : 'Did not read'}</em>`}</div></div>`;
+        : `<em>${read ? (p.mine || p.reads ? 'Read' : 'Read · details not shared') : 'Did not read'}</em>`}${chips}</div>${canReact ? `<button class="tg-rxb${mineR ? ' on' : ''}" aria-label="React">${mineR || '♡'}</button>` : ''}</div>`;
     }));
     body.innerHTML = rows.join('');
+    body.querySelectorAll('.tg-rxb').forEach((b) => {
+      const to = b.closest('.tg-drow').dataset.id;
+      b.onclick = () => {
+        const cur = (reacts || []).find((x) => x.from === myId && x.to === to && x.day === day)?.emoji;
+        const bar = h('div', 'tg-rxbar');
+        for (const e of REACTIONS) {
+          const o = h('button', e === cur ? 'on' : '', e);
+          o.onclick = () => react(to, e === cur ? null : e);
+          bar.append(o);
+        }
+        b.replaceWith(bar);
+      };
+    });
   };
   for (const d of days) {
     const [, mm, dd] = d.split('-').map(Number);
@@ -487,6 +516,7 @@ function openDaySheet(people, day = streakToday()) {
   ctx.openSheet(box, 'half');
   paint();
   strip.scrollLeft = 0;
+  if (scope && code) reload().then(paint);
 }
 
 // ---------- Add a friend from a circle or group ----------
@@ -569,7 +599,7 @@ function renderCircle(list, c) {
     <div class="pl-name big">${esc(c.name || (st.pending ? 'Streak circle' : `You${circleOthers(c).length ? ' and ' + nameList(circleOthers(c)) : ''}`))}</div>
     <div class="pl-meta"><span>${esc(cWord(st, c))}</span></div>${st.longest > st.count ? `<div class="pl-meta"><span>Longest: ${st.longest} ${st.longest === 1 ? 'day' : 'days'}</span></div>` : ''}`);
   frag.append(hero);
-  const open = () => openDaySheet((c.members || []).map((x) => x.id === my?.id ? { ...x, mine: true } : x));
+  const open = () => openDaySheet((c.members || []).map((x) => x.id === my?.id ? { ...x, mine: true } : x), 'circle', code);
   $('.tg-fflame', hero).onclick = open;
   const row = h('div', 'tg-crow');
   for (const x of st.who) {
@@ -702,7 +732,7 @@ async function renderFriend(list, f) {
     <button class="tg-fflame" aria-label="See what was read">${flameSvg(st.count, st.today)}</button>
     <div class="pl-name big">${esc(o ? `You and ${o.name}` : 'Waiting for a friend')}</div>
     <div class="pl-meta"><span>${esc(fWord(st, o))}</span></div>${st.longest > st.count ? `<div class="pl-meta"><span>Longest: ${st.longest} ${st.longest === 1 ? 'day' : 'days'}</span></div>` : ''}`));
-  $('.tg-fflame', frag).onclick = () => openDaySheet([my && { ...my, mine: true }, o].filter(Boolean));
+  $('.tg-fflame', frag).onclick = () => openDaySheet([my && { ...my, mine: true }, o].filter(Boolean), 'friend', code);
   if (nudged) frag.append(h('div', 'tg-nudged big', `${esc(o.name)} is thinking of you. Read today?`));
   if (!o) {
     const b = h('button', 'pill solid wide', `${I.share} Copy the code again`);

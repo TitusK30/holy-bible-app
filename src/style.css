@@ -1538,6 +1538,13 @@ body:has(#player.ls) #pl-scrim { z-index: 44; }
 .tg-drow:first-child { border-top: 0; }
 .tg-drow b { display: block; font: 500 15px var(--ui); color: var(--ink); }
 .tg-drow > div > span, .tg-drow em { display: block; font: 14px var(--serif); color: var(--ink-2, var(--ink)); font-style: normal; margin-top: 2px; }
+.tg-dmain { flex: 1; min-width: 0; }
+.tg-rx { display: flex; gap: 4px; margin-top: 4px; font-size: 15px; }
+.tg-rxb { flex: 0 0 auto; align-self: center; width: 34px; height: 34px; border-radius: 50%; border: 0; background: transparent; color: var(--ink-3); font-size: 18px; }
+.tg-rxb.on { background: var(--line); }
+.tg-rxbar { display: flex; gap: 2px; align-self: center; }
+.tg-rxbar button { width: 36px; height: 36px; border-radius: 50%; border: 0; background: transparent; font-size: 19px; }
+.tg-rxbar button.on { background: var(--line); }
 .tg-drow em { color: var(--ink-3); font: 13.5px var(--ui); }
 .tg-you > .toggle { flex: 0 0 50px; }
 

@@ -652,3 +652,80 @@ begin
     end if;
   end loop;
 end $$;
+
+
+-- =============================================================================
+--  REACTIONS (added later; safe to run again)
+--  A single quiet tap of encouragement on a friend's or circle member's reading day. One reaction per
+--  person, per recipient, per day; tap again to change or remove it. No text, no notifications.
+-- =============================================================================
+create table if not exists public.together_reactions (
+  scope   text not null check (scope in ('friend', 'circle')),
+  code    text not null,
+  from_id text not null,
+  to_id   text not null,
+  day     date not null,
+  emoji   text not null check (emoji in ('🙏', '❤️', '🙌', '👏')),
+  at      timestamptz not null default now(),
+  primary key (scope, code, from_id, to_id, day)
+);
+alter table public.together_reactions enable row level security;
+revoke all on public.together_reactions from public;
+do $$
+declare r text;
+begin
+  foreach r in array array['anon', 'authenticated'] loop
+    if exists (select 1 from pg_roles where rolname = r) then
+      execute format('revoke all on public.together_reactions from %I', r);
+    end if;
+  end loop;
+end $$;
+
+create or replace function public.together_react_auth(p_scope text, p_code text, p_member text, p_secret text)
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  if p_scope = 'friend' and exists (select 1 from together_friend_members where code = p_code and id = p_member and secret = p_secret) then return; end if;
+  if p_scope = 'circle' and exists (select 1 from together_circle_members where code = p_code and id = p_member and secret = p_secret) then return; end if;
+  raise exception 'not a member' using errcode = '42501';
+end $$;
+
+-- p_emoji null (or empty) removes my reaction
+create or replace function public.together_react(p_scope text, p_code text, p_member text, p_secret text, p_to text, p_day date, p_emoji text)
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  perform together_react_auth(p_scope, p_code, p_member, p_secret);
+  if p_to = p_member then raise exception 'not yourself' using errcode = '42501'; end if;
+  if p_scope = 'friend' and not exists (select 1 from together_friend_members where code = p_code and id = p_to) then
+    raise exception 'not a member' using errcode = '42501'; end if;
+  if p_scope = 'circle' and not exists (select 1 from together_circle_members where code = p_code and id = p_to) then
+    raise exception 'not a member' using errcode = '42501'; end if;
+  if coalesce(p_emoji, '') = '' then
+    delete from together_reactions where scope = p_scope and code = p_code and from_id = p_member and to_id = p_to and day = p_day;
+  else
+    insert into together_reactions (scope, code, from_id, to_id, day, emoji) values (p_scope, p_code, p_member, p_to, p_day, p_emoji)
+    on conflict (scope, code, from_id, to_id, day) do update set emoji = excluded.emoji, at = now();
+  end if;
+end $$;
+
+create or replace function public.together_reactions_get(p_scope text, p_code text, p_member text, p_secret text)
+returns jsonb language plpgsql stable security definer set search_path = public as $$
+begin
+  perform together_react_auth(p_scope, p_code, p_member, p_secret);
+  return coalesce((
+    select jsonb_agg(jsonb_build_object('from', from_id, 'to', to_id, 'day', day, 'emoji', emoji))
+    from together_reactions where scope = p_scope and code = p_code and day >= current_date - 60), '[]'::jsonb);
+end $$;
+
+revoke all on function public.together_react_auth(text, text, text, text) from public;
+revoke all on function public.together_react(text, text, text, text, text, date, text) from public;
+revoke all on function public.together_reactions_get(text, text, text, text) from public;
+do $$
+declare r text;
+begin
+  foreach r in array array['anon', 'authenticated'] loop
+    if exists (select 1 from pg_roles where rolname = r) then
+      execute format('grant execute on function public.together_react(text, text, text, text, text, date, text) to %I', r);
+      execute format('grant execute on function public.together_reactions_get(text, text, text, text) to %I', r);
+    end if;
+  end loop;
+end $$;
