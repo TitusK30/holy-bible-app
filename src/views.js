@@ -364,7 +364,7 @@ async function renderWhole(list, p) {
 function renderPick(list) {
   const frag = document.createDocumentFragment();
   const fg = pv.forGroup;
-  if (fg) frag.append(backBtn('Start a group', () => { pv = { mode: 'list' }; ctx.backToGroup(null); }));
+  if (fg) frag.append(backBtn('Together', () => { pv = { mode: 'list' }; ctx.backToGroup(null); }));
   else frag.append(backBtn(plansList().length ? 'Plans' : 'Back', () => { pv = { mode: 'list' }; ctx.rerenderPanel(); }));
   frag.append(h('div', 'pl-step', '<b>Choose a plan</b><span>You can change anything on the next step.</span>'));
   const grid = h('div', 'pl-presets');

@@ -149,7 +149,7 @@ async function renderHome(list) {
   if (gs.length) frag.append(h('div', 'pl-sec', 'Your groups'));
   for (const g of gs) frag.append(swipeCard(await groupCard(g), () => removeGroup(g)));
   const btns = h('div', 'tg-btns');
-  const start = h('button', 'pl-add', `${I.plus}Start a group`);
+  const start = h('button', 'pl-add', `${I.plus}Join a reading plan with others`);
   start.onclick = () => go({ mode: 'create' });
   const join = h('button', 'pl-add', 'Join a group (enter code)');
   join.onclick = () => go({ mode: 'join', kind: 'group', code: '', found: null });
@@ -312,7 +312,7 @@ function memberSheet(g, m, { all, total, marks }) {
 function renderCreate(list) {
   const frag = document.createDocumentFragment();
   frag.append(back('Together', () => go({ mode: 'home' })));
-  frag.append(h('div', 'pl-step', '<b>Start a group</b><span>Everyone follows the same plan on the same days.</span>'));
+  frag.append(h('div', 'pl-step', '<b>Join a reading plan with others</b><span>Everyone follows the same plan on the same days.</span>'));
   if (!me()) { frag.append(profileForm(() => ctx.rerender())); list.replaceChildren(frag); return; }
   const plans = plansList().filter((p) => !p.group);
   if (!plans.length) {
@@ -352,7 +352,7 @@ function renderCreate(list) {
     f.append(pk);
   }
   const err = h('div', 'tg-err'); err.hidden = true;
-  const go2 = h('button', 'pill solid wide', 'Start the group');
+  const go2 = h('button', 'pill solid wide', 'Start reading together');
   go2.onclick = async () => {
     go2.disabled = true; go2.textContent = 'Creating…'; err.hidden = true;
     try {
@@ -362,7 +362,7 @@ function renderCreate(list) {
       ctx.rerender();
     } catch (e) {
       err.hidden = false; err.textContent = e.offline ? 'You’re offline. Starting a group needs a connection.' : e.message || 'Something went wrong.';
-      go2.disabled = false; go2.textContent = 'Start the group';
+      go2.disabled = false; go2.textContent = 'Start reading together';
     }
   };
   f.append(err, go2);
