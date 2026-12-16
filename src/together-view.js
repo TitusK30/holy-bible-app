@@ -139,14 +139,14 @@ async function renderHome(list) {
   const addF = h('button', 'pl-add', 'Add a friend (enter their code)');
   addF.onclick = () => go({ mode: 'join', kind: 'friend', code: '', found: null });
   const cs = circlesList();
-  if (cs.length) frag.append(h('div', 'pl-sec', 'Streak circles'));
+  if (cs.length) frag.append(h('div', 'pl-sec', 'Circles'));
   for (const c of cs) frag.append(swipeCard(circleCard(c), () => dropCircle(c)));
   const newC = h('button', 'pl-add', `${I.plus}Start a streak circle`);
   newC.onclick = () => go({ mode: 'circleNew', picked: [] });
   const joinC = h('button', 'pl-add', 'Join a circle (enter code)');
   joinC.onclick = () => go({ mode: 'join', kind: 'circle', code: '', found: null });
   const gs = groupsList();
-  if (gs.length) frag.append(h('div', 'pl-sec', 'Your groups'));
+  if (gs.length) frag.append(h('div', 'pl-sec', 'Reading groups'));
   for (const g of gs) frag.append(swipeCard(await groupCard(g), () => removeGroup(g)));
   const btns = h('div', 'tg-btns');
   const start = h('button', 'pl-add', `${I.plus}Join a reading plan with others`);
