@@ -1628,3 +1628,17 @@ body:has(#player.ls) #pl-scrim { z-index: 44; }
 .rc-range button.on { background: var(--ink-3); color: var(--card); }
 .rc-range input { width: 72px; text-align: center; }
 .tg-dinline { padding: 8px 18px 0; }
+
+/* Listen to a plan */
+.pl-sec { align-items: center; }
+.pl-sec .pl-ear { display: inline-flex; gap: 6px; margin-left: 10px; }
+.pl-ear button { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); }
+.pl-ear button:active { transform: scale(0.92); }
+.pl-ear svg { width: 17px; height: 17px; fill: currentColor; stroke: currentColor; stroke-width: 2.4; stroke-linejoin: round; stroke-linecap: round; }
+#player .pl-nx { display: none; }
+#player.ps .pl-nx { display: grid; }
+#player.ps .pl-nx svg { width: 22px; height: 22px; fill: currentColor; stroke: currentColor; stroke-width: 2.4; stroke-linejoin: round; stroke-linecap: round; }
+#player.psfin .pl-nx { background: var(--accent); color: var(--bg); }
+#player.ps .pl-btn { width: 36px; }
+#player.ps .pl-btn.play { width: 44px; }
+.pl-sec > span:not(.pl-ear) { margin-left: auto; }

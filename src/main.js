@@ -22,7 +22,7 @@ import { SECTIONS, sectionOf, verseOfTheDay } from './meta.js';
 import { autoSync, dataFetch } from './offline.js';
 import { linkRefs } from './reflink.js';
 import { lsMap, lsBook, lsForChapter, loadMessage, parseRef, parseMsg, refSpec, renderBlocks, spans, lsSec, secsOf, lsShort, forgetLs } from './ls.js';
-import { partLabel } from './plans.js';
+import { partLabel, getPlan, listenStops } from './plans.js';
 import { streakChips } from './streak.js';
 import { startTogether } from './together.js';
 import { swipeToDelete } from './swipe.js';
@@ -2369,6 +2369,8 @@ initViews({
   settings, saveSettings, applySettings, toast, show: (b, c, v) => show(b, c, v), openMessage: (s, n, o) => openMessage(s, n, o),
   closeBooks: () => closePanel(booksPanel), rerenderPanel: () => renderPanel(), rerenderReader: () => show(pos.book, pos.ch),
   sampleText,
+  listenPlan: (p, cont) => psStart(p, cont && psLast?.planId === p.id ? psLast.date : null),
+  canContinue: (p) => psLast?.planId === p.id,
 });
 
 // Under "Mark chapter as read": the next reading in today's plan, when this chapter is part of it.
@@ -2578,6 +2580,8 @@ function plSents() {
 function plPaint() {
   $('[data-pl="toggle"]', player).innerHTML = pl.playing ? PAUSE_ICON : PLAY_ICON;
   player.classList.toggle('ls', isLs() && pl.on);
+  player.classList.toggle('ps', !!pl.ps);
+  player.classList.toggle('psfin', !!pl.ps?.fin);
   lsPanel.classList.toggle('listening', isLs() && pl.on);
   $('[data-pl="back"]', player).setAttribute('aria-label', isLs() ? 'Previous sentence' : 'Previous verse');
   $('[data-pl="fwd"]', player).setAttribute('aria-label', isLs() ? 'Next sentence' : 'Next verse');
@@ -2696,10 +2700,10 @@ async function speakLs(token) {
     ss = plSents();
     if (!ss) { pl.playing = false; plPaint(); return; }
   }
-  if (pl.i >= ss.length) { localStorage.removeItem('lastlisten'); return nextMessage(token); }
+  if (pl.i >= ss.length || (pl.seg && pl.i > pl.seg.i2)) { localStorage.removeItem('lastlisten'); return nextMessage(token); }
   localStorage.setItem('lastlisten', JSON.stringify({ m: 'l', slug: pl.slug, n: pl.n, i: pl.i }));
   let text = speakable(ss[pl.i].textContent.trim());
-  if (pl.i === 0) text = `${pl.title}. ` + text;
+  if (pl.i === 0 || (pl.seg && pl.i === pl.seg.i1)) text = `${pl.title}. ` + text;
   if (!text) { pl.i++; return speakCurrent(); }
   utter(text, token, () => { pl.i++; plPaint(); speakCurrent(); });
 }
@@ -2711,6 +2715,7 @@ async function nextMessage(token) {
   if (lr) {
     const c = k >= 0 ? b.nums[k + 1] : null;
     if (c == null || c > lr.t) { // range finished: stop and return to its first message
+      if (pl.ps) return psNext();
       pl.playing = false; pl.token++; synth.cancel(); pl.i = 0;
       await plSetMessage(pl.slug, lr.f); await openMessage(pl.slug, lr.f, { keepAudio: true }); plPaint(); return;
     }
@@ -2785,6 +2790,7 @@ function rangeLabel() {
 }
 // Finished the range: stop and go back to its start, so play hears it again.
 function rangeDone() {
+  if (pl.ps) return psNext();
   const r = pl.range;
   pl.playing = false; pl.token++; synth.cancel();
   pl.book = r.fb; pl.ch = r.fc; pl.v = r.fv;
@@ -2819,10 +2825,69 @@ async function renderRange(box) {
     renderRange(box);
   }; });
 }
+// ----- Listen to a plan: read today's unread portion, stop where it ends; "next" goes on to the following day's portion.
+// Chapters play as a custom range (whole chapters), messages as a one-message range, a section portion only its sentences.
+let psLast = null;
+function psSegs(units) {
+  const out = [];
+  for (const u of units) {
+    const l = out[out.length - 1];
+    if (u.t === 'c') { if (l?.t === 'b' && l.book === u.book && l.c2 === u.ch - 1) l.c2 = u.ch; else out.push({ t: 'b', book: u.book, c1: u.ch, c2: u.ch }); }
+    else out.push(u.t === 'p' ? { t: 'l', slug: u.slug, n: u.n, s1: u.s1, s2: u.s2 } : { t: 'l', slug: u.slug, n: u.n });
+  }
+  return out;
+}
+async function psRun() {
+  const x = pl.ps, g = x.segs[x.j];
+  pl.token++; synth.cancel(); pl.u = null;
+  closePanel(booksPanel);
+  pl.on = true; pl.left = 'range'; pl.seg = null;
+  if (g.t === 'b') {
+    closePanel(lsPanel);
+    pl.mode = 'bible'; pl.lsRange = null; pl.book = g.book; pl.ch = g.c1; pl.v = 1;
+    pl.range = { fb: g.book, fc: g.c1, fv: 1, tb: g.book, tc: g.c2, tv: 0 };
+    await show(g.book, g.c1);
+  } else {
+    pl.mode = 'ls'; pl.range = null; pl.lsRange = { f: g.n, t: g.n }; pl.i = 0;
+    await plSetMessage(g.slug, g.n);
+    await openMessage(g.slug, g.n, { keepAudio: true, part: g.s1 != null ? g : undefined });
+    if (g.s1 != null) {
+      const secs = secsOf(await lsSec(), g.slug, g.n), art = $('.ls-text', lsBodyEl), ss = plSents() || [];
+      if (secs && art) {
+        const a = secs[g.s1]?.start ?? 0, b = (secs[g.s2 + 1]?.start ?? 1e9) - 1;
+        const bl = [...art.children];
+        const bi = (el) => { while (el && el.parentElement !== art) el = el.parentElement; return bl.indexOf(el); };
+        const idx = ss.map(bi);
+        const i1 = idx.findIndex((k) => k >= a);
+        let i2 = -1; idx.forEach((k, i) => { if (k <= b) i2 = i; });
+        if (i1 >= 0 && i2 >= i1) { pl.seg = { i1, i2 }; pl.i = i1; }
+      }
+    }
+  }
+  if (pl.ps !== x) return;
+  plOpen();
+}
+function psNext() {
+  const x = pl.ps;
+  pl.token++; synth.cancel(); pl.playing = false;
+  if (x.j + 1 < x.segs.length) { x.j++; psRun(); } else { x.fin = true; plPaint(); }
+}
+async function psStart(p, after) {
+  if (!synth) { alert('Read aloud is not available on this device.'); return; }
+  const stop = (await listenStops(p)).find((s) => !after || s.date > after);
+  if (!stop) { toast('Nothing left to listen to in this plan'); return; }
+  pl.ps = { planId: p.id, date: stop.date, segs: psSegs(stop.units), j: 0, fin: false };
+  psLast = { planId: p.id, date: stop.date };
+  psRun();
+}
+function psContinue() {
+  const x = pl.ps, p = x && getPlan(x.planId);
+  if (p) psStart(p, x.date);
+}
 function plOpen() { listenFrom = null; lsListenFrom = null; player.classList.add('on'); player.setAttribute('aria-hidden', 'false'); pl.playing = true; speakCurrent(); }
 function plStart() {
   if (!synth) { alert('Read aloud is not available on this device.'); return; }
-  pl.on = true; pl.mode = 'bible'; pl.book = pos.book; pl.ch = pos.ch;
+  pl.ps = null; pl.seg = null; pl.on = true; pl.mode = 'bible'; pl.book = pos.book; pl.ch = pos.ch;
   const firstVisible = [...panes[1].querySelectorAll('.verse')].find((ve) => ve.getBoundingClientRect().bottom > 110);
   pl.v = firstVisible ? +firstVisible.dataset.v : 1;
   const ll = JSON.parse(localStorage.getItem('lastlisten') || 'null');
@@ -2839,7 +2904,7 @@ async function plStartLs() {
   if (!synth) { alert('Read aloud is not available on this device.'); return; }
   if (!lsCur) return;
   await plSetMessage(lsCur.slug, lsCur.n);
-  pl.on = true; pl.mode = 'ls';
+  pl.ps = null; pl.seg = null; pl.on = true; pl.mode = 'ls';
   const top = lsBodyEl.getBoundingClientRect().top + 8;
   const ss = plSents() || [];
   const k = ss.findIndex((x) => x.getBoundingClientRect().bottom > top);
@@ -2855,7 +2920,7 @@ async function plStartLs() {
   pl.left = settings.lsMsgs || 1; pl.lsRange = null;
   plOpen();
 }
-function plStop() { sleepSet(null); pl.on = false; pl.playing = false; pl.token++; synth?.cancel(); player.classList.remove('on', 'open', 'jump'); plPaint(); }
+function plStop() { sleepSet(null); pl.ps = null; pl.seg = null; pl.on = false; pl.playing = false; pl.token++; synth?.cancel(); player.classList.remove('on', 'open', 'jump'); plPaint(); }
 // Arrows: each tap is exactly one verse (Bible) or one sentence (Life-study) forward/back, whether playing,
 // paused or stopped. Taps are queued so rapid taps never skip or repeat; speech restarts once, after the last.
 let plStepQ = Promise.resolve(), plStepPending = 0;
@@ -2958,6 +3023,7 @@ function renderPlMore() {
   td.oninput = () => { const m = +td.value; sw.textContent = m ? fmtT(m) : 'Off'; sw.classList.toggle('on', !!m); tbox.classList.toggle('off', !m); };
   td.onchange = () => { const m = +td.value; if (m) { pl.sleepMin = m; sleepSet({ at: Date.now() + m * 60000 }); } else sleepSet(null); renderPlMore(); };
   sw.onclick = () => { if (tOn) sleepSet(null); else { pl.sleepMin = pl.sleepMin || 30; sleepSet({ at: Date.now() + pl.sleepMin * 60000 }); } renderPlMore(); };
+  player.querySelectorAll('[data-cnt]').forEach((b) => { b.onclick = () => { const c = b.dataset.cnt; settings[key] = c === 'book' || c === 'inf' ? c : +c; pl.left = settings[key]; pl.range = null; pl.lsRange = null; pl.ps = null; pl.seg = null; saveSettings(); renderPlMore(); plPaint(); }; });
   const rb = $('[data-range]', player);
   if (rb) rb.onclick = async () => {
     if (rangeOn() || lsRangeOn()) return;
@@ -2997,6 +3063,7 @@ player.addEventListener('click', (e) => {
   if (a === 'fwd') plStep(1);
   if (a === 'jump') { if (player.classList.contains('jump')) player.classList.remove('jump'); else { player.classList.remove('open'); player.classList.add('jump'); renderPlJump(); } }
   if (a === 'more') { player.classList.remove('jump'); player.classList.toggle('open'); if (player.classList.contains('open')) renderPlMore(); }
+  if (a === 'plnext') psContinue();
   if (a === 'close') { plStop(); pl.range = null; pl.lsRange = null; if (pl.left === 'range') pl.left = (isLs() ? settings.lsMsgs : settings.chapters) || 1; }
 });
 // keep the highlight when chapters re-render

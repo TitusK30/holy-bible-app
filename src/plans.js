@@ -586,3 +586,12 @@ export const runLabel = (r) => (r.t === 'c'
   ? `${getBook(r.book).name} ${r.c1}${r.c2 !== r.c1 ? '–' + r.c2 : ''}`
   : `LS ${lsShort(r.lsTitle)} ${r.n}${r.t === 'p' ? ` (${r.s1 === r.s2 ? '§' + (r.s1 + 1) : '§' + (r.s1 + 1) + '–' + (r.s2 + 1)})` : ''}`);
 export { lsBook };
+
+// Stopping points for listening: today's unread readings (with catch-up), then each coming day's unread readings.
+export async function listenStops(p) {
+  const st = await planStatus(p), t = ymd();
+  const now = [...st.catchUp, ...(st.today?.units || [])].filter((u) => !unitDone(p, u));
+  const out = now.length ? [{ date: t, units: now }] : [];
+  for (const x of st.schedule) if (x.date > t) { const us = x.units.filter((u) => !unitDone(p, u)); if (us.length) out.push({ date: x.date, units: us }); }
+  return out;
+}

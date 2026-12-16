@@ -172,6 +172,13 @@ async function todayBlock(p, s, full) {
     nx.units.forEach((u) => ra.append(unitRow(p, u)));
     box.append(ra);
   }
+  if (!s.finished && !ctx.noListen) {
+    const ear = h('span', 'pl-ear');
+    const mk = (cls, label, svg, fn) => { const b = h('button', cls, svg); b.setAttribute('aria-label', label); b.onclick = (e) => { e.stopPropagation(); fn(); }; ear.append(b); };
+    mk('', 'Listen to today’s reading', '<svg viewBox="0 0 24 24"><path d="M9 6.5v11l9-5.5z"/></svg>', () => ctx.listenPlan(p, false));
+    if (ctx.canContinue(p)) mk('', 'Continue to the next stopping point', '<svg viewBox="0 0 24 24"><path d="M6 6l8 6-8 6zM18 6v12"/></svg>', () => ctx.listenPlan(p, true));
+    box.querySelector('.pl-sec')?.append(ear);
+  }
   return box;
 }
 
