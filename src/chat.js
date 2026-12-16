@@ -1,0 +1,411 @@
+// Optional AI Chat (trial). Off by default. The person pastes their own Anthropic or OpenAI key; it stays in
+// this device's localStorage ('chatKey', never in the backup) and is sent only to that provider.
+// On each question the app searches its own data on the device and sends just the matching snippets.
+import { getBooks, getBook, loadFootnotes, plainText } from './data.js';
+import { lsMap, lsForChapter, loadMessage, lsShort } from './ls.js';
+
+const $ = (s, el = document) => el.querySelector(s);
+const h = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
+const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+// ---------- Settings (cfg is backed up as 'chatCfg'; the key is not) ----------
+// Each category of the app's own data the AI may search. Only `wired` ones exist so far;
+// notes, highlights, prayers and hymns can be added here later (a retriever in RETRIEVE + wired: true).
+export const CATS = [
+  { id: 'bible', label: 'Bible text', wired: true },
+  { id: 'fn', label: 'Footnotes', wired: true },
+  { id: 'ls', label: 'Life-study', wired: true },
+];
+const PROVIDERS = { anthropic: { name: 'Claude (Anthropic)', model: 'claude-sonnet-5-5' }, openai: { name: 'OpenAI', model: 'gpt-4o-mini' } };
+const loadCfg = () => {
+  let c = {};
+  try { c = JSON.parse(localStorage.getItem('chatCfg') || '{}'); } catch {}
+  return { on: !!c.on, provider: PROVIDERS[c.provider] ? c.provider : 'anthropic', models: { ...c.models }, cats: { bible: true, fn: true, ls: true, ...c.cats } };
+};
+let cfg = loadCfg();
+const saveCfg = () => localStorage.setItem('chatCfg', JSON.stringify(cfg));
+export const reloadChatCfg = () => { cfg = loadCfg(); };
+export const chatEnabled = () => cfg.on;
+const keys = () => { try { return JSON.parse(localStorage.getItem('chatKey') || '{}'); } catch { return {}; } };
+const getKey = () => keys()[cfg.provider] || '';
+const setKey = (v) => { const k = keys(); if (v) k[cfg.provider] = v; else delete k[cfg.provider]; localStorage.setItem('chatKey', JSON.stringify(k)); };
+const modelOf = () => (cfg.models[cfg.provider] || PROVIDERS[cfg.provider].model);
+
+export function chatSettings(onToggle) {
+  const g = h('div', 'set-group');
+  const render = () => {
+    g.replaceChildren(h('div', 'set-gt', 'AI Chat'));
+    const card = h('div', 'set-card');
+    const rowEl = (label, sub, ctl, tap) => {
+      const r = h('div', 'set-row2' + (tap ? ' tap' : ''), `<div class="sr-t"><span>${esc(label)}</span>${sub ? `<span class="sr-sub">${esc(sub)}</span>` : ''}</div>`);
+      if (ctl) r.append(ctl);
+      return r;
+    };
+    const toggle = (on) => { const b = h('button', 'toggle' + (on ? ' on' : '')); b.setAttribute('role', 'switch'); b.setAttribute('aria-checked', on); return b; };
+    const t = toggle(cfg.on);
+    const main = rowEl('Chat', 'Ask questions, answered from your own Bible data', t, true);
+    main.onclick = () => { cfg.on = !cfg.on; saveCfg(); onToggle?.(); render(); };
+    card.append(main);
+    if (cfg.on) {
+      const seg = h('div', 'seg sub');
+      for (const [id, p] of Object.entries(PROVIDERS)) {
+        const b = h('button', cfg.provider === id ? 'on' : '', esc(p.name));
+        b.onclick = () => { cfg.provider = id; saveCfg(); render(); };
+        seg.append(b);
+      }
+      const prov = h('div', 'set-row2 stacked'); prov.append(seg);
+      card.append(prov);
+      const key = getKey();
+      if (key) {
+        const rm = h('button', 'pill', 'Remove');
+        rm.style.flex = '0 0 auto'; rm.style.padding = '8px 16px';
+        rm.onclick = () => { setKey(''); render(); };
+        card.append(rowEl('API key', `Saved · ends ${key.slice(-4)}`, rm));
+      } else {
+        const wrap = h('div', 'set-row2 stacked');
+        const inp = h('input', 'f-in chat-key');
+        inp.type = 'password'; inp.placeholder = 'Paste your API key'; inp.autocomplete = 'off'; inp.autocapitalize = 'off'; inp.spellcheck = false;
+        inp.style.marginTop = '0';
+        const save = h('button', 'pill solid', 'Save key');
+        save.onclick = () => { const v = inp.value.trim(); if (v.length < 12) return; setKey(v); render(); };
+        wrap.append(h('div', 'sr-t', '<span>API key</span>'), inp, save);
+        card.append(wrap);
+      }
+      const mi = h('input', 'f-in');
+      mi.value = modelOf(); mi.autocapitalize = 'off'; mi.spellcheck = false; mi.style.cssText = 'margin:0;width:11.5em;text-align:right';
+      mi.onchange = () => { cfg.models[cfg.provider] = mi.value.trim() || PROVIDERS[cfg.provider].model; saveCfg(); };
+      card.append(rowEl('Model', null, mi));
+      for (const c of CATS.filter((x) => x.wired)) {
+        const tb = toggle(cfg.cats[c.id] !== false);
+        const r = rowEl(c.label, c.id === 'bible' ? 'Parts of the app the AI may search' : null, tb, true);
+        r.onclick = () => { cfg.cats[c.id] = cfg.cats[c.id] === false; saveCfg(); tb.classList.toggle('on', cfg.cats[c.id] !== false); tb.setAttribute('aria-checked', cfg.cats[c.id] !== false); };
+        card.append(r);
+      }
+      card.append(h('div', 'set-row2', `<div class="sr-t"><span class="sr-sub">Your key stays on this device and is sent only to ${esc(PROVIDERS[cfg.provider].name)}.</span></div>`));
+    }
+    g.append(card);
+  };
+  render();
+  return g;
+}
+
+// ---------- Retrieval (all on the device) ----------
+const STOP = new Set('a an and are as at be been but by can could did do does for from had has have he her him his how i if in into is it its me my not of on or our she should so than that the their them then there these they this to us was we were what when where which who whom whose why will with would you your about tell say says said according explain meaning mean means please give show find being any some more most much many'.split(' '));
+const stem = (w) => (w.length > 5 && w.endsWith('ing') ? w.slice(0, -3) : w.length > 4 && w.endsWith('ed') ? w.slice(0, -2) : w.length > 3 && w.endsWith('s') && !w.endsWith('ss') ? w.slice(0, -1) : w);
+export const termsOf = (q) => [...new Set(q.toLowerCase().replace(/[^a-z0-9’'\s-]/g, ' ').split(/\s+/).map((w) => w.replace(/^['’-]+|['’-]+$/g, '')).filter((w) => w.length > 2 && !STOP.has(w)).map(stem))].slice(0, 8);
+const reOf = (t) => new RegExp('(?:^|[^a-z])' + t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+const strip = (html) => String(html || '').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&#?\w+;/g, ' ').replace(/\s+/g, ' ').trim();
+const clip = (s, n) => (s.length > n ? s.slice(0, n).replace(/\s+\S*$/, '') + '…' : s);
+// idf-weighted match score; matches[] says which terms hit
+function scorer(terms, texts) {
+  const res = terms.map(reOf);
+  const hits = texts.map((tx) => res.map((r) => r.test(tx)));
+  const df = terms.map((_, i) => hits.reduce((n, x) => n + (x[i] ? 1 : 0), 0));
+  const N = texts.length || 1;
+  const w = df.map((d) => (d ? Math.log(1 + N / d) : 0));
+  return hits.map((x) => ({ n: x.filter(Boolean).length, s: x.reduce((a, m, i) => a + (m ? w[i] : 0), 0) }));
+}
+let plainBible = null;
+async function biblePlain(ctx) {
+  if (plainBible && plainBible.src === ctx.settings.source) return plainBible.rows;
+  const data = await ctx.loadAll();
+  const rows = [];
+  for (const [bid, t] of data) t.chapters.forEach((vs, ci) => vs.forEach((v, vi) => { const p = plainText(v).replace(/\s+/g, ' ').trim(); rows.push({ bid, c: ci + 1, v: vi + 1, p, l: p.toLowerCase() }); }));
+  plainBible = { src: ctx.settings.source, rows };
+  return rows;
+}
+// "John 3:16", "Romans 8", "1 Cor. 13:4-7" typed in the question
+function mentioned(q) {
+  const out = [];
+  const bs = getBooks();
+  const norm = (s) => s.toLowerCase().replace(/[^a-z0-9]/g, '');
+  for (const m of q.matchAll(/\b((?:[1-3]\s*)?[A-Za-z]{2,}(?:\s+of\s+[A-Za-z]+)?)\.?\s+(\d{1,3})(?::(\d{1,3})(?:\s*[-–]\s*(\d{1,3}))?)?/g)) {
+    const n = norm(m[1]);
+    if (n.length < 3) continue;
+    const b = bs.find((x) => norm(x.name) === n) || bs.find((x) => norm(x.name).startsWith(n)) || bs.find((x) => norm(x.id) === n);
+    if (b) out.push({ book: b.id, ch: +m[2], v1: m[3] ? +m[3] : null, v2: m[4] ? +m[4] : m[3] ? +m[3] : null });
+  }
+  return out;
+}
+
+// Book names typed in the question ("the Word in John") narrow the search to those books instead of being word terms.
+function bookHints(q) {
+  let rest = ' ' + q.toLowerCase().replace(/[^a-z0-9\s]/g, ' ') + ' ';
+  const ids = [];
+  for (const b of [...getBooks()].sort((a, c) => c.name.length - a.name.length)) {
+    const n = b.name.toLowerCase().replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
+    const re = new RegExp('\\s' + n.replace(/ /g, '\\s*') + '\\s');
+    if (n.length > 3 && re.test(rest)) { ids.push(b.id); rest = rest.replace(re, ' '); }
+  }
+  return { ids, rest: rest.replace(/\b(gospel|epistle|letter|book|chapter|verse|verses|passage)\b/g, ' ') };
+}
+const LIMITS = { verses: 22, notes: 9, paras: 7 };
+const RETRIEVE = {
+  async bible(ctx, q, terms, st) {
+    const rows = await biblePlain(ctx);
+    const picked = [];
+    for (const r of st.refs) {
+      const vs = rows.filter((x) => x.bid === r.book && x.c === r.ch && (r.v1 == null || (x.v >= r.v1 && x.v <= r.v2)));
+      picked.push(...vs.slice(0, 30));
+    }
+    if (terms.length) {
+      const sc = scorer(terms, rows.map((x) => x.l));
+      const need = Math.min(2, terms.length);
+      const ranked = rows.map((x, i) => [x, sc[i]]).filter(([, s]) => s.n >= need).sort((a, b) => b[1].n - a[1].n || b[1].s - a[1].s || a[0].p.length - b[0].p.length);
+      const inHint = st.books.length ? ranked.filter(([x]) => st.books.includes(x.bid)) : [];
+      const list = inHint.length >= 6 ? inHint : [...inHint, ...ranked.filter(([x]) => !inHint.some(([y]) => y === x))];
+      list.slice(0, LIMITS.verses).forEach(([x]) => { if (!picked.includes(x)) picked.push(x); });
+    }
+    const out = picked.slice(0, 40).map((x) => ({ id: `V:${x.bid}.${x.c}.${x.v}`, kind: 'V', book: x.bid, ch: x.c, v: x.v, label: `${getBook(x.bid).name} ${x.c}:${x.v}`, text: x.p }));
+    st.hitVerses = out;
+    return out;
+  },
+  async fn(ctx, q, terms, st) {
+    const books = [];
+    const add = (b) => { if (b && !books.includes(b) && books.length < 8) books.push(b); };
+    st.refs.forEach((r) => add(r.book));
+    st.books.forEach((b) => add(b));
+    (st.hitVerses || []).slice(0, 12).forEach((x) => add(x.book));
+    add(ctx.currentBook());
+    const out = [];
+    const seen = new Set();
+    const push = (bid, key, n, why) => {
+      const id = `F:${bid}.${key.replace(':', '.')}:${n.m}`;
+      if (seen.has(id)) return;
+      seen.add(id);
+      const [c, v] = key.split(':');
+      const text = strip(n.t) || strip(n.r);
+      if (!text) return;
+      out.push({ id, kind: 'F', book: bid, ch: +c, v: +v, m: n.m, label: `${getBook(bid).name} ${c}:${v} note ${n.m}`, text: clip(text, 700), word: n.w || '' });
+    };
+    const all = [];
+    for (const bid of books) {
+      const notes = await loadFootnotes(bid);
+      for (const [key, arr] of Object.entries(notes)) for (const n of arr) all.push({ bid, key, n, tx: ((n.w || '') + ' ' + strip(n.t)).toLowerCase() });
+    }
+    // notes on the verses already found come first, then the best word matches
+    for (const x of (st.hitVerses || []).slice(0, 6)) {
+      const hit = all.filter((a) => a.bid === x.book && a.key === `${x.ch}:${x.v}` && (a.n.t || '').length > 20).slice(0, 2);
+      hit.forEach((a) => push(a.bid, a.key, a.n));
+    }
+    if (terms.length) {
+      const sc = scorer(terms, all.map((a) => a.tx));
+      const need = Math.min(2, terms.length);
+      all.map((a, i) => [a, sc[i]]).filter(([a, s]) => s.n >= need && (a.n.t || '').length > 20).sort((a, b) => b[1].s - a[1].s).slice(0, LIMITS.notes).forEach(([a]) => push(a.bid, a.key, a.n));
+    }
+    return out.slice(0, LIMITS.notes + 6);
+  },
+  async ls(ctx, q, terms, st) {
+    const m = await lsMap();
+    if (!m) return [];
+    const cand = new Map(); // "slug/n" -> score
+    const add = (slug, n, s) => { const k = slug + '/' + n; cand.set(k, Math.max(cand.get(k) || 0, s)); };
+    const bb = getBooks();
+    const only = st.books.length ? m.books.filter((b) => st.books.includes(bb[b.first]?.id)) : [];
+    if (only.length) { for (const b of only) for (const n of b.nums.slice(0, 1)) add(b.slug, n, 0.5); }
+    if (terms.length) {
+      const rows = [];
+      for (const b of only.length ? only : m.books) for (const n of b.nums) rows.push({ slug: b.slug, n, tx: ((b.titles[n] || '') + ' ' + b.title).toLowerCase() });
+      const sc = scorer(terms, rows.map((r) => r.tx));
+      rows.map((r, i) => [r, sc[i]]).filter(([, s]) => s.n >= Math.min(1, terms.length) && s.s > 0).sort((a, b) => b[1].s - a[1].s).slice(0, 4).forEach(([r, s]) => add(r.slug, r.n, s.s));
+    }
+    const chaps = [...st.refs.map((r) => [r.book, r.ch]), ...(st.hitVerses || []).slice(0, 4).map((x) => [x.book, x.ch])];
+    const doneCh = new Set();
+    for (const [bk, ch] of chaps) {
+      if (doneCh.has(bk + ch) || doneCh.size >= 3) continue;
+      doneCh.add(bk + ch);
+      for (const x of (await lsForChapter(bk, ch)).slice(0, 2)) add(x.slug, x.n, 1);
+    }
+    const msgs = [...cand.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6);
+    const paras = [];
+    for (const [k] of msgs) {
+      const [slug, n] = k.split('/');
+      let msg; try { msg = await loadMessage(slug, +n); } catch { continue; }
+      const book = m.books.find((b) => b.slug === slug);
+      const bodyP = msg.b.filter(([t]) => t === 'p').map(([, html]) => strip(html)).filter((s) => s.length > 60 && !/^Scripture Reading/i.test(s));
+      bodyP.forEach((p, i) => paras.push({ slug, n: +n, title: book?.titles[n] || '', bookTitle: book?.title || slug, p, i }));
+    }
+    if (!paras.length) return [];
+    let chosen;
+    if (terms.length) {
+      const sc = scorer(terms, paras.map((x) => x.p.toLowerCase()));
+      chosen = paras.map((x, i) => [x, sc[i]]).filter(([, s]) => s.n >= 1).sort((a, b) => b[1].s - a[1].s).slice(0, LIMITS.paras).map(([x]) => x);
+    }
+    if (!chosen?.length) chosen = paras.filter((x) => x.i < 2).slice(0, 4);
+    return chosen.map((x) => ({ id: `L:${x.slug}/${x.n}`, kind: 'L', slug: x.slug, n: x.n, label: `${lsShort(x.bookTitle)} · Message ${x.n}`, title: x.title, text: clip(x.p, 800) }));
+  },
+};
+
+async function gather(ctx, q, history) {
+  const bh = bookHints(q);
+  let terms = termsOf(bh.rest);
+  if (terms.length < 2) { const prev = [...history].reverse().find((x) => x.role === 'user'); if (prev) terms = [...new Set([...terms, ...termsOf(prev.text)])].slice(0, 8); }
+  const st = { refs: mentioned(q), books: bh.ids, hitVerses: [] };
+  const src = [];
+  for (const c of CATS) {
+    if (!c.wired || cfg.cats[c.id] === false || !RETRIEVE[c.id]) continue;
+    try { src.push(...(await RETRIEVE[c.id](ctx, q, terms, st))); } catch (e) { /* a category that fails is simply left out */ }
+  }
+  return src;
+}
+const SYSTEM = `You are the study assistant inside a Bible reading app. Answer ONLY from the MATERIAL the app gives you with each question (Bible verses, Recovery Version footnotes, and Life-study messages). Do not use outside knowledge, and do not guess.
+- If the material does not contain what is needed, say plainly that you could not find it in the app's material, and suggest a different way to ask.
+- Cite every claim with the source ids in square brackets exactly as they appear in the material, for example [V:Jhn.1.1] or [F:Jhn.1.1:1a] or [L:john/3]. Never invent ids.
+- Be concise and calm. Plain short paragraphs or a short list. No headings.`;
+const asMaterial = (src) => (src.length ? src.map((s) => `[${s.id}] ${s.label}${s.title ? ` — "${s.title}"` : ''}${s.word ? ` (on "${s.word}")` : ''}\n${s.text}`).join('\n\n') : '(nothing matching was found in the app)');
+
+// ---------- Provider calls (straight from the browser) ----------
+async function* sse(res) {
+  const rd = res.body.getReader(), dec = new TextDecoder();
+  let buf = '';
+  for (;;) {
+    const { value, done } = await rd.read();
+    if (done) break;
+    buf += dec.decode(value, { stream: true });
+    let i;
+    while ((i = buf.search(/\r?\n\r?\n/)) >= 0) {
+      const block = buf.slice(0, i); buf = buf.slice(i).replace(/^\r?\n\r?\n/, '');
+      const data = block.split(/\r?\n/).filter((l) => l.startsWith('data:')).map((l) => l.slice(5).trim()).join('\n');
+      if (data && data !== '[DONE]') { try { yield JSON.parse(data); } catch {} }
+    }
+  }
+}
+async function* stream(messages, signal) {
+  const key = getKey(), model = modelOf();
+  let res;
+  if (cfg.provider === 'anthropic') {
+    res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST', signal,
+      headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
+      body: JSON.stringify({ model, max_tokens: 1500, system: SYSTEM, messages, stream: true }),
+    });
+  } else {
+    res = await fetch('https://api.openai.com/v1/chat/completions', {
+      method: 'POST', signal,
+      headers: { 'content-type': 'application/json', authorization: 'Bearer ' + key },
+      body: JSON.stringify({ model, stream: true, messages: [{ role: 'system', content: SYSTEM }, ...messages] }),
+    });
+  }
+  if (!res.ok) {
+    let msg = '';
+    try { const j = await res.json(); msg = j.error?.message || ''; } catch {}
+    const why = res.status === 401 || res.status === 403 ? 'The key was not accepted.' : res.status === 429 ? 'Too many requests, or the account is out of credit.' : `The request failed (${res.status}).`;
+    throw new Error(msg ? `${why} ${msg}` : why);
+  }
+  for await (const ev of sse(res)) {
+    if (cfg.provider === 'anthropic') {
+      if (ev.type === 'content_block_delta' && ev.delta?.text) yield ev.delta.text;
+      else if (ev.type === 'error') throw new Error(ev.error?.message || 'The request failed.');
+    } else {
+      const t = ev.choices?.[0]?.delta?.content;
+      if (t) yield t;
+    }
+  }
+}
+
+// ---------- The screen ----------
+let ctx, panel, body, input, sendBtn, conv = [], busy = null;
+function format(text, src) {
+  const byId = new Map(src.map((s) => [s.id, s]));
+  const chip = (id) => {
+    const s = byId.get(id);
+    return s ? `<button class="chat-cite" data-id="${esc(id)}">${esc(s.kind === 'L' ? s.label.replace(/ · Message /, ' · msg ') : s.label)}</button>` : '';
+  };
+  const inline = (t) => esc(t)
+    .replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>')
+    .replace(/\[((?:[VFL]:[^\],\s]+[,;\s]*)+)\]/g, (_, ids) => ids.split(/[,;\s]+/).filter(Boolean).map(chip).join(' '));
+  const out = [];
+  let list = null;
+  for (const line of text.split('\n')) {
+    const li = /^\s*(?:[-*•]|\d+[.)])\s+(.*)/.exec(line);
+    if (li) { if (!list) { list = []; out.push(list); } list.push(li[1]); continue; }
+    list = null;
+    if (line.trim()) out.push(line.trim());
+  }
+  return out.map((x) => (Array.isArray(x) ? `<ul>${x.map((i) => `<li>${inline(i)}</li>`).join('')}</ul>` : `<p>${inline(x)}</p>`)).join('');
+}
+function openCite(s) {
+  if (s.kind === 'V') ctx.peekVerse(s.book, s.ch, s.v);
+  else if (s.kind === 'L') ctx.peekMessage(s.slug, s.n);
+  else {
+    const box = h('div', 'peek-verses');
+    box.append(h('div', 'peek-kicker', esc(s.label)), h('p', 'peek-verse', esc(s.text)));
+    const foot = h('div', 'peek-foot');
+    const go = h('button', 'peek-go', 'Go to verse');
+    go.onclick = () => { ctx.closePeek(); ctx.goVerse(s.book, s.ch, s.v); };
+    foot.append(go);
+    ctx.openPeek(box, foot);
+  }
+}
+function paint(last) {
+  const empty = $('.chat-empty', body);
+  if (empty) empty.remove();
+  if (!conv.length) { body.append(emptyState()); return; }
+  for (const m of [...(last ? [last] : conv)]) {
+    if (!m.el) { m.el = h('div', 'chat-msg ' + m.role); body.append(m.el); }
+    if (m.role === 'user') m.el.textContent = m.text;
+    else {
+      m.el.innerHTML = m.err ? `<p class="chat-err">${esc(m.err)}</p>` : m.text ? format(m.text, m.src || []) : '<span class="chat-dots"><i></i><i></i><i></i></span>';
+      m.el.querySelectorAll('.chat-cite').forEach((b) => { b.onclick = () => { const s = (m.src || []).find((x) => x.id === b.dataset.id); if (s) openCite(s); }; });
+    }
+  }
+}
+function emptyState() {
+  const hasKey = !!getKey();
+  const e = h('div', 'chat-empty');
+  if (!hasKey) {
+    e.append(h('p', '', 'Add your API key to start chatting.'));
+    const b = h('button', 'pill solid', 'Open Settings');
+    b.onclick = () => ctx.goPage('settings');
+    e.append(b);
+  } else e.append(h('p', '', 'Ask about the Bible, its footnotes, or the Life-studies.'));
+  return e;
+}
+const scrollEnd = () => { body.scrollTop = body.scrollHeight; };
+async function send() {
+  if (busy) { busy.abort(); return; }
+  const q = input.value.trim();
+  if (!q || !getKey()) { if (!getKey()) { conv.length || paint(); } return; }
+  input.value = ''; autosize();
+  const hist = conv.filter((m) => !m.err).slice(-8).map((m) => ({ role: m.role, text: m.text }));
+  const um = { role: 'user', text: q }, am = { role: 'assistant', text: '', src: [] };
+  conv.push(um, am);
+  $('.chat-empty', body)?.remove();
+  paint(um); paint(am); scrollEnd();
+  const ac = new AbortController();
+  busy = ac; sendBtn.classList.add('stop'); sendBtn.setAttribute('aria-label', 'Stop');
+  try {
+    am.src = await gather(ctx, q, hist);
+    if (ac.signal.aborted) throw new DOMException('x', 'AbortError');
+    const msgs = [...hist.map((m) => ({ role: m.role, content: m.text })), { role: 'user', content: `MATERIAL:\n${asMaterial(am.src)}\n\nQUESTION: ${q}` }];
+    // the API wants the turns to alternate, starting with the person
+    const fixed = [];
+    for (const m of msgs) { if (fixed.length && fixed[fixed.length - 1].role === m.role) fixed[fixed.length - 1].content += '\n\n' + m.content; else fixed.push(m); }
+    while (fixed.length && fixed[0].role !== 'user') fixed.shift();
+    for await (const t of stream(fixed, ac.signal)) { am.text += t; paint(am); scrollEnd(); }
+    if (!am.text) am.err = 'No answer came back.';
+  } catch (e) {
+    if (e.name === 'AbortError') { if (!am.text) am.err = 'Stopped.'; }
+    else am.err = e.message === 'Failed to fetch' ? 'Could not reach the provider. Check your connection.' : e.message || 'Something went wrong.';
+  }
+  busy = null; sendBtn.classList.remove('stop'); sendBtn.setAttribute('aria-label', 'Send');
+  paint(am); scrollEnd();
+}
+const autosize = () => { input.style.height = 'auto'; input.style.height = Math.min(input.scrollHeight, 130) + 'px'; };
+export function renderChat() {
+  body.replaceChildren();
+  conv.forEach((m) => { m.el = null; });
+  paint();
+  scrollEnd();
+}
+export function initChat(c) {
+  ctx = c;
+  panel = $('#chat-panel');
+  body = $('#chat-body');
+  input = $('#chat-input');
+  sendBtn = $('#chat-send');
+  sendBtn.onclick = send;
+  input.addEventListener('input', autosize);
+  input.addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); send(); } });
+  $('#chat-new').onclick = () => { if (busy) busy.abort(); conv = []; renderChat(); };
+}

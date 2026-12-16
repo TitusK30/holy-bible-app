@@ -28,6 +28,8 @@ import { startTogether } from './together.js';
 import { swipeToDelete } from './swipe.js';
 import { renderSongs, resetSongs } from './songs.js';
 import './songs.css';
+import './chat.css';
+import { initChat, renderChat, chatEnabled, reloadChatCfg } from './chat.js';
 import { initTogether, renderTogether, resetTogetherView, createWithPlan, openJoin, togetherEditing, stopTogether } from './together-view.js';
 
 const $ = (s, el = document) => el.querySelector(s);
@@ -1975,6 +1977,8 @@ $('#title').onclick = () => openBooks('books');
 
 // ---------- Search & concordance ----------
 const searchPanel = $('#search-panel');
+const chatPanel = $('#chat-panel');
+const allPanels = () => [booksPanel, searchPanel, setPanel, lsPanel, chatPanel];
 const sInput = $('#search-input');
 const sResults = $('#search-results');
 const filtersEl = $('#filters');
@@ -2222,6 +2226,7 @@ const PAGES = [
   { id: 'topics', tab: 'topics', title: 'Topics', sub: 'Verses gathered by theme', icon: '<path d="M6 4h12v16l-6-4-6 4z"/>' },
   { id: 'prayers', tab: 'prayers', title: 'Prayers', sub: 'Keep a prayer log', icon: '<path d="M12 3.5c2.6 3 4.6 5.6 4.6 8.7a4.6 4.6 0 0 1-9.2 0c0-1.6.6-3 1.6-4.3.3 1.4 1 2.3 2 2.7-.5-2.6.1-4.9 1-7.1z"/><path d="M6 20.5h12"/>' },
   { id: 'songs', tab: 'songs', title: 'Hymns', sub: 'Hymnal, Blue Songbook and more', icon: '<path d="M9 17.5V5.5l10-2v12"/><circle cx="6.5" cy="17.5" r="2.5"/><circle cx="16.5" cy="15.5" r="2.5"/>' },
+  { id: 'chat', title: 'Chat', sub: 'Ask questions, answered from the app', icon: '<path d="M4.5 5.5h15v10h-8l-4.5 3.8V15.5h-2.5z"/><path d="M9 9.5h6M9 12.3h3.5"/>' },
   { id: 'search', title: 'Search', sub: 'Words, phrases, Greek & Hebrew', icon: '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>' },
   { id: 'settings', title: 'Settings', sub: 'Customize text, theme, preferences, save data', icon: $('#btn-settings svg').innerHTML, gear: true },
 ];
@@ -2230,6 +2235,7 @@ const drawerScrim = $('#drawer-scrim');
 const drList = $('.dr-list', drawer);
 function currentPage() {
   if (setPanel.classList.contains('on')) return 'settings';
+  if (chatPanel.classList.contains('on')) return 'chat';
   if (searchPanel.classList.contains('on')) return 'search';
   if (lsPanel.classList.contains('on')) return 'lsmsg';
   if (booksPanel.classList.contains('on')) return panelTab;
@@ -2238,7 +2244,7 @@ function currentPage() {
 function paintDrawer() {
   const cur = currentPage();
   drList.replaceChildren();
-  for (const pg of PAGES) {
+  for (const pg of PAGES.filter((x) => x.id !== 'chat' || chatEnabled())) {
     if (pg.id === 'settings') drList.append(h('div', 'dr-sep'));
     const sub = pg.id === 'read' ? refLabel(pos.book, pos.ch) : pg.sub;
     const on = pg.id === cur || (cur === 'lsmsg' && pg.id === 'study');
@@ -2268,7 +2274,7 @@ function closeDrawer() {
 }
 // Switching from one full page to another happens behind the menu, without the slide-up.
 function swapPanels(keep) {
-  for (const p of [booksPanel, searchPanel, setPanel, lsPanel]) {
+  for (const p of allPanels()) {
     if (p === keep || !p.classList.contains('on')) continue;
     p.classList.add('instant');
     closePanel(p);
@@ -2276,7 +2282,7 @@ function swapPanels(keep) {
   }
 }
 function instantOpen(p, open) {
-  const was = [booksPanel, searchPanel, setPanel, lsPanel].some((x) => x.classList.contains('on'));
+  const was = allPanels().some((x) => x.classList.contains('on'));
   if (was) p.classList.add('instant');
   open();
   swapPanels(p);
@@ -2288,8 +2294,9 @@ function goPage(id) {
   if (id === currentPage()) { closeDrawer(); return; }
   closeDrawer();
   closeVerseMenu();
-  if (id === 'read') { for (const p of [booksPanel, searchPanel, setPanel, lsPanel]) closePanel(p); return; }
+  if (id === 'read') { for (const p of allPanels()) closePanel(p); return; }
   if (id === 'study' && lsPanel.classList.contains('on')) { lsToList(); return; }
+  if (id === 'chat') return instantOpen(chatPanel, () => { renderChat(); openPanel(chatPanel); });
   if (id === 'search') return instantOpen(searchPanel, () => openSearch());
   if (id === 'settings') return instantOpen(setPanel, openSettings);
   if (id === 'songs') resetSongs();
@@ -2361,6 +2368,12 @@ onRestore(() => {
   const p = JSON.parse(localStorage.getItem('pos') || 'null');
   if (p && getBook(p.book)) { pos = p; resumeAt = p.rv ? { book: p.book, ch: p.ch, v: p.rv, off: p.ro || 0 } : null; }
   applySettings();
+  reloadChatCfg();
+});
+initChat({
+  settings, loadAll: () => loadAll(), currentBook: () => pos.book, goPage: (id) => goPage(id), openPeek: (c, f) => openPeek(c, f), closePeek: () => closePeek(true),
+  peekMessage: (slug, n) => peekMessage(slug, n), goVerse: (b, c, v) => goFromLs(b, c, v),
+  peekVerse: (book, c, v) => peekPassages([{ spec: { book, c1: c, v1: v, c2: c, v2: v, whole: false }, title: refLabel(book, c, v) }]),
 });
 initViews({
   openSheet: (el, st) => openSheet(el, st, true),
@@ -3079,7 +3092,7 @@ function addToTop(scroller, host, key) {
   scroller.addEventListener('scroll', () => btn.classList.toggle('on', scroller.scrollTop > 700), { passive: true });
   return btn;
 }
-document.querySelectorAll('.panel').forEach((pn) => addToTop(pn.querySelector('.panel-body'), pn));
+document.querySelectorAll('.panel').forEach((pn) => { const pb = pn.querySelector('.panel-body'); if (pb) addToTop(pb, pn); });
 addToTop(filtersEl, searchPanel).classList.add('for-filters');
 addToTop(sheetBody, sheet);
 
@@ -3110,6 +3123,7 @@ async function openMessage(slug, n, opts = {}) {
   const b = lsBook(m, slug);
   if (!b) return;
   lsCur = { slug, n };
+  closePanel(chatPanel);
   lsListenFrom = opts.focus != null && opts.w && opts.bm ? { slug, n, a: opts.focus } : null;
   if (pl.on && isLs() && !opts.keepAudio && (pl.slug !== slug || pl.n !== n)) plStop();
   hideLsBack();
@@ -3266,6 +3280,7 @@ function goFromLs(book, ch, v) {
   const back = lsCur ? { ...lsCur, top: lsBodyEl.scrollTop } : null;
   closePanel(lsPanel);
   closePanel(booksPanel);
+  closePanel(chatPanel);
   show(book, ch, v);
   if (back) showLsBack(back);
 }

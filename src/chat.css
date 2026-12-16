@@ -1,0 +1,24 @@
+/* AI Chat (optional trial) */
+#chat-panel .chat-body { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 18px 18px 12px; display: flex; flex-direction: column; gap: 16px; }
+.chat-empty { margin: auto; text-align: center; color: var(--ink-3); font: 16px/1.5 var(--serif); max-width: 18em; display: flex; flex-direction: column; align-items: center; gap: 16px; }
+.chat-empty .pill { flex: 0 0 auto; padding: 10px 22px; }
+.chat-msg.user { align-self: flex-end; max-width: 84%; background: var(--accent-soft); color: var(--ink); padding: 10px 14px; border-radius: 18px 18px 6px 18px; font: 16px/1.45 var(--ui); white-space: pre-wrap; }
+.chat-msg.assistant { align-self: stretch; color: var(--ink); font: 17.5px/1.6 var(--serif); }
+.chat-msg.assistant p { margin: 0 0 0.7em; }
+.chat-msg.assistant ul { margin: 0 0 0.7em; padding-left: 1.2em; }
+.chat-msg.assistant li { margin-bottom: 0.3em; }
+.chat-err { color: var(--ink-3); font: 15px/1.45 var(--ui); }
+.chat-cite { display: inline-block; font: 600 12.5px/1 var(--ui); color: var(--accent); background: var(--accent-soft); padding: 4px 9px; border-radius: 999px; margin: 0 1px; vertical-align: 1px; white-space: nowrap; }
+.chat-cite:active { opacity: 0.6; }
+.chat-dots { display: inline-flex; gap: 5px; padding: 8px 0; }
+.chat-dots i { width: 7px; height: 7px; border-radius: 50%; background: var(--ink-3); animation: chatdot 1.2s infinite ease-in-out; }
+.chat-dots i:nth-child(2) { animation-delay: 0.15s; } .chat-dots i:nth-child(3) { animation-delay: 0.3s; }
+@keyframes chatdot { 0%, 80%, 100% { opacity: 0.25; transform: none; } 40% { opacity: 1; transform: translateY(-3px); } }
+.chat-bar { display: flex; align-items: flex-end; gap: 10px; padding: 10px 14px calc(env(safe-area-inset-bottom) + 12px); border-top: 0.5px solid var(--line); background: var(--bg); }
+#chat-input { flex: 1; min-width: 0; resize: none; border: 0.5px solid var(--line); border-radius: 20px; background: var(--card); color: var(--ink); font: 16px/1.4 var(--ui); padding: 10px 15px; outline: none; max-height: 130px; }
+#chat-input:focus { border-color: var(--accent); }
+#chat-send { flex: 0 0 auto; width: 40px; height: 40px; border-radius: 50%; background: var(--accent); color: var(--bg); display: grid; place-items: center; }
+#chat-send svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; grid-area: 1 / 1; }
+#chat-send .c-stop { display: none; fill: currentColor; stroke: none; }
+#chat-send.stop .c-up { display: none; } #chat-send.stop .c-stop { display: block; }
+#chat-new { flex: 0 0 auto; }

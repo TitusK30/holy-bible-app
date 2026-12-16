@@ -359,7 +359,7 @@ export const lsBMList = () => Object.values(store.lsbm);
 
 // Backup
 // Plain localStorage keys kept in the backup too (settings, reading position, small "seen" markers)
-const EXTRA = { settings: 'settings', pos: 'pos', votdSeen: 'votdSeen', streakSeen: 'streak-seen', songsUi: 'songsUi' };
+const EXTRA = { settings: 'settings', pos: 'pos', votdSeen: 'votdSeen', streakSeen: 'streak-seen', songsUi: 'songsUi', chatCfg: 'chatCfg' };  // the AI key ('chatKey') is deliberately NOT here
 let restoreHook = null;
 export const onRestore = (fn) => { restoreHook = fn; };
 export function exportAll() {

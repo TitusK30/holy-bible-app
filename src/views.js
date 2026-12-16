@@ -1,4 +1,5 @@
 // Reading plans, settings and the offline check.
+import { chatSettings } from './chat.js';
 import { swipeToDelete } from './swipe.js';
 import { leaveGroup, joinGroup, updateGroupPlan } from './together.js';
 import { getBook, getBooks } from './data.js';
@@ -976,6 +977,8 @@ export async function renderSettings(body) {
     tog('tapOrig', 'Tap to see Greek & Hebrew equivalent', 'Tap a word or verse to open the interlinear', S.tapOrig !== false),
     tog('inline', 'Greek & Hebrew under each verse', 'The original text beneath the English', !!S.inline, true),
     tog('votd', 'Verse of the day', 'A gentle card when you open the app', S.votd !== false)));
+
+  frag.append(chatSettings());
 
   // offline
   const off = row('Offline reading', 'Checking…', null);

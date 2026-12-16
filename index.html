@@ -119,6 +119,19 @@
         <div class="panel-body" id="settings-body"></div>
       </section>
 
+      <section class="panel" id="chat-panel" aria-hidden="true">
+        <div class="panel-head set-head">
+          <button class="icon-btn menu-btn" aria-label="Menu"><svg viewBox="0 0 24 24" class="menu-ico"><circle cx="4.6" cy="6" r="1.3" class="dot"/><circle cx="4.6" cy="12" r="1.3" class="dot"/><circle cx="4.6" cy="18" r="1.3" class="dot"/><path d="M9 6h11M9 12h11M9 18h11"/></svg></button>
+          <div class="panel-title">Chat</div>
+          <button class="close-btn" id="chat-new" aria-label="New chat">New</button>
+        </div>
+        <div class="chat-body" id="chat-body"></div>
+        <div class="chat-bar">
+          <textarea id="chat-input" rows="1" placeholder="Ask a question" autocomplete="off" enterkeyhint="enter"></textarea>
+          <button id="chat-send" aria-label="Send"><svg viewBox="0 0 24 24" class="c-up"><path d="M12 19V6M6.5 11.5 12 6l5.5 5.5"/></svg><svg viewBox="0 0 24 24" class="c-stop"><rect x="7" y="7" width="10" height="10" rx="2"/></svg></button>
+        </div>
+      </section>
+
       <div id="drawer-scrim"></div>
       <nav id="drawer" aria-label="Menu" aria-hidden="true">
         <i class="dr-cap" aria-hidden="true"></i>

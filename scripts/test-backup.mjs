@@ -24,7 +24,7 @@ const A = await page.evaluate(async () => {
   for (const k of keys) { const s = U.getStore(k); for (const x of Object.keys(s)) delete s[x]; Object.assign(s, fill[k]); U.saveStore(k); }
   localStorage.setItem('settings', JSON.stringify({ theme: 'bright-dark', fs: 24, font: 'garamond', voice: 'Samantha', rate: 1.25, source: 'rcv', fn: false }));
   localStorage.setItem('pos', JSON.stringify({ book: 'Rom', ch: 8, rv: 5, ro: -12 }));
-  localStorage.setItem('songsUi', '{"chords":false,"fs":22}'); localStorage.setItem('votdSeen', '2026-12-14'); localStorage.setItem('streak-seen', '{"day":"2026-12-14","s":"lit"}');
+  localStorage.setItem('songsUi', '{"chords":false,"fs":22}'); localStorage.setItem('chatCfg', '{"on":true,"provider":"openai"}'); localStorage.setItem('chatKey', '{"openai":"sk-ZQXKEYMARK"}'); localStorage.setItem('votdSeen', '2026-12-14'); localStorage.setItem('streak-seen', '{"day":"2026-12-14","s":"lit"}');
   const snap = {}; for (const k of keys) snap[k] = JSON.parse(localStorage.getItem('u.' + (({hl:'highlights'})[k] || k)));
   return { file: U.exportAll(), fill };
 });
@@ -39,7 +39,7 @@ const R = await p2.evaluate(async (file) => {
   U.importAll(file);
   const out = {}; for (const k of ['hl','notes','read','lsread','topics','lshl','lswhl','prayers','plans','lsprog','streak','together','fnhl','xnotes','lsfix','vhl','bm','lsbm','songfav']) out[k] = JSON.parse(JSON.stringify(U.getStore(k)));
   // also what a cold start would read from disk
-  const disk = {}; for (const k of ['settings','pos','votdSeen','streak-seen','songsUi']) disk[k] = localStorage.getItem(k);
+  const disk = {}; for (const k of ['settings','pos','votdSeen','streak-seen','songsUi','chatCfg']) disk[k] = localStorage.getItem(k);
   const diskStores = {}; for (const k of Object.keys(out)) diskStores[k] = JSON.parse(localStorage.getItem({ hl: 'u.highlights' }[k] || 'u.' + k));
   return { out, disk, diskStores, before };
 }, A.file);
@@ -49,6 +49,8 @@ for (const k of Object.keys(A.fill)) { eq('store ' + k, R.out[k], A.fill[k]); eq
 eq('settings', JSON.parse(R.disk.settings), { theme: 'bright-dark', fs: 24, font: 'garamond', voice: 'Samantha', rate: 1.25, source: 'rcv', fn: false });
 eq('pos', JSON.parse(R.disk.pos), { book: 'Rom', ch: 8, rv: 5, ro: -12 });
 eq('songsUi', R.disk.songsUi, '{"chords":false,"fs":22}');
+eq('chatCfg', R.disk.chatCfg, '{"on":true,"provider":"openai"}');
+eq('no key in backup', A.file.includes('ZQXKEYMARK'), false);
 eq('votdSeen', R.disk.votdSeen, '2026-12-14');
 eq('streak-seen', R.disk['streak-seen'], '{"day":"2026-12-14","s":"lit"}');
 // old backup (no extra, version 1) still restores and leaves settings alone
