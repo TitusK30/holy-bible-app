@@ -315,7 +315,7 @@ let ghostUntil = 0;
 const swallowGhost = () => { ghostUntil = performance.now() + 500; };
 for (const ev of ['click', 'mousedown', 'mouseup', 'pointerdown', 'pointerup', 'touchend']) {
   addEventListener(ev, (e) => {
-    if (performance.now() < ghostUntil && !e.target.closest?.('.peek-scrim.on, #scrim.on, #drawer-scrim.on, .tp-scrim')) {
+    if (performance.now() < ghostUntil && !e.target.closest?.('.peek-scrim.on, #scrim.on, #drawer-scrim.on, .tp-scrim, #pl-scrim.on')) {
       e.preventDefault(); e.stopPropagation();
       if (ev === 'click') ghostUntil = 0;
     }
@@ -2821,6 +2821,17 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) refr
 refreshVoices(); setTimeout(refreshVoices, 1500); setTimeout(refreshVoices, 4000);
 $('#btn-listen').onclick = () => (pl.on && !isLs() ? (player.classList.add('on')) : plStart());
 $('#ls-listen').onclick = () => (pl.on && isLs() && plSents() ? (player.classList.add('on')) : plStartLs());
+// While the audio settings are open, a dim layer behind the player locks the page: taps, scrolls and
+// swipes can't reach the content, and a tap on it only closes the settings (the follow-up click is swallowed).
+const plScrim = h('div', 'pl-scrim', '<i class="scrim-cap"></i>');
+plScrim.id = 'pl-scrim';
+player.before(plScrim);
+const plSyncScrim = () => plScrim.classList.toggle('on', player.classList.contains('open') && player.classList.contains('on'));
+new MutationObserver(plSyncScrim).observe(player, { attributes: true, attributeFilter: ['class'] });
+plScrim.addEventListener('pointerup', (e) => { e.preventDefault(); swallowGhost(); player.classList.remove('open'); });
+plScrim.addEventListener('touchmove', (e) => e.preventDefault(), { passive: false });
+plScrim.addEventListener('wheel', (e) => e.preventDefault(), { passive: false });
+plScrim.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); player.classList.remove('open'); });
 player.addEventListener('click', (e) => {
   const b = e.target.closest('[data-pl]');
   if (!b) return;
