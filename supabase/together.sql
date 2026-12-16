@@ -615,3 +615,40 @@ begin
     end if;
   end loop;
 end $$;
+
+
+-- =============================================================================
+--  STREAK CIRCLE TITLES (added later; safe to run again)
+-- =============================================================================
+alter table public.together_circles add column if not exists name text check (name is null or char_length(name) <= 60);
+
+create or replace function public.together_circle_get(p_code text)
+returns jsonb language sql stable security definer set search_path = public as $$
+  select jsonb_build_object(
+    'code', c.code, 'created', c.created_at, 'name', c.name,
+    'members', coalesce((
+      select jsonb_agg(jsonb_build_object('id', m.id, 'name', m.name, 'color', m.color, 'days', m.days,
+                                          'reads', m.reads, 'joined', m.joined_at, 'seen', m.seen_at) order by m.joined_at)
+      from together_circle_members m where m.code = c.code), '[]'::jsonb))
+  from together_circles c where c.code = p_code;
+$$;
+
+create or replace function public.together_circle_rename(p_code text, p_member text, p_secret text, p_name text)
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  if not exists (select 1 from together_circle_members where code = p_code and id = p_member and secret = p_secret) then
+    raise exception 'not in this circle' using errcode = '42501';
+  end if;
+  update together_circles set name = nullif(left(btrim(coalesce(p_name, '')), 60), '') where code = p_code;
+end $$;
+
+revoke all on function public.together_circle_rename(text, text, text, text) from public;
+do $$
+declare r text;
+begin
+  foreach r in array array['anon', 'authenticated'] loop
+    if exists (select 1 from pg_roles where rolname = r) then
+      execute format('grant execute on function public.together_circle_rename(text, text, text, text) to %I', r);
+    end if;
+  end loop;
+end $$;

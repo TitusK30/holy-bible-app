@@ -1583,3 +1583,5 @@ body:has(#player.ls) #pl-scrim { z-index: 44; }
 
 .tg-or { display: flex; align-items: center; gap: 12px; margin: 22px 22px 4px; font: 500 12px var(--ui); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-3); }
 .tg-or i { flex: 1; height: 0.5px; background: var(--line); }
+
+.pl-step ~ input.pf-input { width: calc(100% - 28px); margin: 6px 14px 4px; box-sizing: border-box; }

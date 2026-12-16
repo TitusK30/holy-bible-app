@@ -6,6 +6,7 @@ import {
   removeFriend, sendFriendNudge, refreshFriend, watchFriend, sharingReads, setSharingReads, readsByDay, readLabels,
   newFriendCode, friendCodeCopied, dropUnusedFriendCode,
   isFriendId, friendRequested, requestFriend,
+  renameCircle,
   inviteFriendsTo, invitedFriends, invitationsForMe, dismissInvitation,
   circlesList, getCircle, circleMe, circleOthers, circleStreak, createCircle, previewCircle, joinCircle, leaveCircle, refreshCircle, watchCircle,
 } from './together.js';
@@ -111,7 +112,7 @@ async function renderHome(list) {
   frag.append(sh);
   const sl = syncLine(); if (sl) frag.append(sl);
   for (const iv of invitationsForMe()) {
-    const card = h('div', 'pl-card tg-invcard', `<div class="tg-fl">${avatar(iv.from)}<div><div class="pl-name">${esc(iv.from.name)}</div><div class="pl-meta"><span>${iv.kind === 'circle' ? 'invited you to a streak circle' : `invited you to ${esc(iv.name || 'a group')}`}</span></div></div></div>
+    const card = h('div', 'pl-card tg-invcard', `<div class="tg-fl">${avatar(iv.from)}<div><div class="pl-name">${esc(iv.from.name)}</div><div class="pl-meta"><span>${iv.kind === 'circle' ? (iv.name ? `invited you to ${esc(iv.name)}` : 'invited you to a streak circle') : `invited you to ${esc(iv.name || 'a group')}`}</span></div></div></div>
       <div class="tg-invb"><button class="pill solid">Join</button><button class="pill">Not now</button></div>`);
     const [yes, no] = card.querySelectorAll('button');
     yes.onclick = async () => {
@@ -550,7 +551,7 @@ const cWord = (st, c) => {
 function circleCard(c) {
   const st = circleStreak(c), others = circleOthers(c);
   const card = h('button', 'pl-card tg-card tg-fcard');
-  card.innerHTML = `<div class="tg-ch"><div class="tg-fl"><span class="tg-avs">${(c.members || []).slice(0, 4).map((x) => avatar(x, 'sm')).join('')}</span><div><div class="pl-name">${esc(others.length ? nameList(others) : 'Circle')}</div><div class="pl-meta"><span>${esc(cWord(st, c))}</span></div></div></div>
+  card.innerHTML = `<div class="tg-ch"><div class="tg-fl"><span class="tg-avs">${(c.members || []).slice(0, 4).map((x) => avatar(x, 'sm')).join('')}</span><div><div class="pl-name">${esc(c.name || (others.length ? nameList(others) : 'Circle'))}</div><div class="pl-meta"><span>${esc(c.name && others.length ? nameList(others) + ' · ' : '')}${esc(cWord(st, c))}</span></div></div></div>
     <span class="tg-flame">${flameSvg(st.count, st.today)}</span></div>${c.gone ? '<div class="tg-err">You are no longer in this circle.</div>' : ''}`;
   card.onclick = () => go({ mode: 'circle', code: c.code });
   return card;
@@ -565,7 +566,7 @@ function renderCircle(list, c) {
   const sl = syncLine(); if (sl) frag.append(sl);
   if (c.gone) frag.append(h('div', 'tg-err', 'You are no longer in this circle.'));
   const hero = h('div', 'tg-fhero', `<button class="tg-fflame" aria-label="See what was read">${flameSvg(st.count, st.today)}</button>
-    <div class="pl-name big">${esc(st.pending ? 'Streak circle' : `You${circleOthers(c).length ? ' and ' + nameList(circleOthers(c)) : ''}`)}</div>
+    <div class="pl-name big">${esc(c.name || (st.pending ? 'Streak circle' : `You${circleOthers(c).length ? ' and ' + nameList(circleOthers(c)) : ''}`))}</div>
     <div class="pl-meta"><span>${esc(cWord(st, c))}</span></div>${st.longest > st.count ? `<div class="pl-meta"><span>Longest: ${st.longest} ${st.longest === 1 ? 'day' : 'days'}</span></div>` : ''}`);
   frag.append(hero);
   const open = () => openDaySheet((c.members || []).map((x) => x.id === my?.id ? { ...x, mine: true } : x));
@@ -581,8 +582,23 @@ function renderCircle(list, c) {
   const dayBtn = h('button', 'pl-add subtle', 'Day by day');
   dayBtn.onclick = open;
   frag.append(dayBtn);
-  const ib = inviteButton('circle', code, '');
+  const ib = inviteButton('circle', code, c.name || '');
   if (ib) frag.append(ib);
+  const ren = h('button', 'pl-add subtle', c.name ? 'Rename circle' : 'Name this circle');
+  ren.onclick = () => {
+    const f = h('div', 'tg-form');
+    f.innerHTML = `<input class="pf-input" maxlength="60" placeholder="Circle name" value="${esc(c.name || '')}"><button class="pill solid wide tg-save">Save</button>`;
+    const inp = $('input', f), btn = $('.tg-save', f);
+    const save = async () => {
+      btn.disabled = true;
+      try { await renameCircle(code, inp.value); ctx.closeSheet(); ctx.rerender(); }
+      catch (e) { btn.disabled = false; ctx.toast(e.offline ? 'You’re offline' : e.status === 404 ? 'Needs the latest SQL' : 'Couldn’t save'); }
+    };
+    btn.onclick = save; inp.onkeydown = (e) => { if (e.key === 'Enter') save(); };
+    ctx.openSheet(wrapSheet('Circle name', f), 'half');
+    setTimeout(() => inp.focus(), 300);
+  };
+  frag.append(ren);
   const leave = h('button', 'tg-leave', 'Leave circle');
   leave.onclick = () => {
     if (leave.dataset.sure) { leaveCircle(code); stopTogether(); go({ mode: 'home' }); return; }
@@ -607,14 +623,16 @@ function renderCircleNew(list) {
     r.onclick = () => { picked.has(f.code) ? picked.delete(f.code) : picked.add(f.code); tv.picked = [...picked]; r.classList.toggle('sent', picked.has(f.code)); $('.st', r).textContent = picked.has(f.code) ? 'Added' : 'Add'; };
     box.append(r);
   }
+  const nm = h('input', 'pf-input'); nm.maxLength = 60; nm.placeholder = 'Circle name'; nm.value = tv.title || ''; nm.oninput = () => { tv.title = nm.value; };
+  frag.append(nm);
   const err = h('div', 'tg-err'); err.hidden = true;
   const go2 = h('button', 'pill solid wide', 'Start the circle');
   go2.onclick = async () => {
     go2.disabled = true; go2.textContent = 'Starting…'; err.hidden = true;
     let code = null;
     try {
-      code = await createCircle();
-      if (picked.size) await inviteFriendsTo('circle', code, '', [...picked]).catch(() => ctx.toast('Couldn’t send every invite'));
+      code = await createCircle(nm.value);
+      if (picked.size) await inviteFriendsTo('circle', code, nm.value.trim(), [...picked]).catch(() => ctx.toast('Couldn’t send every invite'));
       go({ mode: 'circle', code });
     } catch (e) { go2.disabled = false; go2.textContent = 'Start the circle'; err.hidden = false; err.textContent = e.offline ? 'You’re offline.' : e.status === 404 ? 'Circles aren’t set up yet.' : 'Couldn’t start the circle.'; }
   };

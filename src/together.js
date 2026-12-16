@@ -67,7 +67,7 @@ function mockAdapter() {
     if (!x && Object.keys(f.members).length >= 2) throw new Error('This invite was already used.');
     f.members[m.id] = { ...(x || { joined: now }), id: m.id, secret: m.secret, name: m.name, color: m.color, days: days || [], plans: plans || [], seen: now };
   };
-  const cState = (c) => c && ({ code: c.code, created: c.created,
+  const cState = (c) => c && ({ code: c.code, created: c.created, name: c.name || null,
     members: Object.values(c.members).sort((a, b) => a.joined.localeCompare(b.joined)).map(({ secret, ...m }) => m) });
   const api = {
     kind: 'mock',
@@ -189,6 +189,12 @@ function mockAdapter() {
       put(d); changed(code);
       return cState(c);
     },
+    async circleRename(code, m, name) {
+      guard();
+      const d = db(); const c = d.__c?.[code];
+      if (!c || c.members[m.id]?.secret !== m.secret) throw new Error('not in this circle');
+      c.name = String(name || '').trim().slice(0, 60) || null; put(d); changed(code);
+    },
     async circleLeave(code, m) {
       guard();
       const d = db(); const c = d.__c?.[code]; if (!c) return;
@@ -277,6 +283,7 @@ function supabaseAdapter(url, key) {
     friendSync: (code, m, days, plans) => rpc('together_friend_sync', { p_code: code, ...mem(m), p_name: m.name, p_color: m.color, p_days: days, p_plans: plans }),
     circleGet: (code) => rpc('together_circle_get', { p_code: code }),
     circleSync: (code, m, days, reads, create) => rpc('together_circle_sync', { p_code: code, ...mem(m), p_name: m.name, p_color: m.color, p_days: days, p_reads: reads, p_create: !!create }),
+    circleRename: (code, m, name) => rpc('together_circle_rename', { p_code: code, ...mem(m), p_name: name }),
     circleLeave: (code, m) => rpc('together_circle_leave', { p_code: code, ...mem(m) }),
     offerSend: (kind, scope, m, to, friendCode) => rpc('together_offer_send', { p_kind: kind, p_scope: scope, ...mem(m), p_to: to, p_friend_code: friendCode }),
     offersGet: (m) => rpc('together_offers_get', mem(m)),
@@ -424,6 +431,7 @@ export async function joinGroup(code) {
 }
 export async function leaveGroup(code) {
   const s = S();
+  if ((s.groups[code]?.members || []).length <= 1) revokeInvites('group', code);
   const g = s.groups[code];
   delete s.groups[code];
   if (!s.leaving.includes(code)) s.leaving.push(code);
@@ -524,6 +532,7 @@ async function syncAll() {
       for (const code of Object.keys(s.groups)) await syncGroup(code);
       for (const code of Object.keys(s.friends)) await syncFriend(code);
       for (const code of Object.keys(s.circles)) await syncCircle(code);
+      await pushInviteChanges();
       await takeOffers();
       syncState.offline = false; syncState.last = new Date().toISOString();
     } catch (e) {
@@ -802,6 +811,24 @@ export async function inviteFriendsTo(kind, code, name, friendCodes) {
   }
   save();
 }
+// Take back invitations to a circle/group that is gone (everyone left), so they vanish from friends' pages.
+function revokeInvites(kind, code) {
+  const s = S();
+  for (const [fc, list] of Object.entries(s.sentInvites || {})) {
+    if (!list.some((x) => x.id === invId(kind, code))) continue;
+    s.sentInvites[fc] = list.filter((x) => x.id !== invId(kind, code));
+    (s.inviteDirty ||= {})[fc] = true;
+  }
+  save(); kick(200);
+}
+async function pushInviteChanges() {
+  const s = S(), sv = server();
+  for (const fc of Object.keys(s.inviteDirty || {})) {
+    if (!getFriend(fc)) { delete s.inviteDirty[fc]; continue; }
+    try { await sv.friendInvites(fc, await mine(), s.sentInvites?.[fc] || []); delete s.inviteDirty[fc]; sv.ping(fc); save(); }
+    catch (e) { if (e.offline) throw e; delete s.inviteDirty[fc]; }
+  }
+}
 export const invitedFriends = (kind, code) => Object.entries(S().sentInvites || {}).filter(([, l]) => l.some((x) => x.id === invId(kind, code))).map(([fc]) => fc);
 // Invitations waiting for me: [{ id, kind, code, name, from: { id, name, color }, friend }]
 export function invitationsForMe() {
@@ -841,18 +868,26 @@ const rememberCircle = (st, extra = {}) => {
   return s.circles[st.code];
 };
 const circleSig = (m) => JSON.stringify([m.name, m.color, m.days, m.reads]);
-export async function createCircle() {
+export async function createCircle(name = '') {
   const sv = server(); const m = await mine();
   for (let i = 0; i < 5; i++) {
     const code = newCode();
     try {
-      const st = await sv.circleSync(code, m, m.days, m.reads, true);
+      let st = await sv.circleSync(code, m, m.days, m.reads, true);
+      name = String(name || '').trim().slice(0, 60);
+      if (name) { try { await sv.circleRename(code, m, name); st = { ...st, name }; } catch (e) { if (e.offline) throw e; } }
       rememberCircle(st, { joinedAt: new Date().toISOString(), sentSig: circleSig(m) });
       changedLocal();
       return code;
     } catch (e) { if (!e.taken) throw e; }
   }
   throw new Error('Could not make a code. Please try again.');
+}
+export async function renameCircle(code, name) {
+  name = String(name || '').trim().slice(0, 60);
+  await server().circleRename(code, await mine(), name);
+  const c = getCircle(code); if (c) { c.name = name || null; save(); }
+  server().ping(code); changedLocal();
 }
 export async function previewCircle(code) { return server().circleGet(code); }
 export async function joinCircle(code) {
@@ -866,6 +901,7 @@ export async function joinCircle(code) {
 }
 export function leaveCircle(code) {
   const s = S();
+  if ((s.circles[code]?.members || []).length <= 1) revokeInvites('circle', code);
   delete s.circles[code];
   if (!s.leavingCircles.includes(code)) s.leavingCircles.push(code);
   save(); changedLocal(); kick();
