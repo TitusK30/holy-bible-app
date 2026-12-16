@@ -370,10 +370,11 @@ function renderJoin(list) {
   const isF = tv.kind === 'friend', isC = tv.kind === 'circle';
   const frag = document.createDocumentFragment();
   frag.append(back('Together', () => { if (isF && tv.mine) dropUnusedFriendCode(tv.mine); go({ mode: 'home' }); }));
-  frag.append(h('div', 'pl-step', `<b>${isF ? 'Add a friend' : isC ? 'Join a circle' : 'Join a group'}</b><span>${isF ? 'Enter the code your friend sent you.' : isC ? 'Enter the circle code.' : 'Enter the group code.'}</span>`));
+  if (!isF) frag.append(h('div', 'pl-step', `<b>${isF ? 'Add a friend' : isC ? 'Join a circle' : 'Join a group'}</b><span>${isF ? 'Enter the code your friend sent you.' : isC ? 'Enter the circle code.' : 'Enter the group code.'}</span>`));
   if (!me()) { frag.append(profileForm(() => ctx.rerender())); list.replaceChildren(frag); return; }
   if (isF) {
-    const bar = h('div', 'tg-mycode', `<div><small>My code</small><b>${tv.mine ? esc(fmtCode(tv.mine)) : '····-····'}</b></div><button class="tg-copy" aria-label="Copy my code">${I.copy}</button>`);
+    frag.append(h('div', 'pl-sec', 'Your invite code'));
+    const bar = h('div', 'tg-mycode', `<div><small>Share this with your friend</small><b>${tv.mine ? esc(fmtCode(tv.mine)) : '····-····'}</b></div><button class="tg-copy" aria-label="Copy my code">${I.copy}</button>`);
     const cp = $('.tg-copy', bar), shown = $('b', bar);
     const fill = (c) => { shown.textContent = fmtCode(c); };
     if (!tv.mine) newFriendCode().then((c) => { tv.mine = c; fill(c); }).catch((e) => { shown.textContent = e.offline ? 'Offline' : 'Unavailable'; });
@@ -384,6 +385,7 @@ function renderJoin(list) {
       setTimeout(() => cp.classList.remove('done'), 1500);
     };
     frag.append(bar);
+    frag.append(h('div', 'tg-or', '<i></i><span>Or</span><i></i>'), h('div', 'pl-sec', 'Enter a friend’s code'));
   }
   const f = h('div', 'tg-form');
   const inp = h('input', 'pf-input tg-code-in');
