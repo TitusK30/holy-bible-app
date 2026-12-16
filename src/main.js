@@ -2587,46 +2587,41 @@ function plPaint() {
   if (el) {
     el.classList.add('speaking');
     plPinEl = el; plPinSc = sc;
-    if (plSettling) { /* release pin pending: it will use the latest verse */ } else if (plTouches > 0) plPinWait = true; // finger is down: highlight moves on, but don't yank the view
-    else plPin();
+    plRequestPin();
   }
 }
-// Don't re-pin the spoken verse while a finger is on the screen; pin once on release
-let plTouches = 0, plPinWait = false, plPinEl = null, plPinSc = null;
-let plPinTimer = 0, plSettling = false;
-function plPin() {
-  plPinWait = false; plSettling = false;
+// Read-aloud follow: one mechanism only. Highlight always moves on; the view is only
+// pinned when no finger is down AND no scroll has moved for a moment, then once.
+let plTouches = 0, plTouchAt = 0, plPinEl = null, plPinSc = null, plPinTimer = 0;
+function plRequestPin() {
   clearTimeout(plPinTimer);
+  let lastY = -1, stable = 0;
+  const t0 = Date.now();
+  const tick = () => {
+    const sc = plPinSc;
+    if (!sc || !plPinEl) return;
+    // failsafe: a touch count that never got its touchend must not freeze following
+    if (plTouches > 0 && Date.now() - plTouchAt > 12000) plTouches = 0;
+    if (plTouches > 0) { stable = 0; lastY = -1; plPinTimer = setTimeout(tick, 150); return; }
+    const y = sc.scrollTop;
+    stable = y === lastY ? stable + 1 : 0;
+    lastY = y;
+    if (stable >= 2 || Date.now() - t0 > 4000) { plPin(); return; }
+    plPinTimer = setTimeout(tick, 120);
+  };
+  plPinTimer = setTimeout(tick, 0);
+}
+function plPin() {
   const el = plPinEl, sc = plPinSc;
   if (!el || !sc || !pl.playing || !el.isConnected || !el.classList.contains('speaking')) return;
   const r = el.getBoundingClientRect();
   if (r.top < 90 || r.bottom > innerHeight - 140) {
-    // Always measured from the live position, so it never aims at a stale spot
     const top = r.top - sc.getBoundingClientRect().top + sc.scrollTop - 140;
     sc.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
   }
 }
-// After the last finger lifts, let any momentum scroll finish, then pin the latest verse once
-function plPinAfterSettle() {
-  clearTimeout(plPinTimer); plSettling = true;
-  const t0 = Date.now();
-  let last = -1;
-  const tick = () => {
-    const sc = plPinSc;
-    const y = sc ? sc.scrollTop : 0;
-    if (plTouches > 0) { plSettling = false; return; }
-    if (y === last || Date.now() - t0 > 2500) { plPin(); return; }
-    last = y;
-    plPinTimer = setTimeout(tick, 140);
-  };
-  plPinTimer = setTimeout(tick, 60);
-}
-const plTouchSync = (e) => {
-  plTouches = e.touches ? e.touches.length : 0;
-  if (plTouches > 0) { clearTimeout(plPinTimer); if (plSettling) { plSettling = false; plPinWait = true; } }
-  else if (plPinWait) plPinAfterSettle();
-};
-['touchstart', 'touchend', 'touchcancel'].forEach((t) => document.addEventListener(t, plTouchSync, { passive: true, capture: true }));
+const plTouchSync = (e) => { plTouches = e.touches ? e.touches.length : 0; plTouchAt = Date.now(); };
+['touchstart', 'touchmove', 'touchend', 'touchcancel'].forEach((t) => document.addEventListener(t, plTouchSync, { passive: true, capture: true }));
 addEventListener('blur', () => plTouchSync({ touches: [] }));
 // Say "Col. 3:4" and "Gen. 2:7-9" naturally
 const BOOK_ABBR = { Gen: 'Genesis', Exo: 'Exodus', Lev: 'Leviticus', Num: 'Numbers', Deut: 'Deuteronomy', Josh: 'Joshua', Judg: 'Judges', Sam: 'Samuel', Kings: 'Kings', Chron: 'Chronicles', Neh: 'Nehemiah', Esth: 'Esther', Psa: 'Psalm', Prov: 'Proverbs', Eccl: 'Ecclesiastes', Isa: 'Isaiah', Jer: 'Jeremiah', Lam: 'Lamentations', Ezek: 'Ezekiel', Dan: 'Daniel', Hos: 'Hosea', Obad: 'Obadiah', Mic: 'Micah', Nah: 'Nahum', Hab: 'Habakkuk', Zeph: 'Zephaniah', Hag: 'Haggai', Zech: 'Zechariah', Mal: 'Malachi', Matt: 'Matthew', Rom: 'Romans', Cor: 'Corinthians', Gal: 'Galatians', Eph: 'Ephesians', Phil: 'Philippians', Col: 'Colossians', Thes: 'Thessalonians', Tim: 'Timothy', Philem: 'Philemon', Heb: 'Hebrews', Pet: 'Peter', Rev: 'Revelation', Jas: 'James' };
