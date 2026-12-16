@@ -101,8 +101,8 @@ async function renderHome(list) {
   const you = h('button', 'tg-you', `${avatar(m)}<span><b>${esc(m.name)}</b><small>How you appear in groups</small></span><i>Edit</i>`);
   you.onclick = () => { const f = profileForm(() => ctx.closeSheet(), true); ctx.openSheet(wrapSheet('Your name and color', f), 'half'); };
   frag.append(you);
-  const sh = h('button', 'tg-you tg-share', `<span><b>Share what I read</b><small>Chapters and messages</small></span><span class="toggle${sharingReads() ? ' on' : ''}"></span>`);
-  sh.onclick = () => { setSharingReads(!sharingReads()); $('.toggle', sh).classList.toggle('on', sharingReads()); };
+  const sh = h('button', 'tg-you tg-share', `<span><b>Share what I read</b><small>Chapters and messages</small></span><i class="tg-sw${sharingReads() ? ' on' : ''}"></i>`);
+  sh.onclick = () => { setSharingReads(!sharingReads()); $('.tg-sw', sh).classList.toggle('on', sharingReads()); };
   frag.append(sh);
   const sl = syncLine(); if (sl) frag.append(sl);
   const fs = friendsList();
