@@ -2704,16 +2704,22 @@ async function speakLs(token) {
   utter(text, token, () => { pl.i++; plPaint(); speakCurrent(); });
 }
 async function nextMessage(token) {
-  if (pl.sleep === 'end') return sleepFire();
   const b = lsBook(await lsMap(), pl.slug);
   const k = b ? b.nums.indexOf(pl.n) : -1;
-  const more = pl.left === 'book' || pl.left > 1;
-  const nx = more && k >= 0 ? b.nums[k + 1] : null;
+  const inf = pl.left === 'inf';
+  const more = inf || pl.left === 'book' || pl.left > 1;
+  let nx = more && k >= 0 ? b.nums[k + 1] : null;
+  let slug = pl.slug;
+  if (nx == null && inf) { // never stop: roll on into the next book's first message
+    const m = await lsMap(); const bi = m.books.indexOf(b);
+    const nb = m.books.slice(bi + 1).find((x) => x.nums?.length);
+    if (nb) { slug = nb.slug; nx = nb.nums[0]; }
+  }
   if (nx == null) { pl.playing = false; pl.i = 0; plPaint(); return; }
-  if (pl.left !== 'book') pl.left--;
-  await plSetMessage(pl.slug, nx);
+  if (!inf && pl.left !== 'book') pl.left--;
+  await plSetMessage(slug, nx);
   pl.i = 0;
-  await openMessage(pl.slug, nx, { keepAudio: true });
+  await openMessage(slug, nx, { keepAudio: true });
   if (token === pl.token && pl.playing) speakCurrent();
 }
 async function plSetMessage(slug, n) {
@@ -2722,7 +2728,6 @@ async function plSetMessage(slug, n) {
   pl.title = `${b ? lsShort(b.title) + ', ' : ''}Message ${n}`;
 }
 async function nextChapter(token) {
-  if (pl.sleep === 'end') return sleepFire();
   if (rangeOn()) {
     const r = pl.range;
     const nx = rk(pl.book, pl.ch, 0) < rk(r.tb, r.tc, 0) ? step(pl.book, pl.ch, 1) : null;
@@ -2732,10 +2737,10 @@ async function nextChapter(token) {
     if (token === pl.token && pl.playing) speakCurrent();
     return;
   }
-  const more = pl.left === 'book' ? pl.ch < getBook(pl.book).chapters : pl.left > 1;
+  const more = pl.left === 'inf' || (pl.left === 'book' ? pl.ch < getBook(pl.book).chapters : pl.left > 1);
   const nx = more ? step(pl.book, pl.ch, 1) : null;
   if (!nx || (pl.left === 'book' && nx.book !== pl.book)) { pl.playing = false; pl.v = 1; plPaint(); return; }
-  if (pl.left !== 'book') pl.left--;
+  if (pl.left !== 'book' && pl.left !== 'inf') pl.left--;
   pl.book = nx.book; pl.ch = nx.ch; pl.v = 1;
   await show(nx.book, nx.ch);
   if (token === pl.token && pl.playing) speakCurrent();
@@ -2905,20 +2910,28 @@ async function renderPlJump() {
 }
 function renderPlMore() {
   const vs = voices();
-  const rates = [0.75, 0.9, 1, 1.15, 1.3, 1.5, 2];
-  const counts = [1, 2, 3, 5, 10, 'book'];
+  const rate = Math.min(2, Math.max(0.5, settings.rate || 1));
+  const counts = [1, 2, 3, 5, 'book', 'inf'];
+  const tOn = !!(pl.sleep && pl.sleep !== 'end');
+  const tMin = tOn ? Math.max(0, Math.round((pl.sleep.at - Date.now()) / 60000)) : (pl.sleepMin || 30);
+  const fmtT = (m) => (m >= 60 ? Math.floor(m / 60) + ':' + String(m % 60).padStart(2, '0') + ' hr' : m + ' min');
   const key = isLs() ? 'lsMsgs' : 'chapters';
   $('.pl-more', player).innerHTML = `
-    <div class="pm-row"><span>Speed</span><div class="pm-chips">${rates.map((r) => `<button data-rate="${r}" class="${(settings.rate || 1) === r ? 'on' : ''}">${r}×</button>`).join('')}</div></div>
-    <div class="pm-row"><span>${isLs() ? 'Messages' : 'Chapters'}</span><div class="pm-chips">${counts.map((c) => `<button data-cnt="${c}" class="${!rangeOn() && String(settings[key] || 1) === String(c) ? 'on' : ''}">${c === 'book' ? 'Whole book' : c}</button>`).join('')}${isLs() ? '' : `<button data-range class="${rangeOn() ? 'on' : ''}">Custom</button>`}</div>${rangeOn() ? '<div class="pm-range"></div>' : ''}</div>
-    <div class="pm-row"><span>Sleep</span><div class="pm-chips">${[0, 10, 20, 30, 45, 60, 'end'].map((m) => `<button data-sleep="${m}" class="${(m === 0 ? !pl.sleep : m === 'end' ? pl.sleep === 'end' : pl.sleep && pl.sleep !== 'end' && pl.sleepMin === m) ? 'on' : ''}">${m === 0 ? 'Off' : m === 'end' ? (isLs() ? 'End of message' : 'End of chapter') : m + ' min'}</button>`).join('')}</div></div>
+    <div class="pm-row"><span>Speed <b class="pm-val" id="pm-rate-v">${rate.toFixed(2).replace(/0$/, '')}×</b></span><input type="range" class="pm-dial" id="pm-rate" min="0.5" max="2" step="0.05" value="${rate}" aria-label="Speed"></div>
+    <div class="pm-row"><span>${isLs() ? 'Messages' : 'Chapters'}</span><div class="pm-chips">${counts.map((c) => `<button data-cnt="${c}" aria-label="${c === 'inf' ? 'Never stop' : ''}" class="${!rangeOn() && String(settings[key] || 1) === String(c) ? 'on' : ''}">${c === 'book' ? 'Whole book' : c === 'inf' ? '∞' : c}</button>`).join('')}${isLs() ? '' : `<button data-range class="${rangeOn() ? 'on' : ''}">Custom</button>`}</div>${rangeOn() ? '<div class="pm-range"></div>' : ''}</div>
+    <div class="pm-row"><span>Timer <b class="pm-val" id="pm-t-v">${tOn ? fmtT(tMin) : 'Off'}</b></span><div class="pm-timer ${tOn ? '' : 'off'}"><button class="pm-sw ${tOn ? 'on' : ''}" id="pm-t-sw" role="switch" aria-checked="${tOn}">${tOn ? 'On' : 'Off'}</button><input type="range" class="pm-dial" id="pm-t" min="0" max="120" step="5" value="${tMin}" ${tOn ? '' : 'disabled'} aria-label="Timer minutes"></div></div>
     <div class="pm-row"><span>Voice</span><select id="pm-voice"><option value="">Auto${bestVoice() ? ': ' + esc(bestVoice().name) : ' (best installed)'}</option>${vs.map((v) => `<option value="${esc(v.voiceURI)}"${v.voiceURI === settings.voice ? ' selected' : ''}>${esc(v.name)} (${esc(v.lang)})</option>`).join('')}</select></div>
     <div class="pm-tip">${vs.length} voices</div>
     ${vs.some((v) => vQual(v) > 1) ? '' : '<div class="pm-tip">Better voices: Settings › Accessibility › Spoken Content › Voices</div>'}
 `;
-  $('.pl-more', player).querySelectorAll('[data-rate]').forEach((b) => { b.onclick = () => { settings.rate = +b.dataset.rate; saveSettings(); renderPlMore(); plPaint(); if (pl.playing) speakCurrent(); }; });
-  $('.pl-more', player).querySelectorAll('[data-cnt]').forEach((b) => { b.onclick = () => { const c = b.dataset.cnt; settings[key] = c === 'book' ? 'book' : +c; pl.left = settings[key]; saveSettings(); renderPlMore(); plPaint(); }; });
-  $('.pl-more', player).querySelectorAll('[data-sleep]').forEach((b) => { b.onclick = () => { const m = b.dataset.sleep; pl.sleepMin = +m || 0; sleepSet(m === '0' ? null : m === 'end' ? 'end' : { at: Date.now() + +m * 60000 }); renderPlMore(); }; });
+  const rd = $('#pm-rate', player);
+  rd.oninput = () => { $('#pm-rate-v', player).textContent = (+rd.value).toFixed(2).replace(/0$/, '') + '×'; };
+  rd.onchange = () => { settings.rate = +rd.value; saveSettings(); if (pl.playing) speakCurrent(); };
+  const td = $('#pm-t', player), tv = $('#pm-t-v', player);
+  td.oninput = () => { tv.textContent = +td.value ? fmtT(+td.value) : 'Off'; };
+  td.onchange = () => { const m = +td.value; pl.sleepMin = m; if (m) sleepSet({ at: Date.now() + m * 60000 }); else { sleepSet(null); renderPlMore(); } };
+  $('#pm-t-sw', player).onclick = () => { if (tOn) { sleepSet(null); } else { pl.sleepMin = pl.sleepMin || 30; sleepSet({ at: Date.now() + pl.sleepMin * 60000 }); } renderPlMore(); };
+  $('.pl-more', player).querySelectorAll('[data-cnt]').forEach((b) => { b.onclick = () => { const c = b.dataset.cnt; settings[key] = c === 'book' || c === 'inf' ? c : +c; pl.left = settings[key]; saveSettings(); renderPlMore(); plPaint(); }; });
   const rb = $('[data-range]', player);
   if (rb) rb.onclick = () => {
     if (rangeOn()) return;

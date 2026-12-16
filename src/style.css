@@ -458,6 +458,17 @@ body.no-votd .votd, body.no-votd .votd-float { display: none; }
 #player .pl-more { display: block; margin: 0; font: inherit; color: inherit; max-height: 0; overflow: hidden; transition: max-height 0.4s var(--ease); padding: 0 16px; box-sizing: border-box; }
 #player.open .pl-more { max-height: min(560px, 70vh); overflow-y: auto; padding-bottom: 14px; }
 .pm-row { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 10px 0; border-top: 0.5px solid var(--line); font-size: 13px; color: var(--ink-3); text-align: center; }
+.pm-val { color: var(--ink); font-weight: 600; margin-left: 6px; }
+.pm-dial { -webkit-appearance: none; appearance: none; width: 100%; max-width: 340px; height: 44px; background: transparent; margin: 0; touch-action: pan-y; }
+.pm-dial::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: var(--bg-2); }
+.pm-dial::-moz-range-track { height: 6px; border-radius: 3px; background: var(--bg-2); }
+.pm-dial::-webkit-slider-thumb { -webkit-appearance: none; width: 30px; height: 30px; margin-top: -12px; border-radius: 50%; background: var(--accent); border: 0; box-shadow: 0 1px 6px rgba(0,0,0,.25); }
+.pm-dial::-moz-range-thumb { width: 30px; height: 30px; border-radius: 50%; background: var(--accent); border: 0; }
+.pm-dial:disabled { opacity: .35; }
+.pm-timer { display: flex; align-items: center; gap: 12px; width: 100%; max-width: 360px; }
+.pm-timer .pm-dial { flex: 1; transition: opacity .2s; }
+.pm-sw { padding: 8px 16px; border-radius: 16px; background: var(--bg-2); color: var(--ink); font-size: 13.5px; min-width: 56px; }
+.pm-sw.on { background: var(--accent); color: var(--bg); }
 .pm-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
 .pm-chips button { padding: 6px 11px; border-radius: 14px; background: var(--bg-2); font-size: 13.5px; color: var(--ink); }
 .pm-chips button.on { background: var(--accent); color: var(--bg); }
