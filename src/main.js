@@ -2631,9 +2631,19 @@ function speakable(t) {
     .replace(/\bvv?\.\s*(?=\d)/g, 'verse ');
 }
 const plKey = () => (isLs() ? `${pl.slug}|${pl.n}|${pl.i}` : `${pl.book}|${pl.ch}|${pl.v}`);
+// Sleep timer (session only): pl.sleep = { at: ms } | 'end' | null. Fades the last 40 s (volume is set per utterance), then pauses.
+let sleepTimer = 0;
+function sleepSet(v) {
+  clearTimeout(sleepTimer);
+  pl.sleep = v;
+  if (v && v !== 'end') sleepTimer = setTimeout(sleepFire, Math.max(0, v.at - Date.now()));
+}
+function sleepFire() { sleepSet(null); pl.playing = false; pl.token++; synth?.cancel(); plPaint(); if (player.classList.contains('open')) renderPlMore(); }
+const sleepVol = () => (pl.sleep && pl.sleep !== 'end' ? Math.max(0.08, Math.min(1, (pl.sleep.at - Date.now()) / 40000)) : 1);
 function utter(text, token, onend) {
   const u = new SpeechSynthesisUtterance(text);
   u.rate = settings.rate || 1;
+  u.volume = sleepVol();
   const vc = voices().find((v) => v.voiceURI === settings.voice) || bestVoice();
   if (vc) u.voice = vc;
   u.lang = vc?.lang || 'en-US';
@@ -2684,6 +2694,7 @@ async function speakLs(token) {
   utter(text, token, () => { pl.i++; plPaint(); speakCurrent(); });
 }
 async function nextMessage(token) {
+  if (pl.sleep === 'end') return sleepFire();
   const b = lsBook(await lsMap(), pl.slug);
   const k = b ? b.nums.indexOf(pl.n) : -1;
   const more = pl.left === 'book' || pl.left > 1;
@@ -2701,6 +2712,7 @@ async function plSetMessage(slug, n) {
   pl.title = `${b ? lsShort(b.title) + ', ' : ''}Message ${n}`;
 }
 async function nextChapter(token) {
+  if (pl.sleep === 'end') return sleepFire();
   if (rangeOn()) {
     const r = pl.range;
     const nx = rk(pl.book, pl.ch, 0) < rk(r.tb, r.tc, 0) ? step(pl.book, pl.ch, 1) : null;
@@ -2803,7 +2815,7 @@ async function plStartLs() {
   pl.left = settings.lsMsgs || 1;
   plOpen();
 }
-function plStop() { pl.on = false; pl.playing = false; pl.token++; synth?.cancel(); player.classList.remove('on', 'open', 'jump'); plPaint(); }
+function plStop() { sleepSet(null); pl.on = false; pl.playing = false; pl.token++; synth?.cancel(); player.classList.remove('on', 'open', 'jump'); plPaint(); }
 // Arrows: each tap is exactly one verse (Bible) or one sentence (Life-study) forward/back, whether playing,
 // paused or stopped. Taps are queued so rapid taps never skip or repeat; speech restarts once, after the last.
 let plStepQ = Promise.resolve(), plStepPending = 0;
@@ -2889,12 +2901,14 @@ function renderPlMore() {
   $('.pl-more', player).innerHTML = `
     <div class="pm-row"><span>Speed</span><div class="pm-chips">${rates.map((r) => `<button data-rate="${r}" class="${(settings.rate || 1) === r ? 'on' : ''}">${r}×</button>`).join('')}</div></div>
     <div class="pm-row"><span>${isLs() ? 'Messages' : 'Chapters'}</span><div class="pm-chips">${counts.map((c) => `<button data-cnt="${c}" class="${!rangeOn() && String(settings[key] || 1) === String(c) ? 'on' : ''}">${c === 'book' ? 'Whole book' : c}</button>`).join('')}${isLs() ? '' : `<button data-range class="${rangeOn() ? 'on' : ''}">Custom</button>`}</div>${rangeOn() ? '<div class="pm-range"></div>' : ''}</div>
+    <div class="pm-row"><span>Sleep</span><div class="pm-chips">${[0, 10, 20, 30, 45, 60, 'end'].map((m) => `<button data-sleep="${m}" class="${(m === 0 ? !pl.sleep : m === 'end' ? pl.sleep === 'end' : pl.sleep && pl.sleep !== 'end' && pl.sleepMin === m) ? 'on' : ''}">${m === 0 ? 'Off' : m === 'end' ? (isLs() ? 'End of message' : 'End of chapter') : m + ' min'}</button>`).join('')}</div></div>
     <div class="pm-row"><span>Voice</span><select id="pm-voice"><option value="">Auto${bestVoice() ? ': ' + esc(bestVoice().name) : ' (best installed)'}</option>${vs.map((v) => `<option value="${esc(v.voiceURI)}"${v.voiceURI === settings.voice ? ' selected' : ''}>${esc(v.name)} (${esc(v.lang)})</option>`).join('')}</select></div>
     <div class="pm-tip">${vs.length} voices</div>
     ${vs.some((v) => vQual(v) > 1) ? '' : '<div class="pm-tip">Better voices: Settings › Accessibility › Spoken Content › Voices</div>'}
 `;
   $('.pl-more', player).querySelectorAll('[data-rate]').forEach((b) => { b.onclick = () => { settings.rate = +b.dataset.rate; saveSettings(); renderPlMore(); plPaint(); if (pl.playing) speakCurrent(); }; });
   $('.pl-more', player).querySelectorAll('[data-cnt]').forEach((b) => { b.onclick = () => { const c = b.dataset.cnt; settings[key] = c === 'book' ? 'book' : +c; pl.left = settings[key]; saveSettings(); renderPlMore(); plPaint(); }; });
+  $('.pl-more', player).querySelectorAll('[data-sleep]').forEach((b) => { b.onclick = () => { const m = b.dataset.sleep; pl.sleepMin = +m || 0; sleepSet(m === '0' ? null : m === 'end' ? 'end' : { at: Date.now() + +m * 60000 }); renderPlMore(); }; });
   const rb = $('[data-range]', player);
   if (rb) rb.onclick = () => {
     if (rangeOn()) return;
