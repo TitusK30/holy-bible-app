@@ -1606,3 +1606,11 @@ body:has(#player.ls) #pl-scrim { z-index: 44; }
 .rc-row:first-of-type { border-top: 0; }
 .rc-row span { color: var(--ink-2, inherit); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rc-row b { font-weight: 500; flex: none; }
+.rc-title { display: flex; align-items: center; gap: 6px; margin: 0 0 6px; padding: 0; font-size: 13px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--ink-3); }
+.rc-title i { width: 5px; height: 5px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(45deg) translateY(-2px); }
+.rc-title[aria-expanded="true"] i { transform: rotate(225deg); }
+.rc-range { display: flex; flex-wrap: wrap; gap: 6px; padding: 4px 0 10px; }
+.rc-range[hidden] { display: none; }
+.rc-range button, .rc-range input { height: 30px; padding: 0 12px; border-radius: 15px; border: 0.5px solid var(--line); background: transparent; color: inherit; font: inherit; font-size: 14px; }
+.rc-range button.on { background: var(--ink-3); color: var(--card); }
+.rc-range input { width: 72px; text-align: center; }
