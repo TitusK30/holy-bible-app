@@ -1566,3 +1566,5 @@ body:has(#player.ls) #pl-scrim { z-index: 44; }
 .tg-invrow b { flex: 1; font: 500 16px var(--ui); }
 .tg-invrow .st { font-style: normal; font: 500 14px var(--ui); color: var(--accent); }
 .tg-invrow.sent .st { color: var(--ink-3); }
+.tg-sheet:has(> .tg-invrow:first-child) { padding: 0 22px; } .tg-invrow:first-child { border-top: 0; } .tg-fhero ~ .tg-sheet, .pl-step ~ .tg-sheet { padding: 0 22px 8px; }
+.tg-picks { margin: 0 0 14px; }

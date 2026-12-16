@@ -28,11 +28,11 @@ let ctx;
 let tv = { mode: 'home' }; // home | create | join {code, found} | group {code}
 let stopWatch = null;
 export function initTogether(c) { ctx = c; onTogether(() => { if (ctx.isOpen() && !togetherEditing()) ctx.rerender(); }); }
-export const resetTogetherView = () => { if (tv.mode !== 'create' && tv.mode !== 'join' && tv.mode !== 'friendJoin' && tv.mode !== 'circleJoin') tv = { mode: 'home' }; kick(150); };
+export const resetTogetherView = () => { if (tv.mode !== 'create' && tv.mode !== 'join' && tv.mode !== 'friendJoin' && tv.mode !== 'circleJoin' && tv.mode !== 'circleNew') tv = { mode: 'home' }; kick(150); };
 // Back from making a new plan for a group: that plan is picked, and its name is the group name.
 export function createWithPlan(id) { tv = { mode: 'create', planId: id || null }; }
 export function openJoin(code) { tv = { mode: 'join', kind: 'group', code: cleanCode(code), found: null }; }
-export const togetherEditing = () => tv.mode === 'create' || tv.mode === 'join' || tv.mode === 'friendJoin' || tv.mode === 'circleJoin' || !!document.activeElement?.closest?.('.tg-form');
+export const togetherEditing = () => tv.mode === 'create' || tv.mode === 'join' || tv.mode === 'friendJoin' || tv.mode === 'circleJoin' || tv.mode === 'circleNew' || !!document.activeElement?.closest?.('.tg-form');
 export function stopTogether() { stopWatch?.(); stopWatch = null; }
 
 const avatar = (m, cls = '') => `<span class="tg-av ${cls}" style="--c:${esc(m.color)}">${esc((m.name || '?').trim().charAt(0).toUpperCase())}</span>`;
@@ -49,6 +49,7 @@ export async function renderTogether(list) {
   if (tv.mode === 'circle' && !getCircle(tv.code)) tv = { mode: 'home' };
   if (tv.mode === 'circle') return renderCircle(list, getCircle(tv.code));
   if (tv.mode === 'circleJoin') return renderCircleJoin(list);
+  if (tv.mode === 'circleNew') return renderCircleNew(list);
   if (tv.mode === 'friendplan') return renderFriendPlan(list, getFriend(tv.code), tv.id);
   if (tv.mode === 'friend') return renderFriend(list, getFriend(tv.code));
   if (tv.mode === 'friendJoin') return renderFriendJoin(list);
@@ -141,14 +142,7 @@ async function renderHome(list) {
   if (cs.length) frag.append(h('div', 'pl-sec', 'Streak circles'));
   for (const c of cs) frag.append(swipeCard(circleCard(c), () => dropCircle(c)));
   const newC = h('button', 'pl-add', `${I.plus}Start a streak circle`);
-  newC.onclick = async () => {
-    newC.disabled = true;
-    let code = null;
-    try {
-      code = await createCircle();
-      go({ mode: 'circle', code });
-    } catch (e) { newC.disabled = false; ctx.toast(e.offline ? 'You’re offline' : e.status === 404 ? 'Circles aren’t set up yet' : 'Couldn’t make a code'); }
-  };
+  newC.onclick = () => go({ mode: 'circleNew', picked: [] });
   const joinC = h('button', 'pl-add', 'Join a circle (enter code)');
   joinC.onclick = () => go({ mode: 'join', kind: 'circle', code: '', found: null });
   const gs = groupsList();
@@ -344,17 +338,31 @@ function renderCreate(list) {
   f.append(h('div', 'tg-lbl', 'Group name'));
   const name = h('input', 'pf-input'); name.maxLength = 60; name.value = pick.name; name.oninput = () => { name.dataset.edited = '1'; };
   f.append(name);
+  const picked = new Set();
+  const fs = friendsList().filter((x) => friendOther(x) && !x.gone);
+  if (fs.length) {
+    f.append(h('div', 'tg-lbl', 'Invite friends'));
+    const pk = h('div', 'tg-picks');
+    for (const x of fs) {
+      const o = friendOther(x);
+      const r = h('button', 'tg-invrow', `${avatar(o)}<b>${esc(o.name)}</b><em class="st">Add</em>`);
+      r.onclick = () => { picked.has(x.code) ? picked.delete(x.code) : picked.add(x.code); r.classList.toggle('sent', picked.has(x.code)); $('.st', r).textContent = picked.has(x.code) ? 'Added' : 'Add'; };
+      pk.append(r);
+    }
+    f.append(pk);
+  }
   const err = h('div', 'tg-err'); err.hidden = true;
-  const go2 = h('button', 'pill solid wide', 'Create group and get a code');
+  const go2 = h('button', 'pill solid wide', 'Start the group');
   go2.onclick = async () => {
     go2.disabled = true; go2.textContent = 'Creating…'; err.hidden = true;
     try {
       const g = await createGroup(name.value, pick);
+      if (picked.size) await inviteFriendsTo('group', g.group.code, g.group.name, [...picked]).catch(() => ctx.toast('Couldn’t send every invite'));
       tv = { mode: 'group', code: g.group.code };
       ctx.rerender();
     } catch (e) {
       err.hidden = false; err.textContent = e.offline ? 'You’re offline. Starting a group needs a connection.' : e.message || 'Something went wrong.';
-      go2.disabled = false; go2.textContent = 'Create group and get a code';
+      go2.disabled = false; go2.textContent = 'Start the group';
     }
   };
   f.append(err, go2);
@@ -553,6 +561,34 @@ function renderCircle(list, c) {
   frag.append(leave);
   list.replaceChildren(frag);
   if (!stopWatch) { stopWatch = watchCircle(code, () => {}); refreshCircle(code); }
+}
+function renderCircleNew(list) {
+  const frag = document.createDocumentFragment();
+  frag.append(back('Together', () => go({ mode: 'home' })));
+  if (!me()) { frag.append(h('div', 'pl-step', '<b>Streak circle</b><span>Choose a name the others will see.</span>'), profileForm(() => ctx.rerender())); list.replaceChildren(frag); return; }
+  frag.append(h('div', 'pl-step', '<b>Start a streak circle</b><span>A day counts when everyone reads.</span>'));
+  const fs = friendsList().filter((f) => friendOther(f) && !f.gone);
+  const picked = new Set(tv.picked || []);
+  const box = h('div', 'tg-sheet');
+  for (const f of fs) {
+    const o = friendOther(f);
+    const r = h('button', 'tg-invrow' + (picked.has(f.code) ? ' sent' : ''), `${avatar(o)}<b>${esc(o.name)}</b><em class="st">${picked.has(f.code) ? 'Added' : 'Add'}</em>`);
+    r.onclick = () => { picked.has(f.code) ? picked.delete(f.code) : picked.add(f.code); tv.picked = [...picked]; r.classList.toggle('sent', picked.has(f.code)); $('.st', r).textContent = picked.has(f.code) ? 'Added' : 'Add'; };
+    box.append(r);
+  }
+  const err = h('div', 'tg-err'); err.hidden = true;
+  const go2 = h('button', 'pill solid wide', 'Start the circle');
+  go2.onclick = async () => {
+    go2.disabled = true; go2.textContent = 'Starting…'; err.hidden = true;
+    let code = null;
+    try {
+      code = await createCircle();
+      if (picked.size) await inviteFriendsTo('circle', code, '', [...picked]).catch(() => ctx.toast('Couldn’t send every invite'));
+      go({ mode: 'circle', code });
+    } catch (e) { go2.disabled = false; go2.textContent = 'Start the circle'; err.hidden = false; err.textContent = e.offline ? 'You’re offline.' : e.status === 404 ? 'Circles aren’t set up yet.' : 'Couldn’t start the circle.'; }
+  };
+  frag.append(box, err, go2);
+  list.replaceChildren(frag);
 }
 function renderCircleJoin(list) {
   const frag = document.createDocumentFragment();
