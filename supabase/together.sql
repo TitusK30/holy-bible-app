@@ -487,3 +487,47 @@ begin
     end if;
   end loop;
 end $$;
+
+
+-- =============================================================================
+--  INVITES BETWEEN FRIENDS (added later; safe to run again)
+--  A person can invite a friend to a streak circle or a group from inside the app. The invite is a small
+--  list (kind, code, name) kept on the inviter's side of the friendship; only that friend can see it.
+-- =============================================================================
+alter table public.together_friend_members add column if not exists invites jsonb not null default '[]'::jsonb;
+alter table public.together_friend_members drop constraint if exists together_friend_invites_ck;
+alter table public.together_friend_members add constraint together_friend_invites_ck
+  check (jsonb_typeof(invites) = 'array' and pg_column_size(invites) <= 8000);
+
+create or replace function public.together_friend_get(p_code text)
+returns jsonb language sql stable security definer set search_path = public as $$
+  select jsonb_build_object(
+    'code', f.code, 'created', f.created_at,
+    'members', coalesce((
+      select jsonb_agg(jsonb_build_object('id', m.id, 'name', m.name, 'color', m.color, 'days', m.days,
+                                          'plans', m.plans, 'reads', m.reads, 'invites', m.invites,
+                                          'joined', m.joined_at, 'seen', m.seen_at) order by m.joined_at)
+      from together_friend_members m where m.code = f.code), '[]'::jsonb),
+    'nudges', coalesce((
+      select jsonb_agg(jsonb_build_object('from', n.from_member, 'to', n.to_member, 'day', n.day))
+      from together_friend_nudges n where n.code = f.code and n.day >= current_date - 7), '[]'::jsonb))
+  from together_friends f where f.code = p_code;
+$$;
+
+create or replace function public.together_friend_invites(p_code text, p_member text, p_secret text, p_invites jsonb)
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  perform together_friend_auth(p_code, p_member, p_secret);
+  update together_friend_members set invites = coalesce(p_invites, '[]'::jsonb), seen_at = now() where code = p_code and id = p_member;
+end $$;
+
+revoke all on function public.together_friend_invites(text, text, text, jsonb) from public;
+do $$
+declare r text;
+begin
+  foreach r in array array['anon', 'authenticated'] loop
+    if exists (select 1 from pg_roles where rolname = r) then
+      execute format('grant execute on function public.together_friend_invites(text, text, text, jsonb) to %I', r);
+    end if;
+  end loop;
+end $$;

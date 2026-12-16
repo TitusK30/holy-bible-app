@@ -4,6 +4,7 @@ import {
   nudgesForMe, refresh, watch, onTogether, syncState, myMarks, cleanCode, validCode, fmtCode, COLORS, kick,
   friendsList, getFriend, friendOther, friendMe, friendStreak, friendNudgesForMe, inviteFriend, previewFriend, acceptFriend,
   removeFriend, sendFriendNudge, refreshFriend, watchFriend, sharingReads, setSharingReads, readsByDay, readLabels,
+  inviteFriendsTo, invitedFriends, invitationsForMe, dismissInvitation,
   circlesList, getCircle, circleMe, circleOthers, circleStreak, createCircle, previewCircle, joinCircle, leaveCircle, refreshCircle, watchCircle,
 } from './together.js';
 import { swipeCard } from './views.js';
@@ -105,6 +106,21 @@ async function renderHome(list) {
   sh.onclick = () => { setSharingReads(!sharingReads()); $('.tg-sw', sh).classList.toggle('on', sharingReads()); };
   frag.append(sh);
   const sl = syncLine(); if (sl) frag.append(sl);
+  for (const iv of invitationsForMe()) {
+    const card = h('div', 'pl-card tg-invcard', `<div class="tg-fl">${avatar(iv.from)}<div><div class="pl-name">${esc(iv.from.name)}</div><div class="pl-meta"><span>${iv.kind === 'circle' ? 'invited you to a streak circle' : `invited you to ${esc(iv.name || 'a group')}`}</span></div></div></div>
+      <div class="tg-invb"><button class="pill solid">Join</button><button class="pill">Not now</button></div>`);
+    const [yes, no] = card.querySelectorAll('button');
+    yes.onclick = async () => {
+      yes.disabled = true; yes.textContent = 'Joining…';
+      try {
+        const r = iv.kind === 'circle' ? await joinCircle(iv.code) : await joinGroup(iv.code);
+        if (!r) { dismissInvitation(iv.id); ctx.toast('That invitation is no longer open'); return; }
+        go(iv.kind === 'circle' ? { mode: 'circle', code: iv.code } : { mode: 'group', code: iv.code });
+      } catch (e) { yes.disabled = false; yes.textContent = 'Join'; ctx.toast(e.offline ? 'You’re offline' : 'Couldn’t join'); }
+    };
+    no.onclick = () => { dismissInvitation(iv.id); };
+    frag.append(card);
+  }
   const fs = friendsList();
   if (fs.length) frag.append(h('div', 'pl-sec', 'Friends'));
   for (const f of fs) frag.append(swipeCard(friendCard(f), () => dropFriend(f)));
@@ -130,9 +146,8 @@ async function renderHome(list) {
     let code = null;
     try {
       code = await createCircle();
-      if (await shareCircleCode(code)) go({ mode: 'circle', code });
-      else { leaveCircle(code); newC.disabled = false; }
-    } catch (e) { if (code) leaveCircle(code); newC.disabled = false; ctx.toast(e.offline ? 'You’re offline' : e.status === 404 ? 'Circles aren’t set up yet' : 'Couldn’t make a code'); }
+      go({ mode: 'circle', code });
+    } catch (e) { newC.disabled = false; ctx.toast(e.offline ? 'You’re offline' : e.status === 404 ? 'Circles aren’t set up yet' : 'Couldn’t make a code'); }
   };
   const joinC = h('button', 'pl-add', 'Join a circle (enter code)');
   joinC.onclick = () => go({ mode: 'join', kind: 'circle', code: '', found: null });
@@ -144,7 +159,7 @@ async function renderHome(list) {
   start.onclick = () => go({ mode: 'create' });
   const join = h('button', 'pl-add', 'Join a group (enter code)');
   join.onclick = () => go({ mode: 'join', kind: 'group', code: '', found: null });
-  btns.append(inv, addF, newC, joinC, start, join);
+  btns.append(inv, addF, newC, start);
   const open = connectOpen;
   const wrap = h('div', 'tg-connect' + (open ? ' open' : ''));
   const tog = h('button', 'tg-conn-t', `<span>Connect with friends &amp; groups</span>${I.chev}`);
@@ -248,19 +263,9 @@ async function renderGroup(list, g) {
   frag.append(grid);
   grid.querySelectorAll('.tg-m').forEach((b) => { b.onclick = () => memberSheet(g, people.find((x) => x.id === b.dataset.id), { all, total, marks }); });
 
-  // invite
-  const inv = h('div', 'tg-invite');
-  inv.innerHTML = `<div class="tg-lbl">Invite code</div><div class="tg-code">${fmtCode(code)}</div>
-    <div class="tg-ibtns"><button class="pill" data-x="share">${I.share} Share invite</button><button class="pill" data-x="copy">Copy code</button></div>
-    <p class="tg-note">${esc(SHARED_NOTE)}</p>`;
-  const text = `Join my reading group in Holy Bible: Together > Join a group (enter code).\nCode: ${fmtCode(code)}`;
-  $('[data-x="share"]', inv).onclick = async () => {
-    if (navigator.share) { try { await navigator.share({ text }); } catch {} return; }
-    try { await navigator.clipboard.writeText(text); ctx.toast('Invite copied'); } catch {}
-  };
-  $('[data-x="copy"]', inv).onclick = async () => { try { await navigator.clipboard.writeText(fmtCode(code)); ctx.toast('Code copied'); } catch { ctx.toast(fmtCode(code)); } };
-  frag.append(inv);
 
+  const ib = inviteButton('group', code, g.group.name);
+  if (ib) frag.append(ib);
   const openPlan = h('button', 'pl-add subtle', 'Open this plan');
   openPlan.onclick = () => ctx.openPlan(g.planId);
   const editPlan = h('button', 'pl-add subtle', 'Edit this plan');
@@ -466,6 +471,32 @@ function openDaySheet(people, day = streakToday()) {
   strip.scrollLeft = 0;
 }
 
+// ---------- Invite friends from inside the app ----------
+function inviteButton(kind, code, name) {
+  const fs = friendsList().filter((f) => friendOther(f) && !f.gone);
+  if (!fs.length) return null;
+  const b = h('button', 'pill solid wide', `${I.plus} Invite friends`);
+  b.onclick = () => {
+    const box = h('div', 'tg-sheet');
+    box.append(h('div', 'tg-sh-t', 'Invite friends'));
+    const sent = new Set(invitedFriends(kind, code));
+    for (const f of fs) {
+      const o = friendOther(f);
+      const r = h('button', 'tg-invrow', `${avatar(o)}<b>${esc(o.name)}</b><em class="st">${sent.has(f.code) ? 'Invited' : 'Invite'}</em>`);
+      if (sent.has(f.code)) r.classList.add('sent');
+      r.onclick = async () => {
+        if (r.classList.contains('sent')) return;
+        r.classList.add('sent'); $('.st', r).textContent = 'Sending…';
+        try { await inviteFriendsTo(kind, code, name, [f.code]); $('.st', r).textContent = 'Invited'; }
+        catch (e) { r.classList.remove('sent'); $('.st', r).textContent = 'Invite'; ctx.toast(e.offline ? 'You’re offline' : e.status === 404 ? 'Needs the latest SQL' : 'Couldn’t send'); }
+      };
+      box.append(r);
+    }
+    ctx.openSheet(box, 'half');
+  };
+  return b;
+}
+
 // ---------- Streak circles ----------
 async function shareCircleCode(code) {
   const text = `Join my streak circle in Holy Bible: Together > Join a circle (enter code).\nCode: ${fmtCode(code)}`;
@@ -511,9 +542,8 @@ function renderCircle(list, c) {
   const dayBtn = h('button', 'pl-add subtle', 'Day by day');
   dayBtn.onclick = open;
   frag.append(dayBtn);
-  const inv = h('button', 'pill wide', `${I.share} Share the code`);
-  inv.onclick = () => shareCircleCode(code);
-  frag.append(inv, h('div', 'tg-code', fmtCode(code)));
+  const ib = inviteButton('circle', code, '');
+  if (ib) frag.append(ib);
   const leave = h('button', 'tg-leave', 'Leave circle');
   leave.onclick = () => {
     if (leave.dataset.sure) { leaveCircle(code); stopTogether(); go({ mode: 'home' }); return; }

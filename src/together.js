@@ -145,6 +145,12 @@ function mockAdapter() {
       if (!f || f.members[m.id]?.secret !== m.secret) throw new Error('not a friend here');
       f.members[m.id].reads = reads; put(d); changed(code);
     },
+    async friendInvites(code, m, invites) {
+      guard();
+      const d = db(); const f = d.__f?.[code];
+      if (!f || f.members[m.id]?.secret !== m.secret) throw new Error('not a friend here');
+      f.members[m.id].invites = invites; put(d); changed(code);
+    },
     async friendNudge(code, m, to, day) {
       guard();
       const d = db(); const f = d.__f?.[code];
@@ -265,6 +271,7 @@ function supabaseAdapter(url, key) {
     circleGet: (code) => rpc('together_circle_get', { p_code: code }),
     circleSync: (code, m, days, reads, create) => rpc('together_circle_sync', { p_code: code, ...mem(m), p_name: m.name, p_color: m.color, p_days: days, p_reads: reads, p_create: !!create }),
     circleLeave: (code, m) => rpc('together_circle_leave', { p_code: code, ...mem(m) }),
+    friendInvites: (code, m, invites) => rpc('together_friend_invites', { p_code: code, ...mem(m), p_invites: invites }),
     friendReads: (code, m, reads) => rpc('together_friend_reads', { p_code: code, ...mem(m), p_reads: reads }),
     friendNudge: (code, m, to, day) => rpc('together_friend_nudge', { p_code: code, ...mem(m), p_to: to, p_day: day }),
     friendLeave: (code, m) => rpc('together_friend_leave', { p_code: code, ...mem(m) }),
@@ -731,6 +738,37 @@ export function jointStreak(lists, today = streakToday()) {
   res.today = all(today) ? 'done' : cur > 0 && !graceLeft ? 'risk' : 'due';
   return res;
 }
+
+// ---------- Invites between friends ----------
+// An invite lives on the inviter's side of the friendship: [{ id, kind: 'circle' | 'group', code, name }].
+const invId = (kind, code) => `${kind}:${code}`;
+export async function inviteFriendsTo(kind, code, name, friendCodes) {
+  const sv = server(); const m = await mine(); const s = S();
+  s.sentInvites ||= {};
+  for (const fc of friendCodes) {
+    const list = (s.sentInvites[fc] || []).filter((x) => x.id !== invId(kind, code));
+    list.push({ id: invId(kind, code), kind, code, name: String(name || '').slice(0, 60) });
+    s.sentInvites[fc] = list.slice(-15);
+    await sv.friendInvites(fc, m, s.sentInvites[fc]);
+    sv.ping(fc);
+  }
+  save();
+}
+export const invitedFriends = (kind, code) => Object.entries(S().sentInvites || {}).filter(([, l]) => l.some((x) => x.id === invId(kind, code))).map(([fc]) => fc);
+// Invitations waiting for me: [{ id, kind, code, name, from: { id, name, color }, friend }]
+export function invitationsForMe() {
+  const s = S(), out = [];
+  for (const f of friendsList()) {
+    const o = friendOther(f);
+    for (const x of o?.invites || []) {
+      if (!x?.id || (s.dismissed || {})[x.id]) continue;
+      if (x.kind === 'circle' ? getCircle(x.code) : getGroup(x.code)) continue;
+      out.push({ ...x, from: o, friend: f.code });
+    }
+  }
+  return out;
+}
+export function dismissInvitation(id) { const s = S(); (s.dismissed ||= {})[id] = 1; save(); changedLocal(); }
 
 // ============================================================================
 //  STREAK CIRCLES: two or more people (friends or a whole group) opt in to one shared streak, whatever plans
