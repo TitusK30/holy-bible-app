@@ -459,12 +459,13 @@ body.no-votd .votd, body.no-votd .votd-float { display: none; }
 #player.open .pl-more { max-height: min(560px, 70vh); overflow-y: auto; padding-bottom: 14px; }
 .pm-row { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 10px 0; border-top: 0.5px solid var(--line); font-size: 13px; color: var(--ink-3); text-align: center; }
 .pm-val { color: var(--ink); font-weight: 600; margin-left: 6px; }
-.pm-dial { -webkit-appearance: none; appearance: none; width: 100%; max-width: 340px; height: 44px; background: transparent; margin: 0; touch-action: pan-y; }
-.pm-dial::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: var(--bg-2); }
-.pm-dial::-moz-range-track { height: 6px; border-radius: 3px; background: var(--bg-2); }
-.pm-dial::-webkit-slider-thumb { -webkit-appearance: none; width: 30px; height: 30px; margin-top: -12px; border-radius: 50%; background: var(--accent); border: 0; box-shadow: 0 1px 6px rgba(0,0,0,.25); }
-.pm-dial::-moz-range-thumb { width: 30px; height: 30px; border-radius: 50%; background: var(--accent); border: 0; }
-.pm-dial:disabled { opacity: .35; }
+.pm-dial { --p: 50%; --fill: var(--accent); --groove: color-mix(in srgb, var(--ink) 22%, var(--bg)); -webkit-appearance: none; appearance: none; width: 100%; max-width: 340px; height: 44px; background: transparent; margin: 0; touch-action: pan-y; }
+.pm-dial::-webkit-slider-runnable-track { height: 10px; border-radius: 5px; background: linear-gradient(to right, var(--fill) 0 var(--p), var(--groove) var(--p) 100%); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 12%, transparent); }
+.pm-dial::-moz-range-track { height: 10px; border-radius: 5px; background: var(--groove); }
+.pm-dial::-moz-range-progress { height: 10px; border-radius: 5px; background: var(--fill); }
+.pm-dial::-webkit-slider-thumb { -webkit-appearance: none; width: 30px; height: 30px; margin-top: -10px; border-radius: 50%; background: var(--fill); border: 3px solid var(--bg); box-shadow: 0 1px 6px rgba(0,0,0,.35); }
+.pm-dial::-moz-range-thumb { width: 24px; height: 24px; border-radius: 50%; background: var(--fill); border: 3px solid var(--bg); }
+.pm-dial:disabled { --fill: color-mix(in srgb, var(--ink) 38%, var(--bg)); opacity: .8; }
 .pm-timer { display: flex; align-items: center; gap: 12px; width: 100%; max-width: 360px; }
 .pm-timer .pm-dial { flex: 1; transition: opacity .2s; }
 .pm-sw { padding: 8px 16px; border-radius: 16px; background: var(--bg-2); color: var(--ink); font-size: 13.5px; min-width: 56px; }

@@ -2707,7 +2707,15 @@ async function nextMessage(token) {
   const b = lsBook(await lsMap(), pl.slug);
   const k = b ? b.nums.indexOf(pl.n) : -1;
   const inf = pl.left === 'inf';
-  const more = inf || pl.left === 'book' || pl.left > 1;
+  const lr = pl.left === 'range' && pl.lsRange;
+  if (lr) {
+    const c = k >= 0 ? b.nums[k + 1] : null;
+    if (c == null || c > lr.t) { // range finished: stop and return to its first message
+      pl.playing = false; pl.token++; synth.cancel(); pl.i = 0;
+      await plSetMessage(pl.slug, lr.f); await openMessage(pl.slug, lr.f, { keepAudio: true }); plPaint(); return;
+    }
+  }
+  const more = lr || inf || pl.left === 'book' || pl.left > 1;
   let nx = more && k >= 0 ? b.nums[k + 1] : null;
   let slug = pl.slug;
   if (nx == null && inf) { // never stop: roll on into the next book's first message
@@ -2716,7 +2724,7 @@ async function nextMessage(token) {
     if (nb) { slug = nb.slug; nx = nb.nums[0]; }
   }
   if (nx == null) { pl.playing = false; pl.i = 0; plPaint(); return; }
-  if (!inf && pl.left !== 'book') pl.left--;
+  if (!inf && !lr && pl.left !== 'book') pl.left--;
   await plSetMessage(slug, nx);
   pl.i = 0;
   await openMessage(slug, nx, { keepAudio: true });
@@ -2747,6 +2755,23 @@ async function nextChapter(token) {
 }
 // ----- Custom range (Bible only, for this listening session): From book ch:v To book ch:v (tv 0 = end of chapter)
 const rangeOn = () => !isLs() && pl.left === 'range' && pl.range;
+const lsRangeOn = () => isLs() && pl.left === 'range' && pl.lsRange;
+async function renderLsRange(box) {
+  const r = pl.lsRange, b = lsBook(await lsMap(), pl.slug);
+  if (!b || !box.isConnected) return;
+  const opts = (sel) => b.nums.map((n) => `<option value="${n}"${n === sel ? ' selected' : ''}>Message ${n}</option>`).join('');
+  box.innerHTML = `<div class="pr-line"><span>From</span><select data-lr="f" aria-label="From message">${opts(r.f)}</select></div><div class="pr-line"><span>To</span><select data-lr="t" aria-label="To message">${opts(r.t)}</select></div>`;
+  box.querySelectorAll('select').forEach((sel) => { sel.onchange = async () => {
+    r[sel.dataset.lr] = +sel.value;
+    if (r.f > r.t) { if (sel.dataset.lr === 'f') r.t = r.f; else r.f = r.t; }
+    if (sel.dataset.lr === 'f' || pl.n < r.f || pl.n > r.t) {
+      pl.token++; synth.cancel(); pl.i = 0;
+      await plSetMessage(pl.slug, r.f); await openMessage(pl.slug, r.f, { keepAudio: true });
+      if (pl.playing) speakCurrent(); else plPaint();
+    }
+    renderLsRange(box);
+  }; });
+}
 const rk = (book, ch, v) => getBook(book).index * 1e6 + ch * 1e3 + v;
 function pastRangeEnd() { const r = pl.range; return rk(pl.book, pl.ch, pl.v) > rk(r.tb, r.tc, r.tv || 999); }
 function rangeLabel() {
@@ -2827,7 +2852,7 @@ async function plStartLs() {
     const r = w?.getBoundingClientRect();
     if (si >= 0 && r.bottom > lsBodyEl.getBoundingClientRect().top && r.top < innerHeight) pl.i = si;
   }
-  pl.left = settings.lsMsgs || 1;
+  pl.left = settings.lsMsgs || 1; pl.lsRange = null;
   plOpen();
 }
 function plStop() { sleepSet(null); pl.on = false; pl.playing = false; pl.token++; synth?.cancel(); player.classList.remove('on', 'open', 'jump'); plPaint(); }
@@ -2918,12 +2943,14 @@ function renderPlMore() {
   const key = isLs() ? 'lsMsgs' : 'chapters';
   $('.pl-more', player).innerHTML = `
     <div class="pm-row"><span>Speed <b class="pm-val" id="pm-rate-v">${rate.toFixed(2).replace(/0$/, '')}×</b></span><input type="range" class="pm-dial" id="pm-rate" min="0.5" max="2" step="0.05" value="${rate}" aria-label="Speed"></div>
-    <div class="pm-row"><span>${isLs() ? 'Messages' : 'Chapters'}</span><div class="pm-chips">${counts.map((c) => `<button data-cnt="${c}" aria-label="${c === 'inf' ? 'Never stop' : ''}" class="${!rangeOn() && String(settings[key] || 1) === String(c) ? 'on' : ''}">${c === 'book' ? 'Whole book' : c === 'inf' ? '∞' : c}</button>`).join('')}${isLs() ? '' : `<button data-range class="${rangeOn() ? 'on' : ''}">Custom</button>`}</div>${rangeOn() ? '<div class="pm-range"></div>' : ''}</div>
+    <div class="pm-row"><span>${isLs() ? 'Messages' : 'Chapters'}</span><div class="pm-chips">${counts.map((c) => `<button data-cnt="${c}" aria-label="${c === 'inf' ? 'Never stop' : ''}" class="${!rangeOn() && !lsRangeOn() && String(settings[key] || 1) === String(c) ? 'on' : ''}">${c === 'book' ? 'Whole book' : c === 'inf' ? '∞' : c}</button>`).join('')}<button data-range class="${lsRangeOn() || rangeOn() ? 'on' : ''}">Custom</button></div>${lsRangeOn() || rangeOn() ? '<div class="pm-range"></div>' : ''}</div>
     <div class="pm-row"><span>Timer <b class="pm-val" id="pm-t-v">${tOn ? fmtT(tMin) : 'Off'}</b></span><div class="pm-timer ${tOn ? '' : 'off'}"><button class="pm-sw ${tOn ? 'on' : ''}" id="pm-t-sw" role="switch" aria-checked="${tOn}">${tOn ? 'On' : 'Off'}</button><input type="range" class="pm-dial" id="pm-t" min="0" max="120" step="5" value="${tMin}" ${tOn ? '' : 'disabled'} aria-label="Timer minutes"></div></div>
     <div class="pm-row"><span>Voice</span><select id="pm-voice"><option value="">Auto${bestVoice() ? ': ' + esc(bestVoice().name) : ' (best installed)'}</option>${vs.map((v) => `<option value="${esc(v.voiceURI)}"${v.voiceURI === settings.voice ? ' selected' : ''}>${esc(v.name)} (${esc(v.lang)})</option>`).join('')}</select></div>
     <div class="pm-tip">${vs.length} voices</div>
     ${vs.some((v) => vQual(v) > 1) ? '' : '<div class="pm-tip">Better voices: Settings › Accessibility › Spoken Content › Voices</div>'}
 `;
+  const setP = (el) => el.style.setProperty('--p', ((el.value - el.min) / (el.max - el.min)) * 100 + '%');
+  player.querySelectorAll('.pm-dial').forEach((el) => { setP(el); el.addEventListener('input', () => setP(el)); });
   const rd = $('#pm-rate', player);
   rd.oninput = () => { $('#pm-rate-v', player).textContent = (+rd.value).toFixed(2).replace(/0$/, '') + '×'; };
   rd.onchange = () => { settings.rate = +rd.value; saveSettings(); if (pl.playing) speakCurrent(); };
@@ -2931,15 +2958,17 @@ function renderPlMore() {
   td.oninput = () => { tv.textContent = +td.value ? fmtT(+td.value) : 'Off'; };
   td.onchange = () => { const m = +td.value; pl.sleepMin = m; if (m) sleepSet({ at: Date.now() + m * 60000 }); else { sleepSet(null); renderPlMore(); } };
   $('#pm-t-sw', player).onclick = () => { if (tOn) { sleepSet(null); } else { pl.sleepMin = pl.sleepMin || 30; sleepSet({ at: Date.now() + pl.sleepMin * 60000 }); } renderPlMore(); };
-  $('.pl-more', player).querySelectorAll('[data-cnt]').forEach((b) => { b.onclick = () => { const c = b.dataset.cnt; settings[key] = c === 'book' || c === 'inf' ? c : +c; pl.left = settings[key]; saveSettings(); renderPlMore(); plPaint(); }; });
+  $('.pl-more', player).querySelectorAll('[data-cnt]').forEach((b) => { b.onclick = () => { const c = b.dataset.cnt; settings[key] = c === 'book' || c === 'inf' ? c : +c; pl.left = settings[key]; pl.lsRange = null; saveSettings(); renderPlMore(); plPaint(); }; });
   const rb = $('[data-range]', player);
-  if (rb) rb.onclick = () => {
-    if (rangeOn()) return;
+  if (rb) rb.onclick = async () => {
+    if (rangeOn() || lsRangeOn()) return;
+    if (isLs()) { pl.left = 'range'; pl.lsRange = { f: pl.n, t: pl.n }; renderPlMore(); return; }
     pl.left = 'range';
     pl.range = { fb: pl.book, fc: pl.ch, fv: pl.v, tb: pl.book, tc: pl.ch, tv: 0 };
     renderPlMore(); plPaint();
   };
   if (rangeOn()) renderRange($('.pm-range', player));
+  else if (lsRangeOn()) renderLsRange($('.pm-range', player));
   $('#pm-voice').onchange = (e) => { settings.voice = e.target.value; saveSettings(); if (pl.playing) speakCurrent(); };
 }
 synth?.addEventListener?.('voiceschanged', () => { if (player.classList.contains('open')) renderPlMore(); });
@@ -2969,7 +2998,7 @@ player.addEventListener('click', (e) => {
   if (a === 'fwd') plStep(1);
   if (a === 'jump') { if (player.classList.contains('jump')) player.classList.remove('jump'); else { player.classList.remove('open'); player.classList.add('jump'); renderPlJump(); } }
   if (a === 'more') { player.classList.remove('jump'); player.classList.toggle('open'); if (player.classList.contains('open')) renderPlMore(); }
-  if (a === 'close') { plStop(); pl.range = null; if (pl.left === 'range') pl.left = settings.chapters || 1; }
+  if (a === 'close') { plStop(); pl.range = null; pl.lsRange = null; if (pl.left === 'range') pl.left = (isLs() ? settings.lsMsgs : settings.chapters) || 1; }
 });
 // keep the highlight when chapters re-render
 new MutationObserver(() => { if (pl.on && !isLs()) plPaint(); }).observe(panes[1], { childList: true });
