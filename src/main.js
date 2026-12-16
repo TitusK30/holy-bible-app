@@ -2569,8 +2569,8 @@ function plPaint() {
   $('[data-pl="toggle"]', player).innerHTML = pl.playing ? PAUSE_ICON : PLAY_ICON;
   player.classList.toggle('ls', isLs() && pl.on);
   lsPanel.classList.toggle('listening', isLs() && pl.on);
-  $('[data-pl="back"]', player).setAttribute('aria-label', isLs() ? 'Previous paragraph' : 'Previous verse');
-  $('[data-pl="fwd"]', player).setAttribute('aria-label', isLs() ? 'Next paragraph' : 'Next verse');
+  $('[data-pl="back"]', player).setAttribute('aria-label', isLs() ? 'Previous sentence' : 'Previous verse');
+  $('[data-pl="fwd"]', player).setAttribute('aria-label', isLs() ? 'Next sentence' : 'Next verse');
   const n = pl.left;
   if (isLs()) {
     $('.pl-ref', player).textContent = pl.title;
@@ -2793,16 +2793,47 @@ async function plStartLs() {
   plOpen();
 }
 function plStop() { pl.on = false; pl.playing = false; pl.token++; synth?.cancel(); player.classList.remove('on', 'open'); plPaint(); }
-// First sentence of the paragraph before / after the one being read
-function lsParaJump(d) {
-  const ss = plSents();
-  if (!ss) return;
-  const cur = ss[pl.i]?.closest('p, h3');
-  const firsts = ss.map((x, i) => [x.closest('p, h3'), i]).filter(([b], i, a) => i === 0 || a[i - 1][0] !== b);
-  let k = firsts.findIndex(([b]) => b === cur);
-  if (d < 0 && ss[pl.i] && firsts[k]?.[1] < pl.i) k++; // back from mid-paragraph = start of this one
-  const t = firsts[Math.max(0, Math.min(firsts.length - 1, k + d))];
-  if (t) pl.i = t[1];
+// Arrows: each tap is exactly one verse (Bible) or one sentence (Life-study) forward/back, whether playing,
+// paused or stopped. Taps are queued so rapid taps never skip or repeat; speech restarts once, after the last.
+let plStepQ = Promise.resolve(), plStepPending = 0;
+async function plStepOnce(d) {
+  if (!isLs()) {
+    const n = await vCount(pl.book, pl.ch);
+    if (pl.v > n) pl.v = n;
+    if (pl.v < 1) pl.v = 1;
+    const nv = pl.v + d;
+    if (rangeOn() && (rk(pl.book, pl.ch, nv) > rk(pl.range.tb, pl.range.tc, pl.range.tv || 999) || rk(pl.book, pl.ch, nv) < rk(pl.range.fb, pl.range.fc, pl.range.fv))) return;
+    if (nv >= 1 && nv <= n) { pl.v = nv; return; }
+    const nx = step(pl.book, pl.ch, d);
+    if (!nx) return;
+    const nn = await vCount(nx.book, nx.ch);
+    pl.book = nx.book; pl.ch = nx.ch; pl.v = d > 0 ? 1 : nn;
+    await show(nx.book, nx.ch, pl.v > 1 ? pl.v : undefined);
+    return;
+  }
+  let ss = plSents();
+  if (!ss) { await openMessage(pl.slug, pl.n, { keepAudio: true }); ss = plSents(); if (!ss) return; }
+  if (pl.i >= ss.length) pl.i = ss.length - 1;
+  const ni = pl.i + d;
+  if (ni >= 0 && ni < ss.length) { pl.i = ni; return; }
+  const b = lsBook(await lsMap(), pl.slug);
+  const k = b ? b.nums.indexOf(pl.n) : -1;
+  const nm = k >= 0 ? b.nums[k + d] : null;
+  if (nm == null) return;
+  await plSetMessage(pl.slug, nm);
+  await openMessage(pl.slug, nm, { keepAudio: true });
+  const s2 = plSents();
+  pl.i = d > 0 ? 0 : Math.max(0, (s2?.length || 1) - 1);
+}
+function plStep(d) {
+  plStepPending++;
+  pl.token++; synth?.cancel(); // silence at once; the new unit is spoken after the last queued tap
+  plStepQ = plStepQ.then(() => plStepOnce(d)).catch(() => {}).then(() => {
+    if (--plStepPending > 0) return;
+    plPaint();
+    if (pl.playing) speakCurrent();
+    else { const sc = plPinSc, el = plPinEl; if (sc && el?.isConnected) { const r = el.getBoundingClientRect(); if (r.top < 90 || r.bottom > innerHeight - 140) sc.scrollTo({ top: Math.max(0, r.top - sc.getBoundingClientRect().top + sc.scrollTop - 140), behavior: 'smooth' }); } }
+  });
 }
 function renderPlMore() {
   const vs = voices();
@@ -2851,8 +2882,8 @@ player.addEventListener('click', (e) => {
   if (!b) return;
   const a = b.dataset.pl;
   if (a === 'toggle') { if (pl.playing) { pl.playing = false; pl.token++; synth.cancel(); plPaint(); } else { pl.playing = true; speakCurrent(); } }
-  if (a === 'back') { if (isLs()) lsParaJump(-1); else pl.v = Math.max(1, pl.v - 1); if (pl.playing) speakCurrent(); else plPaint(); }
-  if (a === 'fwd') { if (isLs()) lsParaJump(1); else pl.v++; if (pl.playing) speakCurrent(); else plPaint(); }
+  if (a === 'back') plStep(-1);
+  if (a === 'fwd') plStep(1);
   if (a === 'more') { player.classList.toggle('open'); if (player.classList.contains('open')) renderPlMore(); }
   if (a === 'close') { plStop(); pl.range = null; if (pl.left === 'range') pl.left = settings.chapters || 1; }
 });
