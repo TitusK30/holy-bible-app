@@ -451,9 +451,9 @@ body.no-votd .votd, body.no-votd .votd-float { display: none; }
 .pl-btn { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; color: var(--ink-2); flex: 0 0 auto; }
 .pl-btn:active { background: var(--accent-soft); }
 .pl-btn.play { width: 46px; height: 46px; background: var(--accent); color: var(--bg); }
-.pl-info { flex: 1; min-width: 0; padding: 0 8px; }
-.pl-ref { font: 17px var(--serif); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.pl-sub { font-size: 12px; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pl-info { flex: 1; min-width: 0; padding: 6px 8px; text-align: left; color: inherit; border-radius: 12px; }
+.pl-info:active { background: var(--accent-soft); }
+.pl-ref { display: block; font: 20px var(--serif); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* #player scoped: the plan page also has a .pl-more class (left indent) */
 #player .pl-more { display: block; margin: 0; font: inherit; color: inherit; max-height: 0; overflow: hidden; transition: max-height 0.4s var(--ease); padding: 0 16px; box-sizing: border-box; }
 #player.open .pl-more { max-height: min(560px, 70vh); overflow-y: auto; padding-bottom: 14px; }
@@ -1490,3 +1490,13 @@ body:has(#scrim.on) .peek-scrim .scrim-cap { background-color: var(--peek-top-2)
 #pl-scrim.on { opacity: 1; visibility: visible; transition: opacity 0.3s var(--ease); }
 #pl-scrim .scrim-cap { background-color: var(--peek-top); }
 body:has(#player.ls) #pl-scrim { z-index: 44; }
+
+/* Audio bar: tap the reference to jump */
+#player .pl-jump { display: none; position: absolute; left: 0; right: 0; bottom: calc(100% + 8px); background: var(--card); border-radius: 18px; box-shadow: 0 10px 44px rgba(30, 20, 10, 0.2); padding: 12px 12px 14px; }
+#player.jump .pl-jump { display: block; }
+.pl-jump .pj-grab { width: 36px; height: 4px; border-radius: 2px; background: var(--line); margin: 0 auto 10px; display: block; padding: 0; }
+.pl-jump .pr-line span { width: 0; display: none; }
+.pl-jump .pr-line { gap: 6px; }
+.pl-jump .pr-line select { padding: 9px 4px; font-size: 15px; width: 64px; }
+.pl-jump .pr-line select.pr-b { flex: 1; width: auto; }
+.pl-jump .pj-ls { width: 100%; padding: 9px; font: 15px var(--ui); color: var(--ink); background: var(--bg-2); border: 0; border-radius: 10px; text-align: center; text-align-last: center; -webkit-appearance: none; appearance: none; }

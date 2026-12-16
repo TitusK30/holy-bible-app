@@ -2574,10 +2574,8 @@ function plPaint() {
   const n = pl.left;
   if (isLs()) {
     $('.pl-ref', player).textContent = pl.title;
-    $('.pl-sub', player).textContent = `${settings.rate || 1}× · ${n === 'book' ? 'to end of book' : n > 1 ? `${n} messages` : 'this message'}`;
   } else {
     $('.pl-ref', player).textContent = pl.book ? refLabel(pl.book, pl.ch, pl.v) : '';
-    $('.pl-sub', player).textContent = `${settings.rate || 1}× · ${n === 'range' ? rangeLabel() : n === 'book' ? 'to end of book' : n > 1 ? `${n} chapters` : 'this chapter'}`;
   }
   document.querySelectorAll('.verse.speaking, .ls-text .s.speaking').forEach((x) => x.classList.remove('speaking'));
   if (!pl.on) return;
@@ -2805,7 +2803,7 @@ async function plStartLs() {
   pl.left = settings.lsMsgs || 1;
   plOpen();
 }
-function plStop() { pl.on = false; pl.playing = false; pl.token++; synth?.cancel(); player.classList.remove('on', 'open'); plPaint(); }
+function plStop() { pl.on = false; pl.playing = false; pl.token++; synth?.cancel(); player.classList.remove('on', 'open', 'jump'); plPaint(); }
 // Arrows: each tap is exactly one verse (Bible) or one sentence (Life-study) forward/back, whether playing,
 // paused or stopped. Taps are queued so rapid taps never skip or repeat; speech restarts once, after the last.
 let plStepQ = Promise.resolve(), plStepPending = 0;
@@ -2838,15 +2836,50 @@ async function plStepOnce(d) {
   const s2 = plSents();
   pl.i = d > 0 ? 0 : Math.max(0, (s2?.length || 1) - 1);
 }
-function plStep(d) {
+function plStep(d) { plQueue(() => plStepOnce(d)); }
+// Every position change (arrows, jump) goes through one queue so rapid taps never race;
+// speech restarts once, after the last queued change.
+function plQueue(fn) {
   plStepPending++;
-  pl.token++; pl.u = null; synth?.cancel(); // silence at once; the new unit is spoken after the last queued tap
-  plStepQ = plStepQ.then(() => plStepOnce(d)).catch(() => {}).then(() => {
+  pl.token++; pl.u = null; synth?.cancel(); // silence at once; the new unit is spoken after the last queued change
+  plStepQ = plStepQ.then(fn).catch(() => {}).then(() => {
     if (--plStepPending > 0) return;
     plPaint();
     if (pl.playing) speakCurrent();
     else { const sc = plPinSc, el = plPinEl; if (sc && el?.isConnected) { const r = el.getBoundingClientRect(); if (r.top < 90 || r.bottom > innerHeight - 140) sc.scrollTo({ top: Math.max(0, r.top - sc.getBoundingClientRect().top + sc.scrollTop - 140), behavior: 'smooth' }); } }
   });
+}
+async function plJumpTo(book, ch, v) {
+  const n = await vCount(book, ch);
+  v = Math.min(Math.max(1, v), n || 1);
+  if (rangeOn() && (rk(book, ch, v) < rk(pl.range.fb, pl.range.fc, pl.range.fv) || rk(book, ch, v) > rk(pl.range.tb, pl.range.tc, pl.range.tv || 999))) { pl.range = null; pl.left = settings.chapters || 1; }
+  pl.book = book; pl.ch = ch; pl.v = v;
+  await show(book, ch, v > 1 ? v : undefined);
+}
+async function plJumpMsg(n) {
+  await plSetMessage(pl.slug, n);
+  await openMessage(pl.slug, n, { keepAudio: true });
+  pl.i = 0;
+}
+// Pop-up above the audio bar: pick a book / chapter / verse (or a message) and the audio goes there
+async function renderPlJump() {
+  const box = $('.pl-jump', player);
+  if (isLs()) {
+    const b = lsBook(await lsMap(), pl.slug);
+    if (!b) { player.classList.remove('jump'); return; }
+    box.innerHTML = `<button class="pj-grab" aria-label="Close"></button><select class="pj-ls" aria-label="Message">${b.nums.map((n) => `<option value="${n}"${n === pl.n ? ' selected' : ''}>${esc(lsShort(b.title))}, Message ${n}</option>`).join('')}</select>`;
+    $('.pj-ls', box).onchange = (e) => { const n = +e.target.value; plQueue(() => plJumpMsg(n)); player.classList.remove('jump'); };
+  } else {
+    const vn = await vCount(pl.book, pl.ch);
+    if (!player.classList.contains('jump')) return;
+    const nums = (n, sel) => Array.from({ length: n }, (_, i) => `<option value="${i + 1}"${sel === i + 1 ? ' selected' : ''}>${i + 1}</option>`).join('');
+    box.innerHTML = `<button class="pj-grab" aria-label="Close"></button><div class="pr-line"><select class="pr-b" aria-label="Book">${getBooks().map((b) => `<option value="${b.id}"${b.id === pl.book ? ' selected' : ''}>${esc(b.name)}</option>`).join('')}</select><select aria-label="Chapter">${nums(getBook(pl.book).chapters, pl.ch)}</select><b>:</b><select aria-label="Verse">${nums(vn, pl.v)}</select></div>`;
+    const [sb, sc, sv] = box.querySelectorAll('select');
+    sb.onchange = () => { pl.book = sb.value; pl.ch = 1; pl.v = 1; plQueue(() => plJumpTo(sb.value, 1, 1)); renderPlJump(); };
+    sc.onchange = () => { pl.ch = +sc.value; pl.v = 1; plQueue(() => plJumpTo(pl.book, +sc.value, 1)); renderPlJump(); };
+    sv.onchange = () => { plQueue(() => plJumpTo(pl.book, pl.ch, +sv.value)); player.classList.remove('jump'); };
+  }
+  $('.pj-grab', box).onclick = () => { swallowGhost(); player.classList.remove('jump'); };
 }
 function renderPlMore() {
   const vs = voices();
@@ -2884,12 +2917,12 @@ $('#ls-listen').onclick = () => (pl.on && isLs() && plSents() ? (player.classLis
 const plScrim = h('div', 'pl-scrim', '<i class="scrim-cap"></i>');
 plScrim.id = 'pl-scrim';
 player.before(plScrim);
-const plSyncScrim = () => plScrim.classList.toggle('on', player.classList.contains('open') && player.classList.contains('on'));
+const plSyncScrim = () => plScrim.classList.toggle('on', (player.classList.contains('open') || player.classList.contains('jump')) && player.classList.contains('on'));
 new MutationObserver(plSyncScrim).observe(player, { attributes: true, attributeFilter: ['class'] });
-plScrim.addEventListener('pointerup', (e) => { e.preventDefault(); swallowGhost(); player.classList.remove('open'); });
+plScrim.addEventListener('pointerup', (e) => { e.preventDefault(); swallowGhost(); player.classList.remove('open', 'jump'); });
 plScrim.addEventListener('touchmove', (e) => e.preventDefault(), { passive: false });
 plScrim.addEventListener('wheel', (e) => e.preventDefault(), { passive: false });
-plScrim.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); player.classList.remove('open'); });
+plScrim.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); player.classList.remove('open', 'jump'); });
 player.addEventListener('click', (e) => {
   const b = e.target.closest('[data-pl]');
   if (!b) return;
@@ -2897,7 +2930,8 @@ player.addEventListener('click', (e) => {
   if (a === 'toggle') { if (pl.playing) { pl.playing = false; pl.token++; synth.cancel(); plPaint(); } else { pl.playing = true; speakCurrent(); } }
   if (a === 'back') plStep(-1);
   if (a === 'fwd') plStep(1);
-  if (a === 'more') { player.classList.toggle('open'); if (player.classList.contains('open')) renderPlMore(); }
+  if (a === 'jump') { if (player.classList.contains('jump')) player.classList.remove('jump'); else { player.classList.remove('open'); player.classList.add('jump'); renderPlJump(); } }
+  if (a === 'more') { player.classList.remove('jump'); player.classList.toggle('open'); if (player.classList.contains('open')) renderPlMore(); }
   if (a === 'close') { plStop(); pl.range = null; if (pl.left === 'range') pl.left = settings.chapters || 1; }
 });
 // keep the highlight when chapters re-render
