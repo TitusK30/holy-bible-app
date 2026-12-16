@@ -347,6 +347,16 @@ function openPeek(content, foot) {
   body.append(content);
   p.append(grab, body);
   if (foot) p.append(foot);
+  // cross-reference trail: a peek opened over another peek gets a back arrow that retraces one step
+  const prev = peeks[peeks.length - 1];
+  if (prev) {
+    const pt = prev.querySelector('.peek-title, .peek-kicker');
+    const label = (pt?.firstChild?.textContent || pt?.textContent || '').trim();
+    const back = h('button', 'peek-back', `<svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg><span>${esc(label || 'Back')}</span><b>${peeks.length + 1}</b>`);
+    back.setAttribute('aria-label', 'Back' + (label ? ' to ' + label : ''));
+    back.addEventListener('click', (e) => { e.stopPropagation(); closePeek(); });
+    p.append(back);
+  }
   // drag the handle down (or tap it) to close
   let y0 = null, dy = 0;
   grab.addEventListener('touchstart', (e) => { y0 = e.touches[0].clientY; dy = 0; p.classList.add('dragging'); }, { passive: true });
