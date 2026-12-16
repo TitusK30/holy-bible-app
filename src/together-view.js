@@ -145,8 +145,7 @@ async function renderHome(list) {
   start.onclick = () => go({ mode: 'create' });
   const join = h('button', 'pl-add', 'Join a group (enter code)');
   join.onclick = () => go({ mode: 'join', kind: 'group', code: '', found: null });
-  btns.append(newC, start);
-  frag.append(addF);
+  btns.append(addF, newC, start);
   const open = connectOpen;
   const wrap = h('div', 'tg-connect' + (open ? ' open' : ''));
   const tog = h('button', 'tg-conn-t', `<span>Connect with friends and form groups</span>${I.chev}`);
