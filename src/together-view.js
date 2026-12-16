@@ -457,7 +457,7 @@ function renderJoin(list) {
 // ---------- Who read what, day by day ----------
 // people: [{ id, name, color, days: [dates], reads: {date: [keys]} | null, mine }]. My own reading always comes
 // from this phone; other people's details show only when they chose to share them.
-function openDaySheet(people, scope, code, day = streakToday()) {
+function openDaySheet(people, scope, code, day = streakToday(), host = null) {
   const t = streakToday();
   const you = me();
   people = people.map((p) => p.mine || p.id === you?.id ? { ...p, mine: true, reads: readsByDay(), days: [...new Set([...(p.days || []), ...Object.keys(readsByDay())])] } : p);
@@ -513,7 +513,7 @@ function openDaySheet(people, scope, code, day = streakToday()) {
     strip.append(b);
   }
   box.append(h('div', 'tg-sh-t', 'Day by day'), strip, body);
-  ctx.openSheet(box, 'half');
+  if (host) host.append(box); else ctx.openSheet(box, 'half');
   paint();
   strip.scrollLeft = 0;
   if (scope && code) reload().then(paint);
@@ -749,6 +749,9 @@ async function renderFriend(list, f) {
       };
       frag.append(b);
     }
+    const dayHost = h('div', 'tg-dinline');
+    frag.append(dayHost);
+    openDaySheet([my && { ...my, mine: true }, o].filter(Boolean), 'friend', code, streakToday(), dayHost);
     const plans = o.plans || [];
     if (plans.length) frag.append(h('div', 'pl-sec', `${esc(o.name)}’s plans`));
     for (const p of plans) {

@@ -1614,3 +1614,4 @@ body:has(#player.ls) #pl-scrim { z-index: 44; }
 .rc-range button, .rc-range input { height: 30px; padding: 0 12px; border-radius: 15px; border: 0.5px solid var(--line); background: transparent; color: inherit; font: inherit; font-size: 14px; }
 .rc-range button.on { background: var(--ink-3); color: var(--card); }
 .rc-range input { width: 72px; text-align: center; }
+.tg-dinline { padding: 8px 18px 0; }
