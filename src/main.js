@@ -2944,7 +2944,7 @@ function renderPlMore() {
   $('.pl-more', player).innerHTML = `
     <div class="pm-row"><span>Speed <b class="pm-val" id="pm-rate-v">${rate.toFixed(2).replace(/0$/, '')}×</b></span><input type="range" class="pm-dial" id="pm-rate" min="0.5" max="2" step="0.05" value="${rate}" aria-label="Speed"></div>
     <div class="pm-row"><span>${isLs() ? 'Messages' : 'Chapters'}</span><div class="pm-chips">${counts.map((c) => `<button data-cnt="${c}" aria-label="${c === 'inf' ? 'Never stop' : ''}" class="${!rangeOn() && !lsRangeOn() && String(settings[key] || 1) === String(c) ? 'on' : ''}">${c === 'book' ? 'Whole book' : c === 'inf' ? '∞' : c}</button>`).join('')}<button data-range class="${lsRangeOn() || rangeOn() ? 'on' : ''}">Custom</button></div>${lsRangeOn() || rangeOn() ? '<div class="pm-range"></div>' : ''}</div>
-    <div class="pm-row"><span>Timer <b class="pm-val" id="pm-t-v">${tOn ? fmtT(tMin) : 'Off'}</b></span><div class="pm-timer ${tOn ? '' : 'off'}"><button class="pm-sw ${tOn ? 'on' : ''}" id="pm-t-sw" role="switch" aria-checked="${tOn}">${tOn ? 'On' : 'Off'}</button><input type="range" class="pm-dial" id="pm-t" min="0" max="120" step="5" value="${tMin}" ${tOn ? '' : 'disabled'} aria-label="Timer minutes"></div></div>
+    <div class="pm-row"><span>Timer</span><div class="pm-timer ${tOn ? '' : 'off'}"><button class="pm-sw ${tOn ? 'on' : ''}" id="pm-t-sw" role="switch" aria-checked="${tOn}">${tOn ? fmtT(tMin) : 'Off'}</button><input type="range" class="pm-dial" id="pm-t" min="0" max="120" step="5" value="${tOn ? tMin : 0}" aria-label="Timer minutes"></div></div>
     <div class="pm-row"><span>Voice</span><select id="pm-voice"><option value="">Auto${bestVoice() ? ': ' + esc(bestVoice().name) : ' (best installed)'}</option>${vs.map((v) => `<option value="${esc(v.voiceURI)}"${v.voiceURI === settings.voice ? ' selected' : ''}>${esc(v.name)} (${esc(v.lang)})</option>`).join('')}</select></div>
     <div class="pm-tip">${vs.length} voices</div>
     ${vs.some((v) => vQual(v) > 1) ? '' : '<div class="pm-tip">Better voices: Settings › Accessibility › Spoken Content › Voices</div>'}
@@ -2954,11 +2954,10 @@ function renderPlMore() {
   const rd = $('#pm-rate', player);
   rd.oninput = () => { $('#pm-rate-v', player).textContent = (+rd.value).toFixed(2).replace(/0$/, '') + '×'; };
   rd.onchange = () => { settings.rate = +rd.value; saveSettings(); if (pl.playing) speakCurrent(); };
-  const td = $('#pm-t', player), tv = $('#pm-t-v', player);
-  td.oninput = () => { tv.textContent = +td.value ? fmtT(+td.value) : 'Off'; };
-  td.onchange = () => { const m = +td.value; pl.sleepMin = m; if (m) sleepSet({ at: Date.now() + m * 60000 }); else { sleepSet(null); renderPlMore(); } };
-  $('#pm-t-sw', player).onclick = () => { if (tOn) { sleepSet(null); } else { pl.sleepMin = pl.sleepMin || 30; sleepSet({ at: Date.now() + pl.sleepMin * 60000 }); } renderPlMore(); };
-  $('.pl-more', player).querySelectorAll('[data-cnt]').forEach((b) => { b.onclick = () => { const c = b.dataset.cnt; settings[key] = c === 'book' || c === 'inf' ? c : +c; pl.left = settings[key]; pl.lsRange = null; saveSettings(); renderPlMore(); plPaint(); }; });
+  const td = $('#pm-t', player), sw = $('#pm-t-sw', player), tbox = $('.pm-timer', player);
+  td.oninput = () => { const m = +td.value; sw.textContent = m ? fmtT(m) : 'Off'; sw.classList.toggle('on', !!m); tbox.classList.toggle('off', !m); };
+  td.onchange = () => { const m = +td.value; if (m) { pl.sleepMin = m; sleepSet({ at: Date.now() + m * 60000 }); } else sleepSet(null); renderPlMore(); };
+  sw.onclick = () => { if (tOn) sleepSet(null); else { pl.sleepMin = pl.sleepMin || 30; sleepSet({ at: Date.now() + pl.sleepMin * 60000 }); } renderPlMore(); };
   const rb = $('[data-range]', player);
   if (rb) rb.onclick = async () => {
     if (rangeOn() || lsRangeOn()) return;

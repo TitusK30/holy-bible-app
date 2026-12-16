@@ -468,7 +468,8 @@ body.no-votd .votd, body.no-votd .votd-float { display: none; }
 .pm-dial:disabled { --fill: color-mix(in srgb, var(--ink) 38%, var(--bg)); opacity: .8; }
 .pm-timer { display: flex; align-items: center; gap: 12px; width: 100%; max-width: 360px; }
 .pm-timer .pm-dial { flex: 1; transition: opacity .2s; }
-.pm-sw { padding: 8px 16px; border-radius: 16px; background: var(--bg-2); color: var(--ink); font-size: 13.5px; min-width: 56px; }
+.pm-timer.off .pm-dial { --fill: color-mix(in srgb, var(--ink) 38%, var(--bg)); opacity: .8; }
+.pm-sw { padding: 8px 16px; border-radius: 16px; background: var(--bg-2); color: var(--ink); font-size: 13.5px; min-width: 64px; }
 .pm-sw.on { background: var(--accent); color: var(--bg); }
 .pm-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
 .pm-chips button { padding: 6px 11px; border-radius: 14px; background: var(--bg-2); font-size: 13.5px; color: var(--ink); }
