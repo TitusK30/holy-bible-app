@@ -12,6 +12,7 @@ import {
 } from './plans.js';
 import { VERSION } from './version.js';
 import { planStreakChip } from './streak.js';
+import { recapCard } from './recap.js';
 import { GROUPS, appShell, checkAll, mb, sync, onSync, startSync } from './offline.js';
 
 const $ = (s, el = document) => el.querySelector(s);
@@ -232,6 +233,7 @@ export async function renderPlans(list) {
     add.onclick = () => { pv = { mode: 'pick' }; ctx.rerenderPanel(); };
     frag.append(add);
   }
+  try { const rc = await recapCard(); if (rc) frag.append(rc); } catch {}
   list.replaceChildren(frag);
 }
 // true while the plans screen shows editing (so a refresh from elsewhere doesn't wipe the form)

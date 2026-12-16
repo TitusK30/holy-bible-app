@@ -1592,3 +1592,10 @@ body:has(#player.ls) #pl-scrim { z-index: 44; }
 .peek-back svg { flex: none; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 .peek-back span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .peek-back b { flex: none; margin-left: 6px; font: 600 11px var(--ui); color: var(--ink-3); }
+/* weekly recap (Plans page) */
+.recap { margin: 18px 14px 28px; padding: 14px 16px 10px; background: var(--card); border: 0.5px solid var(--line); border-radius: 20px; }
+.recap h3 { margin: 0 0 6px; font-size: 13px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--ink-3); }
+.rc-row { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 0.5px solid var(--line); font-size: 15px; }
+.rc-row:first-of-type { border-top: 0; }
+.rc-row span { color: var(--ink-2, inherit); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rc-row b { font-weight: 500; flex: none; }
