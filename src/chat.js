@@ -669,6 +669,18 @@ function format(text, src) {
   }
   return out.map((x) => (x.table ? `<div class="chat-tbl"><table>${x.table.map((r, i) => `<tr>${r.map((c) => `<${i ? 'td' : 'th'}>${inline(c)}</${i ? 'td' : 'th'}>`).join('')}</tr>`).join('')}</table></div>` : Array.isArray(x) ? `<ul>${x.map((i) => `<li>${inline(i)}</li>`).join('')}</ul>` : `<p>${inline(x)}</p>`)).join('');
 }
+// Clean text for Copy / Share: citation tags become readable references, no follow-up line, no markdown marks.
+function plainAnswer(m) {
+  const byId = new Map((m.src || []).map((x) => [x.id, x]));
+  const name = (x) => (x.kind === 'L' ? x.label.replace(' · Message ', ', Message ') : x.kind === 'C' ? `${getBook(x.book).name} ${x.ch} overview` : x.label.replace(/ \(cross-reference.*$/, ''));
+  let t = fixCites(splitFollow(m.text).body);
+  t = t.replace(/(.{0,50})\[([A-Z]:[^\]]*)\]/g, (all, before, ids) => {
+    const names = ids.split(/[,;\s]+/).filter((x) => /^[A-Z]:/.test(x)).map((id) => byId.get(id)).filter(Boolean).map(name).filter((n) => !before.includes(n));
+    return before.replace(/\s+$/, '') + (names.length ? ` (${names.join('; ')})` : '');
+  });
+  t = t.replace(/\*\*([^*]+)\*\*/g, '$1').replace(/^[ \t]*[-*•][ \t]+/gm, '• ').replace(/^[ \t]*\|?[ \t]*:?-{2,}[-|: \t]*$/gm, '').replace(/^[ \t]*\|(.*)\|[ \t]*$/gm, (_, r) => r.split('|').map((c) => c.trim()).join(' — '));
+  return t.replace(/ {2,}/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
+}
 function openCite(s) {
   if (s.kind === 'V') ctx.peekVerse(s.book, s.ch, s.v);
   else if (s.kind === 'C') ctx.peekContext(s.book, s.ch);
@@ -721,6 +733,10 @@ function paint(last) {
           return b;
         };
         bar.append(mk(1, 'Good answer', 'M7 11v9H4v-9zM7 11l4-7c1.5 0 2.5 1 2.2 2.6L12.7 9H19a1.8 1.8 0 0 1 1.8 2.1l-1.3 7A2 2 0 0 1 17.5 20H7'), mk(-1, 'Poor answer', 'M7 13V4H4v9zM7 13l4 7c1.5 0 2.5-1 2.2-2.6L12.7 15H19a1.8 1.8 0 0 0 1.8-2.1l-1.3-7A2 2 0 0 0 17.5 4H7'));
+        const act = (label, path, fn) => { const b = h('button', '', `<svg viewBox="0 0 24 24"><path d="${path}"/></svg>`); b.setAttribute('aria-label', label); b.onclick = fn; return b; };
+        bar.append(
+          act('Copy answer', 'M9 9h10v11H9zM15 9V5H5v11h4', async () => { try { await navigator.clipboard.writeText(plainAnswer(m)); ctx.toast('Copied'); } catch { ctx.toast('Could not copy'); } }),
+          act('Share answer', 'M12 15V4M7.5 8.5 12 4l4.5 4.5M5 13v7h14v-7', () => ctx.share(plainAnswer(m), 'Copied')));
         m.el.append(bar);
       }
       if (m.card && !m.err) m.el.append(cardEl(m));

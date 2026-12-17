@@ -95,3 +95,4 @@
 #chat-clear svg { width: 18px; height: 18px; padding: 4px; box-sizing: content-box; border-radius: 50%; background: var(--accent-soft); fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
 #chat-send { width: 44px; height: 44px; }
 @media (prefers-reduced-motion: reduce) { .chat-msg, .tapfx { animation: none; } #chat-panel button { transition: none; } }
+.chat-fb button:nth-child(3) { margin-left: auto; }
