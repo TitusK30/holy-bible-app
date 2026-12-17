@@ -7,7 +7,7 @@ import { dataFetch } from './offline.js';
 import { linkRefs } from './reflink.js';
 import { getStore, saveStore } from './user.js';
 import { myFacts, summaryFor, wantsHlReview, highlightSources } from './chat-me.js';
-import { QUIZ_RE, STOP_RE, QUIZ_SYSTEM, quizCount, fmtScore, parseStyle, parseBroad, typeFor, scopeFor, leaks, STYLE_NAME } from './chat-quiz.js';
+import { QUIZ_RE, STOP_RE, QUIZ_SYSTEM, quizCount, quizEnd, fmtScore, parseStyle, parseBroad, typeFor, scopeFor, leaks, STYLE_NAME } from './chat-quiz.js';
 import { looksLikeAction, durationOf, runActions, ACTION_SYSTEM } from './chat-actions.js';
 import { lsMap, lsForChapter, loadMessage, lsShort } from './ls.js';
 
@@ -799,6 +799,21 @@ function paint(last) {
           act('Share answer', 'M12 15V4M7.5 8.5 12 4l4.5 4.5M5 13v7h14v-7', () => ctx.share(plainAnswer(m), 'Copied')));
         m.el.append(bar);
       }
+      if (m.quiz?.choices?.length && !m.quiz.done && !m.err && !busy_for(m) && m === [...conv].reverse().find((x) => x.role === 'assistant')) {
+        const row = h('div', 'chat-choices');
+        m.quiz.choices.forEach((c, i) => {
+          const b = h('button', '', `<span class="ch-l">${'ABCD'[i]}</span><span class="ch-t">${esc(c)}</span>`);
+          b.style.setProperty('--d', i * 45 + 'ms');
+          b.onclick = () => {
+            if (row.classList.contains('picked')) return;
+            row.classList.add('picked'); b.classList.add('pick');
+            tapFx(b);
+            setTimeout(() => send(`${'ABCD'[i]}. ${c}`), 260);
+          };
+          row.append(b);
+        });
+        m.el.append(row);
+      }
       if (m.card && !m.err) m.el.append(cardEl(m));
       if (m.note && !m.err) m.el.append(h('div', 'chat-note', esc(m.note)));
       if (fu.length && !busy_for(m) && m === [...conv].reverse().find((x) => x.role === 'assistant')) {
@@ -862,31 +877,35 @@ async function quizTurn(q, am, signal) {
   let qz = activeQuiz();
   if (qz && STOP_RE.test(q)) {
     am.quiz = { ...qz, done: true };
-    am.text = qz.asked ? `Okay, I stopped the quiz. You scored **${fmtScore(qz.score)} of ${qz.asked}** on ${getBook(qz.book).name} ${qz.ch}. Ask me to quiz you on any chapter whenever you like.` : 'Okay, I stopped the quiz.';
+    am.text = qz.asked ? `Okay, I stopped the quiz. You scored **${fmtScore(qz.score)} of ${qz.asked}**. Ask me to quiz you on any chapter whenever you like.` : 'Okay, I stopped the quiz.';
     return true;
   }
   const setup = pendingSetup(am);
-  if (QUIZ_RE.test(q) || (setup && !qz)) {
+  if (QUIZ_RE.test(q) || setup) {
     let su = setup && !QUIZ_RE.test(q) ? { ...setup } : null;
     if (!su) {
       const here = ctx.here();
       const r = mentioned(q, here.ls ? null : here)[0];
       if (!r) { am.text = 'Which chapter should I quiz you on? For example: “Quiz me on Genesis 22.”'; return true; }
-      su = { book: r.book, ch: r.ch, N: quizCount(q), style: parseStyle(q), broad: /\b(broad|big picture|themes?|meaning)\b/i.test(q) ? (/\b(mix|some|few)\b/i.test(q) ? 'some' : 'yes') : null };
+      su = { book: r.book, ch: r.ch, ch2: quizEnd(q, r.ch, getBook(r.book).chapters), N: quizCount(q), style: parseStyle(q), broad: /\b(broad|big picture|themes?|meaning)\b/i.test(q) ? (/\b(mix|some|few)\b/i.test(q) ? 'some' : 'yes') : null };
     } else {
       if (STOP_RE.test(q)) { am.text = 'Okay, no quiz.'; return true; }
       if (!su.style) su.style = parseStyle(q); else if (!su.broad) su.broad = parseBroad(q);
       if (!(su.style && (su.style !== setup.style || su.broad)) && q.split(/\s+/).length > 6) return false; // not an answer to the setup question: an ordinary question
     }
-    if (!su.style) { am.quizSetup = su; am.text = `What kind of questions would you like on ${getBook(su.book).name} ${su.ch}? **Multiple choice**, **open-ended**, **fill in the blank**, or **a mix**?`; return true; }
+    if (!su.style) { am.quizSetup = su; am.text = `What kind of questions would you like on ${getBook(su.book).name} ${su.ch2 > su.ch ? su.ch + '–' + su.ch2 : su.ch}? **Multiple choice**, **open-ended**, **fill in the blank**, or **a mix**?`; return true; }
     if (!su.broad) { am.quizSetup = su; am.text = 'Should I mix in broader questions about the chapter’s themes and meaning, along with the specific details? Say **yes**, **some**, or **no** (details only).'; return true; }
-    qz = { book: su.book, ch: su.ch, N: su.N, style: su.style, broad: su.broad, asked: 0, score: 0, qs: [], cur: '', ans: '' };
+    qz = { book: su.book, ch: su.ch, ch2: su.ch2 || su.ch, N: su.N, style: su.style, broad: su.broad, asked: 0, score: 0, qs: [], cur: '', ans: '' };
   } else if (!qz) return false;
   const start = !qz.cur;
-  const src = await quizMaterial(qz.book, qz.ch);
+  const lab = `${getBook(qz.book).name} ${qz.ch2 > qz.ch ? qz.ch + '–' + qz.ch2 : qz.ch}`;
+  const chFor = (i) => qz.ch + (i % (qz.ch2 - qz.ch + 1)); // a range is walked chapter by chapter
+  const need = [...new Set([qz.cur ? (qz.curCh || qz.ch) : null, chFor(start ? 0 : qz.asked + 1), chFor(qz.asked)].filter((x) => x != null))];
+  const src = [];
+  for (const c of need) src.push(...(await quizMaterial(qz.book, c)));
   if (!src.some((x) => x.kind === 'V')) { am.text = 'I couldn’t find that chapter’s text, so I can’t quiz you on it.'; return true; }
-  const kindLine = (i) => `Next question: type "${typeFor(qz, i)}", scope "${scopeFor(qz, i)}".`;
-  const mk = (extra) => `MATERIAL (the only source of facts):\n${asMaterial(src)}\n\nQUIZ on ${getBook(qz.book).name} ${qz.ch}. Total questions: ${qz.N}. Answered so far: ${qz.asked}.\n${start ? `Ask question 1. ${kindLine(0)}` : `Earlier questions (do not repeat): ${qz.qs.map((x, i) => `${i + 1}. ${x}`).join(' ')}\nThe question now waiting for an answer: "${qz.cur}" (intended answer: ${qz.ans || 'see the MATERIAL'})\nThe person's reply: "${q}"\n${qz.asked + 1 >= qz.N ? 'If the reply is an answer, judge it and set "question" to "". If it is not an answer (result "none"), repeat or hint on the same question.' : `Judge it (unless the reply is not an answer, then result "none" and keep the same question), then ask the next question. If you ask a NEW question: ${kindLine(qz.asked + 1)}`}`}${extra}`;
+  const kindLine = (i) => `Next question: type "${typeFor(qz, i)}", scope "${scopeFor(qz, i)}", drawn from ${getBook(qz.book).name} chapter ${chFor(i)} (the MATERIAL for it is included).`;
+  const mk = (extra) => `MATERIAL (the only source of facts):\n${asMaterial(src)}\n\nQUIZ on ${lab}. Total questions: ${qz.N}. Answered so far: ${qz.asked}.\n${start ? `Ask question 1. ${kindLine(0)}` : `Earlier questions (do not repeat): ${qz.qs.map((x, i) => `${i + 1}. ${x}`).join(' ')}\nThe question now waiting for an answer: "${qz.cur}"${qz.choices?.length ? ` with choices ${qz.choices.map((c, i) => `${'ABCD'[i]}. ${c}`).join('; ')}` : ''} (intended answer: ${qz.ans || 'see the MATERIAL'})\nThe person's reply: "${q}"\n${qz.asked + 1 >= qz.N ? 'If the reply is an answer, judge it and set "question" to "". If it is not an answer (result "none"), repeat or hint on the same question.' : `Judge it (unless the reply is not an answer, then result "none" and keep the same question), then ask the next question. If you ask a NEW question: ${kindLine(qz.asked + 1)}`}`}${extra}`;
   const ask = async (extra) => {
     const raw = await complete(QUIZ_SYSTEM, mk(extra), signal, 700);
     try { return JSON.parse(raw.slice(raw.indexOf('{'), raw.lastIndexOf('}') + 1)); } catch { throw new Error('The quiz answer didn’t come through. Tap the arrow to try again.'); }
@@ -909,14 +928,14 @@ async function quizTurn(q, am, signal) {
   if (fb && !start) parts.push((res === 'correct' ? '✓ ' : res === 'partly' ? '◐ ' : res === 'wrong' ? '✗ ' : '') + fb);
   if (graded) parts.push(`Score: **${fmtScore(next.score)} of ${next.asked}**`);
   if (last) {
-    next.done = true;
+    next.done = true; next.choices = [];
     const pct = next.score / next.N;
-    parts.push(`That’s the quiz on ${getBook(next.book).name} ${next.ch}: **${fmtScore(next.score)} of ${next.N}**. ${pct >= 0.8 ? 'Wonderful, you know this chapter well.' : pct >= 0.5 ? 'A good start. Reading the chapter once more will make it stick.' : 'Worth another look at the chapter, then try again.'} Say “quiz me on ${getBook(next.book).name} ${next.ch}” to go again.`);
+    parts.push(`That’s the quiz on ${lab}: **${fmtScore(next.score)} of ${next.N}**. ${pct >= 0.8 ? 'Wonderful, you know this chapter well.' : pct >= 0.5 ? 'A good start. Reading the chapter once more will make it stick.' : 'Worth another look at the chapter, then try again.'} Say “quiz me on ${lab}” to go again.`);
   } else {
     const ch = Array.isArray(j.choices) ? j.choices.map((x) => String(x).trim()).filter(Boolean).slice(0, 4) : [];
-    const full = nq && ch.length >= 3 && typeFor(next, next.asked) === 'mc' ? `${nq}\n${ch.map((c, i) => `${'ABCD'[i]}. ${c}`).join('\n')}` : nq;
-    if (nq && (start || graded)) { next.qs.push(nq.slice(0, 200)); next.cur = full; next.ans = String(j.answer || '').slice(0, 300); }
-    parts.push(`**Question ${next.asked + 1} of ${next.N}:** ${next.cur}${start ? `\n\n(${STYLE_NAME[next.style]}. Type your answer. Say “hint”, “skip” or “stop quiz” any time.)` : ''}`);
+    const useCh = nq && ch.length >= 3 && typeFor(next, next.asked) === 'mc' ? ch : [];
+    if (nq && (start || graded)) { next.qs.push(nq.slice(0, 200)); next.cur = nq; next.choices = useCh; next.curCh = chFor(next.asked); next.ans = String(j.answer || '').slice(0, 300); }
+    parts.push(`**Question ${next.asked + 1} of ${next.N}${qz.ch2 > qz.ch ? ` · ${getBook(qz.book).name} ${next.curCh}` : ''}:** ${next.cur}${start ? `\n\n(${STYLE_NAME[next.style]}. Type your answer. Say “hint”, “skip” or “stop quiz” any time.)` : ''}`);
   }
   am.quiz = next; am.src = src; am.text = parts.join('\n\n');
   return true;

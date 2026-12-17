@@ -101,3 +101,15 @@
 .chat-ucopy { display: block; margin: 6px 0 -4px auto; width: 30px; height: 26px; color: var(--ink-3); opacity: .7; }
 .chat-ucopy svg, .chat-retry svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linejoin: round; stroke-linecap: round; }
 .chat-retry { margin-top: 8px; width: 44px; height: 40px; border-radius: 12px; display: grid; place-items: center; color: var(--accent); background: var(--accent-soft); }
+
+/* multiple-choice quiz answers */
+.chat-choices { display: flex; flex-direction: column; gap: 9px; margin-top: 12px; }
+.chat-choices button { display: flex; align-items: center; gap: 12px; text-align: left; min-height: 48px; padding: 10px 14px; border-radius: 16px; font: 15px/1.35 var(--ui); color: var(--ink); background: var(--accent-soft); border: 1px solid transparent; opacity: 0; transform: translateY(6px); animation: choicein .32s ease-out forwards; animation-delay: var(--d, 0ms); transition: transform .15s ease, background .2s ease, border-color .2s ease, opacity .25s ease; }
+.chat-choices .ch-l { flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font: 600 13px var(--ui); color: var(--accent); background: var(--bg, transparent); box-shadow: inset 0 0 0 1.5px var(--accent); transition: background .2s ease, color .2s ease; }
+.chat-choices button:active { transform: scale(.97); }
+.chat-choices.picked button { pointer-events: none; }
+.chat-choices.picked button:not(.pick) { opacity: .35; }
+.chat-choices button.pick { border-color: var(--accent); transform: scale(1.02); }
+.chat-choices button.pick .ch-l { background: var(--accent); color: var(--bg, #fff); }
+@keyframes choicein { to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .chat-choices button { animation: none; opacity: 1; transform: none; } }

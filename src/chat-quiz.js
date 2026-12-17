@@ -2,7 +2,9 @@
 // and judges the answer, using ONLY the chapter's verses and footnotes (the MATERIAL). Notes and prayers are never used.
 export const QUIZ_RE = /\bquiz(?:zes|zed)?\b|\btest me\b/i;
 export const STOP_RE = /^\s*(?:stop|quit|exit|end|cancel|enough|i'?m done|done)\b|\b(?:stop|end|quit|exit|leave|cancel)\s+(?:the\s+|this\s+)?quiz\b/i;
-export const quizCount = (q) => { const m = /\b(\d{1,2})\s*(?:questions?|qs?)\b/i.exec(q); return m ? Math.min(15, Math.max(3, +m[1])) : 5; };
+export const quizCount = (q) => { const m = /\b(\d{1,2})\s+(?:[a-z-]+\s+){0,3}?questions?\b|\b(\d{1,2})\s*qs?\b/i.exec(q); return m ? Math.min(30, Math.max(3, +(m[1] || m[2]))) : 5; };
+// "1 Kings 1-13" -> last chapter of the range (or the same chapter)
+export const quizEnd = (q, ch, max) => { const m = new RegExp('\\b' + ch + '\\s*(?:-|–|—|to|through|thru)\\s*(\\d{1,3})\\b', 'i').exec(q); const e = m ? +m[1] : ch; return e > ch && e <= max ? e : ch; };
 export const fmtScore = (x) => (Number.isInteger(x) ? String(x) : String(Math.floor(x)) + '½').replace(/^0½$/, '½');
 
 export const QUIZ_SYSTEM = `You are a friendly quiz-master inside a Bible reading app. You quiz the person on ONE chapter, one question at a time.
