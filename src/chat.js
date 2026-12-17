@@ -412,8 +412,10 @@ async function complete(system, user, signal, maxTokens = 400) {
   return cfg.provider === 'gemini' ? (j.candidates?.[0]?.content?.parts || []).map((x) => x.text || '').join('') : cfg.provider === 'anthropic' ? (j.content || []).map((x) => x.text || '').join('') : j.choices?.[0]?.message?.content || '';
 }
 const BROAD = `You help search a Bible study app (Recovery Version Bible, footnotes, Life-study messages) for a broad or doctrinal question. A first search found little. Reply with JSON only: {"terms":[up to 14 single lowercase words: synonyms, the doctrine's own vocabulary, and nearby concepts, e.g. for "contradictions" think harmony, unity, inspired, God-breathed, discrepancy, apparent, reconcile, word, revelation],"refs":[up to 10 Bible references like "2 Tim. 3:16" that speak most directly to the subject]}`;
+// "Then what?", "go on a little further": a continuation of the previous answer, not a new topic
+const isCont = (q) => q.split(/\s+/).length <= 18 && /\b(then what|what (?:happens |comes |did \w+ do )?next|go on|go further|a (?:little|bit) further|continue|keep going|after that|and then|what else|tell me more|more about (?:it|that|this))\b/i.test(q);
 async function expand(q, history, signal) {
-  const prev = q.split(/\s+/).length <= 6 && !looksLikeAction(q) ? [...history].reverse().find((x) => x.role === 'user') : null;
+  const prev = (q.split(/\s+/).length <= 6 || isCont(q)) && !looksLikeAction(q) ? [...history].reverse().find((x) => x.role === 'user') : null;
   const raw = await complete(EXPAND, (prev ? `Earlier question: ${prev.text}\n` : '') + `Question: ${q}`, signal);
   const j = JSON.parse(raw.slice(raw.indexOf('{'), raw.lastIndexOf('}') + 1));
   return { kind: String(j.kind || ''), terms: (Array.isArray(j.terms) ? j.terms : []).map(String), refs: (Array.isArray(j.refs) ? j.refs : []).map(String).slice(0, 14) };
@@ -446,6 +448,11 @@ async function gather(ctx, q, history, signal) {
   if (terms.length < 2 && q.split(/\s+/).length <= 6 && !looksLikeAction(q)) { const prev = [...history].reverse().find((x) => x.role === 'user'); if (prev) terms = [...new Set([...terms, ...termsOf(prev.text)])].slice(0, 8); }
   const here = ctx.here();
   const st = { refs: mentioned(q, here.ls ? null : here), here, books: bh.ids, hitVerses: [], proposed: [], kind: '' };
+  if (isCont(q) && !st.refs.length && !looksLikeAction(q)) {
+    const pu = [...history].reverse().find((x) => x.role === 'user'), pa = [...history].reverse().find((x) => x.role === 'assistant');
+    if (pu) terms = [...new Set([...terms, ...termsOf(pu.text)])].slice(0, 10);
+    if (pa) for (const m of mentioned(pa.text)) if (m.v1 != null) st.proposed.push(m);
+  }
   let note = '';
   const vague = !st.refs.length && !bh.ids.length && terms.length <= 1 && /\b(this|it|that|here|verse|passage|mean|explain|these)\b/i.test(q);
   if (vague && !here.ls) st.refs.push({ book: here.book, ch: here.ch, v1: null, v2: null });
@@ -718,7 +725,7 @@ function paint(last) {
       }
       if (m.card && !m.err) m.el.append(cardEl(m));
       if (m.note && !m.err) m.el.append(h('div', 'chat-note', esc(m.note)));
-      if (fu.length && !busy_for(m)) {
+      if (fu.length && !busy_for(m) && m === [...conv].reverse().find((x) => x.role === 'assistant')) {
         const row = h('div', 'chat-follow');
         for (const qx of fu) { const b = h('button', '', esc(qx)); b.onclick = () => { input.value = qx; send(); }; row.append(b); }
         m.el.append(row);
@@ -764,6 +771,7 @@ async function send() {
   const hist = conv.filter((m) => !m.err && m.text).slice(-6).map((m) => ({ role: m.role, text: m.role === 'user' ? m.text : clip(splitFollow(m.text).body.replace(/\s*\[(?:[A-Z]:[^\]]+)\]/g, '').trim(), 700) }));
   const um = { role: 'user', text: q }, am = { role: 'assistant', text: '', src: [], q, id: 'a' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5) };
   conv.push(um, am);
+  body.querySelectorAll('.chat-follow').forEach((x) => x.remove());
   $('.chat-empty', body)?.remove();
   paint(um); paint(am); scrollEnd(true);
   const ac = new AbortController();
@@ -796,7 +804,7 @@ async function send() {
         finish(); return;
       }
     }
-    const msgs = [...hist.map((m) => ({ role: m.role, content: m.text })), { role: 'user', content: `${hereLine()}${modeLine(am.src.mode)}MATERIAL:\n${asMaterial(am.src)}\n\nQUESTION: ${q}\n\n(Format reminder: no headings; cite with ids like [V:Jhn.1.1]; the very last line must be exactly FOLLOWUPS: first question | second question)` }];
+    const msgs = [...hist.map((m) => ({ role: m.role, content: m.text })), { role: 'user', content: `${hereLine()}${modeLine(am.src.mode)}MATERIAL:\n${asMaterial(am.src)}\n\nQUESTION: ${q}${isCont(q) && hist.length ? '\n\n(This continues your previous answer: go on from where it stopped using the material, and do not repeat what you already said.)' : ''}\n\n(Format reminder: no headings; cite with ids like [V:Jhn.1.1]; the very last line must be exactly FOLLOWUPS: first question | second question)` }];
     // the API wants the turns to alternate, starting with the person
     const fixed = [];
     for (const m of msgs) { if (fixed.length && fixed[fixed.length - 1].role === m.role) fixed[fixed.length - 1].content += '\n\n' + m.content; else fixed.push(m); }
@@ -805,7 +813,8 @@ async function send() {
     // Safety net: if the AI still brushed the question off, show the verses the app found instead.
     if (am.text && /\b(cannot|can't|can not|unable to) (answer|provide|find)|does not (contain|include|have)|not (contain|include) (any )?information/i.test(splitFollow(am.text).body) && !/\[[VFLCSO]:/.test(am.text)) {
       const vs = (am.src || []).filter((x) => x.kind === 'V').slice(0, 6);
-      if (vs.length) {
+      if (am.note) { am.text = 'The AI search didn’t go through just now, so I couldn’t find the right passages. Please ask again in a moment.'; paint(am); }
+      else if (vs.length) {
         const fu = splitFollow(am.text).qs;
         am.text = 'The app has no passage that answers this head-on, but these verses are the closest it found:\n\n' + vs.map((x) => `- [${x.id}]`).join('\n') + (fu.length ? '\n\nFOLLOWUPS: ' + fu.join(' | ') : '');
         paint(am);
