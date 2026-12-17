@@ -2371,6 +2371,8 @@ onRestore(() => {
   reloadChatCfg();
 });
 initChat({
+  xrefClick: (e) => fnLinkClick(e),
+  peekContext: async (b, c) => { const x = await loadContext(b, String(c)); if (x) openContext(b, c, x); },
   settings, currentPos: () => ({ book: pos.book, ch: pos.ch }), loadAll: () => loadAll(), currentBook: () => pos.book, goPage: (id) => goPage(id), openPeek: (c, f) => openPeek(c, f), closePeek: () => closePeek(true),
   peekMessage: (slug, n) => peekMessage(slug, n), goVerse: (b, c, v) => goFromLs(b, c, v),
   peekVerse: (book, c, v) => peekPassages([{ spec: { book, c1: c, v1: v, c2: c, v2: v, whole: false }, title: refLabel(book, c, v) }]),

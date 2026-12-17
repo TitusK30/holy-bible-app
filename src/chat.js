@@ -3,6 +3,7 @@
 // On each question the app searches its own data on the device and sends just the matching snippets.
 import { getBooks, getBook, loadFootnotes, loadContext, plainText } from './data.js';
 import { dataFetch } from './offline.js';
+import { linkRefs } from './reflink.js';
 import { lsMap, lsForChapter, loadMessage, lsShort } from './ls.js';
 
 const $ = (s, el = document) => el.querySelector(s);
@@ -335,7 +336,9 @@ const SYSTEM = `You are the study assistant inside a Bible reading app. Answer O
 - Cite every claim with the source ids in square brackets exactly as they appear in the material, for example [V:Jhn.1.1] or [F:Jhn.1.1:1a] or [L:john/3]. Never invent ids.
 - The FACTS block, when present, holds exact numbers computed by the app (counts of verses, footnotes, messages). For any question about a count or which messages cover a passage, answer directly from FACTS, stating the numbers exactly as given; never say you could not find them and never count from the snippets yourself.
 - When the material has verses [V:…] or footnotes [F:…] or a chapter overview [C:…], use them and cite them, alongside any Life-study message; do not answer from Life-study alone.
-- Be concise and calm. Plain short paragraphs or a short list. No headings.`;
+- Write the way a warm, patient friend would explain it to someone new: everyday words, short sentences, no jargon or church-speak without a quick plain explanation. Short paragraphs (2-3 sentences). Keep it grounded in the material; simplify the wording, not the meaning.
+- When you mention a verse, write its reference in the sentence itself, like Eph. 4:3 or Romans 1:16, so it can be tapped. Also add the source id in brackets. Cite a chapter overview [C:…] at most once.
+- No headings.`;
 const asMaterial = (src) => (src.facts?.length ? `FACTS (computed by the app):\n${src.facts.map((f) => '- ' + f).join('\n')}\n\n` : '') + (src.length ? src.map((s) => `[${s.id}] ${s.label}${s.title ? ` — "${s.title}"` : ''}${s.word ? ` (on "${s.word}")` : ''}\n${s.text}`).join('\n\n') : '(nothing matching was found in the app)');
 
 // ---------- Provider calls (straight from the browser) ----------
@@ -403,11 +406,19 @@ function format(text, src) {
   const byId = new Map(src.map((s) => [s.id, s]));
   const chip = (id) => {
     const s = byId.get(id);
-    return s ? `<button class="chat-cite" data-id="${esc(id)}">${esc(s.kind === 'L' ? s.label.replace(/ · Message /, ' · msg ') : s.label)}</button>` : '';
+    return s ? `<button class="chat-cite" data-id="${esc(id)}">${esc(s.kind === 'L' ? s.label.replace(/ · Message /, ' · msg ') : s.kind === 'C' ? `${getBook(s.book).name} ${s.ch} overview` : s.label)}</button>` : '';
   };
-  const inline = (t) => esc(t)
-    .replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>')
-    .replace(/\[((?:[VFL]:[^\],\s]+[,;\s]*)+)\]/g, (_, ids) => ids.split(/[,;\s]+/).filter(Boolean).map(chip).join(' '));
+  const CITE = /\[((?:[VFLC]:[^\],\s]+[,;\s]*)+)\]/g;
+  const inline = (t) => {
+    // plain Bible references the AI writes ("Eph. 4:3") become the same tappable links as in the Bible tab; chips are added after
+    const e = esc(t).replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>');
+    let out = '', at = 0;
+    for (const m of e.matchAll(CITE)) {
+      out += linkRefs(e.slice(at, m.index), ctx.currentPos().book) + m[1].split(/[,;\s]+/).filter(Boolean).map(chip).join(' ');
+      at = m.index + m[0].length;
+    }
+    return out + linkRefs(e.slice(at), ctx.currentPos().book);
+  };
   const out = [];
   let list = null;
   for (const line of text.split('\n')) {
@@ -420,6 +431,7 @@ function format(text, src) {
 }
 function openCite(s) {
   if (s.kind === 'V') ctx.peekVerse(s.book, s.ch, s.v);
+  else if (s.kind === 'C') ctx.peekContext(s.book, s.ch);
   else if (s.kind === 'L') ctx.peekMessage(s.slug, s.n);
   else {
     const box = h('div', 'peek-verses');
@@ -499,6 +511,7 @@ export function initChat(c) {
   input = $('#chat-input');
   sendBtn = $('#chat-send');
   sendBtn.onclick = send;
+  body.addEventListener('click', (e) => { if (e.target.closest('a.xref')) ctx.xrefClick(e); });
   input.addEventListener('input', autosize);
   input.addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); send(); } });
   $('#chat-new').onclick = () => { if (busy) busy.abort(); conv = []; renderChat(); };
