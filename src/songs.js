@@ -123,6 +123,15 @@ function lineHtml(line, chords, esc) {
 const state = { saved: false, q: '', open: null, scroll: 0 };
 const FILTER = '<svg viewBox="0 0 24 24"><path d="M4 6h16M7 12h10M10 18h4"/></svg>';
 const inSrc = (s) => (ui.src.hymnal && s.hn) || (ui.src.blue && s.bn) || (ui.src.general && !s.hn && !s.bn);
+// For Chat: find a song by hymn number, Blue Songbook number or title, and open it on the Hymns page
+export async function findSong({ hymn, blue, title }) {
+  const d = await loadSongs();
+  const t = title ? norm(title) : '';
+  const s = hymn ? d.songs.find((x) => x.hn === +hymn) : blue ? d.songs.find((x) => x.bn === +blue)
+    : t ? d.songs.find((x) => norm(x.title) === t) || d.songs.find((x) => norm(x.title).startsWith(t)) || d.songs.find((x) => norm(x.title).includes(t)) : null;
+  return s ? { id: s.id, label: `${s.hn ? 'Hymn ' + s.hn : s.bn ? 'Blue ' + s.bn : 'Song'}: ${s.title}` } : null;
+}
+export const queueSong = (id) => { state.open = id; };
 export const resetSongs = () => { state.q = ''; state.open = null; state.scroll = 0; };
 const favs = () => getStore('songfav');
 const isFav = (id) => !!favs()[id];

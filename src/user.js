@@ -106,9 +106,9 @@ export function toggleRead(book, ch, on) {
   return next;
 }
 // Mark a whole list of chapters read (keeping dates already there) or clear them, in one save
-export function setReadMany(book, chs, on) {
-  const now = new Date().toISOString();
-  for (const ch of chs) { const k = `${book}.${ch}`; if (on) store.read[k] ||= now; else delete store.read[k]; }
+export function setReadMany(book, chs, on, at) {
+  const now = at || new Date().toISOString(); // `at`: a chosen date replaces the old one
+  for (const ch of chs) { const k = `${book}.${ch}`; if (on) { if (at) store.read[k] = now; else store.read[k] ||= now; } else delete store.read[k]; }
   save('read');
   readChanged();
   if (on) marked();
@@ -132,12 +132,12 @@ export function toggleLsRead(slug, n, on) {
   if (next) marked();
   return next;
 }
-export function setLsReadMany(slug, nums, on) {
-  const now = new Date().toISOString();
+export function setLsReadMany(slug, nums, on, at) {
+  const now = at || new Date().toISOString();
   let prog = false;
   for (const n of nums) {
     const k = `${slug}.${n}`;
-    if (on) store.lsread[k] ||= now;
+    if (on) { if (at) store.lsread[k] = now; else store.lsread[k] ||= now; }
     else { delete store.lsread[k]; if (store.lsprog[k]) { delete store.lsprog[k]; prog = true; } }
   }
   save('lsread');

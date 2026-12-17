@@ -4,10 +4,11 @@
 // never read or written. Topics, bookmarks and plans use the normal user.js functions, so backups keep working.
 import { getBooks, getBook } from './data.js';
 import { lsMap, lsBook, loadMessage, renderBlocks, lsShort, lsForChapter } from './ls.js';
-import { topicsList, createTopic, addToTopic, removeFromTopic, deleteTopic, getTopic, setBM, hasBM } from './user.js';
+import { topicsList, createTopic, addToTopic, removeFromTopic, deleteTopic, getTopic, setBM, hasBM, getStore, setReadMany, setLsReadMany } from './user.js';
 
 // Does this sound like a command (rather than a question)? Only then is the extra planning call made.
-export const looksLikeAction = (q) => /\b(topics?|themes?)\b[\s\S]*\b(make|create|add|put|save|start)\b|\b(make|create|add|put|save|start)\b[\s\S]*\b(topics?|themes?|bookmark)\b|\bbookmark\b|^\s*(please\s+)?(open|go to|take me to|navigate to|show me)\b[\s\S]*\b(chapter|message|life-?study|paragraph|[a-z]+\s+\d+)\b|\b(read|play|listen|start)\b[\s\S]*\b(aloud|audio|to me|for \d+|\d+:\d+)\b|\bread (?:aloud|to me)\b|\btimer\b/i.test(q);
+const POLITE = String.raw`^\s*(?:(?:hey|ok|okay|please|can you|could you|would you|will you|i want you to|i'd like you to|i would like you to|go ahead and|also)\s+)*`;
+export const looksLikeAction = (q) => new RegExp(String.raw`\b(topics?|themes?)\b[\s\S]*\b(make|create|add|put|save|start)\b|\b(make|create|add|put|save|start)\b[\s\S]*\b(topics?|themes?|bookmark)\b|\bbookmark\b|\btimer\b|\b(read|play|listen)\b[\s\S]*\b(aloud|audio|to me|for \d+|\d+:\d+)\b|\bread (?:aloud|to me)\b|\b(?:mark|unmark|check|tick|clear)\b[\s\S]*\b(read|off|tracker|chapter|message)\b|` + POLITE + String.raw`(open|go to|take me|navigate|switch to|show me|play|stop|pause|resume|set|change|turn|make|use|bring up|mark|unmark|clear|speed|slow|delete|remove|erase|rename|edit|write|add|save)\b`, 'i').test(q);
 
 // "12 minutes and 24 seconds", "12:24", "for 20 minutes", "an hour" -> milliseconds (the person's own words beat the AI's reading of them)
 export function durationOf(q) {
@@ -30,11 +31,44 @@ Action types (use only what the command asks for):
 {"do":"add_ls","topic":"Trinity","portions":[{"slug":"john","n":3,"p":5}]}  (Life-study portions taken from the MATERIAL: slug and message number n from the [L:slug/n] id, p = the paragraph number shown for that item; up to 8)
 {"do":"open_bible","ref":"John 6"}
 {"do":"open_ls","book":"Ezekiel","message":43,"paragraph":4}  (paragraph optional)
-{"do":"play","book":"Ezekiel","message":43,"paragraph":4}  (read aloud a Life-study message from a paragraph) or {"do":"play","ref":"John 3:16"} (read aloud a Bible chapter from a verse); the app adds the length of time from the person's own words
-{"do":"bookmark","ref":"John 3:16"}
+{"do":"play","book":"Ezekiel","message":43,"paragraph":4}  (read aloud a Life-study message from a paragraph) or {"do":"play","ref":"Exodus 12","from_verse":1,"count":7} (read aloud a Bible chapter; optional from_verse and either count of verses or to_verse; with no limit the whole chapter plays; "from where I am" means the verse the person was last near); the app adds a length of time from the person's own words
+{"do":"bookmark","ref":"John 3:16"}  and  {"do":"remove_bookmark","ref":"John 3:16"}
+{"do":"mark_read","what":"bible","book":"John","chapters":"4"}  (chapters: "4", "1-5", "1,3,5" or "all"; add "date":"YYYY-MM-DD" only if the person gave a date; today is given below)  or {"do":"mark_read","what":"ls","book":"John","messages":"1-3"}; {"do":"unmark_read", ...same fields...}
+{"do":"stop_audio"}  {"do":"pause_audio"}  {"do":"resume_audio"}  {"do":"set_speed","value":1.25}  (0.5 to 2)  {"do":"set_timer","seconds":600}
+{"do":"set_setting","key":"theme","value":"night"} (theme: auto, paper, sepia, mist, dusk, night, bright, bright-dark) or {"do":"set_setting","key":"fs","value":22} (text size 15 to 30; use the current size given below for "bigger" or "smaller") or {"do":"set_setting","key":"font","value":"sans"} (font: garamond, literata, newyork, sans)
+{"do":"open_tab","tab":"tracker"}  (tab: bible, lifestudy, tracker, plans, topics, bookmarks, hymns, search, settings)
+{"do":"open_song","hymn":123} or {"do":"open_song","blue":45} or {"do":"open_song","title":"O Lord, I love You"}
+{"do":"unsupported","what":"deleting a topic"}  (anything asked that is not listed above, and anything touching notes, prayers or Together)
 If the command is really a question, or nothing above fits, return {"say":"","actions":[]}.`;
 
 const norm = (s) => String(s).toLowerCase().replace(/[^a-z0-9]/g, '');
+const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+const TABS = { bible: 'books', books: 'books', lifestudy: 'study', study: 'study', tracker: 'reading', reading: 'reading', plans: 'plans', plan: 'plans', topics: 'topics', topic: 'topics', bookmarks: 'bookmarks', bookmark: 'bookmarks', hymns: 'songs', songs: 'songs', hymn: 'songs', search: 'search', settings: 'settings', read: 'read' };
+function bookByName(name) {
+  const n = norm(name);
+  const bs = getBooks();
+  return bs.find((b) => norm(b.name) === n || norm(b.id) === n) || (n.length >= 3 ? bs.find((b) => norm(b.name).startsWith(n)) : null) || null;
+}
+// "4", "1-5", "1,3,5", "all" -> sorted numbers kept by ok()
+function pick(spec, all, ok) {
+  const t = String(spec ?? 'all').trim().toLowerCase();
+  if (t === 'all' || t === '') return all.filter(ok);
+  const out = new Set();
+  for (const part of t.split(/[,;]|\band\b/)) {
+    const m = /(\d+)\s*(?:-|–|to|through)\s*(\d+)/.exec(part) || /(\d+)/.exec(part);
+    if (!m) continue;
+    const a = +m[1], b = m[2] ? +m[2] : a;
+    for (let i = Math.min(a, b); i <= Math.max(a, b) && i < 3000; i++) if (ok(i)) out.add(i);
+  }
+  return [...out].sort((x, y) => x - y);
+}
+const span = (nums) => (nums.length > 1 && nums.at(-1) - nums[0] + 1 === nums.length ? `${nums[0]}–${nums.at(-1)}` : nums.join(', '));
+function isoOf(d) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(d || ''));
+  if (!m) return undefined;
+  const t = new Date(+m[1], +m[2] - 1, +m[3], 12);
+  return t > new Date() ? undefined : t.toISOString();
+}
 
 // ---- Life-study paragraph -> word range (same word numbering as the reader, so topics open at the right words) ----
 export async function lsParagraph(slug, n, p) {
@@ -139,9 +173,20 @@ export async function runActions(plan, dep, hooks) {
       } else if (a.do === 'open_bible' || (a.do === 'play' && a.ref)) {
         const m = dep.mentioned(String(a.ref || ''))[0];
         if (!m || !rows.some((x) => x.bid === m.book && x.c === m.ch)) { note(`I couldn’t find “${a.ref}” in the Bible.`); continue; }
-        const label = `${getBook(m.book).name} ${m.ch}${m.v1 ? ':' + m.v1 : ''}`;
-        if (a.do === 'open_bible') { buttons.push({ label: `Open ${label}`, run: () => hooks.openBible(m.book, m.ch, m.v1 || undefined) }); }
-        else { const ms = dep.duration; buttons.push({ label: `▶ Read ${label} aloud${ms ? ' · ' + clock(ms) : ''}`, run: () => hooks.playBible(m.book, m.ch, m.v1 || 1, ms) }); note(`Ready to read ${label} aloud${ms ? ` with a ${clock(ms)} timer` : ''}.`); }
+        if (a.do === 'open_bible') { buttons.push({ label: `Open ${getBook(m.book).name} ${m.ch}${m.v1 ? ':' + m.v1 : ''}`, run: () => hooks.openBible(m.book, m.ch, m.v1 || undefined) }); }
+        else {
+          // verse limits: from_verse (or the verse in the reference) plus a count or an end verse; no limit = the whole chapter
+          const last = Math.max(...rows.filter((x) => x.bid === m.book && x.c === m.ch).map((x) => x.v));
+          const from = Math.min(last, Math.max(1, +a.from_verse || m.v1 || 1));
+          let to = null;
+          if (+a.to_verse) to = +a.to_verse; else if (+a.count) to = from + Math.floor(+a.count) - 1; else if (m.v2 && m.v2 > from) to = m.v2;
+          if (to != null) to = Math.min(last, Math.max(from, to));
+          const ranged = to != null && !(from === 1 && to === last);
+          const what = `${getBook(m.book).name} ${m.ch}${ranged ? `:${from}${to > from ? '–' + to : ''}` : from > 1 ? ` from verse ${from}` : ''}`;
+          const ms = dep.duration;
+          buttons.push({ label: `▶ Read ${what} aloud${ms ? ' · ' + clock(ms) : ''}`, run: () => hooks.playBible(m.book, m.ch, from, ms, ranged ? to : null) });
+          note(`Ready: ${what}${ms ? `, with a ${clock(ms)} timer` : ''}. One tap opens it and starts reading.`);
+        }
       } else if (a.do === 'open_ls' || a.do === 'play') {
         const b = await findLsBook(a.book || '');
         const n = +a.message;
@@ -167,6 +212,66 @@ export async function runActions(plan, dep, hooks) {
         const label = `${lsShort(b.title)} message ${n}${ptxt}`;
         if (a.do === 'open_ls') buttons.push({ label: `Open ${label}`, run: () => hooks.openLs(b.slug, n) });
         else { const ms = dep.duration; buttons.push({ label: `▶ Read ${label} aloud${ms ? ' · ' + clock(ms) : ''}`, run: () => hooks.playLs(b.slug, n, sent, ms) }); note(`Ready to read ${label} aloud${ms ? ` with a ${clock(ms)} timer` : ''}.`); }
+      }
+      else if (a.do === 'remove_bookmark') {
+        for (const m of dep.mentioned(String(a.ref || ''))) {
+          if (m.v1 == null) continue;
+          if (!hasBM(m.book, m.ch, m.v1)) { note(`${linkV(m.book, m.ch, m.v1)} was not bookmarked.`); continue; }
+          setBM(m.book, m.ch, m.v1, false);
+          undo.push(() => setBM(m.book, m.ch, m.v1, true));
+          note(`Removed the bookmark on ${linkV(m.book, m.ch, m.v1)}.`);
+        }
+      } else if (a.do === 'mark_read' || a.do === 'unmark_read') {
+        const on = a.do === 'mark_read';
+        const at = isoOf(a.date);
+        const jobs = []; // [label, keys:[...], apply(on, at), snapshot()]
+        if (a.what === 'ls') {
+          const b = await findLsBook(a.book || '');
+          if (!b) { note(`I couldn’t find a Life-study of ${a.book || '?'}.`); continue; }
+          const nums = pick(a.messages, b.nums, (x) => b.nums.includes(x));
+          const lr = getStore('lsread');
+          jobs.push({ label: `${lsShort(b.title)} message${nums.length > 1 ? 's ' + span(nums) : ' ' + nums[0]}`, n: nums.length, prev: nums.map((x) => [x, lr[`${b.slug}.${x}`] || null]), set: (list, o, d) => setLsReadMany(b.slug, list, o, d), items: nums });
+        } else {
+          const bk = bookByName(a.book || '');
+          if (!bk) { note(`I couldn’t find the book “${a.book || '?'}”.`); continue; }
+          const chs = pick(a.chapters, Array.from({ length: bk.chapters }, (_, i) => i + 1), (x) => x >= 1 && x <= bk.chapters);
+          const rd = getStore('read');
+          jobs.push({ label: `${bk.name} ${chs.length === bk.chapters && chs.length > 1 ? '(whole book)' : chs.length > 1 ? 'chapters ' + span(chs) : 'chapter ' + chs[0]}`, n: chs.length, prev: chs.map((x) => [x, rd[`${bk.id}.${x}`] || null]), set: (list, o, d) => setReadMany(bk.id, list, o, d), items: chs });
+        }
+        for (const j of jobs) {
+          if (!j.items.length) { note('Nothing matched that range.'); continue; }
+          const doIt = () => {
+            j.set(j.items, on, on ? at : undefined);
+            undo.push(() => { for (const [x, d] of j.prev) j.set([x], !!d, d || undefined); });
+          };
+          if (!on && j.n > 1) {
+            note(`This will clear the read dates for ${j.n} items (${j.label}). Tap Confirm to go ahead.`);
+            buttons.push({ label: `Confirm: clear ${j.n}`, once: true, run: () => { doIt(); note(`Cleared ${j.label}.`); } });
+          } else { doIt(); note(`${on ? 'Marked' : 'Unmarked'} ${j.label} as read${on ? '' : ' (cleared)'}${on && at ? ' on ' + a.date : on ? ' today' : ''}.`); }
+        }
+      } else if (a.do === 'stop_audio') { hooks.audio.stop(); note('Stopped the audio.'); }
+      else if (a.do === 'pause_audio') { hooks.audio.pause(); note('Paused the audio.'); }
+      else if (a.do === 'resume_audio') { if (hooks.audio.resume()) note('Resumed the audio.'); else note('Nothing is paused right now. Ask me to read something aloud.'); }
+      else if (a.do === 'set_speed') {
+        const v = Math.min(2, Math.max(0.5, +a.value || 1)); const prev = hooks.audio.setRate(v);
+        undo.push(() => hooks.audio.setRate(prev)); note(`Set the reading speed to ${v}×.`);
+      } else if (a.do === 'set_timer') {
+        const ms = Math.round((+a.seconds || 0) * 1000) || dep.duration;
+        if (ms && hooks.audio.setTimer(ms)) note(`Set the audio timer to ${clock(ms)}.`); else note(ms ? 'The timer works while audio is playing. Start reading something aloud first, or ask me to read it with a timer.' : 'How long should the timer be?');
+      } else if (a.do === 'set_setting') {
+        const r = hooks.setSetting(String(a.key), a.value);
+        if (!r) { note(`I can’t set ${a.key} to “${a.value}”.`); continue; }
+        undo.push(() => hooks.setSetting(String(a.key), r.prev)); note(`Changed ${r.label} to ${r.shown}.`);
+      } else if (a.do === 'open_tab') {
+        const id = TABS[norm(a.tab || '')];
+        if (!id) { note(`There’s no “${a.tab}” tab I can open. Notes and Prayers stay private and are never opened from Chat.`); continue; }
+        buttons.push({ label: `Open ${a.tab}`, run: () => hooks.goTab(id) });
+      } else if (a.do === 'open_song') {
+        const sg = await hooks.findSong({ hymn: a.hymn, blue: a.blue, title: a.title });
+        if (!sg) { note('I couldn’t find that hymn or song.'); continue; }
+        buttons.push({ label: `Open ${sg.label}`, run: () => hooks.openSong(sg.id) });
+      } else if (a.do === 'unsupported' || a.do) {
+        note(`I can’t do that from Chat yet${a.what ? ' (' + esc(String(a.what)) + ')' : ''}. ${/note|prayer/i.test(a.what || '') ? 'Notes and prayers are never touched by Chat.' : 'I can add to topics, bookmark, mark things read, open passages, hymns and tabs, change the look, and read aloud.'}`);
       }
     } catch (e) { /* one bad action never stops the others */ }
   }

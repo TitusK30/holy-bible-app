@@ -15,7 +15,7 @@ import {
   fnKey, getFnHL, setFnHL, xnotesList, getXNote, addXNote, editXNote, deleteXNote, restoreXNote, xnotesFor,
 } from './user.js';
 import {
-  initViews, renderPlans, resetPlansView, newPlanForGroup, renderSettings as renderSettingsView, resetSettingsView,
+  initViews, THEMES, renderPlans, resetPlansView, newPlanForGroup, renderSettings as renderSettingsView, resetSettingsView,
   nextInPlan, unitText, openUnit, FONTS, plansEditing, plansDoneSubmit, showPlanDetail, showPlanEdit,
 } from './views.js';
 import { SECTIONS, sectionOf, verseOfTheDay } from './meta.js';
@@ -26,7 +26,7 @@ import { partLabel, getPlan, listenStops } from './plans.js';
 import { streakChips } from './streak.js';
 import { startTogether } from './together.js';
 import { swipeToDelete } from './swipe.js';
-import { renderSongs, resetSongs } from './songs.js';
+import { renderSongs, resetSongs, findSong, queueSong } from './songs.js';
 import './songs.css';
 import './chat.css';
 import { initChat, renderChat, chatEnabled, reloadChatCfg } from './chat.js';
@@ -2374,14 +2374,34 @@ onRestore(() => {
 });
 initChat({
   act: {
+    snapshot: () => ({ theme: settings.theme, textSize: settings.fs, font: settings.font, speed: settings.rate || 1 }),
+    goTab: (id) => { closePeek(true); goPage(id); },
+    findSong, openSong: (id) => { closePeek(true); goPage('songs'); queueSong(id); },
+    setSetting: (k, v) => {
+      const prev = settings[k];
+      if (k === 'theme') { if (!THEMES.some((t) => t[0] === v)) return null; settings.theme = v; }
+      else if (k === 'fs') { const n = Math.min(30, Math.max(15, Math.round(+v))); if (!n) return null; settings.fs = n; }
+      else if (k === 'font') { if (!FONTS.some((f) => f[0] === v)) return null; settings.font = v; }
+      else return null;
+      saveSettings(); applySettings();
+      return { prev, label: { theme: 'the theme', fs: 'the text size', font: 'the font' }[k], shown: k === 'theme' ? THEMES.find((t) => t[0] === v)[1] : k === 'font' ? FONTS.find((f) => f[0] === v)[1] : String(settings.fs) };
+    },
+    audio: {
+      stop: () => plStop(),
+      pause: () => { if (pl.playing) { pl.playing = false; pl.token++; synth?.cancel(); plPaint(); } },
+      resume: () => { if (pl.on && !pl.playing) { pl.playing = true; speakCurrent(); return true; } return false; },
+      setRate: (x) => { const prev = settings.rate || 1; settings.rate = x; saveSettings(); if (pl.playing) speakCurrent(); return prev; },
+      setTimer: (ms) => { if (!pl.on) return false; pl.sleepMin = Math.max(1, Math.round(ms / 60000)); sleepSet({ at: Date.now() + ms, exact: true }); return true; },
+    },
     openBible: async (book, ch, v) => { closePeek(true); closeDrawer(); for (const p of allPanels()) closePanel(p); await show(book, ch, v); },
     openLs: async (slug, n) => { closePeek(true); closeDrawer(); await openMessage(slug, n); },
-    playBible: async (book, ch, v, ms) => {
+    playBible: async (book, ch, v, ms, to) => {
       if (!synth) { toast('Read aloud is not available on this device'); return; }
       closePeek(true); closeDrawer(); for (const p of allPanels()) closePanel(p);
       await show(book, ch, v > 1 ? v : undefined);
       pl.ps = null; pl.seg = null; pl.on = true; pl.mode = 'bible'; pl.book = book; pl.ch = ch; pl.v = v || 1; pl.range = null;
-      pl.left = ms ? 'inf' : settings.chapters || 1;
+      pl.left = to ? 'range' : ms ? 'inf' : settings.chapters || 1;
+      if (to) pl.range = { fb: book, fc: ch, fv: v || 1, tb: book, tc: ch, tv: to };
       plOpen();
       if (ms) { pl.sleepMin = Math.max(1, Math.round(ms / 60000)); sleepSet({ at: Date.now() + ms, exact: true }); }
     },

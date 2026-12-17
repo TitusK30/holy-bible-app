@@ -611,7 +611,7 @@ function cardEl(m) {
   if (c.verses || c.portions) box.append(h('div', 'chat-card-h', `${c.undone ? 'Undone. ' : ''}${[c.verses && `${c.verses} verse${c.verses > 1 ? 's' : ''}`, c.portions && `${c.portions} Life-study portion${c.portions > 1 ? 's' : ''}`].filter(Boolean).join(' and ')} ${c.undone ? 'removed' : 'added'}`));
   for (const l of c.lines) box.append(h('div', 'chat-card-l', l));
   const row = h('div', 'chat-card-b');
-  for (const b of c.buttons) { const x = h('button', 'pill solid', esc(b.label)); x.onclick = async () => { x.disabled = true; try { await b.run(); } catch { /* shown by the app */ } x.disabled = false; }; row.append(x); }
+  for (const b of c.buttons) { const x = h('button', 'pill solid', esc(b.label)); x.onclick = async () => { x.disabled = true; try { await b.run(); } catch { /* shown by the app */ } x.disabled = false; if (b.once) { c.buttons = c.buttons.filter((y) => y !== b); paint(m); } }; row.append(x); }
   if (c.undo.length && !c.undone) { const u = h('button', 'pill', 'Undo'); u.onclick = () => { [...c.undo].reverse().forEach((f) => { try { f(); } catch { /* */ } }); c.undone = true; paint(m); }; row.append(u); }
   if (row.children.length) box.append(row);
   return box;
@@ -702,15 +702,15 @@ async function send() {
     if (cfg.cats.act !== false && looksLikeAction(q)) {
       let plan = null;
       try {
-        const raw = await complete(ACTION_SYSTEM, `${hereLine()}MATERIAL:\n${asMaterial(am.src)}\n\nCOMMAND: ${q}`, ac.signal, 1500);
+        const raw = await complete(ACTION_SYSTEM, `${hereLine()}Today is ${new Date().toISOString().slice(0, 10)}. Current settings: ${JSON.stringify(ctx.act.snapshot())}.\n\nMATERIAL:\n${asMaterial(am.src)}\n\nCOMMAND: ${q}`, ac.signal, 1500);
         plan = JSON.parse(raw.slice(raw.indexOf('{'), raw.lastIndexOf('}') + 1));
       } catch (e) { if (e.name === 'AbortError') throw e; }
       if (plan?.actions?.length) {
         const res = await runActions(plan, { mentioned: (t) => mentioned(t, null), rows: () => biblePlain(ctx), duration: durationOf(q) }, ctx.act);
         if (res.lines.length || res.buttons.length) {
           am.card = res; am.text = String(plan.say || '').trim() || 'Done.';
-          const only = plan.actions.length === 1 && res.buttons.length === 1 && !res.buttons[0].label.startsWith('▶');
-          if (only) { am.text = 'Opening it now.'; setTimeout(() => res.buttons[0].run(), 350); }
+          const only = res.buttons.length === 1 && !res.buttons[0].once && !res.buttons[0].label.startsWith('▶') && res.undo.length === 0 && plan.actions.length === 1;
+          if (only) { am.text = 'Opening it now.';  setTimeout(() => res.buttons[0].run(), 350); }
           busy = null; sendBtn.classList.remove('stop'); sendBtn.setAttribute('aria-label', 'Send');
           paint(am); scrollEnd();
           return;
