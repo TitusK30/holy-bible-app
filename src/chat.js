@@ -133,7 +133,11 @@ function mentioned(q, here) {
     }
     if (b) out.push({ book: b.id, ch: +m[1], v1: m[2] ? +m[2] : null, v2: m[3] ? +m[3] : m[2] ? +m[2] : null });
   }
-  if (!out.length && here && /\b(this|current|present)\s+(chapter|passage|page)\b/i.test(q)) out.push({ book: here.book, ch: here.ch, v1: null, v2: null });
+  if (!out.length && here?.book) {
+    const vm = /\b(?:verses?|vv?\.)\s*(\d{1,3})(?:\s*[-–]\s*(\d{1,3}))?/i.exec(q);
+    if (vm) out.push({ book: here.book, ch: here.ch, v1: +vm[1], v2: vm[2] ? +vm[2] : +vm[1] });
+    else if (/\b(this|current|present|that)\s+(chapter|passage|page|portion|section)\b/i.test(q)) out.push({ book: here.book, ch: here.ch, v1: null, v2: null });
+  }
   return out.filter((r) => { const b = getBook(r.book); return r.ch >= 1 && (!b.chapters || r.ch <= b.chapters); });
 }
 // Book names typed in the question ("the Word in John") narrow the search to those books instead of being word terms.
@@ -232,6 +236,7 @@ const RETRIEVE = {
     if (!m) return [];
     const cand = new Map(); // "slug/n" -> score
     const add = (slug, n, s) => { const k = slug + '/' + n; cand.set(k, Math.max(cand.get(k) || 0, s)); };
+    if (st.pinLs) add(st.pinLs.slug, st.pinLs.n, 1000);
     const bb = getBooks();
     const only = st.books.length ? m.books.filter((b) => st.books.includes(bb[b.first]?.id)) : [];
     if (only.length) { for (const b of only) for (const n of b.nums.slice(0, 1)) add(b.slug, n, 0.5); }
@@ -259,7 +264,7 @@ const RETRIEVE = {
       doneCh.add(bk + ch);
       for (const x of (await lsForChapter(bk, ch)).slice(0, 3)) add(x.slug, x.n, st.refs.length ? 50 : 1);
     }
-    const msgs = [...cand.entries()].sort((a, b) => b[1] - a[1]).slice(0, 10);
+    const msgs = st.pinLs ? [[st.pinLs.slug + '/' + st.pinLs.n]] : [...cand.entries()].sort((a, b) => b[1] - a[1]).slice(0, 10);
     const paras = [];
     for (const [k] of msgs) {
       const [slug, n] = k.split('/');
@@ -279,7 +284,7 @@ const RETRIEVE = {
       chosen = chosen.slice(0, 9);
       for (const x of ranked) { if (chosen.length >= 12) break; if (!chosen.includes(x)) chosen.push(x); }
     }
-    if (!chosen.length) chosen = paras.filter((x) => x.i < 2).slice(0, 4);
+    if (!chosen.length) chosen = paras.filter((x) => (st.pinLs ? x.slug === st.pinLs.slug && x.n === st.pinLs.n && x.i < 8 : x.i < 2)).slice(0, st.pinLs ? 8 : 4);
     for (const [k] of msgs.slice(0, 4)) { // every top message gets at least its opening paragraph in
       const [sl, n] = k.split('/');
       if (!chosen.some((x) => x.slug === sl && x.n === +n)) { const f = paras.find((x) => x.slug === sl && x.n === +n); if (f) chosen.push(f); }
@@ -354,8 +359,13 @@ async function gather(ctx, q, history, signal) {
   const bh = bookHints(q);
   let terms = termsOf(bh.rest);
   if (terms.length < 2) { const prev = [...history].reverse().find((x) => x.role === 'user'); if (prev) terms = [...new Set([...terms, ...termsOf(prev.text)])].slice(0, 8); }
-  const st = { refs: mentioned(q, ctx.currentPos()), books: bh.ids, hitVerses: [], proposed: [], kind: '' };
+  const here = ctx.here();
+  const st = { refs: mentioned(q, here.ls ? null : here), here, books: bh.ids, hitVerses: [], proposed: [], kind: '' };
   let note = '';
+  const vague = !st.refs.length && !bh.ids.length && terms.length <= 1 && /\b(this|it|that|here|verse|passage|mean|explain|these)\b/i.test(q);
+  if (vague && !here.ls) st.refs.push({ book: here.book, ch: here.ch, v1: null, v2: null });
+  if (vague && here.ls) st.pinLs = here.ls;
+  if (here.ls && /\b(this|that)\s+(message|chapter|study|lesson)\b/i.test(q)) st.pinLs = here.ls;
   const counting = /\b(how many|number of|count)\b/i.test(q) && st.refs.length;
   if (!counting) {
     try {
@@ -525,6 +535,11 @@ function emptyState() {
   return e;
 }
 const scrollEnd = () => { body.scrollTop = body.scrollHeight; };
+function hereLine() {
+  const h0 = ctx.here();
+  const bits = h0.ls ? [`the Life-study message ${h0.ls.slug} ${h0.ls.n}`] : [`${getBook(h0.book).name} chapter ${h0.ch}${h0.v ? `, near verse ${h0.v}` : ''}`];
+  return `(The person was last reading ${bits[0]}. "This", "here" and "the chapter" refer to that unless they name something else.)\n\n`;
+}
 async function send() {
   if (busy) { busy.abort(); return; }
   const q = input.value.trim();
@@ -541,7 +556,7 @@ async function send() {
     am.src = await gather(ctx, q, hist, ac.signal);
     am.note = am.src.note;
     if (ac.signal.aborted) throw new DOMException('x', 'AbortError');
-    const msgs = [...hist.map((m) => ({ role: m.role, content: m.text })), { role: 'user', content: `MATERIAL:\n${asMaterial(am.src)}\n\nQUESTION: ${q}` }];
+    const msgs = [...hist.map((m) => ({ role: m.role, content: m.text })), { role: 'user', content: `${hereLine()}MATERIAL:\n${asMaterial(am.src)}\n\nQUESTION: ${q}` }];
     // the API wants the turns to alternate, starting with the person
     const fixed = [];
     for (const m of msgs) { if (fixed.length && fixed[fixed.length - 1].role === m.role) fixed[fixed.length - 1].content += '\n\n' + m.content; else fixed.push(m); }

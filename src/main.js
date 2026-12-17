@@ -2288,8 +2288,10 @@ function instantOpen(p, open) {
   swapPanels(p);
   if (was) setTimeout(() => p.classList.remove('instant'), 60);
 }
+let chatFrom = 'read';
 function goPage(id) {
   const pg = PAGES.find((x) => x.id === id);
+  if (id === 'chat') chatFrom = currentPage();
   hideOverPill();
   if (id === currentPage()) { closeDrawer(); return; }
   closeDrawer();
@@ -2371,6 +2373,8 @@ onRestore(() => {
   reloadChatCfg();
 });
 initChat({
+  // what the person was looking at when they opened Chat: the Life-study message, or the Bible chapter (and the verse near the top)
+  here: () => (chatFrom === 'lsmsg' && lsCur ? { ls: { slug: lsCur.slug, n: lsCur.n } } : { book: pos.book, ch: pos.ch, v: pos.rv || 0 }),
   xrefClick: (e) => fnLinkClick(e),
   peekContext: async (b, c) => { const x = await loadContext(b, String(c)); if (x) openContext(b, c, x); },
   settings, currentPos: () => ({ book: pos.book, ch: pos.ch }), loadAll: () => loadAll(), currentBook: () => pos.book, goPage: (id) => goPage(id), openPeek: (c, f) => openPeek(c, f), closePeek: () => closePeek(true),
