@@ -577,7 +577,7 @@ let ctx, panel, body, input, sendBtn, conv = [], busy = null, curId = null, curS
 // ---------- Past sessions (text only, on this device, in the backup) ----------
 const MAX_SESSIONS = 50, MAX_BYTES = 1000000;
 const slimSrc = (m) => {
-  const ids = new Set([...String(m.text || '').matchAll(/\[([VFLC]:[^\]]+)\]/g)].flatMap((x) => x[1].split(/[,;\s]+/)));
+  const ids = new Set([...String(m.text || '').matchAll(/\[([A-Z]:[^\]]+)\]/g)].flatMap((x) => x[1].split(/[,;\s]+/)));
   return (m.src || []).filter((x) => ids.has(x.id)).map((x) => ({ id: x.id, kind: x.kind, book: x.book, ch: x.ch, v: x.v, slug: x.slug, n: x.n, label: x.label, title: x.title, text: clip(x.text || '', 400) }));
 };
 function saveSession() {
@@ -628,13 +628,13 @@ function format(text, src) {
     const s = byId.get(id);
     return s ? `<button class="chat-cite" data-id="${esc(id)}">${esc(s.kind === 'L' ? s.label.replace(/ · Message /, ' · msg ') : s.kind === 'C' ? `${getBook(s.book).name} ${s.ch} overview` : s.label)}</button>` : '';
   };
-  const CITE = /\[((?:[VFLC]:[^\],\s]+[,;\s]*)+)\]/g;
+  const CITE = /\[([A-Z]:[^\]]*)\]/g;
   const inline = (t) => {
     // plain Bible references the AI writes ("Eph. 4:3") become the same tappable links as in the Bible tab; chips are added after
     const e = esc(t).replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>');
     let out = '', at = 0;
     for (const m of e.matchAll(CITE)) {
-      out += linkRefs(e.slice(at, m.index), ctx.currentPos().book) + m[1].split(/[,;\s]+/).filter(Boolean).map(chip).join(' ');
+      out += linkRefs(e.slice(at, m.index), ctx.currentPos().book) + m[1].split(/[,;\s]+/).filter((x) => /^[A-Z]:/.test(x)).map(chip).join(' ');
       at = m.index + m[0].length;
     }
     return out + linkRefs(e.slice(at), ctx.currentPos().book);
@@ -665,6 +665,7 @@ function openCite(s) {
   if (s.kind === 'V') ctx.peekVerse(s.book, s.ch, s.v);
   else if (s.kind === 'C') ctx.peekContext(s.book, s.ch);
   else if (s.kind === 'L') ctx.peekMessage(s.slug, s.n);
+  else if (s.kind === 'S' || s.kind === 'O') ctx.openPeek(h('div', 'peek-verses', `<div class="peek-kicker">${esc(s.label)}</div><p class="peek-verse">${esc(s.text).replace(/\n/g, '<br>')}</p>`), h('div', 'peek-foot'));
   else {
     const box = h('div', 'peek-verses');
     box.append(h('div', 'peek-kicker', esc(s.label)), h('p', 'peek-verse', esc(s.text)));
@@ -758,7 +759,7 @@ async function send() {
   if (!q || !getKey()) { if (!getKey()) { conv.length || paint(); } return; }
   input.value = ''; autosize();
   // Memory that stays cheap on the free limit: the last 3 exchanges; older answers shortened, citations and follow-up lines dropped
-  const hist = conv.filter((m) => !m.err && m.text).slice(-6).map((m) => ({ role: m.role, text: m.role === 'user' ? m.text : clip(splitFollow(m.text).body.replace(/\s*\[(?:[VFLC]:[^\]]+)\]/g, '').trim(), 700) }));
+  const hist = conv.filter((m) => !m.err && m.text).slice(-6).map((m) => ({ role: m.role, text: m.role === 'user' ? m.text : clip(splitFollow(m.text).body.replace(/\s*\[(?:[A-Z]:[^\]]+)\]/g, '').trim(), 700) }));
   const um = { role: 'user', text: q }, am = { role: 'assistant', text: '', src: [], q, id: 'a' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5) };
   conv.push(um, am);
   $('.chat-empty', body)?.remove();
@@ -800,7 +801,7 @@ async function send() {
     while (fixed.length && fixed[0].role !== 'user') fixed.shift();
     for await (const t of stream(fixed, ac.signal)) { am.text += t; paint(am); scrollEnd(); }
     // Safety net: if the AI still brushed the question off, show the verses the app found instead.
-    if (am.text && /\b(cannot|can't|can not|unable to) (answer|provide|find)|does not (contain|include|have)|not (contain|include) (any )?information/i.test(splitFollow(am.text).body) && !/\[[VFL]:/.test(am.text)) {
+    if (am.text && /\b(cannot|can't|can not|unable to) (answer|provide|find)|does not (contain|include|have)|not (contain|include) (any )?information/i.test(splitFollow(am.text).body) && !/\[[VFLCSO]:/.test(am.text)) {
       const vs = (am.src || []).filter((x) => x.kind === 'V').slice(0, 6);
       if (vs.length) {
         const fu = splitFollow(am.text).qs;

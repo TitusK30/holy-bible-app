@@ -23,5 +23,9 @@ export function splitFollow(text) {
   }
   return { body: text, qs: [] };
 }
-// Citation ids: tolerate lowercase / spaces inside the brackets, e.g. "[v: Jhn.1.1]".
-export const fixCites = (t) => t.replace(/\[\s*([VFLCvflc])\s*:\s*([^\]]*)\]/g, (_, k, ids) => `[${k.toUpperCase()}:${ids.trim().replace(/\s+/g, ',')}]`);
+// Citation ids: tolerate lowercase, stray spaces, several ids in one bracket with any number of commas ("[C:2Jn.1,,F:2Jn.1.1:2,,S:2Jn]"),
+// and a bracket still being typed at the end of a streaming answer.
+export const fixCites = (t) => t
+  .replace(/\s*\[[A-Za-z]{2,10}:[^\]\s][^\]]*\]/g, '')
+  .replace(/\[\s*([A-Za-z])\s*:\s*([^\]]*)\]/g, (_, k, ids) => `[${k.toUpperCase()}:${ids.trim().replace(/[\s,;]+(?=[A-Za-z]:)/g, ',').replace(/[\s;]+/g, ',').replace(/,{2,}/g, ',').replace(/^,|,$/g, '')}]`)
+  .replace(/\s*\[\s*[A-Za-z]?\s*:?[^\]\n]*$/, (m) => (/^\s*\[\s*[A-Za-z]\s*:/.test(m) || /^\s*\[\s*[A-Za-z]?\s*$/.test(m) ? '' : m));
