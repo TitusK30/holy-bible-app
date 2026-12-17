@@ -43,10 +43,10 @@ Isa.9.6 Isa.12.3 Isa.26.3 Isa.40.31 Isa.41.10 Isa.43.2 Isa.53.5 Isa.55.1 Isa.55.
 Lam.3.22 Lam.3.23 Ezk.36.26 Ezk.36.27 Dan.12.3 Hos.6.3 Hos.14.5 Joe.2.28 Mic.6.8 Hab.3.17 Hab.3.18 Zep.3.17 Zec.4.6 Mal.3.10 Mal.4.2`
   .replace('Joe.', 'Jol.').split(/\s+/);
 
+import { appDayOf } from './plans.js';
 export function verseOfTheDay(now = new Date()) {
-  // the "day" rolls over at 4 AM in America/Chicago
-  const shifted = new Date(now.getTime() - 4 * 3600 * 1000);
-  const ymd = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Chicago', year: 'numeric', month: '2-digit', day: '2-digit' }).format(shifted);
+  // the "day" rolls over at 3 AM on the phone's clock (same app day as streaks and plans)
+  const ymd = appDayOf(now);
   const day = Math.floor(Date.parse(ymd + 'T00:00:00Z') / 86400000);
   const [book, ch, v] = VOTD[((day * 37) % VOTD.length + VOTD.length) % VOTD.length].split('.');
   return { book, ch: +ch, v: +v, ymd };

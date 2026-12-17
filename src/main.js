@@ -2513,7 +2513,7 @@ function paintHeaderStreak() {
 }
 onReadChange(paintHeaderStreak);
 addEventListener('streak-changed', paintHeaderStreak);
-// a new streak day starts at 4 AM: repaint when the app comes back to the front, and once a minute while open
+// a new app day starts at 3 AM: repaint when the app comes back to the front, and once a minute while open
 document.addEventListener('visibilitychange', () => { if (!document.hidden) paintHeaderStreak(); });
 setInterval(() => { if (!document.hidden) paintHeaderStreak(); }, 60000);
 

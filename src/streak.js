@@ -8,18 +8,11 @@
 // - One missed day in any 7 is forgiven automatically (a "grace day"), so a single slip doesn't zero it out.
 // - Today never breaks the streak: until it's read it is "waiting". If missing today would break it
 //   (the grace day is already used, e.g. yesterday was missed), today is "at risk" and the flame turns to ice.
-import { plansList, planPortions, unitTime, ymd, addDays, dayDiff, getPlan, savePlan } from './plans.js';
+import { appDayOf, plansList, planPortions, unitTime, ymd, addDays, dayDiff, getPlan, savePlan } from './plans.js';
 import { getStore, saveStore } from './user.js';
 
-const DAY_START = 4; // hour a new streak day begins
-// The streak day ("YYYY-MM-DD") a moment belongs to: before 4 AM still counts as the previous day.
-export function streakDayOf(t = new Date()) {
-  if (t == null || t === '') return null; // unread: new Date(null) would be 1970 and look "read ahead"
-  const d = new Date(t);
-  if (isNaN(d)) return null;
-  if (d.getHours() < DAY_START) d.setDate(d.getDate() - 1);
-  return ymd(d);
-}
+// The streak day is the shared app day (starts at 3 AM, see plans.js).
+export const streakDayOf = (t = new Date()) => appDayOf(t);
 export const streakToday = () => streakDayOf(new Date());
 
 const st = () => getStore('streak'); // { pauses: [[from, to|null]] }
@@ -205,7 +198,7 @@ function streakSheet(s) {
   box.innerHTML = `
     <div class="sk-hero">${flameSvg(s.count, paused ? 'pause' : s.today)}<div><b>${s.count}</b><span>${dayWord(s.count)} in a row</span><em>${line}</em></div></div>
     ${s.longest > s.count ? `<p class="sk-best">Longest: ${s.longest} ${dayWord(s.longest)}</p>` : ''}
-    <div class="sk-how">Finish a plan’s reading or mark any chapter or Life-study message read. Days start at 4 AM. One missed day a week is forgiven.</div>`;
+    <div class="sk-how">Finish a plan’s reading or mark any chapter or Life-study message read. Days start at 3 AM. One missed day a week is forgiven.</div>`;
   const row = h('div', 'sk-pause', `<span><b>Pause my streak</b><small>For travel or a hard week.</small></span><button class="toggle${paused ? ' on' : ''}" aria-label="Pause my streak"></button>`);
   row.querySelector('.toggle').onclick = () => { setPaused(!isPaused()); computeStreak().then((n) => box.replaceWith(streakSheet(n))); };
   box.append(row);
@@ -231,7 +224,7 @@ function planStreakSheet(p, s) {
     <div class="sk-plan"></div>
     <div class="sk-hero">${flameSvg(s.count, paused ? 'pause' : s.today)}<div><b>${s.count}</b><span>${dayWord(s.count)} in a row</span><em>${line}</em></div></div>
     ${s.longest > s.count ? `<p class="sk-best">Longest: ${s.longest} ${dayWord(s.longest)}</p>` : ''}
-    <div class="sk-how">Finish this plan’s portion each day to keep it going. Catching up counts. Days start at 4 AM. Days with nothing scheduled don’t count against you, and one missed day a week is forgiven.</div>`;
+    <div class="sk-how">Finish this plan’s portion each day to keep it going. Catching up counts. Days start at 3 AM. Days with nothing scheduled don’t count against you, and one missed day a week is forgiven.</div>`;
   box.querySelector('.sk-plan').textContent = p.name;
   const row = h('div', 'sk-pause', `<span><b>Pause this plan’s streak</b><small>Your other streaks keep going.</small></span><button class="toggle${paused ? ' on' : ''}" aria-label="Pause this plan’s streak"></button>`);
   row.querySelector('.toggle').onclick = () => {

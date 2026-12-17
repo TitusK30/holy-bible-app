@@ -11,12 +11,23 @@ import { lsMap, lsBook, lsSec, secsOf, lsShort } from './ls.js';
 
 // ---------- Dates (local calendar days as "YYYY-MM-DD") ----------
 const pad = (n) => String(n).padStart(2, '0');
-export const ymd = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+export const DAY_START = 3; // hour the app's "day" begins (phone's local clock); before it still counts as yesterday
+const calDay = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+// The app day ("YYYY-MM-DD") a moment belongs to. null/'' -> null.
+export function appDayOf(t = new Date()) {
+  if (t == null || t === '') return null;
+  const d = new Date(t);
+  if (isNaN(d)) return null;
+  if (d.getHours() < DAY_START) d.setDate(d.getDate() - 1);
+  return calDay(d);
+}
+// No argument = today's app day. A Date you pass (a calendar date from addDays/dateOf) is formatted as is.
+export const ymd = (d) => (d === undefined ? appDayOf(new Date()) : calDay(d));
 export const dateOf = (s) => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
 export const addDays = (s, n) => { const d = dateOf(s); d.setDate(d.getDate() + n); return ymd(d); };
 export const dayDiff = (a, b) => Math.round((dateOf(b) - dateOf(a)) / 86400000);
 export const fmtDay = (s, opts = { weekday: 'short', month: 'short', day: 'numeric' }) => dateOf(s).toLocaleDateString(undefined, opts);
-const isoDay = (iso) => (iso ? ymd(new Date(iso)) : null);
+const isoDay = (iso) => (iso ? appDayOf(iso) : null);
 
 // ---------- Storage ----------
 const all = () => getStore('plans');

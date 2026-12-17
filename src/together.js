@@ -750,7 +750,7 @@ export function watchFriend(code, onUpdate) {
 }
 
 // The friends' streak: a day counts only when BOTH read (a plan's portion, a Bible chapter, or a Life-study
-// message; 4 AM day). Same forgiveness as the other streaks: one missed day in 7 is forgiven.
+// message; 3 AM day). Same forgiveness as the other streaks: one missed day in 7 is forgiven.
 // today: 'done' (both read) | 'due' (waiting on someone) | 'risk' (missing today would break it)
 export function friendStreak(f, today = streakToday()) {
   const a = friendMe(f), o = friendOther(f);
