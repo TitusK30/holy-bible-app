@@ -1666,3 +1666,14 @@ body:has(#player.ls) #pl-scrim { z-index: 44; }
 .tg-gl .tg-av { opacity: 0.45; }
 .tg-gl.read { color: var(--ink); }
 .tg-gl.read .tg-av { opacity: 1; box-shadow: 0 0 0 2.5px var(--bg), 0 0 0 4.5px var(--accent); }
+.topic-row { position: relative; }
+.topic-sw .tp-share { position: absolute; z-index: 2; right: 8px; top: 50%; transform: translateY(-50%); width: 44px; height: 44px; display: grid; place-items: center; color: var(--ink-3); border-radius: 50%; }
+.topic-sw .tp-share svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.topic-sw .tp-share:active { background: var(--accent-soft); color: var(--accent); }
+.topic-row .tt, .topic-row .tc { padding-right: 40px; }
+.tp-acts { display: flex; gap: 8px; margin: 4px 18px 10px; }
+.tp-acts:empty { display: none; }
+.tp-acts button { display: flex; align-items: center; gap: 7px; min-height: 40px; padding: 0 16px; border-radius: 20px; background: var(--accent-soft); color: var(--accent); font: 14.5px var(--ui); }
+.tp-acts button svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.tp-acts button:active { opacity: 0.6; }
+.topic-sw.open .tp-share { opacity: 0; pointer-events: none; }

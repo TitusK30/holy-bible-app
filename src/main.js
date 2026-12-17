@@ -3632,6 +3632,23 @@ function openTopicPicker(item, done) {
   requestAnimationFrame(() => wrap.classList.add('on'));
 }
 let topicOpen = null;
+// A topic as clean text: title, your own lesson line if you wrote one, then each saved item as "words" — source. Never notes or prayers.
+async function topicText(t) {
+  const out = [t.title];
+  if ((t.note || '').trim()) out.push(t.note.trim());
+  for (const it of t.items) {
+    let tx = '';
+    try {
+      if (it.type === 'v' && it.wa == null) { const d = await loadText(settings.source, it.book); tx = plainText(d.chapters[it.ch - 1]?.slice(it.v - 1, (it.v2 || it.v)).join(' ') || ''); }
+      else tx = plainText(it.text || '');
+    } catch { tx = plainText(it.text || ''); }
+    tx = tx.replace(/\s+/g, ' ').trim();
+    out.push(tx ? `“${tx}” — ${itemLabel(it)}` : itemLabel(it));
+  }
+  return out.join('\n\n');
+}
+const SHARE_SVG = '<svg viewBox="0 0 24 24"><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5M5 13v7h14v-7"/></svg>';
+const COPY_SVG = '<svg viewBox="0 0 24 24"><path d="M9 9h10v11H9zM15 9V5H5v11h4"/></svg>';
 async function renderTopics() {
   const list = $('#book-list');
   list.replaceChildren();
@@ -3655,7 +3672,10 @@ async function renderTopics() {
     const sw = h('div', 'topic-sw');
     const del = h('button', 'ts-del', '<svg viewBox="0 0 24 24"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12"/></svg>Delete');
     const b = h('button', 'topic-row', `<span class="tt">${esc(t.title)}</span><span class="tc">${parts.join(' · ') || 'Empty'}</span>`);
-    sw.append(del, b);
+    const shr = h('span', 'tp-share', SHARE_SVG);
+    shr.setAttribute('role', 'button'); shr.setAttribute('aria-label', 'Share topic');
+    shr.onclick = async (e) => { e.stopPropagation(); shareText(await topicText(t), 'Topic copied'); };
+    sw.append(del, b, shr);
     swipeToDelete(sw, b, () => { topicOpen = t.id; renderTopics(); });
     del.onclick = () => {
       sw.style.height = sw.offsetHeight + 'px';
@@ -3680,7 +3700,12 @@ async function renderTopicDetail(list, t) {
   note.oninput = fit;
   note.onchange = () => updateTopic(t.id, { note: note.value });
   note.onblur = () => updateTopic(t.id, { note: note.value });
-  list.append(back, title, note);
+  const acts = h('div', 'tp-acts');
+  const cp = h('button', '', COPY_SVG + 'Copy'), sh = h('button', '', SHARE_SVG + 'Share');
+  cp.onclick = async () => { try { await navigator.clipboard.writeText(await topicText(getTopic(t.id) || t)); toast('Topic copied'); } catch { toast('Could not copy'); } };
+  sh.onclick = async () => shareText(await topicText(getTopic(t.id) || t), 'Topic copied');
+  if (t.items.length) acts.append(cp, sh);
+  list.append(back, title, note, acts);
   requestAnimationFrame(fit);
   const wrap = h('div', 'topic-items');
   list.append(wrap);
