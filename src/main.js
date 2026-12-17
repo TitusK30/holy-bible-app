@@ -2373,6 +2373,7 @@ onRestore(() => {
   reloadChatCfg();
 });
 initChat({
+  toast,
   act: {
     snapshot: () => ({ theme: settings.theme, textSize: settings.fs, font: settings.font, speed: settings.rate || 1 }),
     goTab: (id) => { closePeek(true); goPage(id); },

@@ -573,7 +573,54 @@ async function* stream(messages, signal) {
 }
 
 // ---------- The screen ----------
-let ctx, panel, body, input, sendBtn, conv = [], busy = null;
+let ctx, panel, body, input, sendBtn, conv = [], busy = null, curId = null, curStart = null;
+// ---------- Past sessions (text only, on this device, in the backup) ----------
+const MAX_SESSIONS = 50, MAX_BYTES = 1000000;
+const slimSrc = (m) => {
+  const ids = new Set([...String(m.text || '').matchAll(/\[([VFLC]:[^\]]+)\]/g)].flatMap((x) => x[1].split(/[,;\s]+/)));
+  return (m.src || []).filter((x) => ids.has(x.id)).map((x) => ({ id: x.id, kind: x.kind, book: x.book, ch: x.ch, v: x.v, slug: x.slug, n: x.n, label: x.label, title: x.title, text: clip(x.text || '', 400) }));
+};
+function saveSession() {
+  const msgs = conv.filter((m) => !m.err || m.role === 'user').map((m) => (m.role === 'user' ? { role: 'user', text: m.text } : { role: 'assistant', text: m.text || '', q: m.q, id: m.id, note: m.note, src: slimSrc(m), card: m.card ? { lines: m.card.lines, verses: m.card.verses, portions: m.card.portions } : undefined }));
+  if (!msgs.some((m) => m.role === 'user')) return;
+  const all = getStore('chats');
+  if (!curId) { curId = 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5); curStart = new Date().toISOString(); }
+  const first = msgs.find((m) => m.role === 'user').text;
+  all[curId] = { id: curId, t: curStart, at: new Date().toISOString(), title: first.length > 60 ? first.slice(0, 58).trimEnd() + '…' : first, msgs };
+  const order = () => Object.values(all).sort((a, b) => (a.at < b.at ? 1 : -1));
+  let list = order();
+  while (list.length > MAX_SESSIONS || (list.length > 1 && JSON.stringify(all).length > MAX_BYTES)) { delete all[list.pop().id]; }
+  saveStore('chats');
+}
+function openSession(sv) {
+  if (busy) busy.abort();
+  curId = sv.id; curStart = sv.t;
+  // old action cards keep their text only: no buttons and no Undo, so a stale tap can't change newer data
+  conv = sv.msgs.map((m) => ({ ...m, card: m.card ? { ...m.card, buttons: [], undo: [] } : undefined }));
+  renderChat();
+}
+function newSession() { if (busy) busy.abort(); conv = []; curId = null; curStart = null; renderChat(); }
+const dateOf = (iso) => { const d = new Date(iso), n = new Date(); return d.toLocaleDateString(undefined, d.getFullYear() === n.getFullYear() ? { month: 'short', day: 'numeric' } : { month: 'short', day: 'numeric', year: 'numeric' }); };
+function pastRow() {
+  const all = getStore('chats');
+  const list = Object.values(all).sort((a, b) => (a.at < b.at ? 1 : -1));
+  if (!list.length) return null;
+  const row = h('div', 'chat-past');
+  for (const sv of list) {
+    const pill = h('div', 'chat-sess');
+    const open = h('button', 'chat-sess-t', `<span>${esc(sv.title)}</span><i>${esc(dateOf(sv.at))}</i>`);
+    open.onclick = () => openSession(sv);
+    const del = h('button', 'chat-sess-x', '×');
+    del.setAttribute('aria-label', 'Delete this chat');
+    del.onclick = () => {
+      const keep = JSON.parse(JSON.stringify(sv));
+      delete all[sv.id]; saveStore('chats'); pill.remove(); if (!row.children.length) row.remove();
+      ctx.toast('Chat deleted', { label: 'Undo', fn: () => { all[keep.id] = keep; saveStore('chats'); if (!conv.length) renderChat(); } });
+    };
+    pill.append(open, del); row.append(pill);
+  }
+  return row;
+}
 function format(text, src) {
   text = fixCites(splitFollow(text).body);
   const byId = new Map(src.map((s) => [s.id, s]));
@@ -694,6 +741,7 @@ function emptyState() {
       b.onclick = () => { input.value = `Study ${getBook(h0.book).name} ${h0.ch}`; send(); };
       e.append(b);
     }
+    const pr = pastRow(); if (pr) e.append(pr);
   }
   return e;
 }
@@ -728,7 +776,7 @@ async function send() {
         plan = JSON.parse(raw.slice(raw.indexOf('{'), raw.lastIndexOf('}') + 1));
         if (!Array.isArray(plan.actions)) plan.actions = [];
       } catch (e) { if (e.name === 'AbortError') throw e; plan = null; }
-      const finish = () => { busy = null; sendBtn.classList.remove('stop'); sendBtn.setAttribute('aria-label', 'Send'); paint(am); scrollEnd(); };
+      const finish = () => { busy = null; sendBtn.classList.remove('stop'); sendBtn.setAttribute('aria-label', 'Send'); paint(am); scrollEnd(); saveSession(); };
       if (plan?.actions.length) {
         const res = await runActions(plan, { mentioned: (t) => mentioned(t, null), rows: () => biblePlain(ctx), duration: durationOf(q) }, ctx.act);
         if (res.lines.length || res.buttons.length) {
@@ -767,6 +815,7 @@ async function send() {
   }
   busy = null; sendBtn.classList.remove('stop'); sendBtn.setAttribute('aria-label', 'Send');
   paint(am); scrollEnd();
+  saveSession();
 }
 const autosize = () => { input.style.height = 'auto'; input.style.height = Math.min(input.scrollHeight, 130) + 'px'; };
 export function renderChat() {
@@ -785,5 +834,5 @@ export function initChat(c) {
   body.addEventListener('click', (e) => { if (e.target.closest('a.xref')) ctx.xrefClick(e); const l = e.target.closest('.chat-lsl'); if (l) ctx.peekMessage(l.dataset.slug, +l.dataset.n); });
   input.addEventListener('input', autosize);
   input.addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); send(); } });
-  $('#chat-new').onclick = () => { if (busy) busy.abort(); conv = []; renderChat(); };
+  $('#chat-new').onclick = newSession;
 }
