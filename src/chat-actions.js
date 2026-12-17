@@ -2,14 +2,14 @@
 // verse / message / paragraph against its real data, drops what does not resolve, does the rest and shows a
 // result card with an Undo. Actions only CREATE or OPEN things; nothing is deleted, and notes and prayers are
 // never read or written. Topics, bookmarks and plans use the normal user.js functions, so backups keep working.
-import { getBooks, getBook } from './data.js';
+import { getBooks, getBook, loadFootnotes } from './data.js';
 import { lsMap, lsBook, loadMessage, renderBlocks, lsShort, lsForChapter } from './ls.js';
-import { createPlanAction, PLAN_PROMPT } from './chat-plan.js';
+import { createPlanAction, respreadPlanAction, PLAN_PROMPT, CATCHUP_PROMPT } from './chat-plan.js';
 import { topicsList, createTopic, addToTopic, removeFromTopic, deleteTopic, getTopic, setBM, hasBM, getStore, setReadMany, setLsReadMany } from './user.js';
 
 // Does this sound like a command (rather than a question)? Only then is the extra planning call made.
 const POLITE = String.raw`^\s*(?:(?:hey|ok|okay|please|can you|could you|would you|will you|i want you to|i'd like you to|i would like you to|go ahead and|also)\s+)*`;
-export const looksLikeAction = (q) => new RegExp(String.raw`\b(topics?|themes?)\b[\s\S]*\b(make|create|add|put|save|start)\b|\b(make|create|add|put|save|start)\b[\s\S]*\b(topics?|themes?|bookmark)\b|\bplans?\b[\s\S]*\b(make|create|build|set up|start|new)\b|\b(make|create|build|set up|start|new)\b[\s\S]*\bplans?\b|\bi (?:want|would like|'d like|wanna) to (?:read|finish|get through)\b|\bbookmark\b|\btimer\b|\b(read|play|listen)\b[\s\S]*\b(aloud|audio|to me|for \d+|\d+:\d+)\b|\bread (?:aloud|to me)\b|\b(?:mark|unmark|check|tick|clear)\b[\s\S]*\b(read|off|tracker|chapter|message)\b|` + POLITE + String.raw`(open|go to|take me|navigate|switch to|show me|play|stop|pause|resume|set|change|turn|make|use|bring up|mark|unmark|clear|speed|slow|delete|remove|erase|rename|edit|write|add|save)\b`, 'i').test(q);
+export const looksLikeAction = (q) => new RegExp(String.raw`\b(topics?|themes?)\b[\s\S]*\b(make|create|add|put|save|start)\b|\b(make|create|add|put|save|start)\b[\s\S]*\b(topics?|themes?|bookmark)\b|\bplans?\b[\s\S]*\b(make|create|build|set up|start|new)\b|\b(?:fell|fallen|am|i'm|im|got|gotten|behind)\b[\s\S]*\b(?:spread|catch up|re-?spread|plan)\b|\b(?:spread|re-?spread|catch up)\b|\b(make|create|build|set up|start|new)\b[\s\S]*\bplans?\b|\bi (?:want|would like|'d like|wanna) to (?:read|finish|get through)\b|\bbookmark\b|\btimer\b|\b(read|play|listen)\b[\s\S]*\b(aloud|audio|to me|for \d+|\d+:\d+)\b|\bread (?:aloud|to me)\b|\b(?:mark|unmark|check|tick|clear)\b[\s\S]*\b(read|off|tracker|chapter|message)\b|` + POLITE + String.raw`(open|go to|take me|navigate|switch to|show me|play|stop|pause|resume|set|change|turn|make|use|bring up|mark|unmark|clear|speed|slow|delete|remove|erase|rename|edit|write|add|save)\b`, 'i').test(q);
 
 // "12 minutes and 24 seconds", "12:24", "for 20 minutes", "an hour" -> milliseconds (the person's own words beat the AI's reading of them)
 export function durationOf(q) {
@@ -28,8 +28,9 @@ export const ACTION_SYSTEM = `You turn the person's command into actions for a B
 {"say":"one short plain sentence about what you are doing (or what you need to know)","actions":[ ... ]}
 Action types (use only what the command asks for):
 {"do":"create_topic","name":"Trinity"}  (a topic is a named collection; the person may call it a theme)
-{"do":"add_verses","topic":"Trinity","refs":["Matt. 28:19","2 Cor. 13:14"]}  (verse references, up to 15; choose the verses that best fit the request, from the material and your own knowledge)
+{"do":"add_verses","topic":"Trinity","refs":["Matt. 28:19","2 Cor. 13:14"]}  (verse references, up to 15; when asked to make a topic, fill it with verses, footnotes and Life-study portions that really fit, about 6-12 verses, 3-6 footnotes, 3-5 portions; choose the verses that best fit the request, from the material and your own knowledge)
 {"do":"add_ls","topic":"Trinity","portions":[{"slug":"john","n":3,"p":5}]}  (Life-study portions taken from the MATERIAL: slug and message number n from the [L:slug/n] id, p = the paragraph number shown for that item; up to 8)
+{"do":"add_footnotes","topic":"Trinity","notes":["Eph.1.22:1a","Jhn.1.1:2b"]}  (footnotes taken from the MATERIAL: the id inside [F:…], without the F:; up to 10)
 {"do":"open_bible","ref":"John 6"}
 {"do":"open_ls","book":"Ezekiel","message":43,"paragraph":4}  (paragraph optional)
 {"do":"play","book":"Ezekiel","message":43,"paragraph":4}  (read aloud a Life-study message from a paragraph) or {"do":"play","ref":"Exodus 12","from_verse":1,"count":7} (read aloud a Bible chapter; optional from_verse and either count of verses or to_verse; with no limit the whole chapter plays; "from where I am" means the verse the person was last near); the app adds a length of time from the person's own words
@@ -40,7 +41,7 @@ Action types (use only what the command asks for):
 {"do":"open_tab","tab":"tracker"}  (tab: bible, lifestudy, tracker, plans, topics, bookmarks, hymns, search, settings)
 {"do":"open_song","hymn":123} or {"do":"open_song","blue":45} or {"do":"open_song","title":"O Lord, I love You"}
 {"do":"unsupported","what":"deleting a topic"}  (anything asked that is not listed above, and anything touching notes, prayers or Together)
-If the command is really a question, or nothing above fits, return {"say":"","actions":[]}.${PLAN_PROMPT}`;
+If the command is really a question, or nothing above fits, return {"say":"","actions":[]}.${PLAN_PROMPT}${CATCHUP_PROMPT}`;
 
 const norm = (s) => String(s).toLowerCase().replace(/[^a-z0-9]/g, '');
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
@@ -120,6 +121,7 @@ export async function runActions(plan, dep, hooks) {
     let created = false;
     if (!t) { t = createTopic(key); created = true; undo.push(() => deleteTopic(t.id)); }
     topicIdByName.set(key.toLowerCase(), { t, created });
+    if (!buttons.some((b) => b.topic === t.id)) buttons.unshift({ topic: t.id, label: `Open topic “${t.title}”`, run: () => hooks.openTopic(t.id) });
     note(created ? `Created the topic “${key}”.` : `“${t.title}” already exists, so I added to it.`);
     return { t, created };
   };
@@ -165,6 +167,23 @@ export async function runActions(plan, dep, hooks) {
         }
         if (added.length) note(`Added ${added.length} Life-study portion${added.length > 1 ? 's' : ''} to “${t.title}”: ${added.join(' ')}`);
         else note(`No Life-study portions were added to “${t.title}”.`);
+      } else if (a.do === 'add_footnotes') {
+        const { t } = topicFor(a.topic);
+        const added = [];
+        for (const raw of (a.notes || []).slice(0, 10)) {
+          const m = /^(?:F:)?([A-Za-z0-9]+)\.(\d+)\.(\d+):(\w+)$/.exec(String(raw).trim());
+          if (!m || !getBook(m[1])) continue;
+          const [, book, ch, v, mk] = m;
+          const arr = (await loadFootnotes(book))[`${+ch}:${+v}`] || [];
+          if (!arr.some((n) => String(n.m) === mk)) continue; // no such footnote: dropped
+          if (addToTopic(t.id, { type: 'fn', book, ch: +ch, v: +v, m: mk })) {
+            const id = getTopic(t.id).items.at(-1).id;
+            undo.push(() => removeFromTopic(t.id, id));
+            added.push(`${getBook(book).name} ${+ch}:${+v} note ${mk}`);
+          }
+        }
+        if (added.length) note(`Added ${added.length} footnote${added.length > 1 ? 's' : ''} to “${t.title}”: ${added.join(', ')}.`);
+        else note(`No footnotes were added to “${t.title}”.`);
       } else if (a.do === 'bookmark') {
         for (const m of dep.mentioned(String(a.ref || ''))) {
           if (m.v1 == null || !rows.some((x) => x.bid === m.book && x.c === m.ch && x.v === m.v1)) continue;
@@ -252,6 +271,10 @@ export async function runActions(plan, dep, hooks) {
             buttons.push({ label: `Confirm: clear ${j.n}`, once: true, run: () => { doIt(); note(`Cleared ${j.label}.`); } });
           } else { doIt(); note(`${on ? 'Marked' : 'Unmarked'} ${j.label} as read${on ? '' : ' (cleared)'}${on && at ? ' on ' + a.date : on ? ' today' : ''}.`); }
         }
+      } else if (a.do === 'respread_plan') {
+        const r = await respreadPlanAction(a, hooks.goTab);
+        r.lines.forEach(note);
+        if (r.ok) { undo.push(r.undo); buttons.push(r.button); }
       } else if (a.do === 'create_plan') {
         const r = await createPlanAction(a, hooks.goTab);
         r.lines.forEach(note);

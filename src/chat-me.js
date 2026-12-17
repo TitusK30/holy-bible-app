@@ -10,7 +10,7 @@ import { computeStreak } from './streak.js';
 const when = (iso) => fmtDate(iso, true);
 const RE = {
   progress: /\b(read|finish|finished|progress|percent|percentage|%|how much|how many|tracker|complete|completed|left|remaining|when did i)\b/i,
-  plan: /\b(plan|plans|today|today's|portion|behind|ahead|pace|schedule|on track|due)\b/i,
+  plan: /\b(plan|plans|today|today's|portion|behind|ahead|pace|schedule|on track|due|spread|re-?spread|catch(?:ing)? up|fell)\b/i,
   streak: /\bstreaks?\b/i,
   hl: /\b(highlight|highlighted|highlights|marked|colou?r)\b/i,
   settings: /\b(theme|font|text size|setting|settings|dark mode)\b/i,
@@ -114,4 +114,25 @@ async function highlights(st, here, bookIds, rowsFn) {
   const total = Object.keys(hl).length + Object.keys(vhl).length;
   out.unshift(`Highlight totals: ${total} Bible verses with highlights, ${Object.keys(fnhl).length} highlighted footnotes, ${Object.keys(lswhl).length} Life-study messages with highlights.${n === 0 && places.length ? ' None found in the chapter(s) asked about.' : ''}`);
   return out.slice(0, 45);
+}
+
+// "Show what I highlighted in John, grouped by theme": the person's highlighted verses (Bible reader only) as citable sources
+export const wantsHlReview = (q) => /\b(highlight(?:s|ed)?)\b/i.test(q) && /\b(group|theme|themes|themed|review|organi[sz]e|sort|categori[sz]e|summar|show|list|what)\b/i.test(q);
+export function highlightSources(bookIds, rows) {
+  const hl = getStore('hl'), vhl = getStore('vhl');
+  const keys = new Map(); // "Jhn.3.16" -> colours
+  const add = (k, c) => { const arr = keys.get(k) || []; if (!arr.includes(c)) arr.push(c); keys.set(k, arr); };
+  for (const [k, c] of Object.entries(hl)) add(k, c + ' (whole verse)');
+  for (const [k, e] of Object.entries(vhl)) add(k, [...new Set(Object.values(e.w || {}))].join('/') + ' (words)');
+  const out = [];
+  for (const [k, cols] of keys) {
+    const [b, c, v] = k.split('.');
+    if (bookIds.length && !bookIds.includes(b)) continue;
+    const row = rows.find((x) => x.bid === b && x.c === +c && x.v === +v);
+    if (!row || !getBook(b)) continue;
+    out.push({ id: `V:${b}.${+c}.${+v}`, kind: 'V', book: b, ch: +c, v: +v, label: `${getBook(b).name} ${+c}:${+v}`, text: `${row.p}\n(highlighted ${cols.join(', ')})` });
+  }
+  const order = getBooks().map((b) => b.id);
+  out.sort((a, b) => order.indexOf(a.book) - order.indexOf(b.book) || a.ch - b.ch || a.v - b.v);
+  return out;
 }

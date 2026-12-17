@@ -3,7 +3,7 @@
 // built with the normal plan system (newPlan, savePlan, previewPlan), so pacing rules are exactly the app's own.
 import { getBooks } from './data.js';
 import { lsMap, lsShort } from './ls.js';
-import { newPlan, savePlan, deletePlan, previewPlan, ymd, addDays, dayDiff, dateOf, fmtDay, amount, fmtMins } from './plans.js';
+import { plansList, planStatus, newPlan, savePlan, deletePlan, previewPlan, ymd, addDays, dayDiff, dateOf, fmtDay, amount, fmtMins } from './plans.js';
 
 const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;');
 const norm = (s) => String(s).toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -188,4 +188,45 @@ async function createLsPlan(a, goTab) {
   ];
   if (pv.perDay?.msgs) lines.push(`About ${amount(pv.perDay.msgs)} message${pv.perDay.msgs > 1.25 ? 's' : ''} on each reading day (${fmtMins(pv.perDay.mins)}).`);
   return { ok: true, lines, undo: () => deletePlan(p.id), button: { label: 'Open Plans', run: () => goTab('plans') } };
+}
+
+export const CATCHUP_PROMPT = `
+Catching up. When the person is behind on a plan and wants what is LEFT spread over a new period, use {"do":"respread_plan","plan":"the plan's exact name","finish_in_days":21} (or "finish_by":"YYYY-MM-DD", or "per_day":2, or "per_week":10; exactly one; convert weeks to days: 3 weeks = 21). The app re-spreads only the readings not yet done; nothing is marked read or removed. The plans on this phone, with how far along each is, are in the FACTS. Never guess: if it is unclear WHICH plan (and more than one exists), or what period or pace they want, ask ONE question in one short friendly sentence and reply {"say":"your question","planning":true,"actions":[]}. Together group plans cannot be changed here.`;
+
+// Re-spread what is left of the person's own plan: only the pace fields change (like the plan editor), so progress is untouched.
+export async function respreadPlanAction(a, goTab) {
+  const mine = plansList().filter((p) => !p.group);
+  if (!mine.length) return { ok: false, lines: ['There are no reading plans of your own on this phone to re-spread.'] };
+  const n = norm(a.plan || '');
+  let p = n ? mine.find((x) => norm(x.name) === n) || mine.find((x) => norm(x.name).includes(n) || (n.length > 2 && n.includes(norm(x.name)))) : null;
+  if (!p && mine.length === 1) p = mine[0];
+  if (!p) return { ok: false, lines: [`I couldn’t tell which plan you mean. Your plans: ${mine.map((x) => `“${esc(x.name)}”`).join(', ')}. Nothing was changed.`] };
+  const today = ymd();
+  const before = await planStatus(p, today);
+  if (before.finished) return { ok: false, lines: [`“${esc(p.name)}” is already finished, so there is nothing left to spread.`] };
+  const keep = { pace: p.pace, end: p.end, days: p.days, perDay: p.perDay, perWeek: p.perWeek, start: p.start };
+  let how;
+  if (validDate(a.finish_by)) {
+    if (a.finish_by <= today) return { ok: false, lines: ['That finish date is not in the future, so I changed nothing. Pick a later date.'] };
+    Object.assign(p, { pace: 'by', end: a.finish_by, days: dayDiff(p.start, a.finish_by) + 1 }); how = `finish by ${fmtDay(a.finish_by, { month: 'long', day: 'numeric', year: 'numeric' })}`;
+  } else if (+a.finish_in_days > 0) {
+    const d = Math.min(3650, Math.round(+a.finish_in_days)), end = addDays(today, d - 1);
+    Object.assign(p, { pace: 'by', end, days: dayDiff(p.start, end) + 1 }); how = `finish in ${d} day${d === 1 ? '' : 's'}, by ${fmtDay(end, { month: 'long', day: 'numeric', year: 'numeric' })}`;
+  } else if (+a.per_day > 0) { Object.assign(p, { pace: 'perDay', perDay: +a.per_day }); how = `${amount(+a.per_day)} a day`; }
+  else if (+a.per_week > 0) { Object.assign(p, { pace: 'perWeek', perWeek: +a.per_week }); how = `${amount(+a.per_week)} a week`; }
+  else { return { ok: false, lines: ['I still need the new period or pace (for example “over the next 3 weeks”), so I changed nothing.'] }; }
+  const restore = () => { Object.assign(p, keep); savePlan(p); };
+  try {
+    savePlan(p);
+    const s = await planStatus(p, today);
+    if (!s.schedule?.some((x) => x.units.length)) { restore(); return { ok: false, lines: ['None of your reading days fall in that period, so I changed nothing.'] }; }
+    const left = s.total - s.done;
+    const lines = [`Re-spread <b>${esc(p.name)}</b>: ${left} reading${left === 1 ? '' : 's'} left, to ${how}.`];
+    const q = s.perDay;
+    if (q?.avg) { const r = q.lo === q.hi ? amount(q.lo) : `${q.lo}–${q.hi}`; lines.push(`About ${r} chapter${r === '1' ? '' : 's'} on each reading day (${fmtMins(q.mins)}). It now finishes ${fmtDay(s.end, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })}.`); }
+    else if (q?.msgs) lines.push(`About ${amount(q.msgs)} message${q.msgs > 1.25 ? 's' : ''} on each reading day. It now finishes ${fmtDay(s.end, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })}.`);
+    else lines.push(`It now finishes ${fmtDay(s.end, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })}.`);
+    lines.push('Nothing you already read was changed.');
+    return { ok: true, lines, undo: restore, button: { label: 'Open Plans', run: () => goTab('plans') } };
+  } catch (e) { restore(); return { ok: false, lines: ['Something went wrong, so I changed nothing.'] }; }
 }

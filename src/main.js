@@ -2377,6 +2377,7 @@ initChat({
   act: {
     snapshot: () => ({ theme: settings.theme, textSize: settings.fs, font: settings.font, speed: settings.rate || 1 }),
     goTab: (id) => { closePeek(true); goPage(id); },
+    openTopic: (id) => { closePeek(true); topicOpen = id; if (currentPage() === 'topics') renderTopics(); else goPage('topics'); },
     findSong, openSong: (id) => { closePeek(true); goPage('songs'); queueSong(id); },
     setSetting: (k, v) => {
       const prev = settings[k];

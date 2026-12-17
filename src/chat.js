@@ -6,7 +6,8 @@ import { splitFollow, fixCites } from './chat-fu.js';
 import { dataFetch } from './offline.js';
 import { linkRefs } from './reflink.js';
 import { getStore, saveStore } from './user.js';
-import { myFacts, summaryFor } from './chat-me.js';
+import { myFacts, summaryFor, wantsHlReview, highlightSources } from './chat-me.js';
+import { QUIZ_RE, STOP_RE, QUIZ_SYSTEM, quizCount, fmtScore } from './chat-quiz.js';
 import { looksLikeAction, durationOf, runActions, ACTION_SYSTEM } from './chat-actions.js';
 import { lsMap, lsForChapter, loadMessage, lsShort } from './ls.js';
 
@@ -223,7 +224,7 @@ const RETRIEVE = {
     const picked = [];
     for (const r of st.refs) {
       const vs = rows.filter((x) => x.bid === r.book && x.c === r.ch && (r.v1 == null || (x.v >= r.v1 && x.v <= r.v2)));
-      picked.push(...vs.slice(0, 60));
+      picked.push(...vs.slice(0, st.mode === 'compare' ? Math.floor(80 / st.refs.length) : 60));
     }
     st.ctxSrc = [];
     for (const r of st.refs.slice(0, 2)) {
@@ -249,7 +250,7 @@ const RETRIEVE = {
       const list = inHint.length >= 6 ? inHint : [...inHint, ...ranked.filter(([x]) => !inHint.some(([y]) => y === x))];
       list.slice(0, LIMITS.verses).forEach(([x]) => { if (!picked.includes(x)) picked.push(x); });
     }
-    const out = picked.slice(0, 70).map((x) => ({ id: `V:${x.bid}.${x.c}.${x.v}`, kind: 'V', book: x.bid, ch: x.c, v: x.v, label: `${getBook(x.bid).name} ${x.c}:${x.v}`, text: x.p }));
+    const out = picked.slice(0, st.mode === 'compare' ? 90 : 70).map((x) => ({ id: `V:${x.bid}.${x.c}.${x.v}`, kind: 'V', book: x.bid, ch: x.c, v: x.v, label: `${getBook(x.bid).name} ${x.c}:${x.v}`, text: x.p }));
     st.hitVerses = out;
     return [...st.ctxSrc, ...out];
   },
@@ -278,7 +279,7 @@ const RETRIEVE = {
     }
     for (const r of st.refs.slice(0, 2)) {
       const a = all.filter((x) => x.bid === r.book && x.key.startsWith(r.ch + ':') && (r.v1 == null || (+x.key.split(':')[1] >= r.v1 && +x.key.split(':')[1] <= r.v2)) && (x.n.t || '').length > 20);
-      a.slice(0, 45).forEach((x) => push(x.bid, x.key, x.n, 260));
+      a.slice(0, st.mode === 'compare' ? 24 : 45).forEach((x) => push(x.bid, x.key, x.n, 260));
     }
     // notes on the verses already found come first, then the best word matches
     for (const x of (st.hitVerses || []).slice(0, 6)) {
@@ -290,7 +291,7 @@ const RETRIEVE = {
       const need = Math.min(2, terms.length);
       all.map((a, i) => [a, sc[i]]).filter(([a, s]) => s.n >= need && (a.n.t || '').length > 20).sort((a, b) => b[1].s - a[1].s).slice(0, LIMITS.notes).forEach(([a]) => push(a.bid, a.key, a.n));
     }
-    return out.slice(0, st.refs.length ? 60 : LIMITS.notes + 6);
+    return out.slice(0, st.refs.length ? (st.mode === 'compare' ? 52 : 60) : LIMITS.notes + 6);
   },
   async ls(ctx, q, terms, st) {
     const m = await lsMap();
@@ -453,6 +454,19 @@ async function trail(ctx, st, src) {
   }
   return out;
 }
+// "Compare A and B", "How do A and B differ?", "A vs B" -> the two sides as typed, or null
+function compareSides(q) {
+  if (!/\b(compare|comparing|comparison|contrast|differ(?:s|ent|ence|ences)?|difference|versus|vs\.?|similar(?:ities|ity)?)\b/i.test(q)) return null;
+  const t = q.replace(/[?.!]+$/g, '').replace(/^\s*(?:please\s+)?(?:can you\s+)?/i, '');
+  const m = /\b(?:compare|contrast|comparing)\s+(.+?)\s+(?:and|with|to|versus|vs\.?|&)\s+(.+)$/i.exec(t)
+    || /\b(?:difference|differences|similarities)\s+between\s+(.+?)\s+(?:and|&)\s+(.+)$/i.exec(t)
+    || /\b(?:how|what)\b.*?\b(?:do|does|is|are)\s+(.+?)\s+(?:and|vs\.?|versus|&)\s+(.+?)\s+(?:differ|compare|contrast|relate)/i.exec(t)
+    || /^(.+?)\s+(?:vs\.?|versus)\s+(.+)$/i.exec(t);
+  if (!m) return null;
+  const clean = (x) => x.replace(/^\s*(?:the|how|does|do)\s+/i, '').replace(/['’]s\b/g, '').replace(/\s+(?:lives?|stories|story|accounts?)\s*$/i, '').trim();
+  const a = clean(m[1]), b = clean(m[2]);
+  return a && b ? [a, b] : null;
+}
 async function gather(ctx, q, history, signal) {
   const bh = bookHints(q);
   let terms = termsOf(bh.rest);
@@ -470,6 +484,17 @@ async function gather(ctx, q, history, signal) {
   if (vague && here.ls) st.pinLs = here.ls;
   if (here.ls && /\b(this|that)\s+(message|chapter|study|lesson)\b/i.test(q)) st.pinLs = here.ls;
   if (/\b(study|walk me through|go through|break down)\b/i.test(q) && st.refs.some((r) => r.v1 == null)) st.mode = 'study';
+  const sides = compareSides(q);
+  if (sides && !looksLikeAction(q) && !/\b(highlight|quiz)\b/i.test(q)) st.mode = 'compare';
+  // "Show what I highlighted in John, grouped by theme": only the person's own highlighted verses are used
+  if (cfg.cats.me !== false && wantsHlReview(q) && !looksLikeAction(q)) {
+    const ids = [...new Set([...st.refs.map((r) => r.book), ...st.books])];
+    const hs = highlightSources(ids.length ? ids : here.ls ? [] : [here.book], await biblePlain(ctx));
+    const out = hs.slice(0, 80);
+    out.facts = [hs.length ? `The person has ${hs.length} highlighted verse${hs.length > 1 ? 's' : ''} in ${ids.length ? ids.map((b) => getBook(b).name).join(', ') : 'this book'}${hs.length > 80 ? ' (the first 80 are shown)' : ''}. These are ALL their highlights there.` : `The person has no highlighted verses in ${ids.length ? ids.map((b) => getBook(b).name).join(', ') : 'this book'}.`];
+    out.note = ''; out.mode = 'hlr';
+    return out;
+  }
   const counting = /\b(how many|number of|count)\b/i.test(q) && st.refs.length;
   if (!counting) {
     try {
@@ -493,6 +518,17 @@ async function gather(ctx, q, history, signal) {
     return out;
   };
   src = await retrieveAll(terms);
+  // Comparing two things that are not typed as references (two people, two themes): search each side on its own and merge
+  if (st.mode === 'compare' && st.refs.length < 2 && sides) {
+    for (const side of sides) {
+      let t = termsOf(side.replace(/['’]s\b/g, '').replace(/\b(lives?|story|stories|accounts?)\b/gi, ' '));
+      if (!t.length) continue;
+      try { t = [...new Set([...t, ...(await related(t, 6))])].slice(0, 14); } catch { /* optional */ }
+      st.books = st.books.length ? st.books : [];
+      const more = await retrieveAll(t), have = new Set(src.map((x) => x.id));
+      for (const x of more) if (!have.has(x.id)) { src.push(x); have.add(x.id); }
+    }
+  }
   // Thin on footnotes and Life-study (typical for broad doctrinal questions): search again with wider words.
   const deep = src.filter((x) => x.kind === 'F' || x.kind === 'L').length;
   const verses = src.filter((x) => x.kind === 'V').length;
@@ -510,6 +546,7 @@ async function gather(ctx, q, history, signal) {
   }
   try { src.push(...(await trail(ctx, st, src))); } catch { /* optional */ }
   try { src.facts = await facts(ctx, st); } catch { src.facts = []; }
+  if (st.mode === 'compare' && sides) src.facts.push(`The two things being compared: "${sides[0]}" and "${sides[1]}".`);
   if (cfg.cats.me !== false) {
     try { src.facts.push(...(await myFacts(q, st, here, () => biblePlain(ctx)))); } catch { /* optional */ }
     try { if (st.refs.length || st.books.length) src.push(...(await summaryFor([...st.refs.map((r) => r.book), ...st.books]))); } catch { /* optional */ }
@@ -599,7 +636,7 @@ const slimSrc = (m) => {
   return (m.src || []).filter((x) => ids.has(x.id)).map((x) => ({ id: x.id, kind: x.kind, book: x.book, ch: x.ch, v: x.v, slug: x.slug, n: x.n, label: x.label, title: x.title, text: clip(x.text || '', 400) }));
 };
 function saveSession() {
-  const msgs = conv.filter((m) => !m.err || m.role === 'user').map((m) => (m.role === 'user' ? { role: 'user', text: m.text } : { role: 'assistant', text: m.text || '', q: m.q, id: m.id, note: m.note, plan: m.plan || undefined, src: slimSrc(m), card: m.card ? { lines: m.card.lines, verses: m.card.verses, portions: m.card.portions } : undefined }));
+  const msgs = conv.filter((m) => !m.err || m.role === 'user').map((m) => (m.role === 'user' ? { role: 'user', text: m.text } : { role: 'assistant', text: m.text || '', q: m.q, id: m.id, note: m.note, plan: m.plan || undefined, quiz: m.quiz || undefined, src: slimSrc(m), card: m.card ? { lines: m.card.lines, verses: m.card.verses, portions: m.card.portions } : undefined }));
   if (!msgs.some((m) => m.role === 'user')) return;
   const all = getStore('chats');
   if (!curId) { curId = 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5); curStart = new Date().toISOString(); }
@@ -795,7 +832,7 @@ function emptyState() {
 }
 let stick = true;
 const scrollEnd = (force) => { if (force) stick = true; if (stick) body.scrollTop = body.scrollHeight; };
-const modeLine = (m) => (m === 'study' ? 'FORMAT: this is a "study this chapter" request. Use exactly these short parts, each starting with a bold label: **In a nutshell** (2 sentences), **How it flows** (the outline in plain words, 3-6 short bullets), **Key verses** (3-5 verses, each as its reference plus one plain line), **Life-study to read** (2-3 messages with a one-line reason each, with their [L:…] ids).\n\n' : '');
+const modeLine = (m) => (m === 'compare' ? 'FORMAT: this is a comparison of two things. First one plain sentence saying what is compared. Then a small table written with | bars: a header row (blank first cell, then the two sides), a --- row, then 4-6 rows each starting with a short label (for example Who, Key events, Where, Main lesson, Footnote or Life-study insight), with a short phrase in each cell and its source id in brackets like [V:Gen.22.2]. Then two short sentences: the biggest difference, and what they share. Use only the material for both sides; if the material has little on one side, say so plainly in that cell instead of guessing.\n\n' : m === 'hlr' ? 'FORMAT: the person asked to review their own highlighted verses. The material holds ALL of their highlights in the book, each marked highlighted. Group them into 3-6 themes you find in the verses themselves. For each theme: a bold theme name, one plain sentence on what ties the verses together, then a bullet per verse: its reference, a few words of its content, and its id in brackets like [V:Jhn.3.16]. Every highlighted verse goes in exactly one theme (use "Other" if needed). Use only the verses in the material; do not add verses they did not highlight. If there are none, say so kindly and tell them how to highlight a verse (hold a verse and choose Highlight).\n\n' : m === 'study' ? 'FORMAT: this is a "study this chapter" request. Use exactly these short parts, each starting with a bold label: **In a nutshell** (2 sentences), **How it flows** (the outline in plain words, 3-6 short bullets), **Key verses** (3-5 verses, each as its reference plus one plain line), **Life-study to read** (2-3 messages with a one-line reason each, with their [L:…] ids).\n\n' : '');
 function hereLine() {
   const h0 = ctx.here();
   const bits = h0.ls ? [`the Life-study message ${h0.ls.slug} ${h0.ls.n}`] : [`${getBook(h0.book).name} chapter ${h0.ch}${h0.v ? `, near verse ${h0.v}` : ''}`];
@@ -809,6 +846,57 @@ function retry(m) {
   conv[i - 1].el?.remove(); m.el?.remove();
   conv.splice(i - 1, 2);
   send(q);
+}
+
+// ---- Chapter quiz: one question at a time, the score kept by the app ----
+const activeQuiz = () => { for (let i = conv.length - 1; i >= 0; i--) { const m = conv[i]; if (m.role === 'assistant' && !m.err && m.quiz) return m.quiz.done ? null : m.quiz; } return null; };
+async function quizMaterial(book, ch) {
+  const rows = (await biblePlain(ctx)).filter((x) => x.bid === book && x.c === ch);
+  const src = rows.slice(0, 90).map((x) => ({ id: `V:${x.bid}.${x.c}.${x.v}`, kind: 'V', book, ch, v: x.v, label: `${getBook(book).name} ${ch}:${x.v}`, text: x.p }));
+  const fn = await RETRIEVE.fn(ctx, '', [], { refs: [{ book, ch, v1: null, v2: null }], books: [], hitVerses: [], proposed: [], mode: 'compare' });
+  return [...src, ...fn.filter((x) => x.book === book && x.ch === ch)];
+}
+// Returns true when the message was part of a quiz (am.text and am.quiz are set), false for an ordinary question.
+async function quizTurn(q, am, signal) {
+  let qz = activeQuiz();
+  if (qz && STOP_RE.test(q)) {
+    am.quiz = { ...qz, done: true };
+    am.text = qz.asked ? `Okay, I stopped the quiz. You scored **${fmtScore(qz.score)} of ${qz.asked}** on ${getBook(qz.book).name} ${qz.ch}. Ask me to quiz you on any chapter whenever you like.` : 'Okay, I stopped the quiz.';
+    return true;
+  }
+  if (QUIZ_RE.test(q)) {
+    const here = ctx.here();
+    const r = mentioned(q, here.ls ? null : here)[0];
+    if (!r) { am.text = 'Which chapter should I quiz you on? For example: “Quiz me on Genesis 22.”'; return true; }
+    qz = { book: r.book, ch: r.ch, N: quizCount(q), asked: 0, score: 0, qs: [], cur: '' };
+  } else if (!qz) return false;
+  const start = !qz.cur;
+  const src = await quizMaterial(qz.book, qz.ch);
+  if (!src.some((x) => x.kind === 'V')) { am.text = 'I couldn’t find that chapter’s text, so I can’t quiz you on it.'; return true; }
+  const user = `MATERIAL (the only source of facts):\n${asMaterial(src)}\n\nQUIZ on ${getBook(qz.book).name} ${qz.ch}. Total questions: ${qz.N}. Answered so far: ${qz.asked}.\n${start ? 'Ask question 1.' : `Earlier questions (do not repeat): ${qz.qs.map((x, i) => `${i + 1}. ${x}`).join(' ')}\nThe question now waiting for an answer: "${qz.cur}"\nThe person's reply: "${q}"\n${qz.asked + 1 >= qz.N ? 'This is the last question: judge it and set "question" to "".' : 'Judge it (unless the reply is not an answer), then ask the next question.'}`}`;
+  const raw = await complete(QUIZ_SYSTEM, user, signal, 600);
+  let j;
+  try { j = JSON.parse(raw.slice(raw.indexOf('{'), raw.lastIndexOf('}') + 1)); } catch { throw new Error('The quiz answer didn’t come through. Tap the arrow to try again.'); }
+  const res = start ? 'none' : String(j.result || 'none').toLowerCase();
+  const fb = String(j.feedback || '').trim(), nq = String(j.question || '').trim();
+  const next = { ...qz, qs: [...qz.qs] };
+  const graded = ['correct', 'partly', 'wrong', 'skip'].includes(res);
+  if (graded) { next.asked++; next.score += res === 'correct' ? 1 : res === 'partly' ? 0.5 : 0; }
+  const last = next.asked >= next.N;
+  if (!last && !nq && !(res === 'none' && next.cur)) throw new Error('The quiz didn’t get a question. Tap the arrow to try again.');
+  const parts = [];
+  if (fb && !start) parts.push((res === 'correct' ? '✓ ' : res === 'partly' ? '◐ ' : res === 'wrong' ? '✗ ' : '') + fb);
+  if (graded) parts.push(`Score: **${fmtScore(next.score)} of ${next.asked}**`);
+  if (last) {
+    next.done = true;
+    const pct = next.score / next.N;
+    parts.push(`That’s the quiz on ${getBook(next.book).name} ${next.ch}: **${fmtScore(next.score)} of ${next.N}**. ${pct >= 0.8 ? 'Wonderful, you know this chapter well.' : pct >= 0.5 ? 'A good start. Reading the chapter once more will make it stick.' : 'Worth another look at the chapter, then try again.'} Say “quiz me on ${getBook(next.book).name} ${next.ch}” to go again.`);
+  } else {
+    if (nq) { if (graded || start) { next.qs.push(nq.slice(0, 200)); } next.cur = nq; }
+    parts.push(`**Question ${next.asked + 1} of ${next.N}:** ${next.cur}${start ? '\n\n(Type your answer. Say “hint”, “skip” or “stop quiz” any time.)' : ''}`);
+  }
+  am.quiz = next; am.src = src; am.text = parts.join('\n\n');
+  return true;
 }
 async function send(again) {
   if (busy) { busy.abort(); return; }
@@ -825,6 +913,10 @@ async function send(again) {
   const ac = new AbortController();
   busy = ac; sendBtn.classList.add('stop'); sendBtn.setAttribute('aria-label', 'Stop');
   try {
+    if (await quizTurn(q, am, ac.signal)) {
+      busy = null; sendBtn.classList.remove('stop'); sendBtn.setAttribute('aria-label', 'Send');
+      paint(am); scrollEnd(); saveSession(); return;
+    }
     am.src = await gather(ctx, q, hist, ac.signal);
     am.note = am.src.note;
     if (ac.signal.aborted) throw new DOMException('x', 'AbortError');
