@@ -2,20 +2,29 @@
 // (title, books, finish-by / finish-in / per-day / per-week, days of the week, chapters already read); the plan itself is
 // built with the normal plan system (newPlan, savePlan, previewPlan), so pacing rules are exactly the app's own.
 import { getBooks } from './data.js';
+import { lsMap, lsShort } from './ls.js';
 import { newPlan, savePlan, deletePlan, previewPlan, ymd, addDays, dayDiff, dateOf, fmtDay, amount, fmtMins } from './plans.js';
 
+const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;');
 const norm = (s) => String(s).toLowerCase().replace(/[^a-z0-9]/g, '');
 const DAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
 const DAYNAME = ['Sundays', 'Mondays', 'Tuesdays', 'Wednesdays', 'Thursdays', 'Fridays', 'Saturdays'];
 
 export const PLAN_PROMPT = `
-Reading plans. To make a Bible reading plan use {"do":"create_plan","name":"My Genesis plan","scope":"bible"|"ot"|"nt","books":["Genesis"],"finish_by":"YYYY-MM-DD","finish_in_days":90,"per_day":3,"per_week":10,"days":["mon","wed","fri"],"already_read":[{"book":"Genesis","chapters":"1-12"}],"start":"YYYY-MM-DD"}
-Give EITHER scope OR books (book names, in any order). Give exactly ONE of finish_by, finish_in_days (convert weeks and months to days), per_day (chapters a day) or per_week (chapters a week). "days" is optional (omit = every day). already_read is optional (chapters the person has already read, which are left out of the plan); "start" is optional (omit = today).
-A plan needs ALL of these from the person, and you never guess any of them: (1) the title, (2) which book or books, (3) the pace: finish by a date, or finish in a length of time, or a number of chapters a day or a week, (4) which days of the week, (5) whether they have already read any of it, and which chapters. Look at what they have already told you in the CONVERSATION. If anything is still missing, ask for ONE missing thing only, in one short friendly sentence, in this order of priority: title, books, pace, days of the week, already read. Reply then with {"say":"your one question","planning":true,"actions":[]}. Only when every item is known (the person may say "no" or "every day" or "none") reply with the create_plan action. If they answer an earlier question, use the whole conversation to build the full plan. Reading plans cover Bible chapters only (not Life-study, not Together groups); if asked for those, say so with an "unsupported" action.`;
+Reading plans. To make a reading plan use {"do":"create_plan","name":"My Genesis plan","scope":"bible"|"ot"|"nt","books":["Genesis"],"finish_by":"YYYY-MM-DD","finish_in_days":90,"per_day":3,"per_week":10,"days":["mon","wed","fri"],"already_read":[{"book":"Genesis","chapters":"1-12"}],"start":"YYYY-MM-DD","kind":"bible"|"ls"|"both","ls_books":["John"],"ls_messages":[{"book":"John","messages":"1-20"}]}
+"kind": "bible" = Bible chapters only; "ls" = Life-study messages only (give ls_books, and ls_messages only to limit to some messages; per_day then means messages a day); "both" = Bible chapters each paired with the Life-study messages on them (give books or scope; the messages follow their chapters). already_read may also hold Life-study entries {"book":"John","messages":"1-8"} for kind "ls".
+For Bible or both give EITHER scope OR books (book names, in any order). Give exactly ONE of finish_by, finish_in_days (convert weeks and months to days), per_day (chapters a day) or per_week (chapters a week). "days" is optional (omit = every day). already_read is optional (chapters the person has already read, which are left out of the plan); "start" is optional (omit = today).
+A plan needs ALL of these from the person, and you never guess any of them: (1) the title, (2) which book or books, (3) the pace: finish by a date, or finish in a length of time, or a number of chapters a day or a week, (4) which days of the week, (5) whether they have already read any of it, and which chapters or messages. If it is not clear whether the plan is Bible, Life-study or both, ask that first. Look at what they have already told you in the CONVERSATION. If anything is still missing, ask for ONE missing thing only, in one short friendly sentence, in this order of priority: title, books, pace, days of the week, already read. Reply then with {"say":"your one question","planning":true,"actions":[]}. Only when every item is known (the person may say "no" or "every day" or "none") reply with the create_plan action. If they answer an earlier question, use the whole conversation to build the full plan. Together group plans are not available here; if asked, say so with an "unsupported" action.`;
 
 function bookOf(name) {
   const n = norm(name), bs = getBooks();
   return bs.find((b) => norm(b.name) === n || norm(b.id) === n) || (n.length >= 3 ? bs.find((b) => norm(b.name).startsWith(n)) : null) || null;
+}
+async function lsBookOf(name) {
+  const m = await lsMap(), n = norm(name), bs = getBooks();
+  return m?.books.find((b) => norm(lsShort(b.title)) === n || norm(b.slug) === n)
+    || (n.length >= 3 ? m?.books.find((b) => norm(lsShort(b.title)).startsWith(n)) : null)
+    || m?.books.find((b) => norm(bs[b.first]?.name || '') === n) || null;
 }
 function chaptersOf(spec, max) {
   const t = String(spec ?? 'all').trim().toLowerCase();
@@ -47,11 +56,25 @@ const dayList = (days) => {
   }
   return out.size ? [...out].sort() : [0, 1, 2, 3, 4, 5, 6];
 };
+const msgNums = (spec, nums) => {
+  const t = String(spec ?? 'all').trim().toLowerCase();
+  if (t === 'all' || t === '') return new Set(nums);
+  const out = new Set();
+  for (const part of t.split(/[,;]|\band\b/)) {
+    const m = /(\d+)\s*(?:-|–|to|through)\s*(\d+)/.exec(part) || /(\d+)/.exec(part);
+    if (!m) continue;
+    const x = +m[1], y = m[2] ? +m[2] : x;
+    for (const n of nums) if (n >= Math.min(x, y) && n <= Math.max(x, y)) out.add(n);
+  }
+  return out;
+};
 const validDate = (s) => /^\d{4}-\d{2}-\d{2}$/.test(String(s || '')) && !isNaN(dateOf(s));
 
 // Returns { ok, lines, undo, button? }. Nothing is saved unless every part checks out.
 export async function createPlanAction(a, goTab) {
   const bs = getBooks();
+  const kind = ['ls', 'both', 'bible'].includes(a.kind) ? a.kind : (a.ls_books || []).length && !(a.books || []).length && !a.scope ? 'ls' : 'bible';
+  if (kind === 'ls') return createLsPlan(a, goTab);
   let ids;
   if (['bible', 'ot', 'nt'].includes(String(a.scope || '').toLowerCase()) && !(a.books || []).length) {
     const t = String(a.scope).toLowerCase();
@@ -90,7 +113,7 @@ export async function createPlanAction(a, goTab) {
   const days = dayList(a.days);
   const name = String(a.name || '').trim().slice(0, 80);
   if (!name) return { ok: false, lines: ['What would you like to call the plan?'] };
-  const extra = { scope: 'custom', books: left, ranges, start, week: days };
+  const extra = { scope: 'custom', books: left, ranges, start, week: days, ...(kind === 'both' ? { ls: 'paired', split: true } : {}) };
   if (validDate(a.finish_by)) {
     if (a.finish_by < start) return { ok: false, lines: [`${fmtDay(a.finish_by, { month: 'long', day: 'numeric', year: 'numeric' })} has already passed, so I didn’t make the plan. Pick a later finish date.`] };
     Object.assign(extra, { pace: 'by', end: a.finish_by, days: dayDiff(start, a.finish_by) + 1 });
@@ -107,10 +130,62 @@ export async function createPlanAction(a, goTab) {
   const isScope = (t) => { const all = bs.filter((b) => !t || b.t === t).map((b) => b.id); return left.length === all.length && all.every((x) => left.includes(x)); };
   const what = isScope() ? 'the whole Bible' : isScope('NT') ? 'the New Testament' : isScope('OT') ? 'the Old Testament' : left.map((id) => bs.find((b) => b.id === id).name).join(', ');
   const lines = [
-    `Made the plan <b>${name.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</b>.`,
-    `${what} · ${pv.chapters} chapter${pv.chapters === 1 ? '' : 's'}${skipped ? ` (${skipped} already read, left out)` : ''}`,
+    `Made the plan <b>${esc(name)}</b>.`,
+    `${what}${kind === 'both' ? ' with their Life-study messages' : ''} · ${pv.chapters} chapter${pv.chapters === 1 ? '' : 's'}${kind === 'both' ? `, ${pv.messages} message${pv.messages === 1 ? '' : 's'}` : ''}${skipped ? ` (${skipped} already read, left out)` : ''}`,
     `${pv.days} reading day${pv.days === 1 ? '' : 's'} · ${dayTxt} · starts ${fmtDay(start)}, finishes ${fmtDay(pv.end, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })}`,
   ];
   if (pv.perDay?.avg) { const q = pv.perDay; const r = q.lo === q.hi ? amount(q.lo) : `${q.lo}–${q.hi}`; lines.push(`About ${r} chapter${r === '1' ? '' : 's'} on each reading day (${fmtMins(q.mins)}).`); }
+  return { ok: true, lines, undo: () => deletePlan(p.id), button: { label: 'Open Plans', run: () => goTab('plans') } };
+}
+
+// Life-study only plan: lsBooks + lsRanges (messages left to read), cut at their own headings like the editor does
+async function createLsPlan(a, goTab) {
+  const slugs = [], ranges = {}, limit = {}, skip = {};
+  for (const n of a.ls_books || []) {
+    const b = await lsBookOf(n);
+    if (!b) return { ok: false, lines: [`I couldn’t find a Life-study of “${n}”, so I didn’t make the plan.`] };
+    if (!slugs.includes(b.slug)) slugs.push(b.slug);
+  }
+  if (!slugs.length) return { ok: false, lines: ['I need to know which Life-study book or books the plan covers, so I didn’t make it.'] };
+  const m = await lsMap();
+  for (const r of a.ls_messages || []) { const b = await lsBookOf(r.book); if (b && slugs.includes(b.slug)) limit[b.slug] = msgNums(r.messages, b.nums); }
+  for (const r of a.already_read || []) { if (r.messages == null) continue; const b = await lsBookOf(r.book); if (b && slugs.includes(b.slug)) skip[b.slug] = new Set([...(skip[b.slug] || []), ...msgNums(r.messages, b.nums)]); }
+  const left = []; let skipped = 0;
+  for (const slug of slugs) {
+    const b = m.books.find((x) => x.slug === slug);
+    const pool = limit[slug] || new Set(b.nums);
+    const keep = new Set([...pool].filter((n) => !skip[slug]?.has(n)));
+    skipped += pool.size - keep.size;
+    if (!keep.size) continue;
+    left.push(slug);
+    if (keep.size < b.nums.length) ranges[slug] = toRanges(keep);
+  }
+  if (!left.length) return { ok: false, lines: ['Nothing is left to read in that, so I didn’t make a plan.'] };
+  const start = validDate(a.start) && a.start >= ymd() ? a.start : ymd();
+  const days = dayList(a.days);
+  const name = String(a.name || '').trim().slice(0, 80);
+  if (!name) return { ok: false, lines: ['What would you like to call the plan?'] };
+  const extra = { ls: 'only', lsBooks: left, lsRanges: ranges, split: true, start, week: days };
+  let perDay = 0;
+  if (validDate(a.finish_by)) {
+    if (a.finish_by < start) return { ok: false, lines: [`${fmtDay(a.finish_by, { month: 'long', day: 'numeric', year: 'numeric' })} has already passed, so I didn’t make the plan. Pick a later finish date.`] };
+    Object.assign(extra, { pace: 'by', end: a.finish_by, days: dayDiff(start, a.finish_by) + 1 });
+  } else if (+a.finish_in_days > 0) Object.assign(extra, { pace: 'days', days: Math.min(3650, Math.round(+a.finish_in_days)) });
+  else if (+a.per_day > 0) { Object.assign(extra, { pace: 'perDay' }); perDay = +a.per_day; }
+  else if (+a.per_week > 0) Object.assign(extra, { pace: 'perWeek', perWeek: +a.per_week });
+  else return { ok: false, lines: ['I still need the pace (a finish date, a length of time, or messages a day or a week), so I didn’t make the plan.'] };
+  const p = newPlan({ name, plan: extra });
+  if (perDay) p.perDay = perDay; // newPlan resets it to 1 for Life-study plans
+  const pv = await previewPlan(p);
+  if (!pv.messages) return { ok: false, lines: ['That plan would have no messages in it, so I didn’t make it.'] };
+  savePlan(p);
+  const dayTxt = days.length === 7 ? 'every day' : days.length === 5 && !days.includes(0) && !days.includes(6) ? 'weekdays' : days.map((d) => DAYNAME[d]).join(', ');
+  const names = left.map((s) => lsShort(m.books.find((x) => x.slug === s).title));
+  const lines = [
+    `Made the plan <b>${esc(name)}</b>.`,
+    `Life-study of ${names.join(', ')} · ${pv.messages} message${pv.messages === 1 ? '' : 's'}${skipped ? ` (${skipped} already read, left out)` : ''}`,
+    `${pv.days} reading day${pv.days === 1 ? '' : 's'} · ${dayTxt} · starts ${fmtDay(start)}, finishes ${fmtDay(pv.end, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })}`,
+  ];
+  if (pv.perDay?.msgs) lines.push(`About ${amount(pv.perDay.msgs)} message${pv.perDay.msgs > 1.25 ? 's' : ''} on each reading day (${fmtMins(pv.perDay.mins)}).`);
   return { ok: true, lines, undo: () => deletePlan(p.id), button: { label: 'Open Plans', run: () => goTab('plans') } };
 }
