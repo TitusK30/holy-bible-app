@@ -410,6 +410,7 @@ async function complete(system, user, signal, maxTokens = 400) {
   const j = await res.json();
   return cfg.provider === 'gemini' ? (j.candidates?.[0]?.content?.parts || []).map((x) => x.text || '').join('') : cfg.provider === 'anthropic' ? (j.content || []).map((x) => x.text || '').join('') : j.choices?.[0]?.message?.content || '';
 }
+const BROAD = `You help search a Bible study app (Recovery Version Bible, footnotes, Life-study messages) for a broad or doctrinal question. A first search found little. Reply with JSON only: {"terms":[up to 14 single lowercase words: synonyms, the doctrine's own vocabulary, and nearby concepts, e.g. for "contradictions" think harmony, unity, inspired, God-breathed, discrepancy, apparent, reconcile, word, revelation],"refs":[up to 10 Bible references like "2 Tim. 3:16" that speak most directly to the subject]}`;
 async function expand(q, history, signal) {
   const prev = q.split(/\s+/).length <= 6 && !looksLikeAction(q) ? [...history].reverse().find((x) => x.role === 'user') : null;
   const raw = await complete(EXPAND, (prev ? `Earlier question: ${prev.text}\n` : '') + `Question: ${q}`, signal);
@@ -463,10 +464,30 @@ async function gather(ctx, q, history, signal) {
     }
   }
   try { terms = [...new Set([...terms, ...(await related(terms))])].slice(0, 24); } catch { /* optional */ }
-  const src = [];
-  for (const c of CATS) {
-    if (!c.wired || cfg.cats[c.id] === false || !RETRIEVE[c.id]) continue;
-    try { src.push(...(await RETRIEVE[c.id](ctx, q, terms, st))); } catch (e) { /* a category that fails is simply left out */ }
+  let src = [];
+  const retrieveAll = async (tm) => {
+    const out = [];
+    for (const c of CATS) {
+      if (!c.wired || cfg.cats[c.id] === false || !RETRIEVE[c.id]) continue;
+      try { out.push(...(await RETRIEVE[c.id](ctx, q, tm, st))); } catch (e) { /* a category that fails is simply left out */ }
+    }
+    return out;
+  };
+  src = await retrieveAll(terms);
+  // Thin on footnotes and Life-study (typical for broad doctrinal questions): search again with wider words.
+  const deep = src.filter((x) => x.kind === 'F' || x.kind === 'L').length;
+  const verses = src.filter((x) => x.kind === 'V').length;
+  if (!counting && !looksLikeAction(q) && !st.refs.length && (deep < 3 || verses < 3)) {
+    try {
+      const raw = await complete(BROAD, `Question: ${q}\nWords already tried: ${terms.join(', ')}`, signal);
+      const j = JSON.parse(raw.slice(raw.indexOf('{'), raw.lastIndexOf('}') + 1));
+      for (const r of (Array.isArray(j.refs) ? j.refs : []).map(String).slice(0, 12)) for (const m of mentioned(r)) if (m.v1 != null) st.proposed.push(m);
+      const wider = [...new Set([...terms, ...(Array.isArray(j.terms) ? j.terms : []).flatMap((t) => termsOf(String(t)))])].slice(0, 30);
+      let more = wider; try { more = [...new Set([...wider, ...(await related(wider))])].slice(0, 40); } catch { /* optional */ }
+      const again = await retrieveAll(more);
+      const have = new Set(src.map((x) => x.id));
+      for (const x of again) if (!have.has(x.id)) { src.push(x); have.add(x.id); }
+    } catch (e) { if (e.name === 'AbortError') throw e; }
   }
   try { src.push(...(await trail(ctx, st, src))); } catch { /* optional */ }
   try { src.facts = await facts(ctx, st); } catch { src.facts = []; }
@@ -478,7 +499,7 @@ async function gather(ctx, q, history, signal) {
   return src;
 }
 const SYSTEM = `You are the study assistant inside a Bible reading app. In this chat you only answer questions: you cannot change anything in the app, so never say you are marking, adding, opening, playing or saving something. Earlier turns are history only: answer ONLY the latest question, and do not bring up earlier topics unless asked. Answer ONLY from the MATERIAL the app gives you with each question (Bible verses, Recovery Version footnotes, and Life-study messages). Do not use outside knowledge, and do not guess.
-- Never brush the person off and never answer only "I could not find it". Always give the best answer the material supports, say in one short sentence what is missing or only partly covered, and stay helpful.
+- Never refuse, and never write "I cannot answer", "the material does not contain" or anything like it. For any broad or doctrinal question (for example "Are there contradictions in the Bible?"): (1) list the most relevant verses from the material, each as its reference with one plain line on why it fits; (2) then say what any footnotes [F:…] and Life-study messages [L:…] in the material say about the subject, in plain words, citing each; (3) never fill gaps from your own ideas. Only if no footnote or message in the material speaks to it, say in one short sentence that the app's footnotes and Life-study don't address it directly, then still list the closest verses. If there are no verses either, say so plainly and suggest one or two ways to ask it differently.
 - For a request for a number of verses, give as many as the material supports (up to that number), each as the reference with one plain line on why it fits. For "which messages should I read", recommend 3 to 6 distinct Life-study messages from the material, each with its title, a one-line reason to read it, and its [L:…] id.
 - Cite every claim with the source ids in square brackets exactly as they appear in the material, for example [V:Jhn.1.1] or [F:Jhn.1.1:1a] or [L:john/3]. Never invent ids.
 - The FACTS block, when present, holds exact numbers computed by the app (counts of verses, footnotes, messages). For any question about a count or which messages cover a passage, answer directly from FACTS, stating the numbers exactly as given; never say you could not find them and never count from the snippets yourself.
@@ -729,6 +750,15 @@ async function send() {
     for (const m of msgs) { if (fixed.length && fixed[fixed.length - 1].role === m.role) fixed[fixed.length - 1].content += '\n\n' + m.content; else fixed.push(m); }
     while (fixed.length && fixed[0].role !== 'user') fixed.shift();
     for await (const t of stream(fixed, ac.signal)) { am.text += t; paint(am); scrollEnd(); }
+    // Safety net: if the AI still brushed the question off, show the verses the app found instead.
+    if (am.text && /\b(cannot|can't|can not|unable to) (answer|provide|find)|does not (contain|include|have)|not (contain|include) (any )?information/i.test(am.text.split('FOLLOWUPS:')[0]) && !/\[[VFL]:/.test(am.text)) {
+      const vs = (am.src || []).filter((x) => x.kind === 'V').slice(0, 6);
+      if (vs.length) {
+        const fu = /FOLLOWUPS:[\s\S]*$/i.exec(am.text);
+        am.text = 'The app has no passage that answers this head-on, but these verses are the closest it found:\n\n' + vs.map((x) => `- [${x.id}]`).join('\n') + (fu ? '\n\n' + fu[0] : '');
+        paint(am);
+      }
+    }
     if (!am.text) am.err = 'No answer came back.';
   } catch (e) {
     if (e.name === 'AbortError') { if (!am.text) am.err = 'Stopped.'; }
