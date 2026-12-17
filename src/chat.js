@@ -6,6 +6,7 @@ import { dataFetch } from './offline.js';
 import { linkRefs } from './reflink.js';
 import { getStore, saveStore } from './user.js';
 import { myFacts, summaryFor } from './chat-me.js';
+import { looksLikeAction, durationOf, runActions, ACTION_SYSTEM } from './chat-actions.js';
 import { lsMap, lsForChapter, loadMessage, lsShort } from './ls.js';
 
 const $ = (s, el = document) => el.querySelector(s);
@@ -19,6 +20,7 @@ export const CATS = [
   { id: 'bible', label: 'Bible text', wired: true },
   { id: 'fn', label: 'Footnotes', wired: true },
   { id: 'ls', label: 'Life-study', wired: true },
+  { id: 'act', label: 'Actions', sub: 'Let Chat add to Topics, bookmark, open and read aloud', wired: true },
   { id: 'me', label: 'My reading', sub: 'Progress, plans, streak and highlights', wired: true },
 ];
 const PROVIDERS = { gemini: { name: 'Gemini', model: 'gemini-3.5-flash-lite', rec: true, hint: 'Free key at aistudio.google.com/apikey', url: 'https://aistudio.google.com/apikey' }, anthropic: { name: 'Claude', model: 'claude-sonnet-5-5', hint: 'Key at console.anthropic.com', url: 'https://console.anthropic.com/settings/keys' }, openai: { name: 'ChatGPT', model: 'gpt-4o-mini', hint: 'Key at platform.openai.com/api-keys', url: 'https://platform.openai.com/api-keys' } };
@@ -328,8 +330,9 @@ const RETRIEVE = {
       const [slug, n] = k.split('/');
       let msg; try { msg = await loadMessage(slug, +n); } catch { continue; }
       const book = m.books.find((b) => b.slug === slug);
-      const bodyP = msg.b.filter(([t]) => t === 'p').map(([, html]) => strip(html)).filter((s) => s.length > 60 && !/^Scripture Reading/i.test(s));
-      bodyP.forEach((p, i) => paras.push({ slug, n: +n, title: book?.titles[n] || '', bookTitle: book?.title || slug, p, i }));
+      let pn = 0; const bodyP = [];
+      for (const [t, html] of msg.b) { if (t !== 'p') continue; const tx = strip(html); if (/^Scripture Reading/i.test(tx)) continue; pn++; if (tx.length > 60) bodyP.push({ tx, pn }); }
+      bodyP.forEach((x, i) => paras.push({ slug, n: +n, title: book?.titles[n] || '', bookTitle: book?.title || slug, p: x.tx, pn: x.pn, i }));
     }
     if (!paras.length) return [];
     // breadth first: the best paragraph of each candidate message, then the next best paragraphs overall
@@ -347,7 +350,7 @@ const RETRIEVE = {
       const [sl, n] = k.split('/');
       if (!chosen.some((x) => x.slug === sl && x.n === +n)) { const f = paras.find((x) => x.slug === sl && x.n === +n); if (f) chosen.push(f); }
     }
-    return chosen.map((x) => ({ id: `L:${x.slug}/${x.n}`, kind: 'L', slug: x.slug, n: x.n, label: `${lsShort(x.bookTitle)} · Message ${x.n}`, title: x.title, text: clip(x.p, 600) }));
+    return chosen.map((x) => ({ id: `L:${x.slug}/${x.n}`, kind: 'L', slug: x.slug, n: x.n, label: `${lsShort(x.bookTitle)} · Message ${x.n}`, title: x.title, pn: x.pn, text: clip(x.p, 600) }));
   },
 };
 
@@ -393,13 +396,13 @@ async function facts(ctx, st) {
 // with them and verifies every reference against its own text (a made-up reference simply finds nothing and is dropped).
 const EXPAND = `You help search a Bible study app (Recovery Version Bible, its footnotes, and Life-study messages). Reply with JSON only, no other text:
 {"kind":"list|count|recommend|explain","terms":[up to 12 single lowercase words, synonyms and related concepts likely to appear in the footnotes or messages],"refs":[up to 12 Bible verse references like "Matt. 28:19" that best answer the question, from your knowledge]}`;
-async function complete(system, user, signal) {
+async function complete(system, user, signal, maxTokens = 400) {
   const key = getKey(), model = modelOf();
   let res;
   if (cfg.provider === 'gemini') {
-    res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, { method: 'POST', signal, headers: { 'content-type': 'application/json', 'x-goog-api-key': key }, body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents: [{ role: 'user', parts: [{ text: user }] }], generationConfig: { maxOutputTokens: 400, responseMimeType: 'application/json' } }) });
+    res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, { method: 'POST', signal, headers: { 'content-type': 'application/json', 'x-goog-api-key': key }, body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents: [{ role: 'user', parts: [{ text: user }] }], generationConfig: { maxOutputTokens: maxTokens, responseMimeType: 'application/json' } }) });
   } else if (cfg.provider === 'anthropic') {
-    res = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', signal, headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' }, body: JSON.stringify({ model, max_tokens: 400, system, messages: [{ role: 'user', content: user }] }) });
+    res = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', signal, headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' }, body: JSON.stringify({ model, max_tokens: maxTokens, system, messages: [{ role: 'user', content: user }] }) });
   } else {
     res = await fetch('https://api.openai.com/v1/chat/completions', { method: 'POST', signal, headers: { 'content-type': 'application/json', authorization: 'Bearer ' + key }, body: JSON.stringify({ model, response_format: { type: 'json_object' }, messages: [{ role: 'system', content: system }, { role: 'user', content: user }] }) });
   }
@@ -486,7 +489,7 @@ const SYSTEM = `You are the study assistant inside a Bible reading app. Answer O
 - When you mention a verse, write its reference in the sentence itself, like Eph. 4:3 or Romans 1:16, so it can be tapped. Also add the source id in brackets. Cite a chapter overview [C:…] at most once.
 - No headings.
 - End every answer with one last line in exactly this form: FOLLOWUPS: first short question | second short question (two concrete questions the person could ask next that the app could answer).`;
-const asMaterial = (src) => (src.facts?.length ? `FACTS (computed by the app; lines about "you", plans, progress and highlights come from this phone):\n${src.facts.map((f) => '- ' + f).join('\n')}\n\n` : '') + (src.length ? src.map((s) => `[${s.id}] ${s.label}${s.title ? ` — "${s.title}"` : ''}${s.word ? ` (on "${s.word}")` : ''}\n${s.text}`).join('\n\n') : '(nothing matching was found in the app)');
+const asMaterial = (src) => (src.facts?.length ? `FACTS (computed by the app; lines about "you", plans, progress and highlights come from this phone):\n${src.facts.map((f) => '- ' + f).join('\n')}\n\n` : '') + (src.length ? src.map((s) => `[${s.id}] ${s.label}${s.title ? ` — "${s.title}"` : ''}${s.pn ? ` (paragraph ${s.pn})` : ''}${s.word ? ` (on "${s.word}")` : ''}\n${s.text}`).join('\n\n') : '(nothing matching was found in the app)');
 
 // ---------- Provider calls (straight from the browser) ----------
 async function* sse(res) {
@@ -603,6 +606,16 @@ function openCite(s) {
     ctx.openPeek(box, foot);
   }
 }
+function cardEl(m) {
+  const c = m.card, box = h('div', 'chat-card');
+  if (c.verses || c.portions) box.append(h('div', 'chat-card-h', `${c.undone ? 'Undone. ' : ''}${[c.verses && `${c.verses} verse${c.verses > 1 ? 's' : ''}`, c.portions && `${c.portions} Life-study portion${c.portions > 1 ? 's' : ''}`].filter(Boolean).join(' and ')} ${c.undone ? 'removed' : 'added'}`));
+  for (const l of c.lines) box.append(h('div', 'chat-card-l', l));
+  const row = h('div', 'chat-card-b');
+  for (const b of c.buttons) { const x = h('button', 'pill solid', esc(b.label)); x.onclick = async () => { x.disabled = true; try { await b.run(); } catch { /* shown by the app */ } x.disabled = false; }; row.append(x); }
+  if (c.undo.length && !c.undone) { const u = h('button', 'pill', 'Undo'); u.onclick = () => { [...c.undo].reverse().forEach((f) => { try { f(); } catch { /* */ } }); c.undone = true; paint(m); }; row.append(u); }
+  if (row.children.length) box.append(row);
+  return box;
+}
 const busy_for = (m) => !!busy && conv[conv.length - 1] === m;
 function paint(last) {
   const empty = $('.chat-empty', body);
@@ -632,6 +645,7 @@ function paint(last) {
         bar.append(mk(1, 'Good answer', 'M7 11v9H4v-9zM7 11l4-7c1.5 0 2.5 1 2.2 2.6L12.7 9H19a1.8 1.8 0 0 1 1.8 2.1l-1.3 7A2 2 0 0 1 17.5 20H7'), mk(-1, 'Poor answer', 'M7 13V4H4v9zM7 13l4 7c1.5 0 2.5-1 2.2-2.6L12.7 15H19a1.8 1.8 0 0 0 1.8-2.1l-1.3-7A2 2 0 0 0 17.5 4H7'));
         m.el.append(bar);
       }
+      if (m.card && !m.err) m.el.append(cardEl(m));
       if (m.note && !m.err) m.el.append(h('div', 'chat-note', esc(m.note)));
       if (fu && !busy_for(m)) {
         const row = h('div', 'chat-follow');
@@ -685,6 +699,24 @@ async function send() {
     am.src = await gather(ctx, q, hist, ac.signal);
     am.note = am.src.note;
     if (ac.signal.aborted) throw new DOMException('x', 'AbortError');
+    if (cfg.cats.act !== false && looksLikeAction(q)) {
+      let plan = null;
+      try {
+        const raw = await complete(ACTION_SYSTEM, `${hereLine()}MATERIAL:\n${asMaterial(am.src)}\n\nCOMMAND: ${q}`, ac.signal, 1500);
+        plan = JSON.parse(raw.slice(raw.indexOf('{'), raw.lastIndexOf('}') + 1));
+      } catch (e) { if (e.name === 'AbortError') throw e; }
+      if (plan?.actions?.length) {
+        const res = await runActions(plan, { mentioned: (t) => mentioned(t, null), rows: () => biblePlain(ctx), duration: durationOf(q) }, ctx.act);
+        if (res.lines.length || res.buttons.length) {
+          am.card = res; am.text = String(plan.say || '').trim() || 'Done.';
+          const only = plan.actions.length === 1 && res.buttons.length === 1 && !res.buttons[0].label.startsWith('▶');
+          if (only) { am.text = 'Opening it now.'; setTimeout(() => res.buttons[0].run(), 350); }
+          busy = null; sendBtn.classList.remove('stop'); sendBtn.setAttribute('aria-label', 'Send');
+          paint(am); scrollEnd();
+          return;
+        }
+      }
+    }
     const msgs = [...hist.map((m) => ({ role: m.role, content: m.text })), { role: 'user', content: `${hereLine()}${modeLine(am.src.mode)}MATERIAL:\n${asMaterial(am.src)}\n\nQUESTION: ${q}` }];
     // the API wants the turns to alternate, starting with the person
     const fixed = [];
@@ -713,7 +745,7 @@ export function initChat(c) {
   input = $('#chat-input');
   sendBtn = $('#chat-send');
   sendBtn.onclick = send;
-  body.addEventListener('click', (e) => { if (e.target.closest('a.xref')) ctx.xrefClick(e); });
+  body.addEventListener('click', (e) => { if (e.target.closest('a.xref')) ctx.xrefClick(e); const l = e.target.closest('.chat-lsl'); if (l) ctx.peekMessage(l.dataset.slug, +l.dataset.n); });
   input.addEventListener('input', autosize);
   input.addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); send(); } });
   $('#chat-new').onclick = () => { if (busy) busy.abort(); conv = []; renderChat(); };

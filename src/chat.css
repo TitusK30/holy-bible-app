@@ -41,3 +41,10 @@
 .chat-fbi.bad b { color: var(--accent); }
 .chat-fbi p { font: 14px/1.45 var(--serif); color: var(--ink-2); margin: 6px 0; }
 .chat-fbx { font: 13px var(--ui); color: var(--ink-3); text-decoration: underline; }
+.chat-card { margin-top: 12px; border: 0.5px solid var(--line); background: var(--card); border-radius: 16px; padding: 12px 14px; font: 14.5px/1.5 var(--ui); color: var(--ink-2); }
+.chat-card-h { font: 600 15px var(--ui); color: var(--ink); margin-bottom: 6px; }
+.chat-card-l { margin: 4px 0; }
+.chat-card-l a.xref { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
+.chat-card-b { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+.chat-card-b .pill { flex: 0 0 auto; padding: 9px 16px; font-size: 14px; }
+.chat-card-b .pill:disabled { opacity: 0.5; }

@@ -2373,6 +2373,31 @@ onRestore(() => {
   reloadChatCfg();
 });
 initChat({
+  act: {
+    openBible: async (book, ch, v) => { closePeek(true); closeDrawer(); for (const p of allPanels()) closePanel(p); await show(book, ch, v); },
+    openLs: async (slug, n) => { closePeek(true); closeDrawer(); await openMessage(slug, n); },
+    playBible: async (book, ch, v, ms) => {
+      if (!synth) { toast('Read aloud is not available on this device'); return; }
+      closePeek(true); closeDrawer(); for (const p of allPanels()) closePanel(p);
+      await show(book, ch, v > 1 ? v : undefined);
+      pl.ps = null; pl.seg = null; pl.on = true; pl.mode = 'bible'; pl.book = book; pl.ch = ch; pl.v = v || 1; pl.range = null;
+      pl.left = ms ? 'inf' : settings.chapters || 1;
+      plOpen();
+      if (ms) { pl.sleepMin = Math.max(1, Math.round(ms / 60000)); sleepSet({ at: Date.now() + ms, exact: true }); }
+    },
+    playLs: async (slug, n, dataI, ms) => {
+      if (!synth) { toast('Read aloud is not available on this device'); return; }
+      closePeek(true); closeDrawer();
+      await openMessage(slug, n);
+      await plSetMessage(slug, n);
+      pl.ps = null; pl.seg = null; pl.on = true; pl.mode = 'ls';
+      const ss = plSents() || [];
+      pl.i = Math.max(0, ss.findIndex((el) => +el.dataset.i === dataI));
+      pl.left = ms ? 'inf' : settings.lsMsgs || 1; pl.lsRange = null;
+      plOpen();
+      if (ms) { pl.sleepMin = Math.max(1, Math.round(ms / 60000)); sleepSet({ at: Date.now() + ms, exact: true }); }
+    },
+  },
   // what the person was looking at when they opened Chat: the Life-study message, or the Bible chapter (and the verse near the top)
   here: () => (chatFrom === 'lsmsg' && lsCur ? { ls: { slug: lsCur.slug, n: lsCur.n } } : { book: pos.book, ch: pos.ch, v: pos.rv || 0 }),
   xrefClick: (e) => fnLinkClick(e),
@@ -3024,11 +3049,12 @@ function renderPlMore() {
   const tOn = !!(pl.sleep && pl.sleep !== 'end');
   const tMin = tOn ? Math.max(0, Math.round((pl.sleep.at - Date.now()) / 60000)) : (pl.sleepMin || 30);
   const fmtT = (m) => (m >= 60 ? Math.floor(m / 60) + ':' + String(m % 60).padStart(2, '0') + ' hr' : m + ' min');
+  const fmtClock = (ms) => { const sc = Math.max(0, Math.round(ms / 1000)); return Math.floor(sc / 60) + ':' + String(sc % 60).padStart(2, '0'); };
   const key = isLs() ? 'lsMsgs' : 'chapters';
   $('.pl-more', player).innerHTML = `
     <div class="pm-row"><span>Speed <b class="pm-val" id="pm-rate-v">${rate.toFixed(2).replace(/0$/, '')}×</b></span><input type="range" class="pm-dial" id="pm-rate" min="0.5" max="2" step="0.05" value="${rate}" aria-label="Speed"></div>
     <div class="pm-row"><span>${isLs() ? 'Messages' : 'Chapters'}</span><div class="pm-chips">${counts.map((c) => `<button data-cnt="${c}" aria-label="${c === 'inf' ? 'Never stop' : ''}" class="${!rangeOn() && !lsRangeOn() && String(settings[key] || 1) === String(c) ? 'on' : ''}">${c === 'book' ? 'Whole book' : c === 'inf' ? '∞' : c}</button>`).join('')}<button data-range class="${lsRangeOn() || rangeOn() ? 'on' : ''}">Custom</button></div>${lsRangeOn() || rangeOn() ? '<div class="pm-range"></div>' : ''}</div>
-    <div class="pm-row"><span>Timer</span><div class="pm-timer ${tOn ? '' : 'off'}"><button class="pm-sw ${tOn ? 'on' : ''}" id="pm-t-sw" role="switch" aria-checked="${tOn}">${tOn ? fmtT(tMin) : 'Off'}</button><input type="range" class="pm-dial" id="pm-t" min="0" max="120" step="5" value="${tOn ? tMin : 0}" aria-label="Timer minutes"></div></div>
+    <div class="pm-row"><span>Timer</span><div class="pm-timer ${tOn ? '' : 'off'}"><button class="pm-sw ${tOn ? 'on' : ''}" id="pm-t-sw" role="switch" aria-checked="${tOn}">${tOn ? (pl.sleep.exact ? fmtClock(pl.sleep.at - Date.now()) + ' left' : fmtT(tMin)) : 'Off'}</button><input type="range" class="pm-dial" id="pm-t" min="0" max="120" step="5" value="${tOn ? tMin : 0}" aria-label="Timer minutes"></div></div>
     <div class="pm-row"><span>Voice</span><select id="pm-voice"><option value="">Auto${bestVoice() ? ': ' + esc(bestVoice().name) : ' (best installed)'}</option>${vs.map((v) => `<option value="${esc(v.voiceURI)}"${v.voiceURI === settings.voice ? ' selected' : ''}>${esc(v.name)} (${esc(v.lang)})</option>`).join('')}</select></div>
     <div class="pm-tip">${vs.length} voices</div>
     ${vs.some((v) => vQual(v) > 1) ? '' : '<div class="pm-tip">Better voices: Settings › Accessibility › Spoken Content › Voices</div>'}
