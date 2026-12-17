@@ -457,7 +457,7 @@ async function peekVerses(b, c, v1, v2) {
   if (!verses[v1 - 1]) box.append(h('p', 'peek-verse', 'This verse could not be found.'));
   const foot = h('div', 'peek-foot');
   const go = h('button', 'peek-go', `Go to verse${v2 > v1 ? 's' : ''} <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>`);
-  go.onclick = () => { closePeek(true); setSheet('closed'); show(b, c, v1); };
+  go.onclick = () => { closePeek(true); setSheet('closed'); if (chatPanel.classList.contains('on')) closePanel(chatPanel); show(b, c, v1); };
   foot.append(go);
   openPeek(box, foot);
 }
@@ -479,7 +479,7 @@ async function peekNote(b, c, v, mark) {
   }
   const foot = h('div', 'peek-foot');
   const go = h('button', 'peek-go', `Go to verse <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>`);
-  go.onclick = () => { closePeek(true); setSheet('closed'); show(b, c, v); };
+  go.onclick = () => { closePeek(true); setSheet('closed'); if (chatPanel.classList.contains('on')) closePanel(chatPanel); show(b, c, v); };
   foot.append(go);
   openPeek(box, foot);
 }
@@ -3452,7 +3452,7 @@ async function peekMessage(slug, n) {
   } catch {}
   const foot = h('div', 'peek-foot');
   const go = h('button', 'peek-go', `Open message ${goSvg}`);
-  go.onclick = () => { closePeek(true); openMessage(slug, n); };
+  go.onclick = () => { closePeek(true); if (chatPanel.classList.contains('on')) closePanel(chatPanel); openMessage(slug, n); };
   foot.append(go);
   openPeek(box, foot);
 }
