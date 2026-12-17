@@ -384,6 +384,28 @@ async function expand(q, history, signal) {
   const j = JSON.parse(raw.slice(raw.indexOf('{'), raw.lastIndexOf('}') + 1));
   return { kind: String(j.kind || ''), terms: (Array.isArray(j.terms) ? j.terms : []).map(String), refs: (Array.isArray(j.refs) ? j.refs : []).map(String).slice(0, 14) };
 }
+// Follow the footnote cross-references of the main verses, the way a reader would, and bring those verses along.
+async function trail(ctx, st, src) {
+  if (cfg.cats.bible === false || cfg.cats.fn === false) return [];
+  const rows = await biblePlain(ctx);
+  const have = new Set(src.map((x) => x.id));
+  const out = [];
+  for (const x of (st.hitVerses || []).slice(0, 6)) {
+    const notes = (await loadFootnotes(x.book))[`${x.ch}:${x.v}`] || [];
+    for (const n of notes) {
+      for (const m of String(n.r || '').matchAll(/data-r="([1-3A-Za-z]{3})\.(\d+)\.(\d+)"/g)) {
+        const [, bid, c, v] = m;
+        if (!getBook(bid) || have.has(`V:${bid}.${c}.${v}`)) continue;
+        const row = rows.find((y) => y.bid === bid && y.c === +c && y.v === +v);
+        if (!row) continue;
+        have.add(`V:${bid}.${c}.${v}`);
+        out.push({ id: `V:${bid}.${c}.${v}`, kind: 'V', book: bid, ch: +c, v: +v, label: `${getBook(bid).name} ${c}:${v} (cross-reference from ${x.label})`, text: row.p });
+        if (out.length >= 12) return out;
+      }
+    }
+  }
+  return out;
+}
 async function gather(ctx, q, history, signal) {
   const bh = bookHints(q);
   let terms = termsOf(bh.rest);
@@ -413,6 +435,7 @@ async function gather(ctx, q, history, signal) {
     if (!c.wired || cfg.cats[c.id] === false || !RETRIEVE[c.id]) continue;
     try { src.push(...(await RETRIEVE[c.id](ctx, q, terms, st))); } catch (e) { /* a category that fails is simply left out */ }
   }
+  try { src.push(...(await trail(ctx, st, src))); } catch { /* optional */ }
   try { src.facts = await facts(ctx, st); } catch { src.facts = []; }
   src.note = note;
   return src;
