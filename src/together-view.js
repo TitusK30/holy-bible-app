@@ -613,9 +613,7 @@ function recapCard(members, myId) {
     const n = days.filter((d) => sets[i].has(d)).length;
     return `<div class="tg-rr">${avatar(m)}<span class="tg-rn">${esc(m.id === myId ? 'You' : m.name)}</span>${dots((d) => sets[i].has(d))}<span class="tg-rc">${n}/7</span></div>`;
   });
-  const all = (d) => sets.length > 1 && sets.every((x) => x.has(d));
-  const lit = days.filter(all).length;
-  const card = h('div', 'tg-recap', `<div class="tg-rh"><span>Last 7 days</span><span class="tg-rt">Today</span></div>${rows.join('')}${sets.length > 1 ? `<div class="tg-rr tg-rall"><span class="tg-rn">All together</span>${dots(all, 'lit')}<span class="tg-rc">${lit}/7</span></div>` : ''}`);
+  const card = h('div', 'tg-recap', `<div class="tg-rh"><span>Last 7 days</span><span class="tg-rt">Today</span></div>${rows.join('')}`);
   return card;
 }
 function renderCircle(list, c) {
