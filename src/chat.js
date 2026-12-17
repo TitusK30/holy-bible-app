@@ -397,15 +397,26 @@ async function facts(ctx, st) {
 // with them and verifies every reference against its own text (a made-up reference simply finds nothing and is dropped).
 const EXPAND = `You help search a Bible study app (Recovery Version Bible, its footnotes, and Life-study messages). Reply with JSON only, no other text:
 {"kind":"list|count|recommend|explain","terms":[up to 12 single lowercase words, synonyms and related concepts likely to appear in the footnotes or messages],"refs":[up to 12 Bible verse references like "Matt. 28:19" that best answer the question, from your knowledge]}`;
+// Busy/overloaded/network hiccups are common on the free tier: retry a few times with a short wait before giving up.
+const TRANSIENT = new Set([429, 500, 502, 503, 504]);
+const sleep = (ms, signal) => new Promise((ok, no) => { const t = setTimeout(ok, ms); signal?.addEventListener('abort', () => { clearTimeout(t); no(new DOMException('Aborted', 'AbortError')); }, { once: true }); });
+async function fetchRetry(url, init, tries = 3) {
+  for (let i = 0; ; i++) {
+    let res = null;
+    try { res = await fetch(url, init); } catch (e) { if (e.name === 'AbortError' || i >= tries - 1) throw e; }
+    if (res && (res.ok || !TRANSIENT.has(res.status) || i >= tries - 1)) return res;
+    await sleep(800 * (i + 1) * (i + 1), init.signal);
+  }
+}
 async function complete(system, user, signal, maxTokens = 400) {
   const key = getKey(), model = modelOf();
   let res;
   if (cfg.provider === 'gemini') {
-    res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, { method: 'POST', signal, headers: { 'content-type': 'application/json', 'x-goog-api-key': key }, body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents: [{ role: 'user', parts: [{ text: user }] }], generationConfig: { maxOutputTokens: maxTokens, responseMimeType: 'application/json' } }) });
+    res = await fetchRetry(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, { method: 'POST', signal, headers: { 'content-type': 'application/json', 'x-goog-api-key': key }, body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents: [{ role: 'user', parts: [{ text: user }] }], generationConfig: { maxOutputTokens: maxTokens, responseMimeType: 'application/json' } }) });
   } else if (cfg.provider === 'anthropic') {
-    res = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', signal, headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' }, body: JSON.stringify({ model, max_tokens: maxTokens, system, messages: [{ role: 'user', content: user }] }) });
+    res = await fetchRetry('https://api.anthropic.com/v1/messages', { method: 'POST', signal, headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' }, body: JSON.stringify({ model, max_tokens: maxTokens, system, messages: [{ role: 'user', content: user }] }) });
   } else {
-    res = await fetch('https://api.openai.com/v1/chat/completions', { method: 'POST', signal, headers: { 'content-type': 'application/json', authorization: 'Bearer ' + key }, body: JSON.stringify({ model, response_format: { type: 'json_object' }, messages: [{ role: 'system', content: system }, { role: 'user', content: user }] }) });
+    res = await fetchRetry('https://api.openai.com/v1/chat/completions', { method: 'POST', signal, headers: { 'content-type': 'application/json', authorization: 'Bearer ' + key }, body: JSON.stringify({ model, response_format: { type: 'json_object' }, messages: [{ role: 'system', content: system }, { role: 'user', content: user }] }) });
   }
   if (!res.ok) { const e = new Error('expand ' + res.status); e.status = res.status; throw e; }
   const j = await res.json();
@@ -468,7 +479,7 @@ async function gather(ctx, q, history, signal) {
       for (const r of x.refs) for (const m of mentioned(r)) if (m.v1 != null) st.proposed.push(m);
     } catch (e) {
       if (e.name === 'AbortError') throw e;
-      note = e.status === 429 ? 'The AI’s free limit was reached just now, so I used a simpler search.' : 'I used a simpler search this time.';
+      note = e.status === 429 ? 'The AI’s free limit was reached (even after retrying), so I used a quicker on-device search.' : 'The AI search step was busy (I tried a few times), so I used a quicker on-device search.';
     }
   }
   try { terms = [...new Set([...terms, ...(await related(terms))])].slice(0, 24); } catch { /* optional */ }
@@ -540,19 +551,19 @@ async function* stream(messages, signal) {
   const key = getKey(), model = modelOf();
   let res;
   if (cfg.provider === 'gemini') {
-    res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:streamGenerateContent?alt=sse`, {
+    res = await fetchRetry(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:streamGenerateContent?alt=sse`, {
       method: 'POST', signal,
       headers: { 'content-type': 'application/json', 'x-goog-api-key': key },
       body: JSON.stringify({ systemInstruction: { parts: [{ text: SYSTEM }] }, contents: messages.map((m) => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] })), generationConfig: { maxOutputTokens: 1500 } }),
     });
   } else if (cfg.provider === 'anthropic') {
-    res = await fetch('https://api.anthropic.com/v1/messages', {
+    res = await fetchRetry('https://api.anthropic.com/v1/messages', {
       method: 'POST', signal,
       headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
       body: JSON.stringify({ model, max_tokens: 1500, system: SYSTEM, messages, stream: true }),
     });
   } else {
-    res = await fetch('https://api.openai.com/v1/chat/completions', {
+    res = await fetchRetry('https://api.openai.com/v1/chat/completions', {
       method: 'POST', signal,
       headers: { 'content-type': 'application/json', authorization: 'Bearer ' + key },
       body: JSON.stringify({ model, stream: true, messages: [{ role: 'system', content: SYSTEM }, ...messages] }),
