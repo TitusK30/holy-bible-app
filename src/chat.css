@@ -96,3 +96,8 @@
 #chat-send { width: 44px; height: 44px; }
 @media (prefers-reduced-motion: reduce) { .chat-msg, .tapfx { animation: none; } #chat-panel button { transition: none; } }
 .chat-fb button:nth-child(3) { margin-left: auto; }
+
+.chat-msg.user { position: relative; user-select: text; -webkit-user-select: text; }
+.chat-ucopy { display: block; margin: 6px 0 -4px auto; width: 30px; height: 26px; color: var(--ink-3); opacity: .7; }
+.chat-ucopy svg, .chat-retry svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linejoin: round; stroke-linecap: round; }
+.chat-retry { margin-top: 8px; width: 44px; height: 40px; border-radius: 12px; display: grid; place-items: center; color: var(--accent); background: var(--accent-soft); }

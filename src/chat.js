@@ -713,10 +713,22 @@ function paint(last) {
   if (!conv.length) { body.append(emptyState()); return; }
   for (const m of [...(last ? [last] : conv)]) {
     if (!m.el) { m.el = h('div', 'chat-msg ' + m.role); body.append(m.el); }
-    if (m.role === 'user') m.el.textContent = m.text;
+    if (m.role === 'user') {
+      m.el.textContent = m.text;
+      const cp = h('button', 'chat-ucopy', '<svg viewBox="0 0 24 24"><path d="M9 9h10v11H9zM15 9V5H5v11h4"/></svg>');
+      cp.setAttribute('aria-label', 'Copy prompt');
+      cp.onclick = async () => { try { await navigator.clipboard.writeText(m.text); ctx.toast('Copied'); } catch { ctx.toast('Could not copy'); } };
+      m.el.append(cp);
+    }
     else {
       const fu = splitFollow(m.text).qs;
       m.el.innerHTML = m.err ? `<p class="chat-err">${esc(m.err)}</p>` : m.text ? format(m.text, m.src || []) : '<span class="chat-dots"><i></i><i></i><i></i></span>';
+      if (m.err && m.err !== 'Stopped.' && !busy_for(m) && m.q) {
+        const rb = h('button', 'chat-retry', '<svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v5h-5"/></svg>');
+        rb.setAttribute('aria-label', 'Try again');
+        rb.onclick = () => retry(m);
+        m.el.append(rb);
+      }
       if (m.text && !m.err && m.id && !busy_for(m)) {
         const fb = getStore('chatfb');
         const bar = h('div', 'chat-fb');
@@ -778,11 +790,20 @@ function hereLine() {
   const bits = h0.ls ? [`the Life-study message ${h0.ls.slug} ${h0.ls.n}`] : [`${getBook(h0.book).name} chapter ${h0.ch}${h0.v ? `, near verse ${h0.v}` : ''}`];
   return `(The person was last reading ${bits[0]}. "This", "here" and "the chapter" refer to that unless they name something else.)\n\n`;
 }
-async function send() {
+function retry(m) {
+  if (busy) return;
+  const i = conv.indexOf(m);
+  if (i < 1 || conv[i - 1].role !== 'user') return;
+  const q = conv[i - 1].text;
+  conv[i - 1].el?.remove(); m.el?.remove();
+  conv.splice(i - 1, 2);
+  send(q);
+}
+async function send(again) {
   if (busy) { busy.abort(); return; }
-  const q = input.value.trim().replace(/\b(?:live|life|lief|lifestudy)[\s-]*stud(?:y|ies)\b/gi, 'Life-study');
+  const q = (typeof again === 'string' ? again : input.value).trim().replace(/\b(?:live|life|lief|lifestudy)[\s-]*stud(?:y|ies)\b/gi, 'Life-study');
   if (!q || !getKey()) { if (!getKey()) { conv.length || paint(); } return; }
-  input.value = ''; autosize();
+  if (typeof again !== 'string') { input.value = ''; autosize(); }
   // Memory that stays cheap on the free limit: the last 3 exchanges; older answers shortened, citations and follow-up lines dropped
   const hist = conv.filter((m) => !m.err && m.text).slice(-6).map((m) => ({ role: m.role, text: m.role === 'user' ? m.text : clip(splitFollow(m.text).body.replace(/\s*\[(?:[A-Z]:[^\]]+)\]/g, '').trim(), 700) }));
   const um = { role: 'user', text: q }, am = { role: 'assistant', text: '', src: [], q, id: 'a' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5) };
@@ -840,6 +861,7 @@ async function send() {
     if (!am.text) am.err = 'No answer came back.';
   } catch (e) {
     if (e.name === 'AbortError') { if (!am.text) am.err = 'Stopped.'; }
+    else if (/high demand|overloaded|\(503\)|\(500\)|unavailable/i.test(e.message || '')) am.err = 'The AI service is busy right now. Tap the arrow to try again in a moment.';
     else am.err = e.message === 'Failed to fetch' ? 'Could not reach the provider. Check your connection.' : e.message || 'Something went wrong.';
   }
   busy = null; sendBtn.classList.remove('stop'); sendBtn.setAttribute('aria-label', 'Send');
