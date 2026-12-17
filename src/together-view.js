@@ -112,6 +112,8 @@ async function renderHome(list) {
   sh.onclick = () => { setSharingReads(!sharingReads()); $('.tg-sw', sh).classList.toggle('on', sharingReads()); };
   frag.append(sh);
   const sl = syncLine(); if (sl) frag.append(sl);
+  const glance = todayGlance();
+  if (glance) frag.append(glance);
   for (const iv of invitationsForMe()) {
     const card = h('div', 'pl-card tg-invcard', `<div class="tg-fl">${avatar(iv.from)}<div><div class="pl-name">${esc(iv.from.name)}</div><div class="pl-meta"><span>${iv.kind === 'circle' ? (iv.name ? `invited you to ${esc(iv.name)}` : 'invited you to a streak circle') : `invited you to ${esc(iv.name || 'a group')}`}</span></div></div></div>
       <div class="tg-invb"><button class="pill solid">Join</button><button class="pill">Not now</button></div>`);
@@ -157,6 +159,20 @@ async function renderHome(list) {
   wrap.append(tog, body);
   frag.append(wrap);
   list.replaceChildren(frag);
+}
+// Compact "who read today" row: friends first, then other circle members. Read / not read only.
+function todayGlance() {
+  const t = streakToday(), seen = new Set([me()?.id]), cells = [];
+  const add = (x, go_) => {
+    if (!x || seen.has(x.id)) return; seen.add(x.id);
+    const b = h('button', 'tg-gl' + ((x.days || []).includes(t) ? ' read' : ''), `${avatar(x, 'lg')}<span>${esc(x.name)}</span>`);
+    b.onclick = () => go(go_); cells.push(b);
+  };
+  for (const f of friendsList()) { const o = friendOther(f); if (o && !f.gone) add(o, { mode: 'friend', code: f.code }); }
+  for (const c of circlesList()) for (const x of circleOthers(c)) if (!c.gone) add(x, { mode: 'circle', code: c.code });
+  if (!cells.length) return null;
+  const row = h('div', 'tg-glance'); row.append(...cells);
+  return row;
 }
 function wrapSheet(title, el) { const w = h('div', 'tg-sheet'); w.append(h('div', 'tg-sh-t', esc(title)), el); return w; }
 

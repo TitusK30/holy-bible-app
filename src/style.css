@@ -1657,3 +1657,12 @@ body:has(#player.ls) #pl-scrim { z-index: 44; }
 .tg-rd i.td:not(.on) { background: transparent; box-shadow: inset 0 0 0 1.5px var(--ink-3); }
 .tg-rc { width: 26px; text-align: right; font: 12px var(--ui); color: var(--ink-3); }
 .tg-rall { border-top: 0.5px solid var(--line); padding-top: 8px; color: var(--ink-2); }
+
+/* Together home: who read today */
+.tg-glance { display: flex; gap: 16px; overflow-x: auto; padding: 10px 22px 14px; scrollbar-width: none; }
+.tg-glance::-webkit-scrollbar { display: none; }
+.tg-gl { display: flex; flex-direction: column; align-items: center; gap: 4px; flex: none; max-width: 64px; font: 12px var(--ui); color: var(--ink-3); background: none; border: 0; padding: 0; }
+.tg-gl span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+.tg-gl .tg-av { opacity: 0.45; }
+.tg-gl.read { color: var(--ink); }
+.tg-gl.read .tg-av { opacity: 1; box-shadow: 0 0 0 2.5px var(--bg), 0 0 0 4.5px var(--accent); }
