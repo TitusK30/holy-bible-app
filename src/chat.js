@@ -601,7 +601,8 @@ function openSession(sv) {
 }
 function newSession() { if (busy) busy.abort(); conv = []; curId = null; curStart = null; renderChat(); }
 const dateOf = (iso) => { const d = new Date(iso), n = new Date(); return d.toLocaleDateString(undefined, d.getFullYear() === n.getFullYear() ? { month: 'short', day: 'numeric' } : { month: 'short', day: 'numeric', year: 'numeric' }); };
-function pastRow() {
+function tapFx(el) { el.classList.remove('tapfx'); void el.offsetWidth; el.classList.add('tapfx'); }
+function pastRow(after) {
   const all = getStore('chats');
   const list = Object.values(all).sort((a, b) => (a.at < b.at ? 1 : -1));
   if (!list.length) return null;
@@ -609,7 +610,7 @@ function pastRow() {
   for (const sv of list) {
     const pill = h('div', 'chat-sess');
     const open = h('button', 'chat-sess-t', `<span>${esc(sv.title)}</span><i>${esc(dateOf(sv.at))}</i>`);
-    open.onclick = () => openSession(sv);
+    open.onclick = () => { openSession(sv); after?.(); };
     const del = h('button', 'chat-sess-x', '×');
     del.setAttribute('aria-label', 'Delete this chat');
     del.onclick = () => {
@@ -746,7 +747,8 @@ function emptyState() {
   }
   return e;
 }
-const scrollEnd = () => { body.scrollTop = body.scrollHeight; };
+let stick = true;
+const scrollEnd = (force) => { if (force) stick = true; if (stick) body.scrollTop = body.scrollHeight; };
 const modeLine = (m) => (m === 'study' ? 'FORMAT: this is a "study this chapter" request. Use exactly these short parts, each starting with a bold label: **In a nutshell** (2 sentences), **How it flows** (the outline in plain words, 3-6 short bullets), **Key verses** (3-5 verses, each as its reference plus one plain line), **Life-study to read** (2-3 messages with a one-line reason each, with their [L:…] ids).\n\n' : '');
 function hereLine() {
   const h0 = ctx.here();
@@ -763,7 +765,7 @@ async function send() {
   const um = { role: 'user', text: q }, am = { role: 'assistant', text: '', src: [], q, id: 'a' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5) };
   conv.push(um, am);
   $('.chat-empty', body)?.remove();
-  paint(um); paint(am); scrollEnd();
+  paint(um); paint(am); scrollEnd(true);
   const ac = new AbortController();
   busy = ac; sendBtn.classList.add('stop'); sendBtn.setAttribute('aria-label', 'Stop');
   try {
@@ -818,12 +820,12 @@ async function send() {
   paint(am); scrollEnd();
   saveSession();
 }
-const autosize = () => { input.style.height = 'auto'; input.style.height = Math.min(input.scrollHeight, 130) + 'px'; };
+const autosize = () => { input.style.height = 'auto'; input.style.height = Math.min(input.scrollHeight, 130) + 'px'; $('#chat-clear').hidden = !input.value; };
 export function renderChat() {
   body.replaceChildren();
   conv.forEach((m) => { m.el = null; });
   paint();
-  scrollEnd();
+  scrollEnd(true);
 }
 export function initChat(c) {
   ctx = c;
@@ -835,5 +837,21 @@ export function initChat(c) {
   body.addEventListener('click', (e) => { if (e.target.closest('a.xref')) ctx.xrefClick(e); const l = e.target.closest('.chat-lsl'); if (l) ctx.peekMessage(l.dataset.slug, +l.dataset.n); });
   input.addEventListener('input', autosize);
   input.addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); send(); } });
-  $('#chat-new').onclick = newSession;
+  $('#chat-new').onclick = (e) => { tapFx(e.currentTarget); newSession(); };
+  $('#chat-hist').onclick = (e) => {
+    tapFx(e.currentTarget);
+    const row = pastRow(() => ctx.closePeek());
+    const box = h('div', 'chat-hist-box');
+    if (row) box.append(row); else box.append(h('p', 'chat-hist-none', 'No earlier chats yet'));
+    ctx.openPeek(box, h('div', 'peek-foot'));
+  };
+  const clr = $('#chat-clear');
+  clr.addEventListener('pointerdown', (e) => e.preventDefault()); // keep the keyboard up
+  clr.onclick = () => { input.value = ''; autosize(); input.focus(); };
+  // scrolling the conversation down with the keyboard open dismisses it (this tab only)
+  let ty = null;
+  body.addEventListener('touchstart', (e) => { ty = e.touches[0].clientY; }, { passive: true });
+  body.addEventListener('touchmove', (e) => { if (ty != null && document.activeElement === input && Math.abs(e.touches[0].clientY - ty) > 12) { input.blur(); ty = null; } }, { passive: true });
+  body.addEventListener('scroll', () => { stick = body.scrollHeight - body.scrollTop - body.clientHeight < 90; }, { passive: true });
+  autosize();
 }
