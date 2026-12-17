@@ -1022,10 +1022,12 @@ export function initChat(c) {
   const clr = $('#chat-clear');
   clr.addEventListener('pointerdown', (e) => e.preventDefault()); // keep the keyboard up
   clr.onclick = () => { input.value = ''; autosize(); input.focus(); };
-  // scrolling the conversation down with the keyboard open dismisses it (this tab only)
-  let ty = null;
-  body.addEventListener('touchstart', (e) => { ty = e.touches[0].clientY; }, { passive: true });
-  body.addEventListener('touchmove', (e) => { if (ty != null && document.activeElement === input && Math.abs(e.touches[0].clientY - ty) > 12) { input.blur(); ty = null; } }, { passive: true });
+  // keep the panel exactly the visible area so the input bar sits above the keyboard and the list scrolls
+  const vv = window.visualViewport;
+  if (vv) {
+    const fit = () => { panel.style.height = vv.height + 'px'; panel.style.bottom = 'auto'; panel.style.top = vv.offsetTop + 'px'; if (stick) scrollEnd(); };
+    vv.addEventListener('resize', fit); vv.addEventListener('scroll', fit); fit();
+  }
   body.addEventListener('scroll', () => { stick = body.scrollHeight - body.scrollTop - body.clientHeight < 90; }, { passive: true });
   autosize();
 }
