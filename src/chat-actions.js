@@ -123,7 +123,9 @@ export async function runActions(plan, dep, hooks) {
     return { t, created };
   };
 
-  for (const a of (plan.actions || []).slice(0, 12)) {
+  for (const a0 of (plan.actions || []).slice(0, 12)) {
+    const a = { ...a0 };
+    if (/mark_?read|unmark/i.test(a.do || '')) { a.do = /un/i.test(a.do) ? 'unmark_read' : 'mark_read'; if (/life|^ls$|study|message/i.test(String(a.what || a.scope || a.type || '')) || a.messages != null || (a.message != null && a.chapters == null)) a.what = 'ls'; else a.what = 'bible'; if (a.what === 'ls') a.messages ??= a.message ?? a.chapters ?? a.chapter ?? a.n; else a.chapters ??= a.chapter ?? a.ch; a.book ??= a.title; }
     try {
       if (a.do === 'create_topic') topicFor(a.name);
       else if (a.do === 'add_verses') {

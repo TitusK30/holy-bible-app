@@ -411,7 +411,7 @@ async function complete(system, user, signal, maxTokens = 400) {
   return cfg.provider === 'gemini' ? (j.candidates?.[0]?.content?.parts || []).map((x) => x.text || '').join('') : cfg.provider === 'anthropic' ? (j.content || []).map((x) => x.text || '').join('') : j.choices?.[0]?.message?.content || '';
 }
 async function expand(q, history, signal) {
-  const prev = [...history].reverse().find((x) => x.role === 'user');
+  const prev = q.split(/\s+/).length <= 6 && !looksLikeAction(q) ? [...history].reverse().find((x) => x.role === 'user') : null;
   const raw = await complete(EXPAND, (prev ? `Earlier question: ${prev.text}\n` : '') + `Question: ${q}`, signal);
   const j = JSON.parse(raw.slice(raw.indexOf('{'), raw.lastIndexOf('}') + 1));
   return { kind: String(j.kind || ''), terms: (Array.isArray(j.terms) ? j.terms : []).map(String), refs: (Array.isArray(j.refs) ? j.refs : []).map(String).slice(0, 14) };
@@ -441,7 +441,7 @@ async function trail(ctx, st, src) {
 async function gather(ctx, q, history, signal) {
   const bh = bookHints(q);
   let terms = termsOf(bh.rest);
-  if (terms.length < 2) { const prev = [...history].reverse().find((x) => x.role === 'user'); if (prev) terms = [...new Set([...terms, ...termsOf(prev.text)])].slice(0, 8); }
+  if (terms.length < 2 && q.split(/\s+/).length <= 6 && !looksLikeAction(q)) { const prev = [...history].reverse().find((x) => x.role === 'user'); if (prev) terms = [...new Set([...terms, ...termsOf(prev.text)])].slice(0, 8); }
   const here = ctx.here();
   const st = { refs: mentioned(q, here.ls ? null : here), here, books: bh.ids, hitVerses: [], proposed: [], kind: '' };
   let note = '';
@@ -477,7 +477,7 @@ async function gather(ctx, q, history, signal) {
   src.note = note; src.mode = st.mode || '';
   return src;
 }
-const SYSTEM = `You are the study assistant inside a Bible reading app. Answer ONLY from the MATERIAL the app gives you with each question (Bible verses, Recovery Version footnotes, and Life-study messages). Do not use outside knowledge, and do not guess.
+const SYSTEM = `You are the study assistant inside a Bible reading app. In this chat you only answer questions: you cannot change anything in the app, so never say you are marking, adding, opening, playing or saving something. Earlier turns are history only: answer ONLY the latest question, and do not bring up earlier topics unless asked. Answer ONLY from the MATERIAL the app gives you with each question (Bible verses, Recovery Version footnotes, and Life-study messages). Do not use outside knowledge, and do not guess.
 - Never brush the person off and never answer only "I could not find it". Always give the best answer the material supports, say in one short sentence what is missing or only partly covered, and stay helpful.
 - For a request for a number of verses, give as many as the material supports (up to that number), each as the reference with one plain line on why it fits. For "which messages should I read", recommend 3 to 6 distinct Life-study messages from the material, each with its title, a one-line reason to read it, and its [L:…] id.
 - Cite every claim with the source ids in square brackets exactly as they appear in the material, for example [V:Jhn.1.1] or [F:Jhn.1.1:1a] or [L:john/3]. Never invent ids.
@@ -684,7 +684,7 @@ function hereLine() {
 }
 async function send() {
   if (busy) { busy.abort(); return; }
-  const q = input.value.trim();
+  const q = input.value.trim().replace(/\b(?:live|life|lief|lifestudy)[\s-]*stud(?:y|ies)\b/gi, 'Life-study');
   if (!q || !getKey()) { if (!getKey()) { conv.length || paint(); } return; }
   input.value = ''; autosize();
   // Memory that stays cheap on the free limit: the last 3 exchanges; older answers shortened, citations and follow-up lines dropped
@@ -704,17 +704,23 @@ async function send() {
       try {
         const raw = await complete(ACTION_SYSTEM, `${hereLine()}Today is ${new Date().toISOString().slice(0, 10)}. Current settings: ${JSON.stringify(ctx.act.snapshot())}.\n\nMATERIAL:\n${asMaterial(am.src)}\n\nCOMMAND: ${q}`, ac.signal, 1500);
         plan = JSON.parse(raw.slice(raw.indexOf('{'), raw.lastIndexOf('}') + 1));
-      } catch (e) { if (e.name === 'AbortError') throw e; }
-      if (plan?.actions?.length) {
+        if (!Array.isArray(plan.actions)) plan.actions = [];
+      } catch (e) { if (e.name === 'AbortError') throw e; plan = null; }
+      const finish = () => { busy = null; sendBtn.classList.remove('stop'); sendBtn.setAttribute('aria-label', 'Send'); paint(am); scrollEnd(); };
+      if (plan?.actions.length) {
         const res = await runActions(plan, { mentioned: (t) => mentioned(t, null), rows: () => biblePlain(ctx), duration: durationOf(q) }, ctx.act);
         if (res.lines.length || res.buttons.length) {
-          am.card = res; am.text = String(plan.say || '').trim() || 'Done.';
+          // what is shown comes from what the app actually did, never from the AI's own words about it
+          am.card = res; am.text = 'Here’s what happened:';
           const only = res.buttons.length === 1 && !res.buttons[0].once && !res.buttons[0].label.startsWith('▶') && res.undo.length === 0 && plan.actions.length === 1;
-          if (only) { am.text = 'Opening it now.';  setTimeout(() => res.buttons[0].run(), 350); }
-          busy = null; sendBtn.classList.remove('stop'); sendBtn.setAttribute('aria-label', 'Send');
-          paint(am); scrollEnd();
-          return;
+          if (only) { am.text = 'Opening it now.'; setTimeout(() => res.buttons[0].run(), 350); }
+          finish(); return;
         }
+      }
+      if (plan && !plan.actions.length && String(plan.say || '').trim()) { am.text = String(plan.say).trim(); finish(); return; } // the AI is asking what it needs to know
+      if (!plan || plan.actions.length) { // it was meant as a command but nothing could be carried out: say so honestly
+        am.text = 'I couldn’t carry that out, so nothing was changed. Try saying it plainly, for example “Mark Life-study of Revelation message 12 as read” or “Open John 6”.';
+        finish(); return;
       }
     }
     const msgs = [...hist.map((m) => ({ role: m.role, content: m.text })), { role: 'user', content: `${hereLine()}${modeLine(am.src.mode)}MATERIAL:\n${asMaterial(am.src)}\n\nQUESTION: ${q}` }];
