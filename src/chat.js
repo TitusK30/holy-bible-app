@@ -5,6 +5,7 @@ import { getBooks, getBook, loadFootnotes, loadContext, loadOutline, plainText }
 import { dataFetch } from './offline.js';
 import { linkRefs } from './reflink.js';
 import { getStore, saveStore } from './user.js';
+import { myFacts, summaryFor } from './chat-me.js';
 import { lsMap, lsForChapter, loadMessage, lsShort } from './ls.js';
 
 const $ = (s, el = document) => el.querySelector(s);
@@ -13,11 +14,12 @@ const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').
 
 // ---------- Settings (cfg is backed up as 'chatCfg'; the key is not) ----------
 // Each category of the app's own data the AI may search. Only `wired` ones exist so far;
-// notes, highlights, prayers and hymns can be added here later (a retriever in RETRIEVE + wired: true).
+// Hymns can be added here later (a retriever in RETRIEVE + wired: true). Notes and prayers are deliberately never offered.
 export const CATS = [
   { id: 'bible', label: 'Bible text', wired: true },
   { id: 'fn', label: 'Footnotes', wired: true },
   { id: 'ls', label: 'Life-study', wired: true },
+  { id: 'me', label: 'My reading', sub: 'Progress, plans, streak and highlights', wired: true },
 ];
 const PROVIDERS = { gemini: { name: 'Gemini', model: 'gemini-3.5-flash-lite', rec: true, hint: 'Free key at aistudio.google.com/apikey', url: 'https://aistudio.google.com/apikey' }, anthropic: { name: 'Claude', model: 'claude-sonnet-5-5', hint: 'Key at console.anthropic.com', url: 'https://console.anthropic.com/settings/keys' }, openai: { name: 'ChatGPT', model: 'gpt-4o-mini', hint: 'Key at platform.openai.com/api-keys', url: 'https://platform.openai.com/api-keys' } };
 const loadCfg = () => {
@@ -97,7 +99,7 @@ export function chatSettings(onToggle) {
       card.append(rowEl('Model', null, mi));
       for (const c of CATS.filter((x) => x.wired)) {
         const tb = toggle(cfg.cats[c.id] !== false);
-        const r = rowEl(c.label, c.id === 'bible' ? 'Parts of the app the AI may search' : null, tb, true);
+        const r = rowEl(c.label, c.id === 'bible' ? 'Parts of the app the AI may search' : c.sub || null, tb, true);
         r.onclick = () => { cfg.cats[c.id] = cfg.cats[c.id] === false; saveCfg(); tb.classList.toggle('on', cfg.cats[c.id] !== false); tb.setAttribute('aria-checked', cfg.cats[c.id] !== false); };
         card.append(r);
       }
@@ -465,6 +467,10 @@ async function gather(ctx, q, history, signal) {
   }
   try { src.push(...(await trail(ctx, st, src))); } catch { /* optional */ }
   try { src.facts = await facts(ctx, st); } catch { src.facts = []; }
+  if (cfg.cats.me !== false) {
+    try { src.facts.push(...(await myFacts(q, st, here, () => biblePlain(ctx)))); } catch { /* optional */ }
+    try { if (st.refs.length || st.books.length) src.push(...(await summaryFor([...st.refs.map((r) => r.book), ...st.books]))); } catch { /* optional */ }
+  }
   src.note = note; src.mode = st.mode || '';
   return src;
 }
@@ -473,13 +479,14 @@ const SYSTEM = `You are the study assistant inside a Bible reading app. Answer O
 - For a request for a number of verses, give as many as the material supports (up to that number), each as the reference with one plain line on why it fits. For "which messages should I read", recommend 3 to 6 distinct Life-study messages from the material, each with its title, a one-line reason to read it, and its [L:…] id.
 - Cite every claim with the source ids in square brackets exactly as they appear in the material, for example [V:Jhn.1.1] or [F:Jhn.1.1:1a] or [L:john/3]. Never invent ids.
 - The FACTS block, when present, holds exact numbers computed by the app (counts of verses, footnotes, messages). For any question about a count or which messages cover a passage, answer directly from FACTS, stating the numbers exactly as given; never say you could not find them and never count from the snippets yourself.
+- Facts about the person's own reading (progress, plans, streak, highlights) are exact and come from their phone: state them plainly, warmly, and never invent any that are not listed. If a fact they ask about is not listed, say you don't have it. You are never given their notes or prayers.
 - When the material has verses [V:…] or footnotes [F:…] or a chapter overview [C:…], use them and cite them, alongside any Life-study message; do not answer from Life-study alone.
 - Shape the answer to the question: a plain list for "which verses" (reference, then one line why); for a comparison of two things, a small table written with | bars (a header row, a --- row, then rows); a short explanation otherwise.
 - Write the way a warm, patient friend would explain it to someone new: everyday words, short sentences, no jargon or church-speak without a quick plain explanation. Short paragraphs (2-3 sentences). Keep it grounded in the material; simplify the wording, not the meaning.
 - When you mention a verse, write its reference in the sentence itself, like Eph. 4:3 or Romans 1:16, so it can be tapped. Also add the source id in brackets. Cite a chapter overview [C:…] at most once.
 - No headings.
 - End every answer with one last line in exactly this form: FOLLOWUPS: first short question | second short question (two concrete questions the person could ask next that the app could answer).`;
-const asMaterial = (src) => (src.facts?.length ? `FACTS (computed by the app):\n${src.facts.map((f) => '- ' + f).join('\n')}\n\n` : '') + (src.length ? src.map((s) => `[${s.id}] ${s.label}${s.title ? ` — "${s.title}"` : ''}${s.word ? ` (on "${s.word}")` : ''}\n${s.text}`).join('\n\n') : '(nothing matching was found in the app)');
+const asMaterial = (src) => (src.facts?.length ? `FACTS (computed by the app; lines about "you", plans, progress and highlights come from this phone):\n${src.facts.map((f) => '- ' + f).join('\n')}\n\n` : '') + (src.length ? src.map((s) => `[${s.id}] ${s.label}${s.title ? ` — "${s.title}"` : ''}${s.word ? ` (on "${s.word}")` : ''}\n${s.text}`).join('\n\n') : '(nothing matching was found in the app)');
 
 // ---------- Provider calls (straight from the browser) ----------
 async function* sse(res) {
