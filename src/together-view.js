@@ -12,7 +12,7 @@ import {
   circlesList, getCircle, circleMe, circleOthers, circleStreak, createCircle, previewCircle, joinCircle, leaveCircle, refreshCircle, watchCircle,
 } from './together.js';
 import { swipeCard } from './views.js';
-import { plansList, getPlan, savePlan, deletePlan, planLayout, scopeLabel, ymd, fmtDay, dayDiff } from './plans.js';
+import { plansList, getPlan, savePlan, deletePlan, planLayout, scopeLabel, ymd, fmtDay, dayDiff, addDays } from './plans.js';
 import { FLAME, flameSvg, streakToday } from './streak.js';
 
 const $ = (s, el = document) => el.querySelector(s);
@@ -587,6 +587,21 @@ function circleCard(c) {
   return card;
 }
 function dropCircle(c) { leaveCircle(c.code); ctx.rerender(); ctx.toast('Left the circle'); }
+// Quiet 7-day glance: one row per person (days read, last 7 days, today last) plus the days everyone read.
+function recapCard(members, myId) {
+  const today = streakToday(), days = [];
+  for (let i = 6; i >= 0; i--) days.push(addDays(today, -i));
+  const sets = members.map((m) => new Set(m.days || []));
+  const dots = (has, cls = '') => `<span class="tg-rd ${cls}">${days.map((d, i) => `<i class="${has(d) ? 'on' : ''}${i === 6 ? ' td' : ''}"></i>`).join('')}</span>`;
+  const rows = members.map((m, i) => {
+    const n = days.filter((d) => sets[i].has(d)).length;
+    return `<div class="tg-rr">${avatar(m)}<span class="tg-rn">${esc(m.id === myId ? 'You' : m.name)}</span>${dots((d) => sets[i].has(d))}<span class="tg-rc">${n}/7</span></div>`;
+  });
+  const all = (d) => sets.length > 1 && sets.every((x) => x.has(d));
+  const lit = days.filter(all).length;
+  const card = h('div', 'tg-recap', `<div class="tg-rh"><span>Last 7 days</span><span class="tg-rt">Today</span></div>${rows.join('')}${sets.length > 1 ? `<div class="tg-rr tg-rall"><span class="tg-rn">All together</span>${dots(all, 'lit')}<span class="tg-rc">${lit}/7</span></div>` : ''}`);
+  return card;
+}
 function renderCircle(list, c) {
   const code = c.code, st = circleStreak(c), my = circleMe(c);
   const frag = document.createDocumentFragment();
@@ -609,6 +624,7 @@ function renderCircle(list, c) {
     row.append(cell);
   }
   frag.append(row);
+  frag.append(recapCard(c.members || [], my?.id));
   const dayBtn = h('button', 'pl-add subtle', 'Day by day');
   dayBtn.onclick = open;
   frag.append(dayBtn);
@@ -749,6 +765,7 @@ async function renderFriend(list, f) {
       };
       frag.append(b);
     }
+    frag.append(recapCard([my, o].filter(Boolean), my?.id));
     const dayHost = h('div', 'tg-dinline');
     frag.append(dayHost);
     openDaySheet([my && { ...my, mine: true }, o].filter(Boolean), 'friend', code, streakToday(), dayHost);
