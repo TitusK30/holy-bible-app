@@ -2646,8 +2646,8 @@ function plSents() {
 function plPaint() {
   $('[data-pl="toggle"]', player).innerHTML = pl.playing ? PAUSE_ICON : PLAY_ICON;
   player.classList.toggle('ls', isLs() && pl.on);
-  player.classList.toggle('ps', !!pl.ps);
-  player.classList.toggle('psfin', !!pl.ps?.fin);
+  player.classList.toggle('ps', !!pl.ps || !!pl.fin);
+  player.classList.toggle('psfin', !!pl.ps?.fin || !!pl.fin);
   lsPanel.classList.toggle('listening', isLs() && pl.on);
   $('[data-pl="back"]', player).setAttribute('aria-label', isLs() ? 'Previous sentence' : 'Previous verse');
   $('[data-pl="fwd"]', player).setAttribute('aria-label', isLs() ? 'Next sentence' : 'Next verse');
@@ -2745,6 +2745,7 @@ function utter(text, token, onend) {
   setTimeout(() => { if (pl.u === u && token === pl.token && pl.playing) synth.speak(u); }, 90);
 }
 async function speakCurrent() {
+  pl.fin = null;
   const token = ++pl.token;
   synth.cancel();
   if (isLs()) return speakLs(token);
@@ -2783,6 +2784,7 @@ async function nextMessage(token) {
     if (c == null || c > lr.t) { // range finished: stop and return to its first message
       if (pl.ps) return psNext();
       pl.playing = false; pl.token++; synth.cancel(); pl.i = 0;
+      await setFinL(b, k >= 0 ? k : 0, lr.t - lr.f);
       await plSetMessage(pl.slug, lr.f); await openMessage(pl.slug, lr.f, { keepAudio: true }); plPaint(); return;
     }
   }
@@ -2794,7 +2796,7 @@ async function nextMessage(token) {
     const nb = m.books.slice(bi + 1).find((x) => x.nums?.length);
     if (nb) { slug = nb.slug; nx = nb.nums[0]; }
   }
-  if (nx == null) { pl.playing = false; pl.i = 0; plPaint(); return; }
+  if (nx == null) { pl.playing = false; pl.i = 0; await setFinL(b, k, 0); plPaint(); return; }
   if (!inf && !lr && pl.left !== 'book') pl.left--;
   await plSetMessage(slug, nx);
   pl.i = 0;
@@ -2818,11 +2820,52 @@ async function nextChapter(token) {
   }
   const more = pl.left === 'inf' || (pl.left === 'book' ? pl.ch < getBook(pl.book).chapters : pl.left > 1);
   const nx = more ? step(pl.book, pl.ch, 1) : null;
-  if (!nx || (pl.left === 'book' && nx.book !== pl.book)) { pl.playing = false; pl.v = 1; plPaint(); return; }
+  if (!nx || (pl.left === 'book' && nx.book !== pl.book)) { pl.playing = false; pl.v = 1; setFinB(pl.book, pl.ch, 0); plPaint(); return; }
   if (pl.left !== 'book' && pl.left !== 'inf') pl.left--;
   pl.book = nx.book; pl.ch = nx.ch; pl.v = 1;
   await show(nx.book, nx.ch);
   if (token === pl.token && pl.playing) speakCurrent();
+}
+// ----- Next arrow after listening on your own: when the audio reaches the end of its scope (chapter count, book, custom range,
+// message count/range), the same arrow button the plan player uses lights up and moves on to the next chapter / message.
+function setFinB(book, ch, span) {
+  const nx = step(book, ch, 1);
+  pl.fin = nx ? { t: 'b', nx, span } : null;
+}
+async function setFinL(b, k, spanN) {
+  let slug = pl.slug, n = b && k >= 0 ? b.nums[k + 1] : null;
+  if (n == null) {
+    const m = await lsMap(); const nb = m.books.slice(m.books.indexOf(b) + 1).find((x) => x.nums?.length);
+    if (nb) { slug = nb.slug; n = nb.nums[0]; }
+  }
+  pl.fin = n == null ? null : { t: 'l', slug, n, span: spanN };
+}
+async function finGo() {
+  const f = pl.fin; if (!f) return;
+  pl.fin = null;
+  if (f.t === 'b') {
+    const wasRange = pl.left === 'range';
+    const nx = f.nx;
+    pl.book = nx.book; pl.ch = nx.ch; pl.v = 1;
+    if (wasRange) {
+      let e = nx;
+      for (let i = 0; i < f.span; i++) { const s2 = step(e.book, e.ch, 1); if (!s2 || s2.book !== nx.book) break; e = s2; }
+      pl.range = { fb: nx.book, fc: nx.ch, fv: 1, tb: e.book, tc: e.ch, tv: 0 };
+    } else pl.left = settings.chapters || 1;
+    pl.playing = true;
+    await show(nx.book, nx.ch);
+  } else {
+    const wasRange = pl.left === 'range';
+    const b = lsBook(await lsMap(), f.slug);
+    await plSetMessage(f.slug, f.n);
+    pl.i = 0; pl.playing = true;
+    if (wasRange) {
+      const k = b ? b.nums.indexOf(f.n) : 0;
+      pl.lsRange = { f: f.n, t: b ? b.nums[Math.min(b.nums.length - 1, k + f.span)] : f.n };
+    } else pl.left = settings.lsMsgs || 1;
+    await openMessage(f.slug, f.n, { keepAudio: true });
+  }
+  speakCurrent();
 }
 // ----- Custom range (Bible only, for this listening session): From book ch:v To book ch:v (tv 0 = end of chapter)
 const rangeOn = () => !isLs() && pl.left === 'range' && pl.range;
@@ -2859,6 +2902,7 @@ function rangeDone() {
   if (pl.ps) return psNext();
   const r = pl.range;
   pl.playing = false; pl.token++; synth.cancel();
+  setFinB(r.tb, r.tc, r.fb === r.tb && r.fv === 1 && !r.tv ? r.tc - r.fc : 0);
   pl.book = r.fb; pl.ch = r.fc; pl.v = r.fv;
   plPaint();
 }
@@ -2986,7 +3030,7 @@ async function plStartLs() {
   pl.left = settings.lsMsgs || 1; pl.lsRange = null;
   plOpen();
 }
-function plStop() { sleepSet(null); pl.ps = null; pl.seg = null; pl.on = false; pl.playing = false; pl.token++; synth?.cancel(); player.classList.remove('on', 'open', 'jump'); plPaint(); }
+function plStop() { pl.fin = null; sleepSet(null); pl.ps = null; pl.seg = null; pl.on = false; pl.playing = false; pl.token++; synth?.cancel(); player.classList.remove('on', 'open', 'jump'); plPaint(); }
 // Arrows: each tap is exactly one verse (Bible) or one sentence (Life-study) forward/back, whether playing,
 // paused or stopped. Taps are queued so rapid taps never skip or repeat; speech restarts once, after the last.
 let plStepQ = Promise.resolve(), plStepPending = 0;
@@ -3019,7 +3063,7 @@ async function plStepOnce(d) {
   const s2 = plSents();
   pl.i = d > 0 ? 0 : Math.max(0, (s2?.length || 1) - 1);
 }
-function plStep(d) { plQueue(() => plStepOnce(d)); }
+function plStep(d) { if (pl.fin) { pl.fin = null; plPaint(); } plQueue(() => plStepOnce(d)); }
 // Every position change (arrows, jump) goes through one queue so rapid taps never race;
 // speech restarts once, after the last queued change.
 function plQueue(fn) {
@@ -3090,7 +3134,7 @@ function renderPlMore() {
   td.oninput = () => { const m = +td.value; sw.textContent = m ? fmtT(m) : 'Off'; sw.classList.toggle('on', !!m); tbox.classList.toggle('off', !m); };
   td.onchange = () => { const m = +td.value; if (m) { pl.sleepMin = m; sleepSet({ at: Date.now() + m * 60000 }); } else sleepSet(null); renderPlMore(); };
   sw.onclick = () => { if (tOn) sleepSet(null); else { pl.sleepMin = pl.sleepMin || 30; sleepSet({ at: Date.now() + pl.sleepMin * 60000 }); } renderPlMore(); };
-  player.querySelectorAll('[data-cnt]').forEach((b) => { b.onclick = () => { const c = b.dataset.cnt; settings[key] = c === 'book' || c === 'inf' ? c : +c; pl.left = settings[key]; pl.range = null; pl.lsRange = null; pl.ps = null; pl.seg = null; saveSettings(); renderPlMore(); plPaint(); }; });
+  player.querySelectorAll('[data-cnt]').forEach((b) => { b.onclick = () => { const c = b.dataset.cnt; settings[key] = c === 'book' || c === 'inf' ? c : +c; pl.left = settings[key]; pl.range = null; pl.lsRange = null; pl.ps = null; pl.fin = null; pl.seg = null; saveSettings(); renderPlMore(); plPaint(); }; });
   const rb = $('[data-range]', player);
   if (rb) rb.onclick = async () => {
     if (rangeOn() || lsRangeOn()) return;
@@ -3130,7 +3174,7 @@ player.addEventListener('click', (e) => {
   if (a === 'fwd') plStep(1);
   if (a === 'jump') { if (player.classList.contains('jump')) player.classList.remove('jump'); else { player.classList.remove('open'); player.classList.add('jump'); renderPlJump(); } }
   if (a === 'more') { player.classList.remove('jump'); player.classList.toggle('open'); if (player.classList.contains('open')) renderPlMore(); }
-  if (a === 'plnext') psContinue();
+  if (a === 'plnext') { if (pl.ps) psContinue(); else if (pl.fin) finGo(); }
   if (a === 'close') { plStop(); pl.range = null; pl.lsRange = null; if (pl.left === 'range') pl.left = (isLs() ? settings.lsMsgs : settings.chapters) || 1; }
 });
 // keep the highlight when chapters re-render
