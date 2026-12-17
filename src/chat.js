@@ -1,7 +1,8 @@
 // Optional AI Chat (trial). Off by default. The person pastes their own Anthropic or OpenAI key; it stays in
 // this device's localStorage ('chatKey', never in the backup) and is sent only to that provider.
 // On each question the app searches its own data on the device and sends just the matching snippets.
-import { getBooks, getBook, loadFootnotes, plainText } from './data.js';
+import { getBooks, getBook, loadFootnotes, loadContext, plainText } from './data.js';
+import { dataFetch } from './offline.js';
 import { lsMap, lsForChapter, loadMessage, lsShort } from './ls.js';
 
 const $ = (s, el = document) => el.querySelector(s);
@@ -115,20 +116,25 @@ async function biblePlain(ctx) {
   plainBible = { src: ctx.settings.source, rows };
   return rows;
 }
-// "John 3:16", "Romans 8", "1 Cor. 13:4-7" typed in the question
-function mentioned(q) {
+// "John 3:16", "Romans 8", "Romans chapter 1", "1 Cor. 13:4-7", "this chapter" typed in the question
+function mentioned(q, here) {
   const out = [];
   const bs = getBooks();
   const norm = (s) => s.toLowerCase().replace(/[^a-z0-9]/g, '');
-  for (const m of q.matchAll(/\b((?:[1-3]\s*)?[A-Za-z]{2,}(?:\s+of\s+[A-Za-z]+)?)\.?\s+(\d{1,3})(?::(\d{1,3})(?:\s*[-–]\s*(\d{1,3}))?)?/g)) {
-    const n = norm(m[1]);
-    if (n.length < 3) continue;
-    const b = bs.find((x) => norm(x.name) === n) || bs.find((x) => norm(x.name).startsWith(n)) || bs.find((x) => norm(x.id) === n);
-    if (b) out.push({ book: b.id, ch: +m[2], v1: m[3] ? +m[3] : null, v2: m[4] ? +m[4] : m[3] ? +m[3] : null });
+  const t = q.replace(/\b(chapters?|chap|ch)\b\.?\s*(?=\d)/gi, ' ');
+  for (const m of t.matchAll(/(\d{1,3})(?::(\d{1,3})(?:\s*[-–]\s*(\d{1,3}))?)?/g)) {
+    const words = t.slice(0, m.index).split(/\s+/).filter(Boolean).slice(-3);
+    let b = null;
+    for (let k = Math.min(3, words.length); k >= 1 && !b; k--) {
+      const n = norm(words.slice(-k).join(''));
+      if (n.length < 3) continue;
+      b = bs.find((x) => norm(x.name) === n) || bs.find((x) => norm(x.id) === n) || (k === 1 && bs.find((x) => norm(x.name).startsWith(n) && !/^\d/.test(x.name)));
+    }
+    if (b) out.push({ book: b.id, ch: +m[1], v1: m[2] ? +m[2] : null, v2: m[3] ? +m[3] : m[2] ? +m[2] : null });
   }
-  return out;
+  if (!out.length && here && /\b(this|current|present)\s+(chapter|passage|page)\b/i.test(q)) out.push({ book: here.book, ch: here.ch, v1: null, v2: null });
+  return out.filter((r) => { const b = getBook(r.book); return r.ch >= 1 && (!b.chapters || r.ch <= b.chapters); });
 }
-
 // Book names typed in the question ("the Word in John") narrow the search to those books instead of being word terms.
 function bookHints(q) {
   let rest = ' ' + q.toLowerCase().replace(/[^a-z0-9\s]/g, ' ') + ' ';
@@ -140,6 +146,16 @@ function bookHints(q) {
   }
   return { ids, rest: rest.replace(/\b(gospel|epistle|letter|book|chapter|verse|verses|passage)\b/g, ' ') };
 }
+let lsIdx = null;
+async function lsIndex() {
+  if (lsIdx) return lsIdx;
+  const r = await dataFetch('ls-index.json');
+  if (!r.ok) throw new Error('no index');
+  const d = await r.json();
+  const post = new Map();
+  d.t.forEach((line, i) => { for (const tok of line.split(' ')) { const k = tok.lastIndexOf(':'); const t = tok.slice(0, k); (post.get(t) || post.set(t, []).get(t)).push([i, +tok.slice(k + 1)]); } });
+  return (lsIdx = { m: d.m, post, N: d.m.length });
+}
 const LIMITS = { verses: 22, notes: 9, paras: 7 };
 const RETRIEVE = {
   async bible(ctx, q, terms, st) {
@@ -147,7 +163,14 @@ const RETRIEVE = {
     const picked = [];
     for (const r of st.refs) {
       const vs = rows.filter((x) => x.bid === r.book && x.c === r.ch && (r.v1 == null || (x.v >= r.v1 && x.v <= r.v2)));
-      picked.push(...vs.slice(0, 30));
+      picked.push(...vs.slice(0, 60));
+    }
+    st.ctxSrc = [];
+    for (const r of st.refs.slice(0, 2)) {
+      if (r.v1 != null) continue;
+      const c = await loadContext(r.book, String(r.ch));
+      const text = c ? [c.theme, c.intro, ...(c.points || [])].filter(Boolean).join(' ').replace(/\*\*/g, '') : '';
+      if (text) st.ctxSrc.push({ id: `C:${r.book}.${r.ch}`, kind: 'C', label: `Overview of ${getBook(r.book).name} ${r.ch}`, text: clip(text, 1800), book: r.book, ch: r.ch, v: 1 });
     }
     if (terms.length) {
       const sc = scorer(terms, rows.map((x) => x.l));
@@ -157,9 +180,9 @@ const RETRIEVE = {
       const list = inHint.length >= 6 ? inHint : [...inHint, ...ranked.filter(([x]) => !inHint.some(([y]) => y === x))];
       list.slice(0, LIMITS.verses).forEach(([x]) => { if (!picked.includes(x)) picked.push(x); });
     }
-    const out = picked.slice(0, 40).map((x) => ({ id: `V:${x.bid}.${x.c}.${x.v}`, kind: 'V', book: x.bid, ch: x.c, v: x.v, label: `${getBook(x.bid).name} ${x.c}:${x.v}`, text: x.p }));
+    const out = picked.slice(0, 70).map((x) => ({ id: `V:${x.bid}.${x.c}.${x.v}`, kind: 'V', book: x.bid, ch: x.c, v: x.v, label: `${getBook(x.bid).name} ${x.c}:${x.v}`, text: x.p }));
     st.hitVerses = out;
-    return out;
+    return [...st.ctxSrc, ...out];
   },
   async fn(ctx, q, terms, st) {
     const books = [];
@@ -170,19 +193,23 @@ const RETRIEVE = {
     add(ctx.currentBook());
     const out = [];
     const seen = new Set();
-    const push = (bid, key, n, why) => {
+    const push = (bid, key, n, max = 700) => {
       const id = `F:${bid}.${key.replace(':', '.')}:${n.m}`;
       if (seen.has(id)) return;
       seen.add(id);
       const [c, v] = key.split(':');
       const text = strip(n.t) || strip(n.r);
       if (!text) return;
-      out.push({ id, kind: 'F', book: bid, ch: +c, v: +v, m: n.m, label: `${getBook(bid).name} ${c}:${v} note ${n.m}`, text: clip(text, 700), word: n.w || '' });
+      out.push({ id, kind: 'F', book: bid, ch: +c, v: +v, m: n.m, label: `${getBook(bid).name} ${c}:${v} note ${n.m}`, text: clip(text, max), word: n.w || '' });
     };
     const all = [];
     for (const bid of books) {
       const notes = await loadFootnotes(bid);
       for (const [key, arr] of Object.entries(notes)) for (const n of arr) all.push({ bid, key, n, tx: ((n.w || '') + ' ' + strip(n.t)).toLowerCase() });
+    }
+    for (const r of st.refs.slice(0, 2)) {
+      const a = all.filter((x) => x.bid === r.book && x.key.startsWith(r.ch + ':') && (r.v1 == null || (+x.key.split(':')[1] >= r.v1 && +x.key.split(':')[1] <= r.v2)) && (x.n.t || '').length > 20);
+      a.slice(0, 45).forEach((x) => push(x.bid, x.key, x.n, 260));
     }
     // notes on the verses already found come first, then the best word matches
     for (const x of (st.hitVerses || []).slice(0, 6)) {
@@ -194,7 +221,7 @@ const RETRIEVE = {
       const need = Math.min(2, terms.length);
       all.map((a, i) => [a, sc[i]]).filter(([a, s]) => s.n >= need && (a.n.t || '').length > 20).sort((a, b) => b[1].s - a[1].s).slice(0, LIMITS.notes).forEach(([a]) => push(a.bid, a.key, a.n));
     }
-    return out.slice(0, LIMITS.notes + 6);
+    return out.slice(0, st.refs.length ? 60 : LIMITS.notes + 6);
   },
   async ls(ctx, q, terms, st) {
     const m = await lsMap();
@@ -204,6 +231,17 @@ const RETRIEVE = {
     const bb = getBooks();
     const only = st.books.length ? m.books.filter((b) => st.books.includes(bb[b.first]?.id)) : [];
     if (only.length) { for (const b of only) for (const n of b.nums.slice(0, 1)) add(b.slug, n, 0.5); }
+    try {
+      const ix = await lsIndex();
+      const acc = new Map();
+      for (const t of terms) {
+        const pl = ix.post.get(t); if (!pl) continue;
+        const idf = Math.log(1 + ix.N / pl.length);
+        for (const [i, c] of pl) acc.set(i, (acc.get(i) || 0) + (1 + Math.log(c)) * idf);
+      }
+      const onlySlugs = only.map((b) => b.slug);
+      [...acc.entries()].filter(([i]) => !onlySlugs.length || onlySlugs.includes(ix.m[i].split('/')[0])).sort((a, b) => b[1] - a[1]).slice(0, 5).forEach(([i, sc]) => { const [sl, n] = ix.m[i].split('/'); add(sl, +n, sc); });
+    } catch { /* index missing: titles and chapter map still work */ }
     if (terms.length) {
       const rows = [];
       for (const b of only.length ? only : m.books) for (const n of b.nums) rows.push({ slug: b.slug, n, tx: ((b.titles[n] || '') + ' ' + b.title).toLowerCase() });
@@ -215,9 +253,9 @@ const RETRIEVE = {
     for (const [bk, ch] of chaps) {
       if (doneCh.has(bk + ch) || doneCh.size >= 3) continue;
       doneCh.add(bk + ch);
-      for (const x of (await lsForChapter(bk, ch)).slice(0, 2)) add(x.slug, x.n, 1);
+      for (const x of (await lsForChapter(bk, ch)).slice(0, 3)) add(x.slug, x.n, st.refs.length ? 50 : 1);
     }
-    const msgs = [...cand.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6);
+    const msgs = [...cand.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8);
     const paras = [];
     for (const [k] of msgs) {
       const [slug, n] = k.split('/');
@@ -233,27 +271,71 @@ const RETRIEVE = {
       chosen = paras.map((x, i) => [x, sc[i]]).filter(([, s]) => s.n >= 1).sort((a, b) => b[1].s - a[1].s).slice(0, LIMITS.paras).map(([x]) => x);
     }
     if (!chosen?.length) chosen = paras.filter((x) => x.i < 2).slice(0, 4);
+    for (const [k] of msgs.slice(0, 4)) { // every top message gets at least its opening paragraph in
+      const [sl, n] = k.split('/');
+      if (!chosen.some((x) => x.slug === sl && x.n === +n)) { const f = paras.find((x) => x.slug === sl && x.n === +n); if (f) chosen.push(f); }
+    }
     return chosen.map((x) => ({ id: `L:${x.slug}/${x.n}`, kind: 'L', slug: x.slug, n: x.n, label: `${lsShort(x.bookTitle)} · Message ${x.n}`, title: x.title, text: clip(x.p, 800) }));
   },
 };
 
+// Counting and lookup questions are answered from the data in code, not guessed by the AI.
+async function facts(ctx, st) {
+  const out = [];
+  const m = cfg.cats.ls !== false ? await lsMap() : null;
+  const bb = getBooks();
+  const lsOf = (bid) => m?.books.find((b) => bb[b.first]?.id === bid);
+  for (const r of st.refs.slice(0, 3)) {
+    const b = getBook(r.book);
+    const lab = `${b.name} ${r.ch}${r.v1 != null ? ':' + r.v1 + (r.v2 > r.v1 ? '-' + r.v2 : '') : ''}`;
+    if (cfg.cats.bible !== false) {
+      const rows = (await biblePlain(ctx)).filter((x) => x.bid === r.book && x.c === r.ch);
+      if (rows.length) out.push(`${b.name} ${r.ch} has ${rows.length} verses.`);
+    }
+    if (cfg.cats.fn !== false) {
+      const notes = await loadFootnotes(r.book);
+      let fn = 0, xr = 0, vs = new Set();
+      for (const [key, arr] of Object.entries(notes)) {
+        const [c, v] = key.split(':').map(Number);
+        if (c !== r.ch || (r.v1 != null && (v < r.v1 || v > r.v2))) continue;
+        for (const n of arr) { if ((n.t || '').trim()) { fn++; vs.add(v); } else if (n.r) xr++; }
+      }
+      out.push(`${lab} has ${fn} footnotes with commentary (on ${vs.size} different verses) and ${xr} further notes that are cross-references only.`);
+    }
+    if (m) {
+      const list = await lsForChapter(r.book, r.ch);
+      out.push(list.length ? `Life-study messages covering ${b.name} ${r.ch}: ${list.length}. ${list.slice(0, 12).map((x) => `${lsShort(m.books.find((y) => y.slug === x.slug)?.title || x.slug)} message ${x.n} ("${x.title}")`).join('; ')}.` : `No Life-study message is mapped to ${b.name} ${r.ch}.`);
+    }
+  }
+  if (!st.refs.length) for (const id of st.books.slice(0, 2)) {
+    const b = getBook(id);
+    const bits = [`${b.name} has ${b.chapters} chapters`];
+    if (cfg.cats.bible !== false) { const rows = (await biblePlain(ctx)).filter((x) => x.bid === id); bits.push(`${rows.length} verses`); }
+    if (cfg.cats.fn !== false) { const notes = await loadFootnotes(id); let fn = 0; for (const arr of Object.values(notes)) for (const n of arr) if ((n.t || '').trim()) fn++; bits.push(`${fn} footnotes with commentary`); }
+    const ls = lsOf(id); if (ls) bits.push(`${ls.nums.length} Life-study messages (${ls.title})`);
+    out.push(bits.join(', ') + '.');
+  }
+  return out;
+}
 async function gather(ctx, q, history) {
   const bh = bookHints(q);
   let terms = termsOf(bh.rest);
   if (terms.length < 2) { const prev = [...history].reverse().find((x) => x.role === 'user'); if (prev) terms = [...new Set([...terms, ...termsOf(prev.text)])].slice(0, 8); }
-  const st = { refs: mentioned(q), books: bh.ids, hitVerses: [] };
+  const st = { refs: mentioned(q, ctx.currentPos()), books: bh.ids, hitVerses: [] };
   const src = [];
   for (const c of CATS) {
     if (!c.wired || cfg.cats[c.id] === false || !RETRIEVE[c.id]) continue;
     try { src.push(...(await RETRIEVE[c.id](ctx, q, terms, st))); } catch (e) { /* a category that fails is simply left out */ }
   }
+  try { src.facts = await facts(ctx, st); } catch { src.facts = []; }
   return src;
 }
 const SYSTEM = `You are the study assistant inside a Bible reading app. Answer ONLY from the MATERIAL the app gives you with each question (Bible verses, Recovery Version footnotes, and Life-study messages). Do not use outside knowledge, and do not guess.
 - If the material does not contain what is needed, say plainly that you could not find it in the app's material, and suggest a different way to ask.
 - Cite every claim with the source ids in square brackets exactly as they appear in the material, for example [V:Jhn.1.1] or [F:Jhn.1.1:1a] or [L:john/3]. Never invent ids.
+- The FACTS block, when present, holds exact numbers computed by the app (counts of verses, footnotes, messages). State them as given, and never count from the snippets yourself.
 - Be concise and calm. Plain short paragraphs or a short list. No headings.`;
-const asMaterial = (src) => (src.length ? src.map((s) => `[${s.id}] ${s.label}${s.title ? ` — "${s.title}"` : ''}${s.word ? ` (on "${s.word}")` : ''}\n${s.text}`).join('\n\n') : '(nothing matching was found in the app)');
+const asMaterial = (src) => (src.facts?.length ? `FACTS (computed by the app):\n${src.facts.map((f) => '- ' + f).join('\n')}\n\n` : '') + (src.length ? src.map((s) => `[${s.id}] ${s.label}${s.title ? ` — "${s.title}"` : ''}${s.word ? ` (on "${s.word}")` : ''}\n${s.text}`).join('\n\n') : '(nothing matching was found in the app)');
 
 // ---------- Provider calls (straight from the browser) ----------
 async function* sse(res) {
