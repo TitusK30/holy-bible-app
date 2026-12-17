@@ -129,7 +129,7 @@ function mentioned(q, here) {
     for (let k = Math.min(3, words.length); k >= 1 && !b; k--) {
       const n = norm(words.slice(-k).join(''));
       if (n.length < 3) continue;
-      b = bs.find((x) => norm(x.name) === n) || bs.find((x) => norm(x.id) === n) || (k === 1 && bs.find((x) => norm(x.name).startsWith(n) && !/^\d/.test(x.name)));
+      b = bs.find((x) => norm(x.name) === n) || bs.find((x) => norm(x.id) === n) || (n.length >= 3 && bs.find((x) => norm(x.name).startsWith(n)));
     }
     if (b) out.push({ book: b.id, ch: +m[1], v1: m[2] ? +m[2] : null, v2: m[3] ? +m[3] : m[2] ? +m[2] : null });
   }
@@ -172,6 +172,9 @@ const RETRIEVE = {
       const c = await loadContext(r.book, String(r.ch));
       const text = c ? [c.theme, c.intro, ...(c.points || [])].filter(Boolean).join(' ').replace(/\*\*/g, '') : '';
       if (text) st.ctxSrc.push({ id: `C:${r.book}.${r.ch}`, kind: 'C', label: `Overview of ${getBook(r.book).name} ${r.ch}`, text: clip(text, 1800), book: r.book, ch: r.ch, v: 1 });
+    }
+    for (const r of st.proposed) { // the AI's suggestions: kept only when the app's own text has that verse
+      for (const x of rows.filter((y) => y.bid === r.book && y.c === r.ch && y.v >= r.v1 && y.v <= r.v2).slice(0, 4)) if (!picked.includes(x)) picked.push(x);
     }
     if (terms.length) {
       const sc = scorer(terms, rows.map((x) => x.l));
@@ -241,7 +244,7 @@ const RETRIEVE = {
         for (const [i, c] of pl) acc.set(i, (acc.get(i) || 0) + (1 + Math.log(c)) * idf);
       }
       const onlySlugs = only.map((b) => b.slug);
-      [...acc.entries()].filter(([i]) => !onlySlugs.length || onlySlugs.includes(ix.m[i].split('/')[0])).sort((a, b) => b[1] - a[1]).slice(0, 5).forEach(([i, sc]) => { const [sl, n] = ix.m[i].split('/'); add(sl, +n, sc); });
+      [...acc.entries()].filter(([i]) => !onlySlugs.length || onlySlugs.includes(ix.m[i].split('/')[0])).sort((a, b) => b[1] - a[1]).slice(0, 10).forEach(([i, sc]) => { const [sl, n] = ix.m[i].split('/'); add(sl, +n, sc); });
     } catch { /* index missing: titles and chapter map still work */ }
     if (terms.length) {
       const rows = [];
@@ -256,7 +259,7 @@ const RETRIEVE = {
       doneCh.add(bk + ch);
       for (const x of (await lsForChapter(bk, ch)).slice(0, 3)) add(x.slug, x.n, st.refs.length ? 50 : 1);
     }
-    const msgs = [...cand.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8);
+    const msgs = [...cand.entries()].sort((a, b) => b[1] - a[1]).slice(0, 10);
     const paras = [];
     for (const [k] of msgs) {
       const [slug, n] = k.split('/');
@@ -266,17 +269,22 @@ const RETRIEVE = {
       bodyP.forEach((p, i) => paras.push({ slug, n: +n, title: book?.titles[n] || '', bookTitle: book?.title || slug, p, i }));
     }
     if (!paras.length) return [];
-    let chosen;
+    // breadth first: the best paragraph of each candidate message, then the next best paragraphs overall
+    let chosen = [];
     if (terms.length) {
       const sc = scorer(terms, paras.map((x) => x.p.toLowerCase()));
-      chosen = paras.map((x, i) => [x, sc[i]]).filter(([, s]) => s.n >= 1).sort((a, b) => b[1].s - a[1].s).slice(0, LIMITS.paras).map(([x]) => x);
+      const ranked = paras.map((x, i) => [x, sc[i]]).filter(([, s]) => s.n >= 1).sort((a, b) => b[1].n - a[1].n || b[1].s - a[1].s).map(([x]) => x);
+      const seen = new Set();
+      for (const x of ranked) { const k = x.slug + '/' + x.n; if (!seen.has(k)) { seen.add(k); chosen.push(x); } }
+      chosen = chosen.slice(0, 9);
+      for (const x of ranked) { if (chosen.length >= 12) break; if (!chosen.includes(x)) chosen.push(x); }
     }
-    if (!chosen?.length) chosen = paras.filter((x) => x.i < 2).slice(0, 4);
+    if (!chosen.length) chosen = paras.filter((x) => x.i < 2).slice(0, 4);
     for (const [k] of msgs.slice(0, 4)) { // every top message gets at least its opening paragraph in
       const [sl, n] = k.split('/');
       if (!chosen.some((x) => x.slug === sl && x.n === +n)) { const f = paras.find((x) => x.slug === sl && x.n === +n); if (f) chosen.push(f); }
     }
-    return chosen.map((x) => ({ id: `L:${x.slug}/${x.n}`, kind: 'L', slug: x.slug, n: x.n, label: `${lsShort(x.bookTitle)} · Message ${x.n}`, title: x.title, text: clip(x.p, 800) }));
+    return chosen.map((x) => ({ id: `L:${x.slug}/${x.n}`, kind: 'L', slug: x.slug, n: x.n, label: `${lsShort(x.bookTitle)} · Message ${x.n}`, title: x.title, text: clip(x.p, 600) }));
   },
 };
 
@@ -318,27 +326,67 @@ async function facts(ctx, st) {
   }
   return out;
 }
-async function gather(ctx, q, history) {
+// One small extra call: the AI turns the question into search words and likely verse references. The app then searches
+// with them and verifies every reference against its own text (a made-up reference simply finds nothing and is dropped).
+const EXPAND = `You help search a Bible study app (Recovery Version Bible, its footnotes, and Life-study messages). Reply with JSON only, no other text:
+{"kind":"list|count|recommend|explain","terms":[up to 12 single lowercase words, synonyms and related concepts likely to appear in the footnotes or messages],"refs":[up to 12 Bible verse references like "Matt. 28:19" that best answer the question, from your knowledge]}`;
+async function complete(system, user, signal) {
+  const key = getKey(), model = modelOf();
+  let res;
+  if (cfg.provider === 'gemini') {
+    res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, { method: 'POST', signal, headers: { 'content-type': 'application/json', 'x-goog-api-key': key }, body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents: [{ role: 'user', parts: [{ text: user }] }], generationConfig: { maxOutputTokens: 400, responseMimeType: 'application/json' } }) });
+  } else if (cfg.provider === 'anthropic') {
+    res = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', signal, headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' }, body: JSON.stringify({ model, max_tokens: 400, system, messages: [{ role: 'user', content: user }] }) });
+  } else {
+    res = await fetch('https://api.openai.com/v1/chat/completions', { method: 'POST', signal, headers: { 'content-type': 'application/json', authorization: 'Bearer ' + key }, body: JSON.stringify({ model, response_format: { type: 'json_object' }, messages: [{ role: 'system', content: system }, { role: 'user', content: user }] }) });
+  }
+  if (!res.ok) { const e = new Error('expand ' + res.status); e.status = res.status; throw e; }
+  const j = await res.json();
+  return cfg.provider === 'gemini' ? (j.candidates?.[0]?.content?.parts || []).map((x) => x.text || '').join('') : cfg.provider === 'anthropic' ? (j.content || []).map((x) => x.text || '').join('') : j.choices?.[0]?.message?.content || '';
+}
+async function expand(q, history, signal) {
+  const prev = [...history].reverse().find((x) => x.role === 'user');
+  const raw = await complete(EXPAND, (prev ? `Earlier question: ${prev.text}\n` : '') + `Question: ${q}`, signal);
+  const j = JSON.parse(raw.slice(raw.indexOf('{'), raw.lastIndexOf('}') + 1));
+  return { kind: String(j.kind || ''), terms: (Array.isArray(j.terms) ? j.terms : []).map(String), refs: (Array.isArray(j.refs) ? j.refs : []).map(String).slice(0, 14) };
+}
+async function gather(ctx, q, history, signal) {
   const bh = bookHints(q);
   let terms = termsOf(bh.rest);
   if (terms.length < 2) { const prev = [...history].reverse().find((x) => x.role === 'user'); if (prev) terms = [...new Set([...terms, ...termsOf(prev.text)])].slice(0, 8); }
-  const st = { refs: mentioned(q, ctx.currentPos()), books: bh.ids, hitVerses: [] };
+  const st = { refs: mentioned(q, ctx.currentPos()), books: bh.ids, hitVerses: [], proposed: [], kind: '' };
+  let note = '';
+  const counting = /\b(how many|number of|count)\b/i.test(q) && st.refs.length;
+  if (!counting) {
+    try {
+      const x = await expand(q, history, signal);
+      st.kind = x.kind;
+      terms = [...new Set([...terms, ...x.terms.flatMap((t) => termsOf(t))])].slice(0, 16);
+      for (const r of x.refs) for (const m of mentioned(r)) if (m.v1 != null) st.proposed.push(m);
+    } catch (e) {
+      if (e.name === 'AbortError') throw e;
+      note = e.status === 429 ? 'The AI’s free limit was reached just now, so I used a simpler search.' : 'I used a simpler search this time.';
+    }
+  }
   const src = [];
   for (const c of CATS) {
     if (!c.wired || cfg.cats[c.id] === false || !RETRIEVE[c.id]) continue;
     try { src.push(...(await RETRIEVE[c.id](ctx, q, terms, st))); } catch (e) { /* a category that fails is simply left out */ }
   }
   try { src.facts = await facts(ctx, st); } catch { src.facts = []; }
+  src.note = note;
   return src;
 }
 const SYSTEM = `You are the study assistant inside a Bible reading app. Answer ONLY from the MATERIAL the app gives you with each question (Bible verses, Recovery Version footnotes, and Life-study messages). Do not use outside knowledge, and do not guess.
-- If the material does not contain what is needed, say plainly that you could not find it in the app's material, and suggest a different way to ask.
+- Never brush the person off and never answer only "I could not find it". Always give the best answer the material supports, say in one short sentence what is missing or only partly covered, and stay helpful.
+- For a request for a number of verses, give as many as the material supports (up to that number), each as the reference with one plain line on why it fits. For "which messages should I read", recommend 3 to 6 distinct Life-study messages from the material, each with its title, a one-line reason to read it, and its [L:…] id.
 - Cite every claim with the source ids in square brackets exactly as they appear in the material, for example [V:Jhn.1.1] or [F:Jhn.1.1:1a] or [L:john/3]. Never invent ids.
 - The FACTS block, when present, holds exact numbers computed by the app (counts of verses, footnotes, messages). For any question about a count or which messages cover a passage, answer directly from FACTS, stating the numbers exactly as given; never say you could not find them and never count from the snippets yourself.
 - When the material has verses [V:…] or footnotes [F:…] or a chapter overview [C:…], use them and cite them, alongside any Life-study message; do not answer from Life-study alone.
 - Write the way a warm, patient friend would explain it to someone new: everyday words, short sentences, no jargon or church-speak without a quick plain explanation. Short paragraphs (2-3 sentences). Keep it grounded in the material; simplify the wording, not the meaning.
 - When you mention a verse, write its reference in the sentence itself, like Eph. 4:3 or Romans 1:16, so it can be tapped. Also add the source id in brackets. Cite a chapter overview [C:…] at most once.
-- No headings.`;
+- No headings.
+- End every answer with one last line in exactly this form: FOLLOWUPS: first short question | second short question (two concrete questions the person could ask next that the app could answer).`;
 const asMaterial = (src) => (src.facts?.length ? `FACTS (computed by the app):\n${src.facts.map((f) => '- ' + f).join('\n')}\n\n` : '') + (src.length ? src.map((s) => `[${s.id}] ${s.label}${s.title ? ` — "${s.title}"` : ''}${s.word ? ` (on "${s.word}")` : ''}\n${s.text}`).join('\n\n') : '(nothing matching was found in the app)');
 
 // ---------- Provider calls (straight from the browser) ----------
@@ -403,6 +451,7 @@ async function* stream(messages, signal) {
 // ---------- The screen ----------
 let ctx, panel, body, input, sendBtn, conv = [], busy = null;
 function format(text, src) {
+  text = text.replace(/\n?\s*FOLLOWUPS:[\s\S]*$/i, '').trimEnd();
   const byId = new Map(src.map((s) => [s.id, s]));
   const chip = (id) => {
     const s = byId.get(id);
@@ -443,6 +492,7 @@ function openCite(s) {
     ctx.openPeek(box, foot);
   }
 }
+const busy_for = (m) => !!busy && conv[conv.length - 1] === m;
 function paint(last) {
   const empty = $('.chat-empty', body);
   if (empty) empty.remove();
@@ -451,7 +501,14 @@ function paint(last) {
     if (!m.el) { m.el = h('div', 'chat-msg ' + m.role); body.append(m.el); }
     if (m.role === 'user') m.el.textContent = m.text;
     else {
+      const fu = /FOLLOWUPS:\s*(.+)$/im.exec(m.text || '');
       m.el.innerHTML = m.err ? `<p class="chat-err">${esc(m.err)}</p>` : m.text ? format(m.text, m.src || []) : '<span class="chat-dots"><i></i><i></i><i></i></span>';
+      if (m.note && !m.err) m.el.append(h('div', 'chat-note', esc(m.note)));
+      if (fu && !busy_for(m)) {
+        const row = h('div', 'chat-follow');
+        for (const qx of fu[1].split('|').map((x) => x.trim().replace(/^["“]|["”]$/g, '')).filter(Boolean).slice(0, 2)) { const b = h('button', '', esc(qx)); b.onclick = () => { input.value = qx; send(); }; row.append(b); }
+        m.el.append(row);
+      }
       m.el.querySelectorAll('.chat-cite').forEach((b) => { b.onclick = () => { const s = (m.src || []).find((x) => x.id === b.dataset.id); if (s) openCite(s); }; });
     }
   }
@@ -481,7 +538,8 @@ async function send() {
   const ac = new AbortController();
   busy = ac; sendBtn.classList.add('stop'); sendBtn.setAttribute('aria-label', 'Stop');
   try {
-    am.src = await gather(ctx, q, hist);
+    am.src = await gather(ctx, q, hist, ac.signal);
+    am.note = am.src.note;
     if (ac.signal.aborted) throw new DOMException('x', 'AbortError');
     const msgs = [...hist.map((m) => ({ role: m.role, content: m.text })), { role: 'user', content: `MATERIAL:\n${asMaterial(am.src)}\n\nQUESTION: ${q}` }];
     // the API wants the turns to alternate, starting with the person

@@ -23,3 +23,7 @@
 #chat-send.stop .c-up { display: none; } #chat-send.stop .c-stop { display: block; }
 #chat-new { flex: 0 0 auto; }
 .chat-msg a.xref { color: var(--accent); text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--accent) 45%, transparent); text-underline-offset: 3px; cursor: pointer; }
+.chat-note { font: 13px/1.4 var(--ui); color: var(--ink-3); margin-top: 4px; }
+.chat-follow { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }
+.chat-follow button { text-align: left; font: 14.5px/1.35 var(--ui); color: var(--accent); background: var(--accent-soft); padding: 9px 14px; border-radius: 14px; }
+.chat-follow button:active { opacity: 0.6; }
