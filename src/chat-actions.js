@@ -4,11 +4,12 @@
 // never read or written. Topics, bookmarks and plans use the normal user.js functions, so backups keep working.
 import { getBooks, getBook } from './data.js';
 import { lsMap, lsBook, loadMessage, renderBlocks, lsShort, lsForChapter } from './ls.js';
+import { createPlanAction, PLAN_PROMPT } from './chat-plan.js';
 import { topicsList, createTopic, addToTopic, removeFromTopic, deleteTopic, getTopic, setBM, hasBM, getStore, setReadMany, setLsReadMany } from './user.js';
 
 // Does this sound like a command (rather than a question)? Only then is the extra planning call made.
 const POLITE = String.raw`^\s*(?:(?:hey|ok|okay|please|can you|could you|would you|will you|i want you to|i'd like you to|i would like you to|go ahead and|also)\s+)*`;
-export const looksLikeAction = (q) => new RegExp(String.raw`\b(topics?|themes?)\b[\s\S]*\b(make|create|add|put|save|start)\b|\b(make|create|add|put|save|start)\b[\s\S]*\b(topics?|themes?|bookmark)\b|\bbookmark\b|\btimer\b|\b(read|play|listen)\b[\s\S]*\b(aloud|audio|to me|for \d+|\d+:\d+)\b|\bread (?:aloud|to me)\b|\b(?:mark|unmark|check|tick|clear)\b[\s\S]*\b(read|off|tracker|chapter|message)\b|` + POLITE + String.raw`(open|go to|take me|navigate|switch to|show me|play|stop|pause|resume|set|change|turn|make|use|bring up|mark|unmark|clear|speed|slow|delete|remove|erase|rename|edit|write|add|save)\b`, 'i').test(q);
+export const looksLikeAction = (q) => new RegExp(String.raw`\b(topics?|themes?)\b[\s\S]*\b(make|create|add|put|save|start)\b|\b(make|create|add|put|save|start)\b[\s\S]*\b(topics?|themes?|bookmark)\b|\bplans?\b[\s\S]*\b(make|create|build|set up|start|new)\b|\b(make|create|build|set up|start|new)\b[\s\S]*\bplans?\b|\bi (?:want|would like|'d like|wanna) to (?:read|finish|get through)\b|\bbookmark\b|\btimer\b|\b(read|play|listen)\b[\s\S]*\b(aloud|audio|to me|for \d+|\d+:\d+)\b|\bread (?:aloud|to me)\b|\b(?:mark|unmark|check|tick|clear)\b[\s\S]*\b(read|off|tracker|chapter|message)\b|` + POLITE + String.raw`(open|go to|take me|navigate|switch to|show me|play|stop|pause|resume|set|change|turn|make|use|bring up|mark|unmark|clear|speed|slow|delete|remove|erase|rename|edit|write|add|save)\b`, 'i').test(q);
 
 // "12 minutes and 24 seconds", "12:24", "for 20 minutes", "an hour" -> milliseconds (the person's own words beat the AI's reading of them)
 export function durationOf(q) {
@@ -39,7 +40,7 @@ Action types (use only what the command asks for):
 {"do":"open_tab","tab":"tracker"}  (tab: bible, lifestudy, tracker, plans, topics, bookmarks, hymns, search, settings)
 {"do":"open_song","hymn":123} or {"do":"open_song","blue":45} or {"do":"open_song","title":"O Lord, I love You"}
 {"do":"unsupported","what":"deleting a topic"}  (anything asked that is not listed above, and anything touching notes, prayers or Together)
-If the command is really a question, or nothing above fits, return {"say":"","actions":[]}.`;
+If the command is really a question, or nothing above fits, return {"say":"","actions":[]}.${PLAN_PROMPT}`;
 
 const norm = (s) => String(s).toLowerCase().replace(/[^a-z0-9]/g, '');
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
@@ -251,6 +252,10 @@ export async function runActions(plan, dep, hooks) {
             buttons.push({ label: `Confirm: clear ${j.n}`, once: true, run: () => { doIt(); note(`Cleared ${j.label}.`); } });
           } else { doIt(); note(`${on ? 'Marked' : 'Unmarked'} ${j.label} as read${on ? '' : ' (cleared)'}${on && at ? ' on ' + a.date : on ? ' today' : ''}.`); }
         }
+      } else if (a.do === 'create_plan') {
+        const r = await createPlanAction(a, hooks.goTab);
+        r.lines.forEach(note);
+        if (r.ok) { undo.push(r.undo); buttons.push(r.button); }
       } else if (a.do === 'stop_audio') { hooks.audio.stop(); note('Stopped the audio.'); }
       else if (a.do === 'pause_audio') { hooks.audio.pause(); note('Paused the audio.'); }
       else if (a.do === 'resume_audio') { if (hooks.audio.resume()) note('Resumed the audio.'); else note('Nothing is paused right now. Ask me to read something aloud.'); }

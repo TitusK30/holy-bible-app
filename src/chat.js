@@ -588,7 +588,7 @@ const slimSrc = (m) => {
   return (m.src || []).filter((x) => ids.has(x.id)).map((x) => ({ id: x.id, kind: x.kind, book: x.book, ch: x.ch, v: x.v, slug: x.slug, n: x.n, label: x.label, title: x.title, text: clip(x.text || '', 400) }));
 };
 function saveSession() {
-  const msgs = conv.filter((m) => !m.err || m.role === 'user').map((m) => (m.role === 'user' ? { role: 'user', text: m.text } : { role: 'assistant', text: m.text || '', q: m.q, id: m.id, note: m.note, src: slimSrc(m), card: m.card ? { lines: m.card.lines, verses: m.card.verses, portions: m.card.portions } : undefined }));
+  const msgs = conv.filter((m) => !m.err || m.role === 'user').map((m) => (m.role === 'user' ? { role: 'user', text: m.text } : { role: 'assistant', text: m.text || '', q: m.q, id: m.id, note: m.note, plan: m.plan || undefined, src: slimSrc(m), card: m.card ? { lines: m.card.lines, verses: m.card.verses, portions: m.card.portions } : undefined }));
   if (!msgs.some((m) => m.role === 'user')) return;
   const all = getStore('chats');
   if (!curId) { curId = 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5); curStart = new Date().toISOString(); }
@@ -796,10 +796,11 @@ async function send() {
     am.src = await gather(ctx, q, hist, ac.signal);
     am.note = am.src.note;
     if (ac.signal.aborted) throw new DOMException('x', 'AbortError');
-    if (cfg.cats.act !== false && looksLikeAction(q)) {
+    const inPlan = !!conv[conv.length - 3]?.plan; // answering a plan question
+    if (cfg.cats.act !== false && (inPlan || looksLikeAction(q))) {
       let plan = null;
       try {
-        const raw = await complete(ACTION_SYSTEM, `${hereLine()}Today is ${new Date().toISOString().slice(0, 10)}. Current settings: ${JSON.stringify(ctx.act.snapshot())}.\n\nMATERIAL:\n${asMaterial(am.src)}\n\nCOMMAND: ${q}`, ac.signal, 1500);
+        const raw = await complete(ACTION_SYSTEM, `${hereLine()}Today is ${new Date().toISOString().slice(0, 10)}. Current settings: ${JSON.stringify(ctx.act.snapshot())}.\n\nMATERIAL:\n${asMaterial(am.src)}\n\n${inPlan || /plan/i.test(q) ? `CONVERSATION SO FAR:\n${conv.slice(0, -2).filter((m) => !m.err && m.text).slice(-16).map((m) => `${m.role === 'user' ? 'Person' : 'You'}: ${clip((m.role === 'user' ? m.text : m.plan ? m.text : splitFollow(m.text).body).trim(), 500)}`).join('\n')}\n\n` : ''}COMMAND: ${q}`, ac.signal, 1500);
         plan = JSON.parse(raw.slice(raw.indexOf('{'), raw.lastIndexOf('}') + 1));
         if (!Array.isArray(plan.actions)) plan.actions = [];
       } catch (e) { if (e.name === 'AbortError') throw e; plan = null; }
@@ -814,7 +815,7 @@ async function send() {
           finish(); return;
         }
       }
-      if (plan && !plan.actions.length && String(plan.say || '').trim()) { am.text = String(plan.say).trim(); finish(); return; } // the AI is asking what it needs to know
+      if (plan && !plan.actions.length && String(plan.say || '').trim()) { if (plan.planning || inPlan) am.plan = true; am.text = String(plan.say).trim(); finish(); return; } // the AI is asking what it needs to know
       if (!plan || plan.actions.length) { // it was meant as a command but nothing could be carried out: say so honestly
         am.text = 'I couldn’t carry that out, so nothing was changed. Try saying it plainly, for example “Mark Life-study of Revelation message 12 as read” or “Open John 6”.';
         finish(); return;
