@@ -1,7 +1,7 @@
 // Optional AI Chat (trial). Off by default. The person pastes their own Anthropic or OpenAI key; it stays in
 // this device's localStorage ('chatKey', never in the backup) and is sent only to that provider.
 // On each question the app searches its own data on the device and sends just the matching snippets.
-import { getBooks, getBook, loadFootnotes, loadContext, plainText } from './data.js';
+import { getBooks, getBook, loadFootnotes, loadContext, loadOutline, plainText } from './data.js';
 import { dataFetch } from './offline.js';
 import { linkRefs } from './reflink.js';
 import { lsMap, lsForChapter, loadMessage, lsShort } from './ls.js';
@@ -205,6 +205,12 @@ const RETRIEVE = {
       const c = await loadContext(r.book, String(r.ch));
       const text = c ? [c.theme, c.intro, ...(c.points || [])].filter(Boolean).join(' ').replace(/\*\*/g, '') : '';
       if (text) st.ctxSrc.push({ id: `C:${r.book}.${r.ch}`, kind: 'C', label: `Overview of ${getBook(r.book).name} ${r.ch}`, text: clip(text, 1800), book: r.book, ch: r.ch, v: 1 });
+    }
+    for (const r of st.refs.slice(0, 1)) {
+      if (r.v1 != null) continue;
+      const ol = await loadOutline(r.book);
+      const items = (ol?.items || []).filter((i) => i.l <= 2 && (i.c < r.ch || (i.c === r.ch)) && (i.ec == null || i.ec >= r.ch));
+      if (items.length) st.ctxSrc.push({ id: `O:${r.book}.${r.ch}`, kind: 'O', label: `Outline of ${getBook(r.book).name} ${r.ch}`, text: items.map((i) => `${'  '.repeat(i.l)}${i.n} ${i.t} (${i.r})`).join('\n'), book: r.book, ch: r.ch, v: 1 });
     }
     for (const r of st.proposed) { // the AI's suggestions: kept only when the app's own text has that verse
       for (const x of rows.filter((y) => y.bid === r.book && y.c === r.ch && y.v >= r.v1 && y.v <= r.v2).slice(0, 4)) if (!picked.includes(x)) picked.push(x);
@@ -417,6 +423,7 @@ async function gather(ctx, q, history, signal) {
   if (vague && !here.ls) st.refs.push({ book: here.book, ch: here.ch, v1: null, v2: null });
   if (vague && here.ls) st.pinLs = here.ls;
   if (here.ls && /\b(this|that)\s+(message|chapter|study|lesson)\b/i.test(q)) st.pinLs = here.ls;
+  if (/\b(study|walk me through|go through|break down)\b/i.test(q) && st.refs.some((r) => r.v1 == null)) st.mode = 'study';
   const counting = /\b(how many|number of|count)\b/i.test(q) && st.refs.length;
   if (!counting) {
     try {
@@ -437,7 +444,7 @@ async function gather(ctx, q, history, signal) {
   }
   try { src.push(...(await trail(ctx, st, src))); } catch { /* optional */ }
   try { src.facts = await facts(ctx, st); } catch { src.facts = []; }
-  src.note = note;
+  src.note = note; src.mode = st.mode || '';
   return src;
 }
 const SYSTEM = `You are the study assistant inside a Bible reading app. Answer ONLY from the MATERIAL the app gives you with each question (Bible verses, Recovery Version footnotes, and Life-study messages). Do not use outside knowledge, and do not guess.
@@ -446,6 +453,7 @@ const SYSTEM = `You are the study assistant inside a Bible reading app. Answer O
 - Cite every claim with the source ids in square brackets exactly as they appear in the material, for example [V:Jhn.1.1] or [F:Jhn.1.1:1a] or [L:john/3]. Never invent ids.
 - The FACTS block, when present, holds exact numbers computed by the app (counts of verses, footnotes, messages). For any question about a count or which messages cover a passage, answer directly from FACTS, stating the numbers exactly as given; never say you could not find them and never count from the snippets yourself.
 - When the material has verses [V:…] or footnotes [F:…] or a chapter overview [C:…], use them and cite them, alongside any Life-study message; do not answer from Life-study alone.
+- Shape the answer to the question: a plain list for "which verses" (reference, then one line why); for a comparison of two things, a small table written with | bars (a header row, a --- row, then rows); a short explanation otherwise.
 - Write the way a warm, patient friend would explain it to someone new: everyday words, short sentences, no jargon or church-speak without a quick plain explanation. Short paragraphs (2-3 sentences). Keep it grounded in the material; simplify the wording, not the meaning.
 - When you mention a verse, write its reference in the sentence itself, like Eph. 4:3 or Romans 1:16, so it can be tapped. Also add the source id in brackets. Cite a chapter overview [C:…] at most once.
 - No headings.
@@ -533,13 +541,25 @@ function format(text, src) {
   };
   const out = [];
   let list = null;
-  for (const line of text.split('\n')) {
+  const lines = text.split('\n');
+  for (let li0 = 0; li0 < lines.length; li0++) {
+    const line = lines[li0];
+    if (/^\s*\|.*\|\s*$/.test(line)) {
+      const tbl = [];
+      while (li0 < lines.length && /^\s*\|.*\|\s*$/.test(lines[li0])) { tbl.push(lines[li0]); li0++; }
+      li0--;
+      list = null;
+      const cells = (l) => l.trim().replace(/^\||\|$/g, '').split('|').map((c) => c.trim());
+      const rowsT = tbl.filter((l) => !/^\s*\|?\s*:?-{2,}/.test(l)).map(cells);
+      out.push({ table: rowsT });
+      continue;
+    }
     const li = /^\s*(?:[-*•]|\d+[.)])\s+(.*)/.exec(line);
     if (li) { if (!list) { list = []; out.push(list); } list.push(li[1]); continue; }
     list = null;
     if (line.trim()) out.push(line.trim());
   }
-  return out.map((x) => (Array.isArray(x) ? `<ul>${x.map((i) => `<li>${inline(i)}</li>`).join('')}</ul>` : `<p>${inline(x)}</p>`)).join('');
+  return out.map((x) => (x.table ? `<div class="chat-tbl"><table>${x.table.map((r, i) => `<tr>${r.map((c) => `<${i ? 'td' : 'th'}>${inline(c)}</${i ? 'td' : 'th'}>`).join('')}</tr>`).join('')}</table></div>` : Array.isArray(x) ? `<ul>${x.map((i) => `<li>${inline(i)}</li>`).join('')}</ul>` : `<p>${inline(x)}</p>`)).join('');
 }
 function openCite(s) {
   if (s.kind === 'V') ctx.peekVerse(s.book, s.ch, s.v);
@@ -584,10 +604,19 @@ function emptyState() {
     const b = h('button', 'pill solid', 'Open Settings');
     b.onclick = () => ctx.goPage('settings');
     e.append(b);
-  } else e.append(h('p', '', 'Ask about the Bible, its footnotes, or the Life-studies.'));
+  } else {
+    e.append(h('p', '', 'Ask about the Bible, its footnotes, or the Life-studies.'));
+    const h0 = ctx.here();
+    if (!h0.ls) {
+      const b = h('button', 'pill solid', `Study ${esc(getBook(h0.book).name)} ${h0.ch}`);
+      b.onclick = () => { input.value = `Study ${getBook(h0.book).name} ${h0.ch}`; send(); };
+      e.append(b);
+    }
+  }
   return e;
 }
 const scrollEnd = () => { body.scrollTop = body.scrollHeight; };
+const modeLine = (m) => (m === 'study' ? 'FORMAT: this is a "study this chapter" request. Use exactly these short parts, each starting with a bold label: **In a nutshell** (2 sentences), **How it flows** (the outline in plain words, 3-6 short bullets), **Key verses** (3-5 verses, each as its reference plus one plain line), **Life-study to read** (2-3 messages with a one-line reason each, with their [L:…] ids).\n\n' : '');
 function hereLine() {
   const h0 = ctx.here();
   const bits = h0.ls ? [`the Life-study message ${h0.ls.slug} ${h0.ls.n}`] : [`${getBook(h0.book).name} chapter ${h0.ch}${h0.v ? `, near verse ${h0.v}` : ''}`];
@@ -610,7 +639,7 @@ async function send() {
     am.src = await gather(ctx, q, hist, ac.signal);
     am.note = am.src.note;
     if (ac.signal.aborted) throw new DOMException('x', 'AbortError');
-    const msgs = [...hist.map((m) => ({ role: m.role, content: m.text })), { role: 'user', content: `${hereLine()}MATERIAL:\n${asMaterial(am.src)}\n\nQUESTION: ${q}` }];
+    const msgs = [...hist.map((m) => ({ role: m.role, content: m.text })), { role: 'user', content: `${hereLine()}${modeLine(am.src.mode)}MATERIAL:\n${asMaterial(am.src)}\n\nQUESTION: ${q}` }];
     // the API wants the turns to alternate, starting with the person
     const fixed = [];
     for (const m of msgs) { if (fixed.length && fixed[fixed.length - 1].role === m.role) fixed[fixed.length - 1].content += '\n\n' + m.content; else fixed.push(m); }
