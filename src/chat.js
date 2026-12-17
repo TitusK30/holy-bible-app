@@ -16,11 +16,11 @@ export const CATS = [
   { id: 'fn', label: 'Footnotes', wired: true },
   { id: 'ls', label: 'Life-study', wired: true },
 ];
-const PROVIDERS = { anthropic: { name: 'Claude (Anthropic)', model: 'claude-sonnet-5-5' }, openai: { name: 'OpenAI', model: 'gpt-4o-mini' } };
+const PROVIDERS = { gemini: { name: 'Gemini', model: 'gemini-3.5-flash-lite', rec: true, hint: 'Free key at aistudio.google.com/apikey', url: 'https://aistudio.google.com/apikey' }, anthropic: { name: 'Claude', model: 'claude-sonnet-5-5', hint: 'Key at console.anthropic.com', url: 'https://console.anthropic.com/settings/keys' }, openai: { name: 'ChatGPT', model: 'gpt-4o-mini', hint: 'Key at platform.openai.com/api-keys', url: 'https://platform.openai.com/api-keys' } };
 const loadCfg = () => {
   let c = {};
   try { c = JSON.parse(localStorage.getItem('chatCfg') || '{}'); } catch {}
-  return { on: !!c.on, provider: PROVIDERS[c.provider] ? c.provider : 'anthropic', models: { ...c.models }, cats: { bible: true, fn: true, ls: true, ...c.cats } };
+  return { on: !!c.on, provider: PROVIDERS[c.provider] ? c.provider : 'gemini', models: { ...c.models }, cats: { bible: true, fn: true, ls: true, ...c.cats } };
 };
 let cfg = loadCfg();
 const saveCfg = () => localStorage.setItem('chatCfg', JSON.stringify(cfg));
@@ -49,7 +49,7 @@ export function chatSettings(onToggle) {
     if (cfg.on) {
       const seg = h('div', 'seg sub');
       for (const [id, p] of Object.entries(PROVIDERS)) {
-        const b = h('button', cfg.provider === id ? 'on' : '', esc(p.name));
+        const b = h('button', cfg.provider === id ? 'on' : '', esc(p.name) + (p.rec ? ' (recommended)' : ''));
         b.onclick = () => { cfg.provider = id; saveCfg(); render(); };
         seg.append(b);
       }
@@ -68,7 +68,8 @@ export function chatSettings(onToggle) {
         inp.style.marginTop = '0';
         const save = h('button', 'pill solid', 'Save key');
         save.onclick = () => { const v = inp.value.trim(); if (v.length < 12) return; setKey(v); render(); };
-        wrap.append(h('div', 'sr-t', '<span>API key</span>'), inp, save);
+        const P = PROVIDERS[cfg.provider];
+        wrap.append(h('div', 'sr-t', `<span>API key</span><span class="sr-sub"><a href="${P.url}" target="_blank" rel="noopener" style="color:var(--accent)">${esc(P.hint)}</a></span>`), inp, save);
         card.append(wrap);
       }
       const mi = h('input', 'f-in');
@@ -273,7 +274,13 @@ async function* sse(res) {
 async function* stream(messages, signal) {
   const key = getKey(), model = modelOf();
   let res;
-  if (cfg.provider === 'anthropic') {
+  if (cfg.provider === 'gemini') {
+    res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:streamGenerateContent?alt=sse`, {
+      method: 'POST', signal,
+      headers: { 'content-type': 'application/json', 'x-goog-api-key': key },
+      body: JSON.stringify({ systemInstruction: { parts: [{ text: SYSTEM }] }, contents: messages.map((m) => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] })), generationConfig: { maxOutputTokens: 1500 } }),
+    });
+  } else if (cfg.provider === 'anthropic') {
     res = await fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST', signal,
       headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
@@ -289,11 +296,15 @@ async function* stream(messages, signal) {
   if (!res.ok) {
     let msg = '';
     try { const j = await res.json(); msg = j.error?.message || ''; } catch {}
-    const why = res.status === 401 || res.status === 403 ? 'The key was not accepted.' : res.status === 429 ? 'Too many requests, or the account is out of credit.' : `The request failed (${res.status}).`;
+    const why = res.status === 401 || res.status === 403 || (res.status === 400 && /api key/i.test(msg)) ? 'The key was not accepted.' : res.status === 429 ? 'Too many requests, or the account is out of credit.' : `The request failed (${res.status}).`;
     throw new Error(msg ? `${why} ${msg}` : why);
   }
   for await (const ev of sse(res)) {
-    if (cfg.provider === 'anthropic') {
+    if (cfg.provider === 'gemini') {
+      const t = (ev.candidates?.[0]?.content?.parts || []).map((x) => x.text || '').join('');
+      if (t) yield t;
+      else if (ev.error) throw new Error(ev.error.message || 'The request failed.');
+    } else if (cfg.provider === 'anthropic') {
       if (ev.type === 'content_block_delta' && ev.delta?.text) yield ev.delta.text;
       else if (ev.type === 'error') throw new Error(ev.error?.message || 'The request failed.');
     } else {
