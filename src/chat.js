@@ -43,7 +43,7 @@ export function chatSettings(onToggle) {
     };
     const toggle = (on) => { const b = h('button', 'toggle' + (on ? ' on' : '')); b.setAttribute('role', 'switch'); b.setAttribute('aria-checked', on); return b; };
     const t = toggle(cfg.on);
-    const main = rowEl('Chat', 'Ask questions, answered from your own Bible data', t, true);
+    const main = rowEl('Chat', 'Ask AI', t, true);
     main.onclick = () => { cfg.on = !cfg.on; saveCfg(); onToggle?.(); render(); };
     card.append(main);
     if (cfg.on) {
