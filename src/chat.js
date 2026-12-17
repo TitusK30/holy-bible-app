@@ -545,7 +545,8 @@ async function send() {
   const q = input.value.trim();
   if (!q || !getKey()) { if (!getKey()) { conv.length || paint(); } return; }
   input.value = ''; autosize();
-  const hist = conv.filter((m) => !m.err).slice(-8).map((m) => ({ role: m.role, text: m.text }));
+  // Memory that stays cheap on the free limit: the last 3 exchanges; older answers shortened, citations and follow-up lines dropped
+  const hist = conv.filter((m) => !m.err && m.text).slice(-6).map((m) => ({ role: m.role, text: m.role === 'user' ? m.text : clip(m.text.replace(/\n?\s*FOLLOWUPS:[\s\S]*$/i, '').replace(/\s*\[(?:[VFLC]:[^\]]+)\]/g, '').trim(), 700) }));
   const um = { role: 'user', text: q }, am = { role: 'assistant', text: '', src: [] };
   conv.push(um, am);
   $('.chat-empty', body)?.remove();
