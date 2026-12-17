@@ -151,6 +151,35 @@ function bookHints(q) {
   }
   return { ids, rest: rest.replace(/\b(gospel|epistle|letter|book|chapter|verse|verses|passage)\b/g, ' ') };
 }
+// Related words, learned from the app's own text (scripts/build_concepts.py), so "Trinity" also looks for Godhead, triune, ...
+let conceptsP = null;
+function concepts() {
+  return (conceptsP ||= dataFetch('concepts.json').then((r) => r.json()).then((d) => {
+    const bin = atob(d.e), e = new Int8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) e[i] = bin.charCodeAt(i) > 127 ? bin.charCodeAt(i) - 256 : bin.charCodeAt(i);
+    return { v: d.v, d: d.d, e, at: new Map(d.v.map((t, i) => [t, i])) };
+  }).catch(() => null));
+}
+async function related(terms, max = 10) {
+  const c = await concepts();
+  if (!c) return [];
+  const idx = terms.map((t) => c.at.get(t)).filter((i) => i != null);
+  if (!idx.length) return [];
+  const q = new Float32Array(c.d);
+  for (const i of idx) for (let k = 0; k < c.d; k++) q[k] += c.e[i * c.d + k];
+  let nq = 0; for (let k = 0; k < c.d; k++) nq += q[k] * q[k];
+  nq = Math.sqrt(nq) || 1;
+  const sc = [];
+  for (let i = 0; i < c.v.length; i++) {
+    const w = c.v[i];
+    if (idx.includes(i) || /[’']/.test(w)) continue;
+    let dot = 0, nw = 0;
+    for (let k = 0; k < c.d; k++) { const x = c.e[i * c.d + k]; dot += q[k] * x; nw += x * x; }
+    const cos = dot / (nq * (Math.sqrt(nw) || 1));
+    if (cos > 0.55) sc.push([cos, w]);
+  }
+  return sc.sort((a, b) => b[0] - a[0]).slice(0, max).map((x) => x[1]);
+}
 let lsIdx = null;
 async function lsIndex() {
   if (lsIdx) return lsIdx;
@@ -378,6 +407,7 @@ async function gather(ctx, q, history, signal) {
       note = e.status === 429 ? 'The AI’s free limit was reached just now, so I used a simpler search.' : 'I used a simpler search this time.';
     }
   }
+  try { terms = [...new Set([...terms, ...(await related(terms))])].slice(0, 24); } catch { /* optional */ }
   const src = [];
   for (const c of CATS) {
     if (!c.wired || cfg.cats[c.id] === false || !RETRIEVE[c.id]) continue;

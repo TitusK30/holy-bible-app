@@ -15,18 +15,22 @@ def terms(text):
         w = w.strip("'’-")
         if len(w) > 2 and w not in STOP: out.append(stem(w))
     return out
-docs = []
-for f in sorted(glob.glob('public/data/ls/*/*.json')):
-    slug, n = f.split('/')[-2], os.path.basename(f)[:-5]
-    m = json.load(open(f))
-    if 'b' not in m: continue
-    txt = ' '.join(re.sub(r'<[^>]+>', ' ', html) for t, html in m['b'])
-    docs.append((f'{slug}/{n}', collections.Counter(terms(txt))))
-N = len(docs); df = collections.Counter()
-for _, c in docs: df.update(c.keys())
-out = {'m': [], 't': []}
-for k, c in docs:
-    top = sorted(c.items(), key=lambda x: -x[1] * math.log(N / df[x[0]]))[:60]
-    out['m'].append(k); out['t'].append(' '.join(f'{t}:{v}' for t, v in top))
-json.dump(out, open('public/data/ls-index.json', 'w'), separators=(',', ':'))
-print(N, os.path.getsize('public/data/ls-index.json') // 1024, 'KB')
+def main():
+    docs = []
+    for f in sorted(glob.glob('public/data/ls/*/*.json')):
+        slug, n = f.split('/')[-2], os.path.basename(f)[:-5]
+        m = json.load(open(f))
+        if 'b' not in m: continue
+        txt = ' '.join(re.sub(r'<[^>]+>', ' ', html) for t, html in m['b'])
+        docs.append((f'{slug}/{n}', collections.Counter(terms(txt))))
+    N = len(docs); df = collections.Counter()
+    for _, c in docs: df.update(c.keys())
+    out = {'m': [], 't': []}
+    for k, c in docs:
+        top = sorted(c.items(), key=lambda x: -x[1] * math.log(N / df[x[0]]))[:60]
+        out['m'].append(k); out['t'].append(' '.join(f'{t}:{v}' for t, v in top))
+    json.dump(out, open('public/data/ls-index.json', 'w'), separators=(',', ':'))
+    print(N, os.path.getsize('public/data/ls-index.json') // 1024, 'KB')
+
+if __name__ == '__main__':
+    main()
