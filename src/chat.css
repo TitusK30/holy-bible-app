@@ -32,3 +32,12 @@
 .chat-tbl th, .chat-tbl td { padding: 8px 11px; text-align: left; vertical-align: top; border-bottom: 0.5px solid var(--line); }
 .chat-tbl th { color: var(--ink-2); background: var(--accent-soft); font-weight: 600; }
 .chat-tbl tr:last-child td { border-bottom: 0; }
+.chat-fb { display: flex; gap: 6px; margin-top: 10px; }
+.chat-fb button { width: 34px; height: 30px; border-radius: 10px; display: grid; place-items: center; color: var(--ink-3); }
+.chat-fb button svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linejoin: round; }
+.chat-fb button.on { color: var(--accent); background: var(--accent-soft); }
+.chat-fbi { padding: 12px 0; border-bottom: 0.5px solid var(--line); }
+.chat-fbi b { font: 600 14.5px/1.35 var(--ui); color: var(--ink); display: block; }
+.chat-fbi.bad b { color: var(--accent); }
+.chat-fbi p { font: 14px/1.45 var(--serif); color: var(--ink-2); margin: 6px 0; }
+.chat-fbx { font: 13px var(--ui); color: var(--ink-3); text-decoration: underline; }

@@ -9,7 +9,7 @@ const page = await ctx.newPage();
 await page.goto(base + '/?test=1');
 const A = await page.evaluate(async () => {
   const U = await import('/src/user.js');
-  const keys = ['hl','notes','read','lsread','topics','lshl','lswhl','prayers','plans','lsprog','streak','together','fnhl','xnotes','lsfix','vhl','bm','lsbm','songfav'];
+  const keys = ['hl','notes','read','lsread','topics','lshl','lswhl','prayers','plans','lsprog','streak','together','fnhl','xnotes','lsfix','vhl','bm','lsbm','songfav','chatfb'];
   const fill = {
     hl: { 'Jhn.1.1': 'yellow' }, notes: { 'Jhn.1.2': { text: 'n', at: '2026-01-02T03:04:05Z' } },
     read: { 'Jhn.1': '2026-12-01T10:00:00.000Z', 'Gen.1': '2026-11-30T10:00:00.000Z' }, lsread: { 'gen.1': '2026-12-02T10:00:00.000Z' },
@@ -19,7 +19,7 @@ const A = await page.evaluate(async () => {
     lsprog: { 'x.1': [1, 2] }, streak: { pauses: [['2026-12-07', null]], ice: 1 },
     together: { me: { id: 'meid123', secret: 'SECRETSECRETSECRET', name: 'Titus', color: '#3f648f' }, groups: { ABCD2345: { code: 'ABCD2345', planId: 'p1', members: [{ id: 'meid123', name: 'Titus' }], marks: { meid123: ['a'] }, joinedAt: '2026-12-01' } }, friends: { FRND2345: { code: 'FRND2345', members: [{ id: 'f1', name: 'Pal' }] } }, leaving: ['OLD23456'], leavingFriends: [], seenNudges: { n: 1 } },
     fnhl: { 'Jhn.1.1a': 'blue' }, xnotes: { x1: { type: 'v', text: 'xn' } }, lsfix: { done: 1 }, vhl: { 'Jhn.1.4': { n: 9, w: { 0: 'green', 1: 'green' } } },
-    bm: { 'Jhn.3.16': { at: '2026-12-04' } }, songfav: { 123: '2026-12-06T00:00:00.000Z' }, lsbm: { 'gen.1.0': { slug: 'gen', n: 1, a: 0, b: 3, quote: 'q', title: 't', at: '2026-12-05' } },
+    chatfb: { c1: { q: 'What is grace?', a: 'Grace is...', v: -1, at: '2026-12-16T10:00:00.000Z' } }, bm: { 'Jhn.3.16': { at: '2026-12-04' } }, songfav: { 123: '2026-12-06T00:00:00.000Z' }, lsbm: { 'gen.1.0': { slug: 'gen', n: 1, a: 0, b: 3, quote: 'q', title: 't', at: '2026-12-05' } },
   };
   for (const k of keys) { const s = U.getStore(k); for (const x of Object.keys(s)) delete s[x]; Object.assign(s, fill[k]); U.saveStore(k); }
   localStorage.setItem('settings', JSON.stringify({ theme: 'bright-dark', fs: 24, font: 'garamond', voice: 'Samantha', rate: 1.25, source: 'rcv', fn: false }));
@@ -37,7 +37,7 @@ const R = await p2.evaluate(async (file) => {
   const U = await import('/src/user.js');
   const before = Object.keys(localStorage).filter((k) => k.startsWith('u.')).length;
   U.importAll(file);
-  const out = {}; for (const k of ['hl','notes','read','lsread','topics','lshl','lswhl','prayers','plans','lsprog','streak','together','fnhl','xnotes','lsfix','vhl','bm','lsbm','songfav']) out[k] = JSON.parse(JSON.stringify(U.getStore(k)));
+  const out = {}; for (const k of ['hl','notes','read','lsread','topics','lshl','lswhl','prayers','plans','lsprog','streak','together','fnhl','xnotes','lsfix','vhl','bm','lsbm','songfav','chatfb']) out[k] = JSON.parse(JSON.stringify(U.getStore(k)));
   // also what a cold start would read from disk
   const disk = {}; for (const k of ['settings','pos','votdSeen','streak-seen','songsUi','chatCfg']) disk[k] = localStorage.getItem(k);
   const diskStores = {}; for (const k of Object.keys(out)) diskStores[k] = JSON.parse(localStorage.getItem({ hl: 'u.highlights' }[k] || 'u.' + k));

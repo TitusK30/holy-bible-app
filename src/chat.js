@@ -4,6 +4,7 @@
 import { getBooks, getBook, loadFootnotes, loadContext, loadOutline, plainText } from './data.js';
 import { dataFetch } from './offline.js';
 import { linkRefs } from './reflink.js';
+import { getStore, saveStore } from './user.js';
 import { lsMap, lsForChapter, loadMessage, lsShort } from './ls.js';
 
 const $ = (s, el = document) => el.querySelector(s);
@@ -33,6 +34,22 @@ const getKey = () => keys()[cfg.provider] || '';
 const setKey = (v) => { const k = keys(); if (v) k[cfg.provider] = v; else delete k[cfg.provider]; localStorage.setItem('chatKey', JSON.stringify(k)); };
 const modelOf = () => (cfg.models[cfg.provider] || PROVIDERS[cfg.provider].model);
 
+// Poor-rated questions first, so it is easy to see where Chat falls short
+function showFeedback() {
+  const fb = getStore('chatfb');
+  const box = h('div', 'chat-fbl');
+  box.append(h('div', 'peek-kicker', 'Answer ratings'));
+  const list = Object.entries(fb).sort((a, b) => a[1].v - b[1].v || (a[1].at < b[1].at ? 1 : -1));
+  if (!list.length) box.append(h('p', 'peek-verse muted', 'Nothing rated yet. Use the thumbs under an answer.'));
+  for (const [id, x] of list) {
+    const it = h('div', 'chat-fbi' + (x.v < 0 ? ' bad' : ''), `<b>${x.v < 0 ? 'Poor' : 'Good'} · ${esc(x.q)}</b><p>${esc(x.a)}</p>`);
+    const rm = h('button', 'chat-fbx', 'Remove');
+    rm.onclick = () => { delete fb[id]; saveStore('chatfb'); it.remove(); };
+    it.append(rm);
+    box.append(it);
+  }
+  ctx.openPeek(box, null);
+}
 export function chatSettings(onToggle) {
   const g = h('div', 'set-group');
   const render = () => {
@@ -84,6 +101,10 @@ export function chatSettings(onToggle) {
         r.onclick = () => { cfg.cats[c.id] = cfg.cats[c.id] === false; saveCfg(); tb.classList.toggle('on', cfg.cats[c.id] !== false); tb.setAttribute('aria-checked', cfg.cats[c.id] !== false); };
         card.append(r);
       }
+      const fbs = Object.entries(getStore('chatfb'));
+      const fr = rowEl('Answer ratings', `${fbs.filter(([, x]) => x.v > 0).length} good · ${fbs.filter(([, x]) => x.v < 0).length} poor`, null, true);
+      fr.onclick = showFeedback;
+      card.append(fr);
       card.append(h('div', 'set-row2', `<div class="sr-t"><span class="sr-sub">Your key stays on this device and is sent only to ${esc(PROVIDERS[cfg.provider].name)}.</span></div>`));
     }
     g.append(card);
@@ -586,6 +607,24 @@ function paint(last) {
     else {
       const fu = /FOLLOWUPS:\s*(.+)$/im.exec(m.text || '');
       m.el.innerHTML = m.err ? `<p class="chat-err">${esc(m.err)}</p>` : m.text ? format(m.text, m.src || []) : '<span class="chat-dots"><i></i><i></i><i></i></span>';
+      if (m.text && !m.err && m.id && !busy_for(m)) {
+        const fb = getStore('chatfb');
+        const bar = h('div', 'chat-fb');
+        const mk = (v, label, path) => {
+          const b = h('button', fb[m.id]?.v === v ? 'on' : '', `<svg viewBox="0 0 24 24"><path d="${path}"/></svg>`);
+          b.setAttribute('aria-label', label);
+          b.onclick = () => {
+            if (fb[m.id]?.v === v) delete fb[m.id];
+            else fb[m.id] = { q: m.q, a: clip(m.text.replace(/\n?\s*FOLLOWUPS:[\s\S]*$/i, '').trim(), 600), v, at: new Date().toISOString() };
+            saveStore('chatfb');
+            bar.querySelectorAll('button').forEach((x) => x.classList.remove('on'));
+            if (fb[m.id]) b.classList.add('on');
+          };
+          return b;
+        };
+        bar.append(mk(1, 'Good answer', 'M7 11v9H4v-9zM7 11l4-7c1.5 0 2.5 1 2.2 2.6L12.7 9H19a1.8 1.8 0 0 1 1.8 2.1l-1.3 7A2 2 0 0 1 17.5 20H7'), mk(-1, 'Poor answer', 'M7 13V4H4v9zM7 13l4 7c1.5 0 2.5-1 2.2-2.6L12.7 15H19a1.8 1.8 0 0 0 1.8-2.1l-1.3-7A2 2 0 0 0 17.5 4H7'));
+        m.el.append(bar);
+      }
       if (m.note && !m.err) m.el.append(h('div', 'chat-note', esc(m.note)));
       if (fu && !busy_for(m)) {
         const row = h('div', 'chat-follow');
@@ -629,7 +668,7 @@ async function send() {
   input.value = ''; autosize();
   // Memory that stays cheap on the free limit: the last 3 exchanges; older answers shortened, citations and follow-up lines dropped
   const hist = conv.filter((m) => !m.err && m.text).slice(-6).map((m) => ({ role: m.role, text: m.role === 'user' ? m.text : clip(m.text.replace(/\n?\s*FOLLOWUPS:[\s\S]*$/i, '').replace(/\s*\[(?:[VFLC]:[^\]]+)\]/g, '').trim(), 700) }));
-  const um = { role: 'user', text: q }, am = { role: 'assistant', text: '', src: [] };
+  const um = { role: 'user', text: q }, am = { role: 'assistant', text: '', src: [], q, id: 'a' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5) };
   conv.push(um, am);
   $('.chat-empty', body)?.remove();
   paint(um); paint(am); scrollEnd();
