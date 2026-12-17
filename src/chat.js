@@ -2,6 +2,7 @@
 // this device's localStorage ('chatKey', never in the backup) and is sent only to that provider.
 // On each question the app searches its own data on the device and sends just the matching snippets.
 import { getBooks, getBook, loadFootnotes, loadContext, loadOutline, plainText } from './data.js';
+import { splitFollow, fixCites } from './chat-fu.js';
 import { dataFetch } from './offline.js';
 import { linkRefs } from './reflink.js';
 import { getStore, saveStore } from './user.js';
@@ -574,7 +575,7 @@ async function* stream(messages, signal) {
 // ---------- The screen ----------
 let ctx, panel, body, input, sendBtn, conv = [], busy = null;
 function format(text, src) {
-  text = text.replace(/\n?\s*FOLLOWUPS:[\s\S]*$/i, '').trimEnd();
+  text = fixCites(splitFollow(text).body);
   const byId = new Map(src.map((s) => [s.id, s]));
   const chip = (id) => {
     const s = byId.get(id);
@@ -646,7 +647,7 @@ function paint(last) {
     if (!m.el) { m.el = h('div', 'chat-msg ' + m.role); body.append(m.el); }
     if (m.role === 'user') m.el.textContent = m.text;
     else {
-      const fu = /FOLLOWUPS:\s*(.+)$/im.exec(m.text || '');
+      const fu = splitFollow(m.text).qs;
       m.el.innerHTML = m.err ? `<p class="chat-err">${esc(m.err)}</p>` : m.text ? format(m.text, m.src || []) : '<span class="chat-dots"><i></i><i></i><i></i></span>';
       if (m.text && !m.err && m.id && !busy_for(m)) {
         const fb = getStore('chatfb');
@@ -656,7 +657,7 @@ function paint(last) {
           b.setAttribute('aria-label', label);
           b.onclick = () => {
             if (fb[m.id]?.v === v) delete fb[m.id];
-            else fb[m.id] = { q: m.q, a: clip(m.text.replace(/\n?\s*FOLLOWUPS:[\s\S]*$/i, '').trim(), 600), v, at: new Date().toISOString() };
+            else fb[m.id] = { q: m.q, a: clip(splitFollow(m.text).body.trim(), 600), v, at: new Date().toISOString() };
             saveStore('chatfb');
             bar.querySelectorAll('button').forEach((x) => x.classList.remove('on'));
             if (fb[m.id]) b.classList.add('on');
@@ -668,9 +669,9 @@ function paint(last) {
       }
       if (m.card && !m.err) m.el.append(cardEl(m));
       if (m.note && !m.err) m.el.append(h('div', 'chat-note', esc(m.note)));
-      if (fu && !busy_for(m)) {
+      if (fu.length && !busy_for(m)) {
         const row = h('div', 'chat-follow');
-        for (const qx of fu[1].split('|').map((x) => x.trim().replace(/^["“]|["”]$/g, '')).filter(Boolean).slice(0, 2)) { const b = h('button', '', esc(qx)); b.onclick = () => { input.value = qx; send(); }; row.append(b); }
+        for (const qx of fu) { const b = h('button', '', esc(qx)); b.onclick = () => { input.value = qx; send(); }; row.append(b); }
         m.el.append(row);
       }
       m.el.querySelectorAll('.chat-cite').forEach((b) => { b.onclick = () => { const s = (m.src || []).find((x) => x.id === b.dataset.id); if (s) openCite(s); }; });
@@ -709,7 +710,7 @@ async function send() {
   if (!q || !getKey()) { if (!getKey()) { conv.length || paint(); } return; }
   input.value = ''; autosize();
   // Memory that stays cheap on the free limit: the last 3 exchanges; older answers shortened, citations and follow-up lines dropped
-  const hist = conv.filter((m) => !m.err && m.text).slice(-6).map((m) => ({ role: m.role, text: m.role === 'user' ? m.text : clip(m.text.replace(/\n?\s*FOLLOWUPS:[\s\S]*$/i, '').replace(/\s*\[(?:[VFLC]:[^\]]+)\]/g, '').trim(), 700) }));
+  const hist = conv.filter((m) => !m.err && m.text).slice(-6).map((m) => ({ role: m.role, text: m.role === 'user' ? m.text : clip(splitFollow(m.text).body.replace(/\s*\[(?:[VFLC]:[^\]]+)\]/g, '').trim(), 700) }));
   const um = { role: 'user', text: q }, am = { role: 'assistant', text: '', src: [], q, id: 'a' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5) };
   conv.push(um, am);
   $('.chat-empty', body)?.remove();
@@ -744,18 +745,18 @@ async function send() {
         finish(); return;
       }
     }
-    const msgs = [...hist.map((m) => ({ role: m.role, content: m.text })), { role: 'user', content: `${hereLine()}${modeLine(am.src.mode)}MATERIAL:\n${asMaterial(am.src)}\n\nQUESTION: ${q}` }];
+    const msgs = [...hist.map((m) => ({ role: m.role, content: m.text })), { role: 'user', content: `${hereLine()}${modeLine(am.src.mode)}MATERIAL:\n${asMaterial(am.src)}\n\nQUESTION: ${q}\n\n(Format reminder: no headings; cite with ids like [V:Jhn.1.1]; the very last line must be exactly FOLLOWUPS: first question | second question)` }];
     // the API wants the turns to alternate, starting with the person
     const fixed = [];
     for (const m of msgs) { if (fixed.length && fixed[fixed.length - 1].role === m.role) fixed[fixed.length - 1].content += '\n\n' + m.content; else fixed.push(m); }
     while (fixed.length && fixed[0].role !== 'user') fixed.shift();
     for await (const t of stream(fixed, ac.signal)) { am.text += t; paint(am); scrollEnd(); }
     // Safety net: if the AI still brushed the question off, show the verses the app found instead.
-    if (am.text && /\b(cannot|can't|can not|unable to) (answer|provide|find)|does not (contain|include|have)|not (contain|include) (any )?information/i.test(am.text.split('FOLLOWUPS:')[0]) && !/\[[VFL]:/.test(am.text)) {
+    if (am.text && /\b(cannot|can't|can not|unable to) (answer|provide|find)|does not (contain|include|have)|not (contain|include) (any )?information/i.test(splitFollow(am.text).body) && !/\[[VFL]:/.test(am.text)) {
       const vs = (am.src || []).filter((x) => x.kind === 'V').slice(0, 6);
       if (vs.length) {
-        const fu = /FOLLOWUPS:[\s\S]*$/i.exec(am.text);
-        am.text = 'The app has no passage that answers this head-on, but these verses are the closest it found:\n\n' + vs.map((x) => `- [${x.id}]`).join('\n') + (fu ? '\n\n' + fu[0] : '');
+        const fu = splitFollow(am.text).qs;
+        am.text = 'The app has no passage that answers this head-on, but these verses are the closest it found:\n\n' + vs.map((x) => `- [${x.id}]`).join('\n') + (fu.length ? '\n\nFOLLOWUPS: ' + fu.join(' | ') : '');
         paint(am);
       }
     }
