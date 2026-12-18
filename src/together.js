@@ -211,17 +211,6 @@ function mockAdapter() {
       if (emoji) r.push({ scope, code, from: m.id, to, day, emoji });
       put(d); changed(code);
     },
-    // ----- verse cards -----
-    async cardSend(code, m, to, ref, note) {
-      guard();
-      const d = db(); const f = d.__f?.[code];
-      if (!f || f.members[m.id]?.secret !== m.secret || !f.members[to] || to === m.id) throw new Error('not a friend here');
-      const id = Date.now() + Math.random();
-      (d.__k ||= []).push({ id, code, from: m.id, to, name: f.members[m.id].name, color: f.members[m.id].color, ref, note: String(note || '').trim().slice(0, 140) || null, at: new Date().toISOString() });
-      put(d); changed(code); return id;
-    },
-    async cardsGet(m) { guard(); return (db().__k || []).filter((k) => k.to === m.id).map(({ to, ...k }) => k).reverse(); },
-    async cardsDismiss(m, ids) { guard(); const d = db(); d.__k = (d.__k || []).filter((k) => !(k.to === m.id && ids.includes(k.id))); put(d); },
     async reactionsGet(scope, code) { guard(); return (db().__r || []).filter((x) => x.scope === scope && x.code === code).map(({ from, to, day, emoji }) => ({ from, to, day, emoji })); },
     listen(code, cb) {
       const f = (c) => { if (c === code) cb(); };
@@ -251,7 +240,6 @@ function mockAdapter() {
       m ||= { id: 'c' + rand(10, 'abcdefghijkmnpqrstuvwxyz23456789'), secret: rand(24, ABC), name, color };
       await api.circleSync(code, { ...m, name, color }, days, reads, false); return m;
     },
-    async fakeCard(code, from, to, ref, note) { await api.cardSend(code, from, to, ref, note); },
     async fakeReads(code, m, reads) { await api.friendReads(code, m, reads); },
     async fakeFriendNudge(code, m, to) { await api.friendNudge(code, m, to, ymd()); },
   };
@@ -313,9 +301,6 @@ function supabaseAdapter(url, key) {
     friendReads: (code, m, reads) => rpc('together_friend_reads', { p_code: code, ...mem(m), p_reads: reads }),
     react: (scope, code, m, to, day, emoji) => rpc('together_react', { p_scope: scope, p_code: code, ...mem(m), p_to: to, p_day: day, p_emoji: emoji || null }),
     reactionsGet: (scope, code, m) => rpc('together_reactions_get', { p_scope: scope, p_code: code, ...mem(m) }),
-    cardSend: (code, m, to, ref, note) => rpc('together_card_send', { p_code: code, ...mem(m), p_to: to, p_ref: ref, p_note: note || null }),
-    cardsGet: (m) => rpc('together_cards_get', mem(m)),
-    cardsDismiss: (m, ids) => rpc('together_cards_dismiss', { ...mem(m), p_ids: ids }),
     friendNudge: (code, m, to, day) => rpc('together_friend_nudge', { p_code: code, ...mem(m), p_to: to, p_day: day }),
     friendLeave: (code, m) => rpc('together_friend_leave', { p_code: code, ...mem(m) }),
     // Live updates use Supabase Realtime "broadcast" on a channel named from a hash of the code.
@@ -364,7 +349,7 @@ export const connected = () => !!server();
 
 // ---------- Local state ----------
 // { me: { id, secret, name, color }, groups: { code: { ...group state, planId, sent, synced, err } }, leaving: [code], seenNudges: {} }
-const S = () => { const s = getStore('together'); s.groups ||= {}; s.leaving ||= []; s.friends ||= {}; s.leavingFriends ||= []; s.circles ||= {}; s.leavingCircles ||= []; s.cards ||= []; return s; };
+const S = () => { const s = getStore('together'); s.groups ||= {}; s.leaving ||= []; s.friends ||= {}; s.leavingFriends ||= []; s.circles ||= {}; s.leavingCircles ||= []; return s; };
 const save = () => saveStore('together');
 export const me = () => S().me || null;
 export function setMe({ name, color }) {
@@ -558,7 +543,6 @@ async function syncAll() {
       for (const code of Object.keys(s.groups)) await syncGroup(code);
       for (const code of Object.keys(s.friends)) await syncFriend(code);
       for (const code of Object.keys(s.circles)) await syncCircle(code);
-      await takeCards();
       await pushInviteChanges();
       await takeOffers();
       syncState.offline = false; syncState.last = new Date().toISOString();
@@ -988,32 +972,4 @@ export function togetherDays(lists) {
 export function milestones(lists) {
   const n = togetherDays(lists);
   return { days: n, earned: MILESTONES.filter((x) => n >= x), next: MILESTONES.find((x) => n < x) || null };
-}
-
-// ============================================================================
-//  VERSE CARDS: send a verse to a friend with a short note. Only the reference ("Php.4.6") and the note
-//  go up; the receiver sees the verse text from their own Bible. Cards expire after 30 days.
-// ============================================================================
-export const cardsForMe = () => (S().cards || []).filter((k) => !(S().cardGone || {})[k.id]);
-export async function sendCard(friendCode, toId, ref, note) {
-  const sv = server();
-  await sv.cardSend(friendCode, await mine(), toId, ref, String(note || '').trim().slice(0, 140));
-  sv.ping(friendCode);
-}
-export async function dismissCard(id) {
-  const s = S();
-  (s.cardGone ||= {})[id] = 1; save(); changedLocal();
-  try { await server().cardsDismiss(s.me, [id]); } catch (e) { if (e.offline) return; }
-}
-async function takeCards() {
-  const sv = server(), s = S();
-  if (!s.me || s.noCards) return;
-  let list;
-  try { list = await sv.cardsGet(s.me); }
-  catch (e) { if (e.offline) throw e; if (e.status === 404) s.noCards = true; return; }
-  const before = JSON.stringify((s.cards || []).map((k) => k.id));
-  s.cards = list || [];
-  for (const id of Object.keys(s.cardGone || {})) if (!s.cards.some((k) => String(k.id) === id)) delete s.cardGone[id];
-  save();
-  if (JSON.stringify(s.cards.map((k) => k.id)) !== before) changedLocal();
 }
