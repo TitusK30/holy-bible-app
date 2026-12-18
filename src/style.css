@@ -1706,6 +1706,30 @@ body:has(#player.ls) #pl-scrim { z-index: 44; }
 .tg-ring circle { vector-effect: none; }
 .sk-badges { margin: 12px 0 4px; }
 .sk-badges .tg-badge { width: 64px; height: 64px; }
-.tg-pick { display: grid; grid-template-columns: 1fr 72px 72px; gap: 8px; margin-bottom: 10px; }
-.tg-pick .pf-input { padding: 10px 8px; font-size: 16px; }
-.tg-votd { margin-bottom: 4px; }
+
+.tg-ref { position: relative; margin: 2px 0 10px; }
+.tg-ref-in { width: 100%; box-sizing: border-box; padding: 14px 44px 14px 16px; border-radius: 16px; border: 0.5px solid var(--line); background: var(--card); font: 500 22px var(--serif); color: var(--ink); outline: none; }
+.tg-ref-in:focus { border-color: var(--accent); }
+.tg-ref-x { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); width: 32px; height: 32px; display: grid; place-items: center; background: none; border: 0; color: var(--ink-3); }
+.tg-ref-x svg { width: 18px; height: 18px; }
+.tg-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+.tg-chips:empty { display: none; }
+.tg-chip { padding: 7px 14px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); border: 0; font: 500 15px var(--ui); }
+.tg-vprev { padding: 18px 18px 14px; margin-bottom: 12px; border-radius: 18px; background: var(--card); border: 0.5px solid var(--line); border-left: 3px solid var(--accent); }
+.tg-vprev .tg-vt { margin: 0 0 8px; max-height: 30vh; overflow: auto; }
+.tg-vprev .tg-vr { font: 600 12px var(--ui); letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+.tg-vprev.empty { border-left-color: var(--line); }
+.tg-vprev.empty .tg-vt { font: 400 15px var(--ui); color: var(--ink-3); margin: 0; }
+.tg-to { display: flex; gap: 12px; overflow-x: auto; padding: 2px 0 12px; }
+.tg-toc { display: flex; flex-direction: column; align-items: center; gap: 4px; background: none; border: 0; color: var(--ink-3); font: 12px var(--ui); min-width: 56px; }
+.tg-toc .tg-av { box-shadow: 0 0 0 0 var(--accent); transition: box-shadow .15s; opacity: .6; }
+.tg-toc.on { color: var(--ink); }
+.tg-toc.on .tg-av { opacity: 1; box-shadow: 0 0 0 2.5px var(--bg, #000), 0 0 0 4.5px var(--accent); }
+.tg-toone { display: flex; align-items: center; gap: 10px; padding: 0 0 12px; color: var(--ink-2); font: 15px var(--ui); }
+.tg-toone b { color: var(--ink); font-weight: 600; }
+.tg-notew { position: relative; margin-bottom: 12px; }
+.tg-note { width: 100%; box-sizing: border-box; padding: 12px 14px 26px; border-radius: 16px; border: 0.5px solid var(--line); background: var(--card); font: 17px/1.4 var(--serif); color: var(--ink); resize: none; outline: none; }
+.tg-note:focus { border-color: var(--accent); }
+.tg-cnt { position: absolute; right: 12px; bottom: 8px; font: 12px var(--ui); color: var(--ink-3); }
+.tg-gosend { padding: 14px; font-size: 17px; }
+.tg-gosend:disabled { opacity: .4; }

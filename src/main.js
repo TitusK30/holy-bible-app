@@ -2360,7 +2360,6 @@ initTogether({
   isOpen: () => booksPanel.classList.contains('on') && panelTab === 'together',
   rerender: () => { const lb = $('#book-list'), top = lb.scrollTop; renderTogether(lb).then(() => { lb.scrollTop = top; }); },
   openSheet: (el, st) => openSheet(el, st, true), closeSheet: () => setSheet('closed'), toast,
-  votd: () => { const d = verseOfTheDay(); return `${d.book}.${d.ch}.${d.v}`; },
   verseText: async (key) => { const [b, c, v] = key.split('.'); const t = await loadText(settings.source, b); return safeInline(plainText(t.chapters[c - 1]?.[v - 1] || '')); },
   verseCount: async (b, c) => { const t = await loadText(settings.source, b); return t.chapters[c - 1]?.length || 0; },
   openVerse: (key) => { const [b, c, v] = key.split('.'); closePanel(booksPanel); show(b, +c, +v); },

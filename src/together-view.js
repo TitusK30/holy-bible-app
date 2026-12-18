@@ -786,7 +786,7 @@ async function renderFriend(list, f) {
     frag.append(recapCard([my, o].filter(Boolean), my?.id));
     const bd = badgesRow([my?.days || [], o.days || []]); if (bd) frag.append(bd);
     const sendV = h('button', 'pill wide tg-sendv', 'Send a verse');
-    sendV.onclick = () => openSendVerse(ctx.votd(), code);
+    sendV.onclick = () => openSendVerse('', code);
     frag.append(sendV);
     const dayHost = h('div', 'tg-dinline');
     frag.append(dayHost);
@@ -892,56 +892,82 @@ function verseCard(k) {
   no.onclick = () => dismissCard(k.id);
   return card;
 }
-// Sheet: pick any verse (book / chapter / verse, or the verse of the day), pick a friend, add a note, send.
-// friendCode preselects a friend.
+// Sheet: type any verse ("John 3:16", "phil 4 6"), see it as a card, pick a friend, add a note, send.
+// friendCode preselects a friend; key (Book.ch.v) prefills the reference.
+const bnorm = (x) => String(x).toLowerCase().replace(/[^a-z0-9]/g, '');
+function parseRefText(text) {
+  const m = /^\s*((?:[1-3]\s*)?[a-z][a-z .]*?)\s*(?:(\d+)(?:\s*[:.\s]\s*(\d+))?)?\s*$/i.exec(text || '');
+  if (!m) return null;
+  const q = bnorm(m[1]);
+  const all = getBooks();
+  let hits = all.filter((b) => bnorm(b.name) === q || bnorm(b.id) === q);
+  if (!hits.length) hits = all.filter((b) => bnorm(b.name).startsWith(q) || bnorm(b.id).startsWith(q));
+  return { q, hits, exact: hits.length === 1, ch: m[2] ? +m[2] : null, v: m[3] ? +m[3] : null };
+}
 export function openSendVerse(key, friendCode) {
   const fs = friendsList().filter((f) => friendOther(f) && !f.gone);
   if (!fs.length) { ctx.toast('Add a friend first'); return; }
   let pick = fs.find((f) => f.code === friendCode)?.code || (fs.length === 1 ? fs[0].code : null);
+  let good = null, seq = 0;
   const box = h('div', 'tg-sheet tg-send');
   box.append(h('div', 'tg-sh-t', 'Send a verse'));
-  const [b0, c0, v0] = key.split('.');
-  let sel = { b: b0, c: +c0, v: +v0 };
-  const sels = h('div', 'tg-pick');
-  const bs = h('select', 'pf-input'), cs = h('select', 'pf-input'), vs = h('select', 'pf-input');
-  for (const b of getBooks()) { const o = h('option', '', esc(b.name)); o.value = b.id; bs.append(o); }
-  const prev = h('div', 'tg-vprev', '<div class="tg-vt"></div><div class="tg-vr"></div>');
-  const keyNow = () => `${sel.b}.${sel.c}.${sel.v}`;
-  const fill = (el, n, cur) => { el.replaceChildren(); for (let i = 1; i <= n; i++) { const o = h('option', '', String(i)); o.value = i; el.append(o); } el.value = String(Math.min(cur, n) || 1); };
-  let seq = 0;
-  const paint = async (which) => {
-    const my = ++seq;
-    if (which === 'b') { fill(cs, getBook(sel.b)?.chapters || 1, sel.c); sel.c = +cs.value; }
-    if (which === 'b' || which === 'c') { const n = await ctx.verseCount(sel.b, sel.c); if (my !== seq) return; fill(vs, n || 1, sel.v); sel.v = +vs.value; }
-    $('.tg-vr', prev).textContent = keyRef(keyNow());
-    ctx.verseText(keyNow()).then((t) => { if (my === seq) $('.tg-vt', prev).innerHTML = t; }).catch(() => {});
+  const field = h('div', 'tg-ref');
+  const inp = h('input', 'tg-ref-in'); inp.placeholder = 'John 3:16'; inp.autocomplete = 'off'; inp.autocapitalize = 'words'; inp.spellcheck = false; inp.enterKeyHint = 'done';
+  const clr = h('button', 'tg-ref-x', '<svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17"/></svg>'); clr.hidden = true; clr.setAttribute('aria-label', 'Clear');
+  field.append(inp, clr);
+  const chips = h('div', 'tg-chips');
+  const card = h('div', 'tg-vprev empty', '<div class="tg-vt">Type a book, chapter and verse</div><div class="tg-vr"></div>');
+  const note = h('textarea', 'tg-note'); note.maxLength = 140; note.rows = 3; note.placeholder = 'Add a note';
+  const cnt = h('div', 'tg-cnt', '0/140');
+  const send = h('button', 'pill solid wide tg-gosend', 'Send');
+  const sync = () => { send.disabled = !(good && pick); };
+  const setCard = (k, text) => { card.classList.toggle('empty', !k); $('.tg-vt', card).innerHTML = text; $('.tg-vr', card).textContent = k ? keyRef(k) : ''; };
+  const update = async () => {
+    const my = ++seq, txt = inp.value;
+    clr.hidden = !txt; good = null; chips.replaceChildren();
+    const r = parseRefText(txt);
+    if (!txt.trim() || !r || !r.hits.length) { setCard(null, txt.trim() ? 'No matching book' : 'Type a book, chapter and verse'); sync(); return; }
+    if (!r.exact && r.ch == null) {
+      for (const b of r.hits.slice(0, 6)) { const c = h('button', 'tg-chip', esc(b.name)); c.onclick = () => { inp.value = b.name + ' '; update(); inp.focus(); }; chips.append(c); }
+    }
+    const b = r.hits[0];
+    if (!r.ch) { setCard(null, `${esc(b.name)}: add a chapter and verse`); sync(); return; }
+    if (r.ch > b.chapters) { setCard(null, `${esc(b.name)} has ${b.chapters} chapters`); sync(); return; }
+    if (!r.v) { setCard(null, `${esc(b.name)} ${r.ch}: add a verse`); sync(); return; }
+    const n = await ctx.verseCount(b.id, r.ch); if (my !== seq) return;
+    if (r.v > n) { setCard(null, `${esc(b.name)} ${r.ch} has ${n} verses`); sync(); return; }
+    const k = `${b.id}.${r.ch}.${r.v}`;
+    const t = await ctx.verseText(k).catch(() => ''); if (my !== seq) return;
+    good = k; setCard(k, t); sync();
   };
-  const setKey = async (k) => { const [b, c, v] = k.split('.'); sel = { b, c: +c, v: +v }; bs.value = b; await paint('b'); };
-  bs.onchange = () => { sel.b = bs.value; paint('b'); };
-  cs.onchange = () => { sel.c = +cs.value; paint('c'); };
-  vs.onchange = () => { sel.v = +vs.value; paint('v'); };
-  const votd = h('button', 'pill tg-votd', 'Verse of the day');
-  votd.onclick = () => setKey(ctx.votd());
-  sels.append(bs, cs, vs);
-  box.append(sels, votd, prev);
-  setKey(key);
+  inp.oninput = update;
+  inp.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); inp.blur(); } };
+  clr.onclick = () => { inp.value = ''; update(); inp.focus(); };
+  note.oninput = () => { cnt.textContent = `${note.value.length}/140`; };
+  box.append(field, chips, card);
   if (fs.length > 1 || !friendCode) {
+    const row = h('div', 'tg-to');
     for (const f of fs) {
       const o = friendOther(f);
-      const r = h('button', 'tg-invrow' + (pick === f.code ? ' sent' : ''), `${avatar(o)}<b>${esc(o.name)}</b><em class="st">${pick === f.code ? 'To' : ''}</em>`);
-      r.onclick = () => { pick = f.code; box.querySelectorAll('.tg-invrow').forEach((x) => { x.classList.remove('sent'); $('.st', x).textContent = ''; }); r.classList.add('sent'); $('.st', r).textContent = 'To'; send.disabled = false; };
-      box.append(r);
+      const c = h('button', 'tg-toc' + (pick === f.code ? ' on' : ''), `${avatar(o, 'lg')}<span>${esc(o.name)}</span>`);
+      c.onclick = () => { pick = f.code; row.querySelectorAll('.tg-toc').forEach((x) => x.classList.toggle('on', x === c)); sync(); };
+      row.append(c);
     }
+    box.append(row);
+  } else {
+    const o = friendOther(getFriend(pick));
+    box.append(h('div', 'tg-toone', `${avatar(o)}<span>To <b>${esc(o.name)}</b></span>`));
   }
-  const note = h('input', 'pf-input'); note.maxLength = 140; note.placeholder = 'Add a note';
-  const send = h('button', 'pill solid wide', 'Send');
-  send.disabled = !pick;
+  const nw = h('div', 'tg-notew'); nw.append(note, cnt);
   send.onclick = async () => {
-    const f = getFriend(pick), o = f && friendOther(f); if (!o) return;
+    const f = getFriend(pick), o = f && friendOther(f); if (!o || !good) return;
     send.disabled = true; send.textContent = 'Sending…';
-    try { await sendCard(f.code, o.id, keyNow(), note.value); ctx.closeSheet(); ctx.toast(`Sent to ${o.name}`); }
+    try { await sendCard(f.code, o.id, good, note.value); ctx.closeSheet(); ctx.toast(`Sent to ${o.name}`); }
     catch (e) { send.disabled = false; send.textContent = 'Send'; ctx.toast(e.offline ? 'You’re offline' : e.status === 404 ? 'Needs the latest SQL' : e.status === 429 ? 'Too many today' : 'Couldn’t send'); }
   };
-  box.append(note, send);
-  ctx.openSheet(box, 'half');
+  box.append(nw, send);
+  if (key) { const [b, c, v] = key.split('.'); inp.value = `${getBook(b)?.name || b} ${c}:${v}`; }
+  update(); sync();
+  ctx.openSheet(box, 'full');
+  if (!key) setTimeout(() => inp.focus(), 350);
 }
