@@ -750,7 +750,7 @@ export function watchFriend(code, onUpdate) {
 }
 
 // The friends' streak: a day counts only when BOTH read (a plan's portion, a Bible chapter, or a Life-study
-// message; 3 AM day). Same forgiveness as the other streaks: one missed day in 7 is forgiven.
+// message; 3 AM day). Same forgiveness as the other streaks: one missed day is forgiven, two in a row break it.
 // today: 'done' (both read) | 'due' (waiting on someone) | 'risk' (missing today would break it)
 export function friendStreak(f, today = streakToday()) {
   const a = friendMe(f), o = friendOther(f);
@@ -759,7 +759,7 @@ export function friendStreak(f, today = streakToday()) {
 }
 
 // One streak for any number of people: a day counts only when EVERY member read (strict; no gentle option).
-// A person who leaves simply stops being asked. One missed day in 7 is forgiven.
+// A person who leaves simply stops being asked. One missed day is forgiven; two in a row break it.
 export function jointStreak(lists, today = streakToday()) {
   const sets = lists.map((l) => new Set(l));
   const res = { count: 0, longest: 0, today: 'due', day: today };
@@ -767,16 +767,15 @@ export function jointStreak(lists, today = streakToday()) {
   const all = (d) => sets.every((x) => x.has(d));
   const both = [...sets[0]].filter(all).sort();
   if (!both.length) return res;
-  let cur = 0, lastGrace = null;
+  let cur = 0, miss = 0;
   for (let d = both[0]; d <= today; d = addDays(d, 1)) {
-    if (all(d)) { cur++; res.longest = Math.max(res.longest, cur); }
+    if (all(d)) { cur++; miss = 0; res.longest = Math.max(res.longest, cur); }
     else if (d < today) {
-      if (cur > 0 && (!lastGrace || dayDiff(lastGrace, d) >= 7)) lastGrace = d; else cur = 0;
+      if (++miss >= 2) cur = 0;
     }
   }
   res.count = cur;
-  const graceLeft = !lastGrace || dayDiff(lastGrace, today) >= 7;
-  res.today = all(today) ? 'done' : cur > 0 && !graceLeft ? 'risk' : 'due';
+  res.today = all(today) ? 'done' : cur > 0 && miss === 1 ? 'risk' : 'due';
   return res;
 }
 

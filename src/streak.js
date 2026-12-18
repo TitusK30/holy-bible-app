@@ -5,9 +5,9 @@
 //   any one Bible chapter or any one Life-study message as read, in a plan or not.
 // - Plan days with nothing scheduled, days whose plan reading you had already done ahead, and paused days
 //   neither count nor break the streak. A day outside every plan (or with no plans) with no reading is a miss.
-// - One missed day in any 7 is forgiven automatically (a "grace day"), so a single slip doesn't zero it out.
-// - Today never breaks the streak: until it's read it is "waiting". If missing today would break it
-//   (the grace day is already used, e.g. yesterday was missed), today is "at risk" and the flame turns to ice.
+// - A single missed day is forgiven; two missed days in a row break it.
+// - Today never breaks the streak: until it's read it is "waiting". If yesterday was missed, missing today
+//   would break it, so today is "at risk" and the flame turns to ice. Reading today turns it back to a flame.
 import { appDayOf, plansList, planPortions, unitTime, ymd, addDays, dayDiff, getPlan, savePlan } from './plans.js';
 import { getStore, saveStore } from './user.js';
 
@@ -79,28 +79,26 @@ export async function computeStreak(today = streakToday()) {
   for (const x of infos) if (x.first < start) start = x.first;
   for (const d of anyRead) if (d < start) start = d;
   if (dayDiff(start, today) > 3000) start = addDays(today, -3000);
-  let cur = 0, longest = 0, lastGrace = null, ts = 'rest';
+  let cur = 0, longest = 0, miss = 0, ts = 'rest';
   const doneDays = [];
   for (let d = start; d <= today; d = addDays(d, 1)) {
     let s = classify(infos, anyRead, d);
     if (isPaused(d) && s !== 'done') s = 'pause';
-    if (s === 'done') { cur++; longest = Math.max(longest, cur); doneDays.push(d); }
+    if (s === 'done') { cur++; miss = 0; longest = Math.max(longest, cur); doneDays.push(d); }
     else if (s === 'miss' && d < today) {
-      if (cur > 0 && (!lastGrace || dayDiff(lastGrace, d) >= 7)) { s = 'grace'; lastGrace = d; }
-      else cur = 0;
+      if (++miss >= 2) cur = 0; // two missed days in a row break it
     }
     if (d === today) ts = s;
   }
-  // Would leaving today unread break the streak? Only when there is one and the weekly grace day is used up.
-  const graceLeft = !lastGrace || dayDiff(lastGrace, today) >= 7;
-  const state = ts === 'done' ? 'done' : ts === 'pause' ? 'pause' : ts === 'miss' ? (cur > 0 && !graceLeft ? 'risk' : 'due') : 'rest';
+  // Would leaving today unread break the streak? Only when there is one and yesterday was already missed.
+  const state = ts === 'done' ? 'done' : ts === 'pause' ? 'pause' : ts === 'miss' ? (cur > 0 && miss === 1 ? 'risk' : 'due') : 'rest';
   return { count: cur, longest, today: state, day: today, doneDays };
 }
 
 // ---------- One plan's own streak ----------
 // Same clock and rules as the reading streak, but only this plan's readings count: a day continues it when
 // you finish (>= 90%) that day's portion, catching up included. Days with nothing scheduled in the plan,
-// portions already read ahead, and days this plan's streak is paused are neutral. One missed day a week is forgiven.
+// portions already read ahead, and days this plan's streak is paused are neutral. One missed day is forgiven; two in a row break it.
 const planPauses = (p) => p.streakPauses || [];
 export const isPlanPaused = (p, d = streakToday()) => planPauses(p).some(([a, b]) => a <= d && (!b || d <= b));
 export function setPlanPaused(id, on) {
@@ -129,22 +127,20 @@ function classifyPlan(x, d) {
 }
 export async function computePlanStreak(p, today = streakToday()) {
   const x = await planInfo(p, today);
-  let cur = 0, longest = 0, lastGrace = null, ts = 'rest';
+  let cur = 0, longest = 0, miss = 0, ts = 'rest';
   let start = x.first;
   if (dayDiff(start, today) > 3000) start = addDays(today, -3000);
   for (let d = start; d <= today; d = addDays(d, 1)) {
     let s = classifyPlan(x, d);
     if (isPlanPaused(p, d) && s !== 'done') s = 'pause';
-    if (s === 'done') { cur++; longest = Math.max(longest, cur); }
+    if (s === 'done') { cur++; miss = 0; longest = Math.max(longest, cur); }
     else if (s === 'miss' && d < today) {
-      if (cur > 0 && (!lastGrace || dayDiff(lastGrace, d) >= 7)) { s = 'grace'; lastGrace = d; }
-      else cur = 0;
+      if (++miss >= 2) cur = 0; // two missed days in a row break it
     }
     if (d === today) ts = s;
   }
-  const graceLeft = !lastGrace || dayDiff(lastGrace, today) >= 7;
-  const state = ts === 'done' ? 'done' : ts === 'pause' ? 'pause' : ts === 'miss' ? (cur > 0 && !graceLeft ? 'risk' : 'due') : 'rest';
-  return { count: cur, longest, today: state, day: today, graceLeft };
+  const state = ts === 'done' ? 'done' : ts === 'pause' ? 'pause' : ts === 'miss' ? (cur > 0 && miss === 1 ? 'risk' : 'due') : 'rest';
+  return { count: cur, longest, today: state, day: today };
 }
 
 // ---------- UI: one small flame with the number inside (reading page, Plans and Tracker top bars) ----------
@@ -207,7 +203,7 @@ function streakSheet(s) {
   box.innerHTML = `
     <div class="sk-hero">${flameSvg(s.count, paused ? 'pause' : s.today)}<div><b>${s.count}</b><span>${dayWord(s.count)} in a row</span><em>${line}</em></div></div>
     ${s.longest > s.count ? `<p class="sk-best">Longest: ${s.longest} ${dayWord(s.longest)}</p>` : ''}
-    <div class="sk-how">Finish a plan’s reading or mark any chapter or Life-study message read. Days start at 3 AM. One missed day a week is forgiven.</div>`;
+    <div class="sk-how">Finish a plan’s reading or mark any chapter or Life-study message read. Days start at 3 AM. One missed day is forgiven; two in a row break it.</div>`;
   const row = h('div', 'sk-pause', `<span><b>Pause my streak</b><small>For travel or a hard week.</small></span><button class="toggle${paused ? ' on' : ''}" aria-label="Pause my streak"></button>`);
   row.querySelector('.toggle').onclick = () => { setPaused(!isPaused()); computeStreak().then((n) => box.replaceWith(streakSheet(n))); };
   box.append(row);
@@ -234,7 +230,7 @@ function planStreakSheet(p, s) {
     <div class="sk-plan"></div>
     <div class="sk-hero">${flameSvg(s.count, paused ? 'pause' : s.today)}<div><b>${s.count}</b><span>${dayWord(s.count)} in a row</span><em>${line}</em></div></div>
     ${s.longest > s.count ? `<p class="sk-best">Longest: ${s.longest} ${dayWord(s.longest)}</p>` : ''}
-    <div class="sk-how">Finish this plan’s portion each day to keep it going. Catching up counts. Days start at 3 AM. Days with nothing scheduled don’t count against you, and one missed day a week is forgiven.</div>`;
+    <div class="sk-how">Finish this plan’s portion each day to keep it going. Catching up counts. Days start at 3 AM. Days with nothing scheduled don’t count against you, and one missed day is forgiven, but two in a row break it.</div>`;
   box.querySelector('.sk-plan').textContent = p.name;
   { const bd = badgesFor(s.longest); if (bd) box.insertBefore(bd, box.querySelector('.sk-how')); }
   const row = h('div', 'sk-pause', `<span><b>Pause this plan’s streak</b><small>Your other streaks keep going.</small></span><button class="toggle${paused ? ' on' : ''}" aria-label="Pause this plan’s streak"></button>`);
