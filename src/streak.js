@@ -191,6 +191,15 @@ export async function streakChips(...openers) {
   });
 }
 
+export const MILESTONES = [7, 30, 50, 75, 100, 365];
+// Quiet round badges for the longest run you've reached (earned ones stay, nothing to rank)
+function badgesFor(longest) {
+  const earned = MILESTONES.filter((n) => longest >= n);
+  if (!earned.length) return null;
+  const row = h('div', 'tg-badges sk-badges');
+  row.innerHTML = earned.map((n) => `<div class="tg-badge"><b>${n}</b><span>day streak</span></div>`).join('');
+  return row;
+}
 function streakSheet(s) {
   const box = h('div', 'streak-sheet');
   const paused = isPaused();
@@ -202,6 +211,7 @@ function streakSheet(s) {
   const row = h('div', 'sk-pause', `<span><b>Pause my streak</b><small>For travel or a hard week.</small></span><button class="toggle${paused ? ' on' : ''}" aria-label="Pause my streak"></button>`);
   row.querySelector('.toggle').onclick = () => { setPaused(!isPaused()); computeStreak().then((n) => box.replaceWith(streakSheet(n))); };
   box.append(row);
+  const bd = badgesFor(s.longest); if (bd) box.insertBefore(bd, box.querySelector('.sk-how'));
   return box;
 }
 
@@ -226,6 +236,7 @@ function planStreakSheet(p, s) {
     ${s.longest > s.count ? `<p class="sk-best">Longest: ${s.longest} ${dayWord(s.longest)}</p>` : ''}
     <div class="sk-how">Finish this plan’s portion each day to keep it going. Catching up counts. Days start at 3 AM. Days with nothing scheduled don’t count against you, and one missed day a week is forgiven.</div>`;
   box.querySelector('.sk-plan').textContent = p.name;
+  { const bd = badgesFor(s.longest); if (bd) box.insertBefore(bd, box.querySelector('.sk-how')); }
   const row = h('div', 'sk-pause', `<span><b>Pause this plan’s streak</b><small>Your other streaks keep going.</small></span><button class="toggle${paused ? ' on' : ''}" aria-label="Pause this plan’s streak"></button>`);
   row.querySelector('.toggle').onclick = () => {
     setPlanPaused(p.id, !isPlanPaused(p));

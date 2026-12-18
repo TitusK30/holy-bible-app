@@ -1016,7 +1016,7 @@ export async function sendReaction(scope, code, to, day, emoji) {
 //  MILESTONES: quiet badges for what two or more people have read together. Worked out on the phone from
 //  the shared reading dates, so there is nothing to store and no ranking. A day counts when everyone read.
 // ============================================================================
-export const MILESTONES = [7, 30, 100, 365];
+export const MILESTONES = [7, 30, 50, 75, 100, 365];
 export function togetherDays(lists) {
   if (!lists.length || lists.some((l) => !(l || []).length)) return 0;
   const sets = lists.map((l) => new Set(l));

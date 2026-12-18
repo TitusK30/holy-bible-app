@@ -1704,3 +1704,5 @@ body:has(#player.ls) #pl-scrim { z-index: 44; }
 .tg-chring svg.tg-ring { width: 120px; height: 120px; display: block; }
 .tg-flame svg.tg-ring { width: 44px; height: 44px; }
 .tg-ring circle { vector-effect: none; }
+.sk-badges { margin: 12px 0 4px; }
+.sk-badges .tg-badge { width: 64px; height: 64px; }
