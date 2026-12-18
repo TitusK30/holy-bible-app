@@ -264,7 +264,7 @@ svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width:
 .verse.pressed { transform: scale(0.99); box-shadow: 0 0 0 2px var(--accent-soft); transition: transform 0.2s var(--ease), box-shadow 0.2s, background 0.3s; }
 #scrim.light { background: rgba(0, 0, 0, 0.04); }
 .vmenu {
-  position: fixed; z-index: 33; left: 50%; width: min(340px, calc(100vw - 28px)); transform: translate(-50%, 6px) scale(0.96); opacity: 0; pointer-events: none;
+  position: fixed; z-index: 33; left: 50%; width: min(372px, calc(100vw - 16px)); transform: translate(-50%, 6px) scale(0.96); opacity: 0; pointer-events: none;
   background: var(--card); border-radius: 20px; box-shadow: 0 14px 50px rgba(30, 20, 10, 0.22); padding: 12px 14px 10px; transition: transform 0.28s var(--ease), opacity 0.2s;
 }
 .vmenu.on { transform: translate(-50%, 0) scale(1); opacity: 1; pointer-events: auto; }
@@ -277,7 +277,7 @@ svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width:
 .dot.clear { background: transparent; border: 1.5px solid var(--ink-3); }
 .dot.clear::before { content: ''; position: absolute; left: 50%; top: 6px; bottom: 6px; width: 1.5px; background: var(--ink-3); transform: rotate(45deg); }
 .vm-actions { display: flex; border-top: 0.5px solid var(--line); margin-top: 12px; padding-top: 6px; }
-.vm-actions button { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 12px; color: var(--ink-2); padding: 6px 0; border-radius: 10px; }
+.vm-actions button { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 11.5px; min-width: 0; color: var(--ink-2); padding: 6px 0; border-radius: 10px; }
 .vm-actions button:active { background: var(--accent-soft); color: var(--accent); }
 .vm-actions svg { width: 20px; height: 20px; }
 
@@ -1677,3 +1677,30 @@ body:has(#player.ls) #pl-scrim { z-index: 44; }
 .tp-acts button svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .tp-acts button:active { opacity: 0.6; }
 .topic-sw.open .tp-share { opacity: 0; pointer-events: none; }
+
+/* Together: milestones, verse cards, challenges */
+.tg-badges { display: flex; gap: 10px; margin: 0 18px 14px; flex-wrap: wrap; }
+.tg-badge { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 72px; height: 72px; border-radius: 50%; background: var(--accent-soft); border: 1.5px solid var(--accent); color: var(--accent); }
+.tg-badge b { font: 600 22px var(--ui); line-height: 1; }
+.tg-badge span { font: 500 9.5px var(--ui); margin-top: 3px; opacity: .85; }
+.tg-sendv { margin: 0 18px 12px; width: calc(100% - 36px); }
+.tg-vcard { padding: 14px 16px; }
+.tg-vt, .tg-vprev .tg-vt { font: 400 17px/1.5 var(--serif, Georgia, serif); color: var(--ink); margin: 10px 0 4px; }
+.tg-vr { font: 500 13px var(--ui); color: var(--ink-3); }
+.tg-vn { margin-top: 10px; padding: 8px 12px; border-radius: 12px; background: var(--accent-soft); color: var(--ink); font: 400 15px/1.4 var(--ui); }
+.tg-vprev { padding: 4px 2px 10px; }
+.tg-send .pf-input { margin: 12px 0 10px; width: 100%; box-sizing: border-box; }
+.tg-ring .bg { fill: none; stroke: var(--line); stroke-width: 7; }
+.tg-ring .fg { fill: none; stroke: var(--accent); stroke-width: 7; stroke-linecap: round; transition: stroke-dasharray .6s ease; }
+.tg-ring.done .fg { stroke: #5d7f4f; }
+.tg-ring .ck { fill: none; stroke: #5d7f4f; stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; }
+.tg-chring { position: relative; display: inline-flex; align-items: center; justify-content: center; }
+.tg-chring b { position: absolute; font: 600 24px var(--ui); color: var(--ink); }
+.tg-chrows { margin: 6px 18px 14px; padding: 10px 14px; background: var(--card); border: 0.5px solid var(--line); border-radius: 18px; display: flex; flex-direction: column; gap: 10px; }
+.tg-chr { display: flex; align-items: center; gap: 10px; }
+.tg-chr .pl-bar { flex: 1; }
+.tg-chr .tg-rc { min-width: 34px; text-align: right; }
+.tg-bsel { margin: 0 18px 10px; width: calc(100% - 36px); box-sizing: border-box; }
+.tg-chring svg.tg-ring { width: 120px; height: 120px; display: block; }
+.tg-flame svg.tg-ring { width: 44px; height: 44px; }
+.tg-ring circle { vector-effect: none; }

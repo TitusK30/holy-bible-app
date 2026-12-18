@@ -24,13 +24,13 @@ import { linkRefs } from './reflink.js';
 import { lsMap, lsBook, lsForChapter, loadMessage, parseRef, parseMsg, refSpec, renderBlocks, spans, lsSec, secsOf, lsShort, forgetLs } from './ls.js';
 import { partLabel, getPlan, listenStops } from './plans.js';
 import { streakChips } from './streak.js';
-import { startTogether } from './together.js';
+import { startTogether, connected as togetherOn } from './together.js';
 import { swipeToDelete } from './swipe.js';
 import { renderSongs, resetSongs, findSong, queueSong } from './songs.js';
 import './songs.css';
 import './chat.css';
 import { initChat, renderChat, chatEnabled, reloadChatCfg } from './chat.js';
-import { initTogether, renderTogether, resetTogetherView, createWithPlan, openJoin, togetherEditing, stopTogether } from './together-view.js';
+import { initTogether, renderTogether, resetTogetherView, createWithPlan, openJoin, togetherEditing, stopTogether, openSendVerse } from './together-view.js';
 
 const $ = (s, el = document) => el.querySelector(s);
 const h = (tag, cls, html) => {
@@ -1513,6 +1513,7 @@ function openVerseMenu(ve) {
       <button data-a="il"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h10M4 17h7"/></svg>Interlinear</button>
       <button data-a="copy"><svg viewBox="0 0 24 24"><rect x="8" y="8" width="11" height="12" rx="2"/><path d="M5 15V5a1 1 0 0 1 1-1h9"/></svg>Copy</button>
       <button data-a="share"><svg viewBox="0 0 24 24"><path d="M12 15V4M8 8l4-4 4 4"/><path d="M6 11v8.5h12V11"/></svg>Share</button>
+      ${togetherOn() ? '<button data-a="send"><svg viewBox="0 0 24 24"><path d="M4 12l16-8-6 16-3-7z"/></svg>Friend</button>' : ''}
     </div>`;
   // Load the verse text now, so Share can open the share sheet straight from the tap (iOS needs that).
   let vShare = null;
@@ -1547,6 +1548,8 @@ function openVerseMenu(ve) {
     } catch { toast('Could not copy'); }
     setTimeout(closeVerseMenu, 500);
   };
+  const sendBtn = vmenu.querySelector('[data-a="send"]');
+  if (sendBtn) sendBtn.onclick = () => { closeVerseMenu(); openSendVerse(`${book}.${ch}.${v}`); };
   vmenu.querySelector('[data-a="share"]').onclick = async () => {
     const text = vShare ?? await shareReady;
     closeVerseMenu();
@@ -2357,6 +2360,9 @@ initTogether({
   isOpen: () => booksPanel.classList.contains('on') && panelTab === 'together',
   rerender: () => { const lb = $('#book-list'), top = lb.scrollTop; renderTogether(lb).then(() => { lb.scrollTop = top; }); },
   openSheet: (el, st) => openSheet(el, st, true), closeSheet: () => setSheet('closed'), toast,
+  votd: () => { const d = verseOfTheDay(); return `${d.book}.${d.ch}.${d.v}`; },
+  verseText: async (key) => { const [b, c, v] = key.split('.'); const t = await loadText(settings.source, b); return safeInline(plainText(t.chapters[c - 1]?.[v - 1] || '')); },
+  openVerse: (key) => { const [b, c, v] = key.split('.'); closePanel(booksPanel); show(b, +c, +v); },
   openPlans: () => { resetPlansView(); panelTab = 'plans'; renderPanel(); },
   newPlanForGroup: () => { newPlanForGroup(); panelTab = 'plans'; renderPanel(); },
   openPlan: (id) => { showPlanDetail(id); panelTab = 'plans'; renderPanel(); },

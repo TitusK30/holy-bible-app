@@ -69,6 +69,8 @@ function mockAdapter() {
   };
   const cState = (c) => c && ({ code: c.code, created: c.created, name: c.name || null,
     members: Object.values(c.members).sort((a, b) => a.joined.localeCompare(b.joined)).map(({ secret, ...m }) => m) });
+  const chState = (c) => c && ({ code: c.code, book: c.book, start: c.start, end: c.end, created: c.created,
+    members: Object.values(c.members).sort((a, b) => a.joined.localeCompare(b.joined)).map(({ secret, ...m }) => m) });
   const api = {
     kind: 'mock',
     async create({ code, name, plan, member }) {
@@ -211,6 +213,39 @@ function mockAdapter() {
       if (emoji) r.push({ scope, code, from: m.id, to, day, emoji });
       put(d); changed(code);
     },
+    // ----- verse cards and challenges -----
+    async cardSend(code, m, to, ref, note) {
+      guard();
+      const d = db(); const f = d.__f?.[code];
+      if (!f || f.members[m.id]?.secret !== m.secret || !f.members[to] || to === m.id) throw new Error('not a friend here');
+      const id = Date.now() + Math.random();
+      (d.__k ||= []).push({ id, code, from: m.id, to, name: f.members[m.id].name, color: f.members[m.id].color, ref, note: String(note || '').trim().slice(0, 140) || null, at: new Date().toISOString() });
+      put(d); changed(code); return id;
+    },
+    async cardsGet(m) { guard(); return (db().__k || []).filter((k) => k.to === m.id).map(({ to, ...k }) => k).reverse(); },
+    async cardsDismiss(m, ids) { guard(); const d = db(); d.__k = (d.__k || []).filter((k) => !(k.to === m.id && ids.includes(k.id))); put(d); },
+    async challengeGet(code) { guard(); return chState(db().__h?.[code]) || null; },
+    async challengeSync(code, m, done, create, spec) {
+      guard();
+      const d = db(); d.__h ||= {};
+      let c = d.__h[code];
+      if (create) { if (c) throw Object.assign(new Error('taken'), { taken: true }); c = d.__h[code] = { code, ...spec, created: new Date().toISOString(), members: {} }; }
+      if (!c) return null;
+      const x = c.members[m.id];
+      if (x && x.secret !== m.secret) throw new Error('not in this challenge');
+      if (!x && Object.keys(c.members).length >= 30) throw new Error('This challenge is full.');
+      c.members[m.id] = { ...(x || { joined: new Date().toISOString() }), id: m.id, secret: m.secret, name: m.name, color: m.color, done: done || [], seen: new Date().toISOString() };
+      put(d); changed(code);
+      return chState(c);
+    },
+    async challengeLeave(code, m) {
+      guard();
+      const d = db(); const c = d.__h?.[code]; if (!c) return;
+      if (c.members[m.id]?.secret !== m.secret) throw new Error('not in this challenge');
+      delete c.members[m.id];
+      if (!Object.keys(c.members).length) delete d.__h[code];
+      put(d); changed(code);
+    },
     async reactionsGet(scope, code) { guard(); return (db().__r || []).filter((x) => x.scope === scope && x.code === code).map(({ from, to, day, emoji }) => ({ from, to, day, emoji })); },
     listen(code, cb) {
       const f = (c) => { if (c === code) cb(); };
@@ -240,6 +275,12 @@ function mockAdapter() {
       m ||= { id: 'c' + rand(10, 'abcdefghijkmnpqrstuvwxyz23456789'), secret: rand(24, ABC), name, color };
       await api.circleSync(code, { ...m, name, color }, days, reads, false); return m;
     },
+    async fakeChallenge(code, spec, name, done = [], color = COLORS[2], m) {
+      m ||= { id: 'h' + rand(10, 'abcdefghijkmnpqrstuvwxyz23456789'), secret: rand(24, ABC), name, color };
+      const d = db(); const create = !d.__h?.[code];
+      await api.challengeSync(code, { ...m, name, color }, done, create, spec); return m;
+    },
+    async fakeCard(code, from, to, ref, note) { await api.cardSend(code, from, to, ref, note); },
     async fakeReads(code, m, reads) { await api.friendReads(code, m, reads); },
     async fakeFriendNudge(code, m, to) { await api.friendNudge(code, m, to, ymd()); },
   };
@@ -301,6 +342,12 @@ function supabaseAdapter(url, key) {
     friendReads: (code, m, reads) => rpc('together_friend_reads', { p_code: code, ...mem(m), p_reads: reads }),
     react: (scope, code, m, to, day, emoji) => rpc('together_react', { p_scope: scope, p_code: code, ...mem(m), p_to: to, p_day: day, p_emoji: emoji || null }),
     reactionsGet: (scope, code, m) => rpc('together_reactions_get', { p_scope: scope, p_code: code, ...mem(m) }),
+    cardSend: (code, m, to, ref, note) => rpc('together_card_send', { p_code: code, ...mem(m), p_to: to, p_ref: ref, p_note: note || null }),
+    cardsGet: (m) => rpc('together_cards_get', mem(m)),
+    cardsDismiss: (m, ids) => rpc('together_cards_dismiss', { ...mem(m), p_ids: ids }),
+    challengeGet: (code) => rpc('together_challenge_get', { p_code: code }),
+    challengeSync: (code, m, done, create, spec) => rpc('together_challenge_sync', { p_code: code, ...mem(m), p_name: m.name, p_color: m.color, p_done: done, p_create: !!create, p_book: spec?.book || null, p_start: spec?.start || null, p_end: spec?.end || null }),
+    challengeLeave: (code, m) => rpc('together_challenge_leave', { p_code: code, ...mem(m) }),
     friendNudge: (code, m, to, day) => rpc('together_friend_nudge', { p_code: code, ...mem(m), p_to: to, p_day: day }),
     friendLeave: (code, m) => rpc('together_friend_leave', { p_code: code, ...mem(m) }),
     // Live updates use Supabase Realtime "broadcast" on a channel named from a hash of the code.
@@ -349,7 +396,7 @@ export const connected = () => !!server();
 
 // ---------- Local state ----------
 // { me: { id, secret, name, color }, groups: { code: { ...group state, planId, sent, synced, err } }, leaving: [code], seenNudges: {} }
-const S = () => { const s = getStore('together'); s.groups ||= {}; s.leaving ||= []; s.friends ||= {}; s.leavingFriends ||= []; s.circles ||= {}; s.leavingCircles ||= []; return s; };
+const S = () => { const s = getStore('together'); s.groups ||= {}; s.leaving ||= []; s.friends ||= {}; s.leavingFriends ||= []; s.circles ||= {}; s.leavingCircles ||= []; s.challenges ||= {}; s.leavingChallenges ||= []; s.cards ||= []; return s; };
 const save = () => saveStore('together');
 export const me = () => S().me || null;
 export function setMe({ name, color }) {
@@ -543,6 +590,12 @@ async function syncAll() {
       for (const code of Object.keys(s.groups)) await syncGroup(code);
       for (const code of Object.keys(s.friends)) await syncFriend(code);
       for (const code of Object.keys(s.circles)) await syncCircle(code);
+      for (const code of s.leavingChallenges.slice()) {
+        try { if (s.me) await sv.challengeLeave(code, s.me); } catch (e) { if (e.offline) throw e; }
+        s.leavingChallenges = s.leavingChallenges.filter((c) => c !== code); save();
+      }
+      for (const code of Object.keys(s.challenges)) await syncChallenge(code);
+      await takeCards();
       await pushInviteChanges();
       await takeOffers();
       syncState.offline = false; syncState.last = new Date().toISOString();
@@ -808,7 +861,7 @@ async function takeOffers() {
 }
 
 // ---------- Invites between friends ----------
-// An invite lives on the inviter's side of the friendship: [{ id, kind: 'circle' | 'group', code, name }].
+// An invite lives on the inviter's side of the friendship: [{ id, kind: 'circle' | 'group' | 'challenge', code, name }].
 const invId = (kind, code) => `${kind}:${code}`;
 export async function inviteFriendsTo(kind, code, name, friendCodes) {
   const sv = server(); const m = await mine(); const s = S();
@@ -848,7 +901,7 @@ export function invitationsForMe() {
     const o = friendOther(f);
     for (const x of o?.invites || []) {
       if (!x?.id || (s.dismissed || {})[x.id]) continue;
-      if (x.kind === 'circle' ? getCircle(x.code) : getGroup(x.code)) continue;
+      if (x.kind === 'circle' ? getCircle(x.code) : x.kind === 'challenge' ? getChallenge(x.code) : getGroup(x.code)) continue;
       out.push({ ...x, from: o, friend: f.code });
     }
   }
@@ -956,4 +1009,143 @@ export async function sendReaction(scope, code, to, day, emoji) {
   const sv = server();
   await sv.react(scope, code, await mine(), to, day, emoji);
   sv.ping(code);
+}
+
+
+// ============================================================================
+//  MILESTONES: quiet badges for what two or more people have read together. Worked out on the phone from
+//  the shared reading dates, so there is nothing to store and no ranking. A day counts when everyone read.
+// ============================================================================
+export const MILESTONES = [7, 30, 100, 365];
+export function togetherDays(lists) {
+  if (!lists.length || lists.some((l) => !(l || []).length)) return 0;
+  const sets = lists.map((l) => new Set(l));
+  return [...sets[0]].filter((d) => sets.every((x) => x.has(d))).length;
+}
+export function milestones(lists) {
+  const n = togetherDays(lists);
+  return { days: n, earned: MILESTONES.filter((x) => n >= x), next: MILESTONES.find((x) => n < x) || null };
+}
+
+// ============================================================================
+//  VERSE CARDS: send a verse to a friend with a short note. Only the reference ("Php.4.6") and the note
+//  go up; the receiver sees the verse text from their own Bible. Cards expire after 30 days.
+// ============================================================================
+export const cardsForMe = () => (S().cards || []).filter((k) => !(S().cardGone || {})[k.id]);
+export async function sendCard(friendCode, toId, ref, note) {
+  const sv = server();
+  await sv.cardSend(friendCode, await mine(), toId, ref, String(note || '').trim().slice(0, 140));
+  sv.ping(friendCode);
+}
+export async function dismissCard(id) {
+  const s = S();
+  (s.cardGone ||= {})[id] = 1; save(); changedLocal();
+  try { await server().cardsDismiss(s.me, [id]); } catch (e) { if (e.offline) return; }
+}
+async function takeCards() {
+  const sv = server(), s = S();
+  if (!s.me || s.noCards) return;
+  let list;
+  try { list = await sv.cardsGet(s.me); }
+  catch (e) { if (e.offline) throw e; if (e.status === 404) s.noCards = true; return; }
+  const before = JSON.stringify((s.cards || []).map((k) => k.id));
+  s.cards = list || [];
+  for (const id of Object.keys(s.cardGone || {})) if (!s.cards.some((k) => String(k.id) === id)) delete s.cardGone[id];
+  save();
+  if (JSON.stringify(s.cards.map((k) => k.id)) !== before) changedLocal();
+}
+
+// ============================================================================
+//  GROUP CHALLENGES: a one-week goal such as "everyone reads Philippians". Joined by an in-app invite from a
+//  friend. Shared: name, color and which chapter numbers each person finished (never text or notes).
+//  A chapter counts when it was marked read on or after the challenge's first day.
+// ============================================================================
+export const challengesList = () => Object.values(S().challenges).sort((a, b) => (a.joinedAt || '').localeCompare(b.joinedAt || ''));
+export const getChallenge = (c) => S().challenges[c] || null;
+export const challengeMe = (c) => (c.members || []).find((x) => x.id === me()?.id) || null;
+export const challengeTitle = (c) => `${getBook(c.book)?.name || c.book}`;
+export const chapterCount = (book) => getBook(book)?.chapters || getBook(book)?.chapterCount || (getBook(book)?.verses || []).length || 0;
+export function myChallengeDone(c) {
+  const n = chapterCount(c.book), out = [];
+  const rd = getStore('read') || {};
+  for (let i = 1; i <= n; i++) { const iso = rd[`${c.book}.${i}`]; const d = iso && streakDayOf(iso); if (d && d >= c.start) out.push(i); }
+  return out;
+}
+export function challengeStatus(c, today = streakToday()) {
+  const total = chapterCount(c.book), ms = c.members || [];
+  const who = ms.map((m) => ({ ...m, n: (m.done || []).length, full: total > 0 && (m.done || []).length >= total }));
+  const sum = who.reduce((a, m) => a + Math.min(m.n, total), 0);
+  return { total, who, pct: total && who.length ? sum / (total * who.length) : 0, all: who.length > 1 && who.every((m) => m.full),
+    over: today > c.end, daysLeft: Math.max(0, dayDiff(today, c.end) + 1), pending: ms.length < 2 };
+}
+const challengeSig = (m, done) => JSON.stringify([m.name, m.color, done]);
+const rememberChallenge = (st, extra = {}) => {
+  const s = S();
+  s.challenges[st.code] = { ...(s.challenges[st.code] || {}), ...st, ...extra, synced: new Date().toISOString(), err: null, gone: false };
+  save();
+  return s.challenges[st.code];
+};
+export async function createChallenge(book) {
+  const sv = server(); const m = await mine();
+  const start = streakToday(), spec = { book, start, end: addDays(start, 6) };
+  for (let i = 0; i < 5; i++) {
+    const code = newCode();
+    const c0 = { ...spec };
+    const done = myChallengeDone(c0);
+    try {
+      const st = await sv.challengeSync(code, m, done, true, spec);
+      rememberChallenge(st, { joinedAt: new Date().toISOString(), sentSig: challengeSig(m, done) });
+      changedLocal();
+      return code;
+    } catch (e) { if (!e.taken) throw e; }
+  }
+  throw new Error('Could not make a code. Please try again.');
+}
+export async function joinChallenge(code) {
+  const m = await mine();
+  const pre = await server().challengeGet(code);
+  if (!pre || pre.end < streakToday()) return null;
+  const done = myChallengeDone(pre);
+  const st = await server().challengeSync(code, m, done, false, null);
+  if (!st) return null;
+  rememberChallenge(st, { joinedAt: new Date().toISOString(), sentSig: challengeSig(m, done) });
+  server().ping(code);
+  changedLocal();
+  return getChallenge(code);
+}
+export function leaveChallenge(code) {
+  const s = S();
+  if ((s.challenges[code]?.members || []).length <= 1) revokeInvites('challenge', code);
+  delete s.challenges[code];
+  if (!s.leavingChallenges.includes(code)) s.leavingChallenges.push(code);
+  save(); changedLocal(); kick();
+}
+async function syncChallenge(code) {
+  const sv = server(); const c = getChallenge(code);
+  if (!sv || !c || !me()) return;
+  if (streakToday() > addDays(c.end, 7)) { leaveChallenge(code); return; } // a week after it ends it quietly goes away
+  const m = await mine();
+  const done = myChallengeDone(c);
+  const mm = challengeMe(c);
+  if (mm) { mm.done = done; save(); }
+  const sig = challengeSig(m, done);
+  let st;
+  if (c.sentSig !== sig) { st = await sv.challengeSync(code, m, done, false, null); if (st) { c.sentSig = sig; sv.ping(code); } }
+  else st = await sv.challengeGet(code);
+  if (!st || !st.members.some((x) => x.id === me().id)) { c.gone = true; save(); return; }
+  rememberChallenge(st);
+}
+export async function refreshChallenge(code) {
+  try { await syncChallenge(code); syncState.offline = false; }
+  catch (e) { if (e.offline) syncState.offline = true; else { const c = getChallenge(code); if (c) { c.err = e.message; save(); } } }
+  changedLocal();
+}
+export function watchChallenge(code, onUpdate) {
+  const sv = server();
+  if (!sv) return () => {};
+  let t = null;
+  const pull = async () => { await refreshChallenge(code); onUpdate(); };
+  const stopLive = sv.listen(code, () => { clearTimeout(t); t = setTimeout(pull, 250); });
+  const poll = setInterval(() => { if (!document.hidden) pull(); }, 30000);
+  return () => { stopLive(); clearInterval(poll); clearTimeout(t); };
 }

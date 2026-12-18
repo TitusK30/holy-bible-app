@@ -729,3 +729,161 @@ begin
     end if;
   end loop;
 end $$;
+
+
+-- =============================================================================
+--  VERSE CARDS + GROUP CHALLENGES (added later; safe to run again)
+--  Verse cards: a friend sends a verse reference (e.g. Php.4.6) with a short note. Only the reference and
+--  the note travel; the verse text is shown from the receiver's own Bible. Cards expire after 30 days.
+--  Challenges: a one-week goal ("everyone read Philippians"). Each member shares only their name, color
+--  and the chapter numbers they finished. Milestones need no server (they are worked out on the phone).
+-- =============================================================================
+create table if not exists public.together_cards (
+  id         bigint generated always as identity primary key,
+  code       text not null,
+  from_id    text not null,
+  to_id      text not null,
+  from_name  text not null check (char_length(from_name) between 1 and 30),
+  from_color text not null check (from_color ~ '^#[0-9a-fA-F]{6}$'),
+  ref        text not null check (ref ~ '^[A-Za-z0-9]{2,5}\.[0-9]{1,3}\.[0-9]{1,3}$'),
+  note       text check (note is null or char_length(note) <= 140),
+  sent_at    timestamptz not null default now()
+);
+create index if not exists together_cards_to_idx on public.together_cards (to_id, sent_at);
+alter table public.together_cards enable row level security;
+revoke all on public.together_cards from public;
+
+create table if not exists public.together_challenges (
+  code       text primary key check (code ~ '^[A-HJ-NP-Z2-9]{8}$'),
+  book       text not null check (book ~ '^[A-Za-z0-9]{2,5}$'),
+  start_day  date not null,
+  end_day    date not null,
+  created_at timestamptz not null default now()
+);
+create table if not exists public.together_challenge_members (
+  code      text not null references public.together_challenges(code) on delete cascade,
+  id        text not null check (id ~ '^[a-z0-9]{6,32}$'),
+  secret    text not null check (char_length(secret) between 16 and 64),
+  name      text not null check (char_length(name) between 1 and 30),
+  color     text not null check (color ~ '^#[0-9a-fA-F]{6}$'),
+  done      jsonb not null default '[]'::jsonb check (jsonb_typeof(done) = 'array' and pg_column_size(done) <= 2000),
+  joined_at timestamptz not null default now(),
+  seen_at   timestamptz not null default now(),
+  primary key (code, id)
+);
+alter table public.together_challenges        enable row level security;
+alter table public.together_challenge_members enable row level security;
+revoke all on public.together_challenges, public.together_challenge_members from public;
+do $$
+declare r text;
+begin
+  foreach r in array array['anon', 'authenticated'] loop
+    if exists (select 1 from pg_roles where rolname = r) then
+      execute format('revoke all on public.together_cards, public.together_challenges, public.together_challenge_members from %I', r);
+    end if;
+  end loop;
+end $$;
+
+create or replace function public.together_card_send(p_code text, p_member text, p_secret text, p_to text, p_ref text, p_note text)
+returns bigint language plpgsql security definer set search_path = public as $$
+declare me record; new_id bigint;
+begin
+  select name, color into me from together_friend_members where code = p_code and id = p_member and secret = p_secret;
+  if not found then raise exception 'not a friend here' using errcode = '42501'; end if;
+  if p_to = p_member or not exists (select 1 from together_friend_members where code = p_code and id = p_to) then
+    raise exception 'not a friend here' using errcode = '42501'; end if;
+  if (select count(*) from together_cards where from_id = p_member and sent_at > now() - interval '1 day') >= 30 then
+    raise exception 'Too many cards today.' using errcode = '54000'; end if;
+  insert into together_cards (code, from_id, to_id, from_name, from_color, ref, note)
+    values (p_code, p_member, p_to, me.name, me.color, p_ref, nullif(btrim(coalesce(p_note, '')), ''))
+    returning id into new_id;
+  delete from together_cards where sent_at < now() - interval '30 days';
+  return new_id;
+end $$;
+
+create or replace function public.together_cards_get(p_member text, p_secret text)
+returns jsonb language plpgsql security definer set search_path = public as $$
+begin
+  if not exists (select 1 from together_friend_members where id = p_member and secret = p_secret) then
+    raise exception 'not a member' using errcode = '42501'; end if;
+  return coalesce((
+    select jsonb_agg(jsonb_build_object('id', id, 'code', code, 'from', from_id, 'name', from_name, 'color', from_color,
+                                        'ref', ref, 'note', note, 'at', sent_at) order by sent_at desc)
+    from together_cards where to_id = p_member and sent_at > now() - interval '30 days'), '[]'::jsonb);
+end $$;
+
+create or replace function public.together_cards_dismiss(p_member text, p_secret text, p_ids jsonb)
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  if not exists (select 1 from together_friend_members where id = p_member and secret = p_secret) then
+    raise exception 'not a member' using errcode = '42501'; end if;
+  delete from together_cards where to_id = p_member
+    and id in (select (value)::bigint from jsonb_array_elements_text(p_ids));
+end $$;
+
+create or replace function public.together_challenge_get(p_code text)
+returns jsonb language sql stable security definer set search_path = public as $$
+  select jsonb_build_object(
+    'code', c.code, 'book', c.book, 'start', c.start_day, 'end', c.end_day, 'created', c.created_at,
+    'members', coalesce((
+      select jsonb_agg(jsonb_build_object('id', m.id, 'name', m.name, 'color', m.color, 'done', m.done,
+                                          'joined', m.joined_at, 'seen', m.seen_at) order by m.joined_at)
+      from together_challenge_members m where m.code = c.code), '[]'::jsonb))
+  from together_challenges c where c.code = p_code;
+$$;
+
+create or replace function public.together_challenge_sync(p_code text, p_member text, p_secret text, p_name text, p_color text, p_done jsonb, p_create boolean default false, p_book text default null, p_start date default null, p_end date default null)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare old_secret text;
+begin
+  if p_create then
+    insert into together_challenges (code, book, start_day, end_day) values (p_code, p_book, p_start, p_end);  -- a used code fails with 23505
+  elsif not exists (select 1 from together_challenges where code = p_code) then
+    return null;
+  end if;
+  select secret into old_secret from together_challenge_members where code = p_code and id = p_member;
+  if found then
+    if old_secret <> p_secret then raise exception 'not in this challenge' using errcode = '42501'; end if;
+    update together_challenge_members set name = p_name, color = p_color, done = p_done, seen_at = now()
+      where code = p_code and id = p_member;
+  else
+    if (select count(*) from together_challenge_members where code = p_code) >= 30 then
+      raise exception 'This challenge is full.' using errcode = '54000';
+    end if;
+    insert into together_challenge_members (code, id, secret, name, color, done) values (p_code, p_member, p_secret, p_name, p_color, p_done);
+  end if;
+  return together_challenge_get(p_code);
+end $$;
+
+create or replace function public.together_challenge_leave(p_code text, p_member text, p_secret text)
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  if not exists (select 1 from together_challenge_members where code = p_code and id = p_member and secret = p_secret) then
+    raise exception 'not in this challenge' using errcode = '42501';
+  end if;
+  delete from together_challenge_members where code = p_code and id = p_member;
+  if not exists (select 1 from together_challenge_members where code = p_code) then
+    delete from together_challenges where code = p_code;
+  end if;
+end $$;
+
+revoke all on function public.together_card_send(text, text, text, text, text, text) from public;
+revoke all on function public.together_cards_get(text, text) from public;
+revoke all on function public.together_cards_dismiss(text, text, jsonb) from public;
+revoke all on function public.together_challenge_get(text) from public;
+revoke all on function public.together_challenge_sync(text, text, text, text, text, jsonb, boolean, text, date, date) from public;
+revoke all on function public.together_challenge_leave(text, text, text) from public;
+do $$
+declare r text;
+begin
+  foreach r in array array['anon', 'authenticated'] loop
+    if exists (select 1 from pg_roles where rolname = r) then
+      execute format('grant execute on function public.together_card_send(text, text, text, text, text, text) to %I', r);
+      execute format('grant execute on function public.together_cards_get(text, text) to %I', r);
+      execute format('grant execute on function public.together_cards_dismiss(text, text, jsonb) to %I', r);
+      execute format('grant execute on function public.together_challenge_get(text) to %I', r);
+      execute format('grant execute on function public.together_challenge_sync(text, text, text, text, text, jsonb, boolean, text, date, date) to %I', r);
+      execute format('grant execute on function public.together_challenge_leave(text, text, text) to %I', r);
+    end if;
+  end loop;
+end $$;
