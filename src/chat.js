@@ -7,7 +7,7 @@ import { dataFetch } from './offline.js';
 import { linkRefs } from './reflink.js';
 import { getStore, saveStore } from './user.js';
 import { myFacts, summaryFor, wantsHlReview, highlightSources } from './chat-me.js';
-import { QUIZ_RE, STOP_RE, QUIZ_SYSTEM, quizCount, quizEnd, fmtScore, parseStyle, parseBroad, typeFor, scopeFor, leaks, STYLE_NAME } from './chat-quiz.js';
+import { QUIZ_RE, STOP_RE, QUIZ_SYSTEM, quizCount, quizEnd, fmtScore, parseStyle, parseBroad, typeFor, scopeFor, leaks, isDup, verseWindow, STYLE_NAME } from './chat-quiz.js';
 import { looksLikeAction, durationOf, runActions, ACTION_SYSTEM } from './chat-actions.js';
 import { lsMap, lsForChapter, loadMessage, lsShort } from './ls.js';
 
@@ -904,8 +904,10 @@ async function quizTurn(q, am, signal) {
   const src = [];
   for (const c of need) src.push(...(await quizMaterial(qz.book, c)));
   if (!src.some((x) => x.kind === 'V')) { am.text = 'I couldn’t find that chapter’s text, so I can’t quiz you on it.'; return true; }
-  const kindLine = (i) => `Next question: type "${typeFor(qz, i)}", scope "${scopeFor(qz, i)}", drawn from ${getBook(qz.book).name} chapter ${chFor(i)} (the MATERIAL for it is included).`;
-  const mk = (extra) => `MATERIAL (the only source of facts):\n${asMaterial(src)}\n\nQUIZ on ${lab}. Total questions: ${qz.N}. Answered so far: ${qz.asked}.\n${start ? `Ask question 1. ${kindLine(0)}` : `Earlier questions (do not repeat): ${qz.qs.map((x, i) => `${i + 1}. ${x}`).join(' ')}\nThe question now waiting for an answer: "${qz.cur}"${qz.choices?.length ? ` with choices ${qz.choices.map((c, i) => `${'ABCD'[i]}. ${c}`).join('; ')}` : ''} (intended answer: ${qz.ans || 'see the MATERIAL'})\nThe person's reply: "${q}"\n${qz.asked + 1 >= qz.N ? 'If the reply is an answer, judge it and set "question" to "". If it is not an answer (result "none"), repeat or hint on the same question.' : `Judge it (unless the reply is not an answer, then result "none" and keep the same question), then ask the next question. If you ask a NEW question: ${kindLine(qz.asked + 1)}`}`}${extra}`;
+  const span = qz.ch2 - qz.ch + 1, perCh = Math.ceil(qz.N / span);
+  const winFor = (i) => { const nv = src.filter((x) => x.kind === 'V' && x.ch === chFor(i)).length; const w = verseWindow(Math.floor(i / span), perCh, nv); return w && scopeFor(qz, i) !== 'broad' ? ` Focus on verses ${w[0]}-${w[1]} of that chapter (a different part of the chapter than the earlier questions).` : ''; };
+  const kindLine = (i) => `Next question: type "${typeFor(qz, i)}", scope "${scopeFor(qz, i)}", drawn from ${getBook(qz.book).name} chapter ${chFor(i)} (the MATERIAL for it is included).${winFor(i)} It must ask about a different fact than every earlier question, not the same fact reworded.`;
+  const mk = (extra) => `MATERIAL (the only source of facts):\n${asMaterial(src)}\n\nQUIZ on ${lab}. Total questions: ${qz.N}. Answered so far: ${qz.asked}.\n${start ? `Ask question 1. ${kindLine(0)}` : `Earlier questions and their answers (never ask these facts again, even reworded): ${qz.qs.map((x, i) => `${i + 1}. ${x} (answer: ${qz.as?.[i] || '?'})`).join(' ')}\nThe question now waiting for an answer: "${qz.cur}"${qz.choices?.length ? ` with choices ${qz.choices.map((c, i) => `${'ABCD'[i]}. ${c}`).join('; ')}` : ''} (intended answer: ${qz.ans || 'see the MATERIAL'})\nThe person's reply: "${q}"\n${qz.asked + 1 >= qz.N ? 'If the reply is an answer, judge it and set "question" to "". If it is not an answer (result "none"), repeat or hint on the same question.' : `Judge it (unless the reply is not an answer, then result "none" and keep the same question), then ask the next question. If you ask a NEW question: ${kindLine(qz.asked + 1)}`}`}${extra}`;
   const ask = async (extra) => {
     const raw = await complete(QUIZ_SYSTEM, mk(extra), signal, 700);
     try { return JSON.parse(raw.slice(raw.indexOf('{'), raw.lastIndexOf('}') + 1)); } catch { throw new Error('The quiz answer didn’t come through. Tap the arrow to try again.'); }
@@ -915,11 +917,14 @@ async function quizTurn(q, am, signal) {
     const isNew = j.question && String(j.question).trim() && String(j.question).trim() !== qz.cur;
     const sc = scopeFor(qz, start ? 0 : qz.asked + 1);
     if (isNew && sc !== 'broad' && leaks(j.question, j.answer)) j = await ask('\n\nYour last question gave away its own answer. Write a different question that does not contain the answer.');
+    const dup = () => isNew && isDup(j.question, j.answer, qz.qs, qz.as || []);
+    if (dup()) j = await ask('\n\nYour last question repeats an earlier one (same fact, reworded). Write a question about a DIFFERENT fact or verse that is not covered by any earlier question.');
+    if (dup()) throw new Error('I couldn’t make a fresh question just now. Tap the arrow to try again.');
     if (isNew && sc !== 'broad' && leaks(j.question, j.answer)) throw new Error('I couldn’t make a good question just now. Tap the arrow to try again.');
   }
   const res = start ? 'none' : String(j.result || 'none').toLowerCase();
   const fb = String(j.feedback || '').trim(), nq = String(j.question || '').trim();
-  const next = { ...qz, qs: [...qz.qs] };
+  const next = { ...qz, qs: [...qz.qs], as: [...(qz.as || [])] };
   const graded = ['correct', 'partly', 'wrong', 'skip'].includes(res);
   if (graded) { next.asked++; next.score += res === 'correct' ? 1 : res === 'partly' ? 0.5 : 0; }
   const last = next.asked >= next.N;
@@ -934,7 +939,7 @@ async function quizTurn(q, am, signal) {
   } else {
     const ch = Array.isArray(j.choices) ? j.choices.map((x) => String(x).trim()).filter(Boolean).slice(0, 4) : [];
     const useCh = nq && ch.length >= 3 && typeFor(next, next.asked) === 'mc' ? ch : [];
-    if (nq && (start || graded)) { next.qs.push(nq.slice(0, 200)); next.cur = nq; next.choices = useCh; next.curCh = chFor(next.asked); next.ans = String(j.answer || '').slice(0, 300); }
+    if (nq && (start || graded)) { next.qs.push(nq.slice(0, 200)); next.as.push(String(j.answer || '').slice(0, 120)); next.cur = nq; next.choices = useCh; next.curCh = chFor(next.asked); next.ans = String(j.answer || '').slice(0, 300); }
     parts.push(`**Question ${next.asked + 1} of ${next.N}${qz.ch2 > qz.ch ? ` · ${getBook(qz.book).name} ${next.curCh}` : ''}:** ${next.cur}${start ? `\n\n(${STYLE_NAME[next.style]}. Type your answer. Say “hint”, “skip” or “stop quiz” any time.)` : ''}`);
   }
   am.quiz = next; am.src = src; am.text = parts.join('\n\n');

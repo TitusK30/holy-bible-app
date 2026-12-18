@@ -32,3 +32,10 @@ export const leaks = (question, answer) => {
   return w.every((x) => q.includes(x));
 };
 export const STYLE_NAME = { mc: 'multiple choice', open: 'open-ended', blank: 'fill in the blank', mix: 'a mix of multiple choice, open-ended and fill in the blank' };
+
+// near-duplicate check: word overlap between a new question (plus its answer) and earlier ones
+const toks = (t) => new Set(String(t || '').toLowerCase().replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter((x) => x.length > 2 && !SW.has(x)));
+const overlap = (a, b) => { const A = toks(a), B = toks(b); if (!A.size || !B.size) return 0; let n = 0; for (const x of A) if (B.has(x)) n++; return n / Math.min(A.size, B.size); };
+export const isDup = (question, answer, prevQs, prevAs) => prevQs.some((p, i) => overlap(question, p) >= 0.6 || (prevAs?.[i] && answer && overlap(answer, prevAs[i]) >= 0.8 && overlap(question, p) >= 0.35));
+// which verses question i should come from (spreads questions across the chapter)
+export const verseWindow = (i, perCh, nv) => { if (!nv || perCh < 2) return null; const k = i % perCh, a = Math.floor((k * nv) / perCh) + 1, b = Math.max(a, Math.floor(((k + 1) * nv) / perCh)); return [a, b]; };
