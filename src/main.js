@@ -2828,9 +2828,9 @@ async function nextChapter(token) {
 }
 // ----- Next arrow after listening on your own: when the audio reaches the end of its scope (chapter count, book, custom range,
 // message count/range), the same arrow button the plan player uses lights up and moves on to the next chapter / message.
-function setFinB(book, ch, span) {
+function setFinB(book, ch, span, vr) {
   const nx = step(book, ch, 1);
-  pl.fin = nx ? { t: 'b', nx, span } : null;
+  pl.fin = nx || vr ? { t: 'b', nx, span, vr } : null;
 }
 async function setFinL(b, k, spanN) {
   let slug = pl.slug, n = b && k >= 0 ? b.nums[k + 1] : null;
@@ -2845,7 +2845,25 @@ async function finGo() {
   pl.fin = null;
   if (f.t === 'b') {
     const wasRange = pl.left === 'range';
-    const nx = f.nx;
+    let nx = f.nx;
+    if (f.vr) { // a few verses inside one chapter: the next block of the same length, then the next chapter
+      const r = f.vr, n = await vCount(r.tb, r.tc), len = (r.tv || n) - r.fv + 1, a = (r.tv || n) + 1;
+      if (a <= n) {
+        const e = Math.min(n, a + len - 1);
+        pl.range = { fb: r.fb, fc: r.fc, fv: a, tb: r.fb, tc: r.fc, tv: e >= n ? 0 : e };
+        pl.book = r.fb; pl.ch = r.fc; pl.v = a; pl.playing = true;
+        await show(r.fb, r.fc, a > 1 ? a : undefined);
+        speakCurrent();
+        return;
+      }
+      if (!nx) { plPaint(); return; }
+      const n2 = await vCount(nx.book, nx.ch), e = Math.min(n2, len);
+      pl.range = { fb: nx.book, fc: nx.ch, fv: 1, tb: nx.book, tc: nx.ch, tv: e >= n2 ? 0 : e };
+      pl.book = nx.book; pl.ch = nx.ch; pl.v = 1; pl.playing = true;
+      await show(nx.book, nx.ch);
+      speakCurrent();
+      return;
+    }
     pl.book = nx.book; pl.ch = nx.ch; pl.v = 1;
     if (wasRange) {
       let e = nx;
@@ -2902,7 +2920,7 @@ function rangeDone() {
   if (pl.ps) return psNext();
   const r = pl.range;
   pl.playing = false; pl.token++; synth.cancel();
-  setFinB(r.tb, r.tc, r.fb === r.tb && r.fv === 1 && !r.tv ? r.tc - r.fc : 0);
+  setFinB(r.tb, r.tc, r.fb === r.tb && r.fv === 1 && !r.tv ? r.tc - r.fc : 0, r.fb === r.tb && r.fc === r.tc && (r.fv > 1 || r.tv) ? { ...r } : null);
   pl.book = r.fb; pl.ch = r.fc; pl.v = r.fv;
   plPaint();
 }
