@@ -1678,7 +1678,7 @@ body:has(#player.ls) #pl-scrim { z-index: 44; }
 .tp-acts button:active { opacity: 0.6; }
 .topic-sw.open .tp-share { opacity: 0; pointer-events: none; }
 
-/* Together: milestones, verse cards, challenges */
+/* Together: milestones, verse cards */
 .tg-badges { display: flex; gap: 10px; margin: 0 18px 14px; flex-wrap: wrap; }
 .tg-badge { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 72px; height: 72px; border-radius: 50%; background: var(--accent-soft); border: 1.5px solid var(--accent); color: var(--accent); }
 .tg-badge b { font: 600 22px var(--ui); line-height: 1; }
@@ -1706,3 +1706,6 @@ body:has(#player.ls) #pl-scrim { z-index: 44; }
 .tg-ring circle { vector-effect: none; }
 .sk-badges { margin: 12px 0 4px; }
 .sk-badges .tg-badge { width: 64px; height: 64px; }
+.tg-pick { display: grid; grid-template-columns: 1fr 72px 72px; gap: 8px; margin-bottom: 10px; }
+.tg-pick .pf-input { padding: 10px 8px; font-size: 16px; }
+.tg-votd { margin-bottom: 4px; }

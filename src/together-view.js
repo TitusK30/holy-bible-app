@@ -11,7 +11,6 @@ import {
   getReactions, sendReaction, REACTIONS,
   circlesList, getCircle, circleMe, circleOthers, circleStreak, createCircle, previewCircle, joinCircle, leaveCircle, refreshCircle, watchCircle,
   milestones, cardsForMe, sendCard, dismissCard,
-  challengesList, getChallenge, challengeMe, challengeStatus, challengeTitle, createChallenge, joinChallenge, leaveChallenge, refreshChallenge, watchChallenge,
 } from './together.js';
 import { getBooks, getBook } from './data.js';
 import { swipeCard } from './views.js';
@@ -36,11 +35,11 @@ let ctx;
 let tv = { mode: 'home' }; // home | create | join {code, found} | group {code}
 let stopWatch = null;
 export function initTogether(c) { ctx = c; onTogether(() => { if (ctx.isOpen() && !togetherEditing()) ctx.rerender(); }); }
-export const resetTogetherView = () => { if (tv.mode !== 'create' && tv.mode !== 'join' && tv.mode !== 'friendJoin' && tv.mode !== 'circleJoin' && tv.mode !== 'circleNew' && tv.mode !== 'challengeNew') tv = { mode: 'home' }; kick(150); };
+export const resetTogetherView = () => { if (tv.mode !== 'create' && tv.mode !== 'join' && tv.mode !== 'friendJoin' && tv.mode !== 'circleJoin' && tv.mode !== 'circleNew') tv = { mode: 'home' }; kick(150); };
 // Back from making a new plan for a group: that plan is picked, and its name is the group name.
 export function createWithPlan(id) { tv = { mode: 'create', planId: id || null }; }
 export function openJoin(code) { tv = { mode: 'join', kind: 'group', code: cleanCode(code), found: null }; }
-export const togetherEditing = () => tv.mode === 'create' || tv.mode === 'join' || tv.mode === 'friendJoin' || tv.mode === 'circleJoin' || tv.mode === 'circleNew' || tv.mode === 'challengeNew' || !!document.activeElement?.closest?.('.tg-form');
+export const togetherEditing = () => tv.mode === 'create' || tv.mode === 'join' || tv.mode === 'friendJoin' || tv.mode === 'circleJoin' || tv.mode === 'circleNew' || !!document.activeElement?.closest?.('.tg-form');
 export function stopTogether() { stopWatch?.(); stopWatch = null; }
 
 const avatar = (m, cls = '') => `<span class="tg-av ${cls}" style="--c:${esc(m.color)}">${esc((m.name || '?').trim().charAt(0).toUpperCase())}</span>`;
@@ -49,15 +48,12 @@ const go = (next) => { tv = next; ctx.rerender(); };
 function back(label, fn) { const b = h('button', 'ls-back', `${I.back}${esc(label)}`); b.onclick = fn; return b; }
 
 export async function renderTogether(list) {
-  if (tv.mode !== 'group' && tv.mode !== 'friend' && tv.mode !== 'friendplan' && tv.mode !== 'circle' && tv.mode !== 'challenge') stopTogether();
+  if (tv.mode !== 'group' && tv.mode !== 'friend' && tv.mode !== 'friendplan' && tv.mode !== 'circle') stopTogether();
   if (!connected()) return list.replaceChildren(notConnected());
   if (tv.mode === 'group' && !getGroup(tv.code)) tv = { mode: 'home' };
   if (tv.mode === 'friend' && !getFriend(tv.code)) tv = { mode: 'home' };
   if (tv.mode === 'friendplan' && !getFriend(tv.code)) tv = { mode: 'home' };
   if (tv.mode === 'circle' && !getCircle(tv.code)) tv = { mode: 'home' };
-  if (tv.mode === 'challenge' && !getChallenge(tv.code)) tv = { mode: 'home' };
-  if (tv.mode === 'challenge') return renderChallenge(list, getChallenge(tv.code));
-  if (tv.mode === 'challengeNew') return renderChallengeNew(list);
   if (tv.mode === 'circle') return renderCircle(list, getCircle(tv.code));
   if (tv.mode === 'circleJoin') return renderCircleJoin(list);
   if (tv.mode === 'circleNew') return renderCircleNew(list);
@@ -122,13 +118,13 @@ async function renderHome(list) {
   if (glance) frag.append(glance);
   for (const k of cardsForMe()) frag.append(verseCard(k));
   for (const iv of invitationsForMe()) {
-    const card = h('div', 'pl-card tg-invcard', `<div class="tg-fl">${avatar(iv.from)}<div><div class="pl-name">${esc(iv.from.name)}</div><div class="pl-meta"><span>${iv.kind === 'circle' ? (iv.name ? `invited you to ${esc(iv.name)}` : 'invited you to a streak circle') : iv.kind === 'challenge' ? `invited you to read ${esc(iv.name || 'a book')} this week` : `invited you to ${esc(iv.name || 'a group')}`}</span></div></div></div>
+    const card = h('div', 'pl-card tg-invcard', `<div class="tg-fl">${avatar(iv.from)}<div><div class="pl-name">${esc(iv.from.name)}</div><div class="pl-meta"><span>${iv.kind === 'circle' ? (iv.name ? `invited you to ${esc(iv.name)}` : 'invited you to a streak circle') : `invited you to ${esc(iv.name || 'a group')}`}</span></div></div></div>
       <div class="tg-invb"><button class="pill solid">Join</button><button class="pill">Not now</button></div>`);
     const [yes, no] = card.querySelectorAll('button');
     yes.onclick = async () => {
       yes.disabled = true; yes.textContent = 'Joining…';
       try {
-        const r = iv.kind === 'circle' ? await joinCircle(iv.code) : iv.kind === 'challenge' ? await joinChallenge(iv.code) : await joinGroup(iv.code);
+        const r = iv.kind === 'circle' ? await joinCircle(iv.code) : await joinGroup(iv.code);
         if (!r) { dismissInvitation(iv.id); ctx.toast('That invitation is no longer open'); return; }
         go({ mode: iv.kind, code: iv.code });
       } catch (e) { yes.disabled = false; yes.textContent = 'Join'; ctx.toast(e.offline ? 'You’re offline' : 'Couldn’t join'); }
@@ -148,11 +144,6 @@ async function renderHome(list) {
   newC.onclick = () => go({ mode: 'circleNew', picked: [] });
   const joinC = h('button', 'pl-add', 'Join a circle (enter code)');
   joinC.onclick = () => go({ mode: 'join', kind: 'circle', code: '', found: null });
-  const chs = challengesList();
-  if (chs.length) frag.append(h('div', 'pl-sec', 'Challenges'));
-  for (const c of chs) frag.append(swipeCard(challengeCard(c), () => { leaveChallenge(c.code); ctx.rerender(); ctx.toast('Left the challenge'); }));
-  const newH = h('button', 'pl-add', `${I.plus}Start a challenge`);
-  newH.onclick = () => go({ mode: 'challengeNew', picked: [], book: 'Php' });
   const gs = groupsList();
   if (gs.length) frag.append(h('div', 'pl-sec', 'Reading groups'));
   for (const g of gs) frag.append(swipeCard(await groupCard(g), () => removeGroup(g)));
@@ -161,7 +152,7 @@ async function renderHome(list) {
   start.onclick = () => go({ mode: 'create' });
   const join = h('button', 'pl-add', 'Join a group (enter code)');
   join.onclick = () => go({ mode: 'join', kind: 'group', code: '', found: null });
-  btns.append(addF, newC, newH, start);
+  btns.append(addF, newC, start);
   const open = connectOpen;
   const wrap = h('div', 'tg-connect' + (open ? ' open' : ''));
   const tog = h('button', 'tg-conn-t', `<span>Connect with friends and form groups</span>${I.chev}`);
@@ -901,16 +892,39 @@ function verseCard(k) {
   no.onclick = () => dismissCard(k.id);
   return card;
 }
-// Sheet: preview the verse, pick a friend, add a short note, send. friendCode preselects a friend.
+// Sheet: pick any verse (book / chapter / verse, or the verse of the day), pick a friend, add a note, send.
+// friendCode preselects a friend.
 export function openSendVerse(key, friendCode) {
   const fs = friendsList().filter((f) => friendOther(f) && !f.gone);
   if (!fs.length) { ctx.toast('Add a friend first'); return; }
   let pick = fs.find((f) => f.code === friendCode)?.code || (fs.length === 1 ? fs[0].code : null);
   const box = h('div', 'tg-sheet tg-send');
   box.append(h('div', 'tg-sh-t', 'Send a verse'));
-  const prev = h('div', 'tg-vprev', `<div class="tg-vt"></div><div class="tg-vr">${esc(keyRef(key))}</div>`);
-  ctx.verseText(key).then((t) => { $('.tg-vt', prev).innerHTML = t; }).catch(() => {});
-  box.append(prev);
+  const [b0, c0, v0] = key.split('.');
+  let sel = { b: b0, c: +c0, v: +v0 };
+  const sels = h('div', 'tg-pick');
+  const bs = h('select', 'pf-input'), cs = h('select', 'pf-input'), vs = h('select', 'pf-input');
+  for (const b of getBooks()) { const o = h('option', '', esc(b.name)); o.value = b.id; bs.append(o); }
+  const prev = h('div', 'tg-vprev', '<div class="tg-vt"></div><div class="tg-vr"></div>');
+  const keyNow = () => `${sel.b}.${sel.c}.${sel.v}`;
+  const fill = (el, n, cur) => { el.replaceChildren(); for (let i = 1; i <= n; i++) { const o = h('option', '', String(i)); o.value = i; el.append(o); } el.value = String(Math.min(cur, n) || 1); };
+  let seq = 0;
+  const paint = async (which) => {
+    const my = ++seq;
+    if (which === 'b') { fill(cs, getBook(sel.b)?.chapters || 1, sel.c); sel.c = +cs.value; }
+    if (which === 'b' || which === 'c') { const n = await ctx.verseCount(sel.b, sel.c); if (my !== seq) return; fill(vs, n || 1, sel.v); sel.v = +vs.value; }
+    $('.tg-vr', prev).textContent = keyRef(keyNow());
+    ctx.verseText(keyNow()).then((t) => { if (my === seq) $('.tg-vt', prev).innerHTML = t; }).catch(() => {});
+  };
+  const setKey = async (k) => { const [b, c, v] = k.split('.'); sel = { b, c: +c, v: +v }; bs.value = b; await paint('b'); };
+  bs.onchange = () => { sel.b = bs.value; paint('b'); };
+  cs.onchange = () => { sel.c = +cs.value; paint('c'); };
+  vs.onchange = () => { sel.v = +vs.value; paint('v'); };
+  const votd = h('button', 'pill tg-votd', 'Verse of the day');
+  votd.onclick = () => setKey(ctx.votd());
+  sels.append(bs, cs, vs);
+  box.append(sels, votd, prev);
+  setKey(key);
   if (fs.length > 1 || !friendCode) {
     for (const f of fs) {
       const o = friendOther(f);
@@ -925,81 +939,9 @@ export function openSendVerse(key, friendCode) {
   send.onclick = async () => {
     const f = getFriend(pick), o = f && friendOther(f); if (!o) return;
     send.disabled = true; send.textContent = 'Sending…';
-    try { await sendCard(f.code, o.id, key, note.value); ctx.closeSheet(); ctx.toast(`Sent to ${o.name}`); }
+    try { await sendCard(f.code, o.id, keyNow(), note.value); ctx.closeSheet(); ctx.toast(`Sent to ${o.name}`); }
     catch (e) { send.disabled = false; send.textContent = 'Send'; ctx.toast(e.offline ? 'You’re offline' : e.status === 404 ? 'Needs the latest SQL' : e.status === 429 ? 'Too many today' : 'Couldn’t send'); }
   };
   box.append(note, send);
   ctx.openSheet(box, 'half');
-}
-
-// ---------- Challenges ----------
-function ring(pct, done, size = 120) {
-  const r = size / 2 - 8, c = 2 * Math.PI * r;
-  return `<svg class="tg-ring${done ? ' done' : ''}" viewBox="0 0 ${size} ${size}" width="${size}" height="${size}"><circle cx="${size / 2}" cy="${size / 2}" r="${r}" class="bg"/><circle cx="${size / 2}" cy="${size / 2}" r="${r}" class="fg" stroke-dasharray="${(c * Math.min(1, pct)).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 ${size / 2} ${size / 2})"/>${done ? `<path d="M${size * 0.36} ${size * 0.52}l${size * 0.1} ${size * 0.1} ${size * 0.18}-${size * 0.2}" class="ck"/>` : ''}</svg>`;
-}
-const chWord = (st) => st.all ? 'Finished together' : st.over ? 'Ended' : `${st.daysLeft} ${st.daysLeft === 1 ? 'day' : 'days'} left`;
-function challengeCard(c) {
-  const st = challengeStatus(c), others = (c.members || []).filter((x) => x.id !== challengeMe(c)?.id);
-  const card = h('button', 'pl-card tg-card tg-fcard');
-  card.innerHTML = `<div class="tg-ch"><div class="tg-fl"><span class="tg-avs">${(c.members || []).slice(0, 4).map((x) => avatar(x, 'sm')).join('')}</span><div><div class="pl-name">${esc(challengeTitle(c))}</div><div class="pl-meta"><span>${esc(others.length ? nameList(others) + ' · ' : '')}${esc(chWord(st))}</span></div></div></div>
-    <span class="tg-flame">${ring(st.pct, st.all, 44)}</span></div>${c.gone ? '<div class="tg-err">You are no longer in this challenge.</div>' : ''}`;
-  card.onclick = () => go({ mode: 'challenge', code: c.code });
-  return card;
-}
-function renderChallenge(list, c) {
-  const code = c.code, st = challengeStatus(c), my = challengeMe(c);
-  const frag = document.createDocumentFragment();
-  const top = h('div', 'pl-topbar');
-  top.append(back('Together', () => { stopTogether(); go({ mode: 'home' }); }));
-  frag.append(top);
-  const sl = syncLine(); if (sl) frag.append(sl);
-  if (c.gone) frag.append(h('div', 'tg-err', 'You are no longer in this challenge.'));
-  frag.append(h('div', 'tg-fhero', `<div class="tg-chring">${ring(st.pct, st.all)}<b>${Math.round(st.pct * 100)}%</b></div>
-    <div class="pl-name big">${esc(challengeTitle(c))}</div><div class="pl-meta"><span>${esc(chWord(st))}</span></div>`));
-  const rows = h('div', 'tg-chrows');
-  for (const x of st.who) {
-    const w = st.total ? Math.min(100, Math.round((x.n / st.total) * 100)) : 0;
-    rows.append(h('div', 'tg-chr', `${avatar(x)}<span class="tg-rn">${esc(x.id === my?.id ? 'You' : x.name)}</span><span class="pl-bar"><i style="width:${w}%;background:${esc(x.color)}"></i></span><span class="tg-rc">${x.full ? '✓' : `${Math.min(x.n, st.total)}/${st.total}`}</span>`));
-  }
-  frag.append(rows);
-  if (!st.over) { const ib = inviteButton('challenge', code, challengeTitle(c)); if (ib) frag.append(ib); }
-  const leave = h('button', 'tg-leave', 'Leave challenge');
-  leave.onclick = () => {
-    if (leave.dataset.sure) { leaveChallenge(code); stopTogether(); go({ mode: 'home' }); return; }
-    leave.dataset.sure = '1'; leave.textContent = 'Tap again to leave';
-    setTimeout(() => { delete leave.dataset.sure; leave.textContent = 'Leave challenge'; }, 4000);
-  };
-  frag.append(leave);
-  list.replaceChildren(frag);
-  if (!stopWatch) { stopWatch = watchChallenge(code, () => {}); refreshChallenge(code); }
-}
-function renderChallengeNew(list) {
-  const frag = document.createDocumentFragment();
-  frag.append(back('Together', () => go({ mode: 'home' })));
-  if (!me()) { frag.append(h('div', 'pl-step', '<b>Challenge</b><span>Choose a name the others will see.</span>'), profileForm(() => ctx.rerender())); list.replaceChildren(frag); return; }
-  frag.append(h('div', 'pl-step', '<b>Start a challenge</b><span>One week, one book.</span>'));
-  const sel = h('select', 'pf-input tg-bsel');
-  for (const b of getBooks()) { const o = h('option', '', esc(b.name)); o.value = b.id; sel.append(o); }
-  sel.value = tv.book || 'Php'; sel.onchange = () => { tv.book = sel.value; };
-  const fs = friendsList().filter((f) => friendOther(f) && !f.gone);
-  const picked = new Set(tv.picked || []);
-  const box = h('div', 'tg-sheet');
-  for (const f of fs) {
-    const o = friendOther(f);
-    const r = h('button', 'tg-invrow' + (picked.has(f.code) ? ' sent' : ''), `${avatar(o)}<b>${esc(o.name)}</b><em class="st">${picked.has(f.code) ? 'Added' : 'Add'}</em>`);
-    r.onclick = () => { picked.has(f.code) ? picked.delete(f.code) : picked.add(f.code); tv.picked = [...picked]; r.classList.toggle('sent', picked.has(f.code)); $('.st', r).textContent = picked.has(f.code) ? 'Added' : 'Add'; };
-    box.append(r);
-  }
-  const err = h('div', 'tg-err'); err.hidden = true;
-  const go2 = h('button', 'pill solid wide', 'Start');
-  go2.onclick = async () => {
-    go2.disabled = true; go2.textContent = 'Starting…'; err.hidden = true;
-    try {
-      const code = await createChallenge(sel.value);
-      if (picked.size) await inviteFriendsTo('challenge', code, getBook(sel.value)?.name || '', [...picked]).catch(() => ctx.toast('Couldn’t send every invite'));
-      go({ mode: 'challenge', code });
-    } catch (e) { go2.disabled = false; go2.textContent = 'Start'; err.hidden = false; err.textContent = e.offline ? 'You’re offline.' : e.status === 404 ? 'Needs the latest SQL' : 'Couldn’t start the challenge.'; }
-  };
-  frag.append(sel, box, err, go2);
-  list.replaceChildren(frag);
 }

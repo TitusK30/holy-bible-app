@@ -732,11 +732,10 @@ end $$;
 
 
 -- =============================================================================
---  VERSE CARDS + GROUP CHALLENGES (added later; safe to run again)
+--  VERSE CARDS (added later; safe to run again)
 --  Verse cards: a friend sends a verse reference (e.g. Php.4.6) with a short note. Only the reference and
 --  the note travel; the verse text is shown from the receiver's own Bible. Cards expire after 30 days.
---  Challenges: a one-week goal ("everyone read Philippians"). Each member shares only their name, color
---  and the chapter numbers they finished. Milestones need no server (they are worked out on the phone).
+--  Milestones need no server (they are worked out on the phone).
 -- =============================================================================
 create table if not exists public.together_cards (
   id         bigint generated always as identity primary key,
@@ -753,33 +752,12 @@ create index if not exists together_cards_to_idx on public.together_cards (to_id
 alter table public.together_cards enable row level security;
 revoke all on public.together_cards from public;
 
-create table if not exists public.together_challenges (
-  code       text primary key check (code ~ '^[A-HJ-NP-Z2-9]{8}$'),
-  book       text not null check (book ~ '^[A-Za-z0-9]{2,5}$'),
-  start_day  date not null,
-  end_day    date not null,
-  created_at timestamptz not null default now()
-);
-create table if not exists public.together_challenge_members (
-  code      text not null references public.together_challenges(code) on delete cascade,
-  id        text not null check (id ~ '^[a-z0-9]{6,32}$'),
-  secret    text not null check (char_length(secret) between 16 and 64),
-  name      text not null check (char_length(name) between 1 and 30),
-  color     text not null check (color ~ '^#[0-9a-fA-F]{6}$'),
-  done      jsonb not null default '[]'::jsonb check (jsonb_typeof(done) = 'array' and pg_column_size(done) <= 2000),
-  joined_at timestamptz not null default now(),
-  seen_at   timestamptz not null default now(),
-  primary key (code, id)
-);
-alter table public.together_challenges        enable row level security;
-alter table public.together_challenge_members enable row level security;
-revoke all on public.together_challenges, public.together_challenge_members from public;
 do $$
 declare r text;
 begin
   foreach r in array array['anon', 'authenticated'] loop
     if exists (select 1 from pg_roles where rolname = r) then
-      execute format('revoke all on public.together_cards, public.together_challenges, public.together_challenge_members from %I', r);
+      execute format('revoke all on public.together_cards from %I', r);
     end if;
   end loop;
 end $$;
@@ -821,58 +799,9 @@ begin
     and id in (select (value)::bigint from jsonb_array_elements_text(p_ids));
 end $$;
 
-create or replace function public.together_challenge_get(p_code text)
-returns jsonb language sql stable security definer set search_path = public as $$
-  select jsonb_build_object(
-    'code', c.code, 'book', c.book, 'start', c.start_day, 'end', c.end_day, 'created', c.created_at,
-    'members', coalesce((
-      select jsonb_agg(jsonb_build_object('id', m.id, 'name', m.name, 'color', m.color, 'done', m.done,
-                                          'joined', m.joined_at, 'seen', m.seen_at) order by m.joined_at)
-      from together_challenge_members m where m.code = c.code), '[]'::jsonb))
-  from together_challenges c where c.code = p_code;
-$$;
-
-create or replace function public.together_challenge_sync(p_code text, p_member text, p_secret text, p_name text, p_color text, p_done jsonb, p_create boolean default false, p_book text default null, p_start date default null, p_end date default null)
-returns jsonb language plpgsql security definer set search_path = public as $$
-declare old_secret text;
-begin
-  if p_create then
-    insert into together_challenges (code, book, start_day, end_day) values (p_code, p_book, p_start, p_end);  -- a used code fails with 23505
-  elsif not exists (select 1 from together_challenges where code = p_code) then
-    return null;
-  end if;
-  select secret into old_secret from together_challenge_members where code = p_code and id = p_member;
-  if found then
-    if old_secret <> p_secret then raise exception 'not in this challenge' using errcode = '42501'; end if;
-    update together_challenge_members set name = p_name, color = p_color, done = p_done, seen_at = now()
-      where code = p_code and id = p_member;
-  else
-    if (select count(*) from together_challenge_members where code = p_code) >= 30 then
-      raise exception 'This challenge is full.' using errcode = '54000';
-    end if;
-    insert into together_challenge_members (code, id, secret, name, color, done) values (p_code, p_member, p_secret, p_name, p_color, p_done);
-  end if;
-  return together_challenge_get(p_code);
-end $$;
-
-create or replace function public.together_challenge_leave(p_code text, p_member text, p_secret text)
-returns void language plpgsql security definer set search_path = public as $$
-begin
-  if not exists (select 1 from together_challenge_members where code = p_code and id = p_member and secret = p_secret) then
-    raise exception 'not in this challenge' using errcode = '42501';
-  end if;
-  delete from together_challenge_members where code = p_code and id = p_member;
-  if not exists (select 1 from together_challenge_members where code = p_code) then
-    delete from together_challenges where code = p_code;
-  end if;
-end $$;
-
 revoke all on function public.together_card_send(text, text, text, text, text, text) from public;
 revoke all on function public.together_cards_get(text, text) from public;
 revoke all on function public.together_cards_dismiss(text, text, jsonb) from public;
-revoke all on function public.together_challenge_get(text) from public;
-revoke all on function public.together_challenge_sync(text, text, text, text, text, jsonb, boolean, text, date, date) from public;
-revoke all on function public.together_challenge_leave(text, text, text) from public;
 do $$
 declare r text;
 begin
@@ -881,9 +810,6 @@ begin
       execute format('grant execute on function public.together_card_send(text, text, text, text, text, text) to %I', r);
       execute format('grant execute on function public.together_cards_get(text, text) to %I', r);
       execute format('grant execute on function public.together_cards_dismiss(text, text, jsonb) to %I', r);
-      execute format('grant execute on function public.together_challenge_get(text) to %I', r);
-      execute format('grant execute on function public.together_challenge_sync(text, text, text, text, text, jsonb, boolean, text, date, date) to %I', r);
-      execute format('grant execute on function public.together_challenge_leave(text, text, text) to %I', r);
     end if;
   end loop;
 end $$;
