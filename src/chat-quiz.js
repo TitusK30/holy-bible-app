@@ -18,7 +18,7 @@ STRICT RULES:
 Reply with JSON only: {"result":"correct|partly|wrong|skip|none","feedback":"","question":"the next question, or the same one if result is none","choices":[],"answer":"the answer to the question in \"question\""}
 When no next question is wanted, "question" is "". For the very first turn there is nothing to judge: result "none", feedback "".`;
 
-export const parseStyle = (t) => /\b(multiple[- ]?choice|choices?|mc)\b/i.test(t) ? 'mc' : /\b(fill[- ]?in|blanks?)\b/i.test(t) ? 'blank' : /\b(mix|mixed|variety|all|combination|bit of each|both)\b/i.test(t) ? 'mix' : /\b(open[- ]?ended|open|in my own words|written|short answer)\b/i.test(t) ? 'open' : null;
+export const parseStyle = (t) => /\b(multiple|multi|choices?|mc)\b/i.test(t) ? 'mc' : /\b(fill[- ]?in|blanks?)\b/i.test(t) ? 'blank' : /\b(mix|mixed|variety|all|combination|bit of each|both)\b/i.test(t) ? 'mix' : /\b(open[- ]?ended|open|in my own words|written|short answer)\b/i.test(t) ? 'open' : null;
 export const parseBroad = (t) => /\b(no|none|not|just specific|only specific|details only)\b/i.test(t) && !/\b(some|mix|broad)\b/i.test(t) ? 'no' : /\b(some|a few|mix|mixed|half|few)\b/i.test(t) ? 'some' : /\b(broad|big picture|themes?|meaning|all of them|mostly|yes|yeah|yep|sure|please)\b/i.test(t) ? 'yes' : null;
 const MIX = ['mc', 'open', 'blank'];
 export const typeFor = (qz, i) => (qz.style === 'mix' ? MIX[i % 3] : qz.style);

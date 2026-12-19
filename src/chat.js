@@ -890,11 +890,13 @@ async function quizTurn(q, am, signal) {
       su = { book: r.book, ch: r.ch, ch2: quizEnd(q, r.ch, getBook(r.book).chapters), N: quizCount(q), style: parseStyle(q), broad: /\b(broad|big picture|themes?|meaning)\b/i.test(q) ? (/\b(mix|some|few)\b/i.test(q) ? 'some' : 'yes') : null };
     } else {
       if (STOP_RE.test(q)) { am.text = 'Okay, no quiz.'; return true; }
-      if (!su.style) su.style = parseStyle(q); else if (!su.broad) su.broad = parseBroad(q);
-      if (!(su.style && (su.style !== setup.style || su.broad)) && q.split(/\s+/).length > 6) return false; // not an answer to the setup question: an ordinary question
+      if (!su.style) su.style = parseStyle(q);
+      if (!su.style && q.split(/\s+/).length > 6) return false;
+      if (!su.style) su.style = 'mix'; // already asked once: never ask twice // not an answer to the setup question: an ordinary question
     }
     if (!su.style) { am.quizSetup = su; am.text = `What kind of questions would you like on ${getBook(su.book).name} ${su.ch2 > su.ch ? su.ch + '–' + su.ch2 : su.ch}? **Multiple choice**, **open-ended**, **fill in the blank**, or **a mix**?`; return true; }
-    if (!su.broad) { am.quizSetup = su; am.text = 'Should I mix in broader questions about the chapter’s themes and meaning, along with the specific details? Say **yes**, **some**, or **no** (details only).'; return true; }
+    su.broad = su.broad || 'some';
+    if (false) { am.quizSetup = su; am.text = 'Should I mix in broader questions about the chapter’s themes and meaning, along with the specific details? Say **yes**, **some**, or **no** (details only).'; return true; }
     qz = { book: su.book, ch: su.ch, ch2: su.ch2 || su.ch, N: su.N, style: su.style, broad: su.broad, asked: 0, score: 0, qs: [], cur: '', ans: '' };
   } else if (!qz) return false;
   const start = !qz.cur;
