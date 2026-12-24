@@ -68,7 +68,7 @@ async function payload(p, j) {
   return {
     p_id: p.id, p_secret: p.secret, p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth,
     p_tz: Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/Chicago',
-    p_remind_min: null, p_remind_days: p.days || [], p_risk_on: !!p.risk,
+    p_remind_min: null, p_remind_days: p.days || [], p_risk_on: !!p.risk, p_risk_min: p.riskMin ?? 1230,
     p_last_read: days.length ? days[days.length - 1] : null, p_streak: st?.count || 0,
     p_votd_on: !!p.votd, p_friends_on: !!p.friends, p_member_id: me()?.id || null,
     p_watch: p.friends || p.nudges || p.last ? { g: codes(groupsList()), f: codes(friendsList()), c: codes(circlesList()) } : {},

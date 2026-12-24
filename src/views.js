@@ -930,6 +930,10 @@ function notifySettings(body) {
     r.append(b); return r;
   };
   const flag = (k) => async (v) => enablePush({ [k]: v });
+  const rt = h('input', 'set-time'); rt.type = 'time'; rt.value = min2t(P.riskMin ?? 1230);
+  const riskRow = row('Alert time', 'Your phone’s local time', rt);
+  riskRow.classList.toggle('off', !P.risk);
+  rt.onchange = async () => { const m = t2min(rt.value); rt.value = min2t(m); fail(await enablePush({ riskMin: m })); };
 
   // ---- weekly reminder schedule: D[weekday 0=Sun..6] = minutes after midnight | null ----
   const D = (P.days || Array(7).fill(null)).slice();
@@ -967,17 +971,18 @@ function notifySettings(body) {
   sub.append(
     h('div', 'sch-t', 'Reading reminder'),
     sch,
-    toggle('Streak alert', 'An 8:30 PM heads-up if your streak is at risk', !!P.risk, flag('risk')),
+    toggle('Streak alert', 'A heads-up if your streak is at risk', !!P.risk, async (v) => { const m = await flag('risk')(v); if (!m) riskRow.classList.toggle('off', !v); return m; }),
+    riskRow,
     toggle('Verse of the day', 'The verse, with “tap to open”, at 3 AM', !!P.votd, flag('votd')),
     toggle('Nudges', 'When a friend or group member nudges you', !!P.nudges, flag('nudges')),
     toggle('Last one to read', 'When everyone in your group has read but you', !!P.last, flag('last')),
     toggle('When others read', 'Friends and group members who read today', !!P.friends, flag('friends')));
   sub.classList.toggle('off', !P.on);
   c.append(toggle('Notifications', 'Turn all on or off', !!P.on, async (v) => {
-    if (!v) { await disablePush(); D.fill(null); paint(); sub.classList.add('off'); sub.querySelectorAll('.toggle').forEach((t) => { t.classList.remove('on'); t.setAttribute('aria-checked', false); }); return ''; }
+    if (!v) { await disablePush(); D.fill(null); paint(); riskRow.classList.add('off'); sub.classList.add('off'); sub.querySelectorAll('.toggle').forEach((t) => { t.classList.remove('on'); t.setAttribute('aria-checked', false); }); return ''; }
     D.fill(lastT); const m = await enablePush({ days: D.slice(), risk: true, votd: true, friends: true, nudges: true, last: true });
     if (m) { D.fill(null); return m; }
-    paint(); sub.classList.remove('off');
+    paint(); riskRow.classList.remove('off'); sub.classList.remove('off');
     sub.querySelectorAll('.toggle').forEach((t) => { t.classList.add('on'); t.setAttribute('aria-checked', true); });
     return '';
   }), sub);
