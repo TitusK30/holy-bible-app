@@ -906,7 +906,8 @@ export const FONTS = [
 export const SPACING = [['1.45', 'Snug'], ['1.62', 'Cozy'], ['1.8', 'Airy'], ['2', 'Open']];
 export const MARGINS = [['narrow', 'Narrow'], ['medium', 'Medium'], ['wide', 'Wide']];
 
-// Notifications: a master switch, then each kind on its own toggle.
+// Notifications: a master switch, a weekly reminder schedule, then each other kind on its own toggle.
+const WD = [['Mon', 'M', 1], ['Tue', 'T', 2], ['Wed', 'W', 3], ['Thu', 'T', 4], ['Fri', 'F', 5], ['Sat', 'S', 6], ['Sun', 'S', 0]]; // [name, letter, JS weekday]
 function notifySettings(body) {
   const g = h('div', 'set-group'); g.append(h('div', 'set-gt', 'Notifications'));
   const c = h('div', 'set-card'); g.append(c);
@@ -920,51 +921,63 @@ function notifySettings(body) {
   const fail = (m) => { msg.textContent = m; msg.hidden = !m; };
   fail(pushDenied() ? 'Notifications are blocked. Allow them in iPhone Settings › Notifications › Bible.' : '');
   const min2t = (m) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
-  const sub = h('div', 'set-subs'); // everything under the master switch
+  const t2min = (t) => { const [a2, b2] = (t || '08:00').split(':').map(Number); return Math.max(180, a2 * 60 + b2); }; // the app's day begins at 3 AM
+  const sub = h('div', 'set-subs');
   const toggle = (label, sup2, on, onTap) => {
     const r = row(label, sup2, null); r.classList.add('tap');
     const b = h('button', 'toggle' + (on ? ' on' : '')); b.setAttribute('role', 'switch'); b.setAttribute('aria-label', label); b.setAttribute('aria-checked', on);
     r.onclick = async () => { b.disabled = true; const v = !b.classList.contains('on'); const m = await onTap(v); b.disabled = false; if (m) { fail(m); return; } fail(''); b.classList.toggle('on', v); b.setAttribute('aria-checked', v); };
     r.append(b); return r;
   };
-  const time = h('input', ''); time.type = 'time'; time.value = min2t(P.remind ?? 480); time.className = 'set-time';
-  const timeRow = row('Reminder time', 'Your phone’s local time', time);
-  timeRow.classList.toggle('off', P.remind == null);
-  time.onchange = async () => {
-    const [hh, mm] = (time.value || '08:00').split(':').map(Number);
-    const m = Math.max(180, hh * 60 + mm); // the app's day begins at 3 AM
-    time.value = min2t(m);
-    fail(await enablePush({ remind: m }));
-  };
-  const ptime = h('input', ''); ptime.type = 'time'; ptime.value = min2t(P.plan ?? 540); ptime.className = 'set-time';
-  const ptimeRow = row('Plan reminder time', 'Your phone’s local time', ptime);
-  ptimeRow.classList.toggle('off', P.plan == null);
-  const planMin = () => { const [a, b] = (ptime.value || '09:00').split(':').map(Number); return Math.max(180, a * 60 + b); };
-  ptime.onchange = async () => { ptime.value = min2t(planMin()); fail(await enablePush({ plan: planMin() })); };
-  const chosenMin = () => { const [a, b] = (time.value || '08:00').split(':').map(Number); return Math.max(180, a * 60 + b); };
   const flag = (k) => async (v) => enablePush({ [k]: v });
+
+  // ---- weekly reminder schedule: D[weekday 0=Sun..6] = minutes after midnight | null ----
+  const D = (P.days || Array(7).fill(null)).slice();
+  let lastT = D.find((x) => x != null) ?? 480;
+  const sch = h('div', 'sch');
+  const commit = async () => { fail(await enablePush({ days: D.slice() })); };
+  const paint = () => {
+    sch.replaceChildren();
+    const pre = h('div', 'sch-pre');
+    const preset = (label, set) => {
+      const on = JSON.stringify(D.map((x) => x != null)) === JSON.stringify([0, 1, 2, 3, 4, 5, 6].map((d) => set.includes(d)));
+      const b = h('button', 'sch-p' + (on ? ' on' : ''), label);
+      b.onclick = () => { for (let d = 0; d < 7; d++) D[d] = set.includes(d) ? (D[d] ?? lastT) : null; paint(); commit(); };
+      pre.append(b);
+    };
+    preset('Every day', [0, 1, 2, 3, 4, 5, 6]); preset('Weekdays', [1, 2, 3, 4, 5]); preset('Weekends', [0, 6]); preset('Off', []);
+    const chips = h('div', 'sch-days');
+    for (const [name, letter, d] of WD) {
+      const b = h('button', 'sch-d' + (D[d] != null ? ' on' : ''), letter); b.setAttribute('aria-label', name); b.setAttribute('aria-pressed', D[d] != null);
+      b.onclick = () => { D[d] = D[d] != null ? null : lastT; paint(); commit(); };
+      chips.append(b);
+    }
+    sch.append(pre, chips);
+    const list = h('div', 'sch-list');
+    for (const [name, , d] of WD) {
+      if (D[d] == null) continue;
+      const t = h('input', 'set-time'); t.type = 'time'; t.value = min2t(D[d]);
+      t.onchange = () => { D[d] = t2min(t.value); t.value = min2t(D[d]); lastT = D[d]; commit(); };
+      const r = h('div', 'sch-row'); r.append(h('span', 'sch-n', name), t); list.append(r);
+    }
+    if (!list.children.length) list.append(h('div', 'sch-none', 'No reminders'));
+    sch.append(list);
+  };
+  paint();
   sub.append(
-    toggle('Daily reading reminder', 'At your time, only if you haven’t read yet', P.remind != null, async (v) => {
-      const m = await enablePush({ remind: v ? chosenMin() : null });
-      if (!m) timeRow.classList.toggle('off', !v); return m;
-    }),
-    timeRow,
+    h('div', 'sch-t', 'Reading reminder'),
+    sch,
     toggle('Streak alert', 'An 8:30 PM heads-up if your streak is at risk', !!P.risk, flag('risk')),
-    toggle('Reading plan reminder', 'Today’s chapter from your plans, only if still unread', P.plan != null, async (v) => {
-      const m = await enablePush({ plan: v ? planMin() : null });
-      if (!m) ptimeRow.classList.toggle('off', !v); return m;
-    }),
-    ptimeRow,
     toggle('Verse of the day', 'The verse, with “tap to open”, at 3 AM', !!P.votd, flag('votd')),
     toggle('Nudges', 'When a friend or group member nudges you', !!P.nudges, flag('nudges')),
     toggle('Last one to read', 'When everyone in your group has read but you', !!P.last, flag('last')),
     toggle('When others read', 'Friends and group members who read today', !!P.friends, flag('friends')));
   sub.classList.toggle('off', !P.on);
   c.append(toggle('Notifications', 'Turn all on or off', !!P.on, async (v) => {
-    if (!v) { await disablePush(); sub.classList.add('off'); sub.querySelectorAll('.toggle').forEach((t) => { t.classList.remove('on'); t.setAttribute('aria-checked', false); }); timeRow.classList.add('off'); ptimeRow.classList.add('off'); return ''; }
-    const m = await enablePush({ remind: chosenMin(), risk: true, votd: true, friends: true, nudges: true, last: true, plan: planMin() });
-    if (m) return m;
-    sub.classList.remove('off'); timeRow.classList.remove('off'); ptimeRow.classList.remove('off');
+    if (!v) { await disablePush(); D.fill(null); paint(); sub.classList.add('off'); sub.querySelectorAll('.toggle').forEach((t) => { t.classList.remove('on'); t.setAttribute('aria-checked', false); }); return ''; }
+    D.fill(lastT); const m = await enablePush({ days: D.slice(), risk: true, votd: true, friends: true, nudges: true, last: true });
+    if (m) { D.fill(null); return m; }
+    paint(); sub.classList.remove('off');
     sub.querySelectorAll('.toggle').forEach((t) => { t.classList.add('on'); t.setAttribute('aria-checked', true); });
     return '';
   }), sub);

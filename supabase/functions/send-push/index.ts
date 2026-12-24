@@ -51,13 +51,15 @@ Deno.serve(async (req) => {
     const read = s.last_read === now.day;
     // [kind, column to stamp (or ''), title, body, extra keys to remember as seen]
     const jobs: Array<[string, string, string, string, string[]]> = [];
-    if (s.remind_min != null && !read && s.sent_remind !== now.day && now.min >= s.remind_min && now.min < s.remind_min + WINDOW)
-      jobs.push(['remind', 'sent_remind', 'Time to read', s.streak > 0 ? `Keep your ${s.streak}-day streak going. Open the Word today.` : 'Take a few quiet minutes in the Word today.', []]);
+    // weekly schedule: remind_days[weekday of the app day, 0 = Sunday] = minutes after local midnight (older rows: remind_min every day)
+    const wd = new Date(now.day + 'T00:00:00Z').getUTCDay();
+    const days: Array<number | null> = Array.isArray(s.remind_days) && s.remind_days.length === 7 ? s.remind_days : Array(7).fill(s.remind_min);
+    const at = days[wd];
+    const planToday = s.plan_text?.[now.day];
+    if (at != null && !read && s.sent_remind !== now.day && now.min >= at && now.min < at + WINDOW)
+      jobs.push(['remind', 'sent_remind', 'Time to read', planToday ? `Today: ${planToday}. Tap to open.` : s.streak > 0 ? `Keep your ${s.streak}-day streak going. Tap to open.` : 'Take a few quiet minutes in the Word. Tap to open.', []]);
     if (s.risk_on && !read && s.streak > 0 && s.last_read && s.last_read >= addDays(now.day, -2) && s.sent_risk !== now.day && now.min >= s.risk_min && now.min < s.risk_min + WINDOW)
       jobs.push(['risk', 'sent_risk', 'Your streak is at risk', `You haven’t read today yet. Keep your ${s.streak}-day streak alive.`, []]);
-    const planToday = s.plan_text?.[now.day];
-    if (s.plan_min != null && planToday && s.sent_plan !== now.day && now.min >= s.plan_min && now.min < s.plan_min + WINDOW)
-      jobs.push(['plan', 'sent_plan', 'Today’s reading', `${planToday}. Tap to open.`, []]);
     const vd = s.votd?.[now.day];
     if (s.votd_on && s.sent_votd !== now.day && now.min >= 180 && now.min < 180 + WINDOW)
       jobs.push(['votd', 'sent_votd', vd ? `Verse of the day · ${vd.r}` : 'Verse of the day', vd ? `${vd.t} Tap to open.` : 'Tap to open today’s verse.', []]);

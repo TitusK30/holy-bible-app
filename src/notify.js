@@ -19,7 +19,9 @@ const unb64 = (s) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/'
 // { on (master), remind: minutes after midnight | null, risk, votd, friends, id, secret }
 export function pushPrefs() {
   let p; try { p = JSON.parse(localStorage.getItem(KEY)); } catch {}
-  return { remind: null, risk: false, votd: false, friends: false, nudges: false, last: false, plan: null, ...(p || {}) };
+  const q = { remind: null, risk: false, votd: false, friends: false, nudges: false, last: false, plan: null, days: null, ...(p || {}) };
+  if (!p?.days && p?.remind != null) q.days = Array(7).fill(p.remind); // older single time -> every day
+  return q;
 }
 const savePrefs = (p) => localStorage.setItem(KEY, JSON.stringify(p));
 
@@ -66,12 +68,12 @@ async function payload(p, j) {
   return {
     p_id: p.id, p_secret: p.secret, p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth,
     p_tz: Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/Chicago',
-    p_remind_min: p.remind, p_risk_on: !!p.risk,
+    p_remind_min: null, p_remind_days: p.days || [], p_risk_on: !!p.risk,
     p_last_read: days.length ? days[days.length - 1] : null, p_streak: st?.count || 0,
     p_votd_on: !!p.votd, p_friends_on: !!p.friends, p_member_id: me()?.id || null,
     p_watch: p.friends || p.nudges || p.last ? { g: codes(groupsList()), f: codes(friendsList()), c: codes(circlesList()) } : {},
     p_votd: p.votd ? await votdProvider().catch(() => ({})) : {},
-    p_plan_min: p.plan ?? null, p_plan_text: p.plan != null ? await planTexts() : {}, p_nudges_on: !!p.nudges, p_last_on: !!p.last,
+    p_plan_min: null, p_plan_text: (p.days || []).some((x) => x != null) ? await planTexts() : {}, p_nudges_on: !!p.nudges, p_last_on: !!p.last,
   };
 }
 
@@ -111,7 +113,7 @@ export async function disablePush() {
   const p = pushPrefs();
   try { const reg = await navigator.serviceWorker.ready; (await reg.pushManager.getSubscription())?.unsubscribe(); } catch {}
   if (p.id) rpc('push_remove', { p_id: p.id, p_secret: p.secret }).catch(() => {});
-  savePrefs({ remind: null, risk: false, votd: false, friends: false, nudges: false, last: false, plan: null });
+  savePrefs({ risk: false, votd: false, friends: false, nudges: false, last: false, days: null });
 }
 
 let timer;
@@ -132,12 +134,12 @@ export async function testPush() {
   await syncPush();
   try {
     const url = TOGETHER.url.replace(/\/+$/, '') + '/functions/v1/send-push';
-    const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: TOGETHER.anonKey }, body: JSON.stringify({ test: { id: p.id, secret: p.secret } }) });
+    const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ test: { id: p.id, secret: p.secret } }) });
     if (r.status === 401 || r.status === 403) return 'The server refused the test (Verify JWT is still on for send-push). Turn it off in the function’s settings.';
     if (r.status === 404) return 'The send-push function wasn’t found. Check it is deployed with that exact name.';
     const j = await r.json().catch(() => null);
     if (!j) return `Unexpected server answer (${r.status}).`;
     if (j.ok) return 'Sent. It should arrive in a few seconds. If it doesn’t, check iPhone Settings › Notifications › Bible and Focus mode.';
     return `Failed at ${j.step || 'send'}${j.status ? ' (' + j.status + ')' : ''}: ${j.message || ''} ${j.body || ''}`.trim();
-  } catch (e) { return 'Couldn’t reach the server: ' + (e.message || e); }
+  } catch (e) { return 'Couldn’t reach the send-push function. Update it in Supabase (Edge Functions › send-push › Code) and make sure Verify JWT is off. (' + (e.message || e) + ')'; }
 }
