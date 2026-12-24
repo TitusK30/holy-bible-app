@@ -59,6 +59,7 @@ export default defineConfig({
       },
       workbox: {
         // Stamps the version into sw.js, so a new VERSION always ships a new service worker.
+        importScripts: ['push-sw.js'], // push + notification-click handlers (public/push-sw.js)
         additionalManifestEntries: [{ url: 'version.json', revision: BUILD }],
         globPatterns: ['**/*.{js,css,html,woff2,png}', 'data/books.json'],
         globIgnores: ['data/**/!(books).json', 'data/ls/**'],

@@ -25,6 +25,7 @@ import { lsMap, lsBook, lsForChapter, loadMessage, parseRef, parseMsg, refSpec, 
 import { partLabel, getPlan, listenStops } from './plans.js';
 import { streakChips } from './streak.js';
 import { startTogether } from './together.js';
+import { startPush } from './notify.js';
 import { swipeToDelete } from './swipe.js';
 import { renderSongs, resetSongs, findSong, queueSong } from './songs.js';
 import './songs.css';
@@ -2553,6 +2554,7 @@ function parseHash() {
   });
   addEventListener('hashchange', () => { const p = parseHash(); if (p && (p.book !== pos.book || p.ch !== pos.ch)) show(p.book, p.ch, p.v); });
   startTogether();
+  startPush();
 })();
 
 // Tap the bar at the top (outside its buttons) to glide back to the top, like tapping the status bar.

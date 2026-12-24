@@ -1685,3 +1685,8 @@ body:has(#player.ls) #pl-scrim { z-index: 44; }
 .tg-badge span { font: 500 9.5px var(--ui); margin-top: 3px; opacity: .85; }
 .sk-badges { margin: 12px 0 4px; }
 .sk-badges .tg-badge { width: 64px; height: 64px; }
+
+/* notification time picker */
+.set-time { font: 15px var(--ui); color: var(--ink); background: var(--chip, transparent); border: 1px solid var(--line, rgba(128,128,128,.3)); border-radius: 10px; padding: 6px 8px; }
+.set-card .set-note[hidden] { display: none; }
+.set-card .row.off .set-time, .set-card .set-row.off .set-time { opacity: .45; }

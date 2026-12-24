@@ -13,6 +13,7 @@ import {
 } from './plans.js';
 import { VERSION } from './version.js';
 import { planStreakChip } from './streak.js';
+import { pushPrefs, pushSupport, pushDenied, enablePush, disablePush } from './notify.js';
 import { recapCard } from './recap.js';
 import { GROUPS, appShell, checkAll, mb, sync, onSync, startSync } from './offline.js';
 
@@ -905,6 +906,50 @@ export const FONTS = [
 export const SPACING = [['1.45', 'Snug'], ['1.62', 'Cozy'], ['1.8', 'Airy'], ['2', 'Open']];
 export const MARGINS = [['narrow', 'Narrow'], ['medium', 'Medium'], ['wide', 'Wide']];
 
+// Notifications: daily reading reminder at a chosen time, and an evening streak alert.
+function notifySettings(body) {
+  const g = h('div', 'set-group'); g.append(h('div', 'set-gt', 'Notifications'));
+  const c = h('div', 'set-card'); g.append(c);
+  const sup = pushSupport();
+  if (sup !== 'ok') {
+    c.append(row('Notifications', sup === 'ios-install' ? 'Add the app to your Home Screen (Share › Add to Home Screen), then open it from there.' : 'This browser can’t receive notifications.', null));
+    return g;
+  }
+  const P = pushPrefs();
+  const msg = h('div', 'set-note', '');
+  const fail = (m) => { msg.textContent = m; msg.hidden = !m; };
+  fail(pushDenied() ? 'Notifications are blocked. Allow them in iPhone Settings › Notifications › Bible.' : '');
+  const min2t = (m) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+  const toggle = (label, sub, on, onTap) => {
+    const r = row(label, sub, null); r.classList.add('tap');
+    const b = h('button', 'toggle' + (on ? ' on' : '')); b.setAttribute('role', 'switch'); b.setAttribute('aria-label', label); b.setAttribute('aria-checked', on);
+    r.onclick = async () => { b.disabled = true; const v = !b.classList.contains('on'); const m = await onTap(v); b.disabled = false; if (m) { fail(m); return; } fail(''); b.classList.toggle('on', v); b.setAttribute('aria-checked', v); };
+    r.append(b); return r;
+  };
+  const time = h('input', ''); time.type = 'time'; time.value = min2t(P.remind ?? 480); time.className = 'set-time';
+  const timeRow = row('Reminder time', 'Your phone’s local time', time);
+  timeRow.classList.toggle('off', P.remind == null);
+  time.onchange = async () => {
+    const [hh, mm] = (time.value || '08:00').split(':').map(Number);
+    const m = Math.max(180, hh * 60 + mm); // the app's day begins at 3 AM
+    time.value = min2t(m);
+    fail(await enablePush({ remind: m }));
+  };
+  c.append(
+    toggle('Daily reading reminder', 'A nudge at your time, only if you haven’t read yet', P.remind != null, async (v) => {
+      if (!v) { const left = pushPrefs(); if (!left.risk) { await disablePush(); } else { await enablePush({ remind: null }); } timeRow.classList.add('off'); return ''; }
+      const m = await enablePush({ remind: Math.max(180, (() => { const [a, b] = (time.value || '08:00').split(':').map(Number); return a * 60 + b; })()) });
+      if (!m) timeRow.classList.remove('off'); return m;
+    }),
+    timeRow,
+    toggle('Streak alert', 'An evening heads-up (8:30 PM) if your streak is at risk', !!P.risk, async (v) => {
+      if (!v) { if (pushPrefs().remind == null) await disablePush(); else await enablePush({ risk: false }); return ''; }
+      return enablePush({ risk: true });
+    }),
+    msg);
+  return g;
+}
+
 let setView = 'main';
 export async function renderSettings(body) {
   const S = ctx.settings;
@@ -978,6 +1023,7 @@ export async function renderSettings(body) {
     tog('inline', 'Greek & Hebrew under each verse', 'The original text beneath the English', !!S.inline, true),
     tog('votd', 'Verse of the day', 'A gentle card when you open the app', S.votd !== false)));
 
+  frag.append(notifySettings(body));
   frag.append(chatSettings());
 
   // offline
