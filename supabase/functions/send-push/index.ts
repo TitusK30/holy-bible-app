@@ -22,7 +22,26 @@ function local(tz: string, now = new Date()) {
 }
 const addDays = (s: string, n: number) => { const d = new Date(s + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
 
+const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'authorization, content-type, apikey', 'access-control-allow-methods': 'POST, OPTIONS' };
+const json = (o: unknown, status = 200) => new Response(JSON.stringify(o), { status, headers: { ...cors, 'content-type': 'application/json' } });
+
 Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
+  // The app's "Send a test notification" button: proves itself with the phone's own id + secret, gets the real result back.
+  let body: { test?: { id?: string; secret?: string } } = {};
+  try { body = await req.clone().json(); } catch { /* the cron call has no body */ }
+  if (body?.test) {
+    const { data: s } = await db.from('push_subs').select('*').eq('id', body.test.id || '').maybeSingle();
+    if (!s) return json({ ok: false, step: 'lookup', message: 'The server has no record of this phone yet. Reopen the app and flip Notifications off and on.' });
+    if (s.secret !== body.test.secret) return json({ ok: false, step: 'lookup', message: 'Secret mismatch.' });
+    try {
+      await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify({ title: 'Test notification', body: 'If you can read this, notifications work.', tag: 'test', url: './' }), { TTL: 600 });
+      return json({ ok: true, tz: s.tz, remind_min: s.remind_min, plan_min: s.plan_min, votd_on: s.votd_on, nudges_on: s.nudges_on, friends_on: s.friends_on, last_read: s.last_read, watch: s.watch });
+    } catch (e) {
+      const x = e as { statusCode?: number; body?: string; message?: string };
+      return json({ ok: false, step: 'send', status: x.statusCode, message: x.message, body: x.body });
+    }
+  }
   if (req.headers.get('authorization') !== `Bearer ${Deno.env.get('CRON_SECRET')}`) return new Response('no', { status: 401 });
   const { data: subs, error } = await db.from('push_subs').select('*').gt('updated_at', new Date(Date.now() - 60 * 864e5).toISOString());
   if (error) return new Response(error.message, { status: 500 });

@@ -124,3 +124,20 @@ export function startPush(getVotds) {
   addEventListener('streak-changed', () => syncPush());
   document.addEventListener('visibilitychange', () => { if (!document.hidden) syncPush(); });
 }
+
+// Settings "Send a test notification": asks the server to push to this phone right now and returns a short message.
+export async function testPush() {
+  const p = pushPrefs();
+  if (!p.on || !p.id) return 'Turn notifications on first.';
+  await syncPush();
+  try {
+    const url = TOGETHER.url.replace(/\/+$/, '') + '/functions/v1/send-push';
+    const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: TOGETHER.anonKey }, body: JSON.stringify({ test: { id: p.id, secret: p.secret } }) });
+    if (r.status === 401 || r.status === 403) return 'The server refused the test (Verify JWT is still on for send-push). Turn it off in the function’s settings.';
+    if (r.status === 404) return 'The send-push function wasn’t found. Check it is deployed with that exact name.';
+    const j = await r.json().catch(() => null);
+    if (!j) return `Unexpected server answer (${r.status}).`;
+    if (j.ok) return 'Sent. It should arrive in a few seconds. If it doesn’t, check iPhone Settings › Notifications › Bible and Focus mode.';
+    return `Failed at ${j.step || 'send'}${j.status ? ' (' + j.status + ')' : ''}: ${j.message || ''} ${j.body || ''}`.trim();
+  } catch (e) { return 'Couldn’t reach the server: ' + (e.message || e); }
+}

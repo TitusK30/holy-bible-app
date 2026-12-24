@@ -13,7 +13,7 @@ import {
 } from './plans.js';
 import { VERSION } from './version.js';
 import { planStreakChip } from './streak.js';
-import { pushPrefs, pushSupport, pushDenied, enablePush, disablePush } from './notify.js';
+import { pushPrefs, pushSupport, pushDenied, enablePush, disablePush, testPush } from './notify.js';
 import { recapCard } from './recap.js';
 import { GROUPS, appShell, checkAll, mb, sync, onSync, startSync } from './offline.js';
 
@@ -967,7 +967,10 @@ function notifySettings(body) {
     sub.classList.remove('off'); timeRow.classList.remove('off'); ptimeRow.classList.remove('off');
     sub.querySelectorAll('.toggle').forEach((t) => { t.classList.add('on'); t.setAttribute('aria-checked', true); });
     return '';
-  }), sub, msg);
+  }), sub);
+  const tr = row('Send a test notification', 'Pushes to this phone right now', null); tr.classList.add('tap');
+  tr.onclick = async () => { fail('Sending…'); fail(await testPush()); };
+  c.append(tr, msg);
   return g;
 }
 
