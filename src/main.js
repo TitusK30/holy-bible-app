@@ -22,7 +22,7 @@ import { SECTIONS, sectionOf, verseOfTheDay } from './meta.js';
 import { autoSync, dataFetch } from './offline.js';
 import { linkRefs } from './reflink.js';
 import { lsMap, lsBook, lsForChapter, loadMessage, parseRef, parseMsg, refSpec, renderBlocks, spans, lsSec, secsOf, lsShort, forgetLs } from './ls.js';
-import { partLabel, getPlan, listenStops } from './plans.js';
+import { partLabel, getPlan, listenStops, appDayOf, addDays, dateOf } from './plans.js';
 import { streakChips } from './streak.js';
 import { startTogether } from './together.js';
 import { startPush } from './notify.js';
@@ -2554,7 +2554,19 @@ function parseHash() {
   });
   addEventListener('hashchange', () => { const p = parseHash(); if (p && (p.book !== pos.book || p.ch !== pos.ch)) show(p.book, p.ch, p.v); });
   startTogether();
-  startPush();
+  startPush(async () => { // the next two weeks of verses of the day, so the server can send today's at 3 AM
+    const out = {}, today = appDayOf();
+    for (let i = 0; i < 14; i++) {
+      const day = addDays(today, i), d = verseOfTheDay(new Date(dateOf(day).getTime() + 12 * 3600e3));
+      const t = await loadText(settings.source, d.book).catch(() => null);
+      const raw = t?.chapters?.[d.ch - 1]?.[d.v - 1];
+      if (!raw) continue;
+      let txt = plainText(raw).replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
+      if (txt.length > 220) txt = txt.slice(0, 217).replace(/\s+\S*$/, '') + '…';
+      out[day] = { r: refLabel(d.book, d.ch, d.v), t: txt };
+    }
+    return out;
+  });
 })();
 
 // Tap the bar at the top (outside its buttons) to glide back to the top, like tapping the status bar.

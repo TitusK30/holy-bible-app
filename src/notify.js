@@ -4,6 +4,10 @@
 // it read and its streak, so a reminder is skipped once you have read. Day = the app's 3 AM day (src/plans.js).
 import { TOGETHER } from './together-config.js';
 import { computeStreak } from './streak.js';
+import { todaysUnits, planStatus, plansList, runs, runLabel, unitDone, appDayOf } from './plans.js';
+import { me, groupsList, friendsList, circlesList, onTogether } from './together.js';
+
+let votdProvider = async () => ({});
 
 // Public half of the VAPID key pair. The private half lives only in the Supabase function's secrets.
 export const VAPID_PUBLIC_KEY = 'BPrdhP5bLeZUznsCcROFZT4CreYxR1jK8dd2H2L8LDdvj6a0GmOoHpYkVCPFroHdzuRgC0qOWV3wXFHT8Bgw-n4';
@@ -12,10 +16,10 @@ const rnd = (n) => Array.from(crypto.getRandomValues(new Uint8Array(n)), (b) => 
 const b64 = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const unb64 = (s) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
 
-// { on, remind: minutes after midnight | null, risk: bool, id, secret }
+// { on (master), remind: minutes after midnight | null, risk, votd, friends, id, secret }
 export function pushPrefs() {
   let p; try { p = JSON.parse(localStorage.getItem(KEY)); } catch {}
-  return { remind: null, risk: false, ...(p || {}) };
+  return { remind: null, risk: false, votd: false, friends: false, nudges: false, last: false, plan: null, ...(p || {}) };
 }
 const savePrefs = (p) => localStorage.setItem(KEY, JSON.stringify(p));
 
@@ -35,6 +39,42 @@ async function rpc(fn, args) {
   if (!r.ok) { let m = `Server error ${r.status}`; try { m = (await r.json()).message || m; } catch {} throw new Error(m); }
 }
 
+
+// { day: "John 3–4 · Gen 1" } for today (unread only, catch-up included) and the next 3 days
+async function planTexts() {
+  const out = {}, today = appDayOf();
+  const label = (us) => runs(us).map(runLabel).join(' · ');
+  const t = await todaysUnits().catch(() => []);
+  const left = t.filter((x) => !x.done).map((x) => x.u);
+  if (left.length) out[today] = label(left);
+  for (const p of plansList()) {
+    const st = await planStatus(p).catch(() => null);
+    for (const x of st?.schedule || []) {
+      if (x.date <= today || x.date > addDaysStr(today, 3) || !x.units.length) continue;
+      const l = label(x.units.filter((u) => !unitDone(p, u)));
+      if (l) out[x.date] = out[x.date] ? out[x.date] + ' · ' + l : l;
+    }
+  }
+  return out;
+}
+const addDaysStr = (s, n) => { const [y, m, d] = s.split('-').map(Number); const t = new Date(y, m - 1, d + n); return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`; };
+
+async function payload(p, j) {
+  const st = await computeStreak().catch(() => null);
+  const days = st?.doneDays || [];
+  const codes = (l) => l.map((x) => x.code);
+  return {
+    p_id: p.id, p_secret: p.secret, p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth,
+    p_tz: Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/Chicago',
+    p_remind_min: p.remind, p_risk_on: !!p.risk,
+    p_last_read: days.length ? days[days.length - 1] : null, p_streak: st?.count || 0,
+    p_votd_on: !!p.votd, p_friends_on: !!p.friends, p_member_id: me()?.id || null,
+    p_watch: p.friends || p.nudges || p.last ? { g: codes(groupsList()), f: codes(friendsList()), c: codes(circlesList()) } : {},
+    p_votd: p.votd ? await votdProvider().catch(() => ({})) : {},
+    p_plan_min: p.plan ?? null, p_plan_text: p.plan != null ? await planTexts() : {}, p_nudges_on: !!p.nudges, p_last_on: !!p.last,
+  };
+}
+
 // Tell the server my subscription, times, and latest reading. Quietly does nothing when notifications are off.
 export async function syncPush() {
   const p = pushPrefs();
@@ -44,14 +84,7 @@ export async function syncPush() {
     const sub = await reg.pushManager.getSubscription();
     if (!sub) return;
     const j = sub.toJSON();
-    const st = await computeStreak().catch(() => null);
-    const days = st?.doneDays || [];
-    await rpc('push_save', {
-      p_id: p.id, p_secret: p.secret, p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth,
-      p_tz: Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/Chicago',
-      p_remind_min: p.remind, p_risk_on: !!p.risk,
-      p_last_read: days.length ? days[days.length - 1] : null, p_streak: st?.count || 0,
-    });
+    await rpc('push_save', await payload(p, j));
   } catch {}
 }
 
@@ -67,14 +100,7 @@ export async function enablePush(patch) {
     let sub = await reg.pushManager.getSubscription();
     if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: unb64(VAPID_PUBLIC_KEY) });
     const j = sub.toJSON();
-    const st = await computeStreak().catch(() => null);
-    const days = st?.doneDays || [];
-    await rpc('push_save', {
-      p_id: p.id, p_secret: p.secret, p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth,
-      p_tz: Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/Chicago',
-      p_remind_min: p.remind, p_risk_on: !!p.risk,
-      p_last_read: days.length ? days[days.length - 1] : null, p_streak: st?.count || 0,
-    });
+    await rpc('push_save', await payload(p, j));
   } catch (e) { return 'Couldn’t turn on notifications: ' + (e.message || 'try again online.'); }
   savePrefs(p);
   return '';
@@ -85,11 +111,16 @@ export async function disablePush() {
   const p = pushPrefs();
   try { const reg = await navigator.serviceWorker.ready; (await reg.pushManager.getSubscription())?.unsubscribe(); } catch {}
   if (p.id) rpc('push_remove', { p_id: p.id, p_secret: p.secret }).catch(() => {});
-  savePrefs({ remind: null, risk: false });
+  savePrefs({ remind: null, risk: false, votd: false, friends: false, nudges: false, last: false, plan: null });
 }
 
-export function startPush() {
+let timer;
+const later = () => { clearTimeout(timer); timer = setTimeout(syncPush, 2500); };
+// getVotds(): async () => { 'YYYY-MM-DD': { r: 'John 3:16', t: 'verse text' } } for the next days
+export function startPush(getVotds) {
+  if (getVotds) votdProvider = getVotds;
   syncPush();
+  onTogether(later);
   addEventListener('streak-changed', () => syncPush());
   document.addEventListener('visibilitychange', () => { if (!document.hidden) syncPush(); });
 }

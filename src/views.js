@@ -906,7 +906,7 @@ export const FONTS = [
 export const SPACING = [['1.45', 'Snug'], ['1.62', 'Cozy'], ['1.8', 'Airy'], ['2', 'Open']];
 export const MARGINS = [['narrow', 'Narrow'], ['medium', 'Medium'], ['wide', 'Wide']];
 
-// Notifications: daily reading reminder at a chosen time, and an evening streak alert.
+// Notifications: a master switch, then each kind on its own toggle.
 function notifySettings(body) {
   const g = h('div', 'set-group'); g.append(h('div', 'set-gt', 'Notifications'));
   const c = h('div', 'set-card'); g.append(c);
@@ -920,8 +920,9 @@ function notifySettings(body) {
   const fail = (m) => { msg.textContent = m; msg.hidden = !m; };
   fail(pushDenied() ? 'Notifications are blocked. Allow them in iPhone Settings › Notifications › Bible.' : '');
   const min2t = (m) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
-  const toggle = (label, sub, on, onTap) => {
-    const r = row(label, sub, null); r.classList.add('tap');
+  const sub = h('div', 'set-subs'); // everything under the master switch
+  const toggle = (label, sup2, on, onTap) => {
+    const r = row(label, sup2, null); r.classList.add('tap');
     const b = h('button', 'toggle' + (on ? ' on' : '')); b.setAttribute('role', 'switch'); b.setAttribute('aria-label', label); b.setAttribute('aria-checked', on);
     r.onclick = async () => { b.disabled = true; const v = !b.classList.contains('on'); const m = await onTap(v); b.disabled = false; if (m) { fail(m); return; } fail(''); b.classList.toggle('on', v); b.setAttribute('aria-checked', v); };
     r.append(b); return r;
@@ -935,18 +936,38 @@ function notifySettings(body) {
     time.value = min2t(m);
     fail(await enablePush({ remind: m }));
   };
-  c.append(
-    toggle('Daily reading reminder', 'A nudge at your time, only if you haven’t read yet', P.remind != null, async (v) => {
-      if (!v) { const left = pushPrefs(); if (!left.risk) { await disablePush(); } else { await enablePush({ remind: null }); } timeRow.classList.add('off'); return ''; }
-      const m = await enablePush({ remind: Math.max(180, (() => { const [a, b] = (time.value || '08:00').split(':').map(Number); return a * 60 + b; })()) });
-      if (!m) timeRow.classList.remove('off'); return m;
+  const ptime = h('input', ''); ptime.type = 'time'; ptime.value = min2t(P.plan ?? 540); ptime.className = 'set-time';
+  const ptimeRow = row('Plan reminder time', 'Your phone’s local time', ptime);
+  ptimeRow.classList.toggle('off', P.plan == null);
+  const planMin = () => { const [a, b] = (ptime.value || '09:00').split(':').map(Number); return Math.max(180, a * 60 + b); };
+  ptime.onchange = async () => { ptime.value = min2t(planMin()); fail(await enablePush({ plan: planMin() })); };
+  const chosenMin = () => { const [a, b] = (time.value || '08:00').split(':').map(Number); return Math.max(180, a * 60 + b); };
+  const flag = (k) => async (v) => enablePush({ [k]: v });
+  sub.append(
+    toggle('Daily reading reminder', 'At your time, only if you haven’t read yet', P.remind != null, async (v) => {
+      const m = await enablePush({ remind: v ? chosenMin() : null });
+      if (!m) timeRow.classList.toggle('off', !v); return m;
     }),
     timeRow,
-    toggle('Streak alert', 'An evening heads-up (8:30 PM) if your streak is at risk', !!P.risk, async (v) => {
-      if (!v) { if (pushPrefs().remind == null) await disablePush(); else await enablePush({ risk: false }); return ''; }
-      return enablePush({ risk: true });
+    toggle('Streak alert', 'An 8:30 PM heads-up if your streak is at risk', !!P.risk, flag('risk')),
+    toggle('Reading plan reminder', 'Today’s chapter from your plans, only if still unread', P.plan != null, async (v) => {
+      const m = await enablePush({ plan: v ? planMin() : null });
+      if (!m) ptimeRow.classList.toggle('off', !v); return m;
     }),
-    msg);
+    ptimeRow,
+    toggle('Verse of the day', 'The verse, with “tap to open”, at 3 AM', !!P.votd, flag('votd')),
+    toggle('Nudges', 'When a friend or group member nudges you', !!P.nudges, flag('nudges')),
+    toggle('Last one to read', 'When everyone in your group has read but you', !!P.last, flag('last')),
+    toggle('When others read', 'Friends and group members who read today', !!P.friends, flag('friends')));
+  sub.classList.toggle('off', !P.on);
+  c.append(toggle('Notifications', 'Turn all on or off', !!P.on, async (v) => {
+    if (!v) { await disablePush(); sub.classList.add('off'); sub.querySelectorAll('.toggle').forEach((t) => { t.classList.remove('on'); t.setAttribute('aria-checked', false); }); timeRow.classList.add('off'); ptimeRow.classList.add('off'); return ''; }
+    const m = await enablePush({ remind: chosenMin(), risk: true, votd: true, friends: true, nudges: true, last: true, plan: planMin() });
+    if (m) return m;
+    sub.classList.remove('off'); timeRow.classList.remove('off'); ptimeRow.classList.remove('off');
+    sub.querySelectorAll('.toggle').forEach((t) => { t.classList.add('on'); t.setAttribute('aria-checked', true); });
+    return '';
+  }), sub, msg);
   return g;
 }
 

@@ -30,15 +30,96 @@ Deno.serve(async (req) => {
   for (const s of subs || []) {
     const now = local(s.tz || 'America/Chicago');
     const read = s.last_read === now.day;
-    const jobs: Array<[string, string, string, string]> = []; // [kind, column, title, body]
+    // [kind, column to stamp (or ''), title, body, extra keys to remember as seen]
+    const jobs: Array<[string, string, string, string, string[]]> = [];
     if (s.remind_min != null && !read && s.sent_remind !== now.day && now.min >= s.remind_min && now.min < s.remind_min + WINDOW)
-      jobs.push(['remind', 'sent_remind', 'Time to read', s.streak > 0 ? `Keep your ${s.streak}-day streak going. Open the Word today.` : 'Take a few quiet minutes in the Word today.']);
+      jobs.push(['remind', 'sent_remind', 'Time to read', s.streak > 0 ? `Keep your ${s.streak}-day streak going. Open the Word today.` : 'Take a few quiet minutes in the Word today.', []]);
     if (s.risk_on && !read && s.streak > 0 && s.last_read && s.last_read >= addDays(now.day, -2) && s.sent_risk !== now.day && now.min >= s.risk_min && now.min < s.risk_min + WINDOW)
-      jobs.push(['risk', 'sent_risk', 'Your streak is at risk', `You haven’t read today yet. Keep your ${s.streak}-day streak alive.`]);
-    for (const [kind, col, title, body] of jobs) {
+      jobs.push(['risk', 'sent_risk', 'Your streak is at risk', `You haven’t read today yet. Keep your ${s.streak}-day streak alive.`, []]);
+    const planToday = s.plan_text?.[now.day];
+    if (s.plan_min != null && planToday && s.sent_plan !== now.day && now.min >= s.plan_min && now.min < s.plan_min + WINDOW)
+      jobs.push(['plan', 'sent_plan', 'Today’s reading', `${planToday}. Tap to open.`, []]);
+    const vd = s.votd?.[now.day];
+    if (s.votd_on && s.sent_votd !== now.day && now.min >= 180 && now.min < 180 + WINDOW)
+      jobs.push(['votd', 'sent_votd', vd ? `Verse of the day · ${vd.r}` : 'Verse of the day', vd ? `${vd.t} Tap to open.` : 'Tap to open today’s verse.', []]);
+
+    // Others: reads and nudges since the last run (remembered per app day in seen_keys)
+    let seen: string[] = s.seen_day === now.day ? s.seen_keys || [] : [];
+    const w = s.watch || {};
+    if (s.member_id && now.min >= 180) {
+      if (s.nudges_on) {
+        const fresh: Array<[string, string]> = []; // [key, name]
+        const nd = async (table: string, memTable: string, codes: string[]) => {
+          if (!codes?.length) return;
+          const { data } = await db.from(table).select('code, from_member').in('code', codes).eq('to_member', s.member_id).eq('day', now.day);
+          for (const n of data || []) {
+            const key = `n:${n.code}:${n.from_member}`;
+            if (seen.includes(key)) continue;
+            const { data: m } = await db.from(memTable).select('name').eq('code', n.code).eq('id', n.from_member).maybeSingle();
+            fresh.push([key, m?.name || 'Someone']);
+          }
+        };
+        await nd('together_nudges', 'together_members', w.g);
+        await nd('together_friend_nudges', 'together_friend_members', w.f);
+        for (const [key, name] of fresh) jobs.push(['nudge', '', `${name} nudged you`, 'Tap to open and read together.', [key]]);
+      }
+      if (s.last_on && !read) {
+        // everyone else in a group or circle has read today, and I haven't
+        const lastIn: string[] = [];
+        if (w.c?.length) {
+          const { data } = await db.from('together_circle_members').select('code, id, name, days').in('code', w.c);
+          const by: Record<string, typeof data> = {};
+          for (const m of data || []) (by[m.code] ||= []).push(m);
+          for (const [code, ms] of Object.entries(by)) {
+            const others = (ms || []).filter((m) => m.id !== s.member_id);
+            if (others.length && others.every((m) => Array.isArray(m.days) && m.days.includes(now.day))) lastIn.push(`l:${code}`);
+          }
+        }
+        if (w.g?.length) {
+          const { data: ms } = await db.from('together_members').select('code, id').in('code', w.g);
+          const { data: mk } = await db.from('together_marks').select('code, member').in('code', w.g).eq('day', now.day);
+          const done = new Set((mk || []).map((x) => `${x.code}|${x.member}`));
+          const by: Record<string, string[]> = {};
+          for (const m of ms || []) (by[m.code] ||= []).push(m.id);
+          for (const [code, ids] of Object.entries(by)) {
+            const others = ids.filter((id) => id !== s.member_id);
+            if (others.length && others.every((id) => done.has(`${code}|${id}`))) lastIn.push(`l:${code}`);
+          }
+        }
+        const fresh = lastIn.filter((k) => !seen.includes(k));
+        if (fresh.length) jobs.push(['last', '', 'You’re the last one', 'Everyone in your group has read today. Tap to open and join them.', fresh]);
+      }
+      if (s.friends_on) {
+        const names = new Map<string, string>(); // key -> name
+        const add = (code: string, id: string, name: string) => { const k = `r:${code}:${id}`; if (id !== s.member_id && !seen.includes(k)) names.set(k, name); };
+        for (const [table, codes] of [['together_friend_members', w.f], ['together_circle_members', w.c]] as Array<[string, string[]]>) {
+          if (!codes?.length) continue;
+          const { data } = await db.from(table).select('code, id, name, days').in('code', codes);
+          for (const m of data || []) if (Array.isArray(m.days) && m.days.includes(now.day)) add(m.code, m.id, m.name);
+        }
+        if (w.g?.length) {
+          const { data } = await db.from('together_marks').select('code, member').in('code', w.g).eq('day', now.day);
+          const ids = [...new Set((data || []).map((x) => `${x.code}|${x.member}`))];
+          for (const k of ids) {
+            const [code, id] = k.split('|');
+            const { data: m } = await db.from('together_members').select('name').eq('code', code).eq('id', id).maybeSingle();
+            add(code, id, m?.name || 'Someone');
+          }
+        }
+        if (names.size) {
+          const list = [...new Set(names.values())];
+          const who = list.length === 1 ? list[0] : list.length === 2 ? `${list[0]} and ${list[1]}` : `${list[0]}, ${list[1]} and ${list.length - 2} more`;
+          jobs.push(['others', '', `${who} read today`, 'Tap to open the app.', [...names.keys()]]);
+        }
+      }
+    }
+    for (const [kind, col, title, body, keys] of jobs) {
       try {
-        await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify({ title, body, tag: kind, url: './' }), { TTL: 3 * 3600 });
-        await db.from('push_subs').update({ [col]: now.day }).eq('id', s.id);
+        await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify({ title, body, tag: kind === 'nudge' || kind === 'others' ? kind + title : kind, url: './' }), { TTL: 3 * 3600 });
+        const upd: Record<string, unknown> = {};
+        if (col) upd[col] = now.day;
+        if (keys.length) { seen = [...seen, ...keys]; upd.seen_day = now.day; upd.seen_keys = seen; }
+        if (Object.keys(upd).length) await db.from('push_subs').update(upd).eq('id', s.id);
         sent++;
       } catch (e) {
         const code = (e as { statusCode?: number }).statusCode;
