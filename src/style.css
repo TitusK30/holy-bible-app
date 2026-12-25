@@ -1706,3 +1706,10 @@ body:has(#player.ls) #pl-scrim { z-index: 44; }
 .sch-n { font: 15px var(--ui); color: var(--ink); }
 .sch-none { font: 13px var(--ui); color: var(--ink-3); padding: 6px 2px; }
 .set-subs.off { opacity: .45; }
+
+/* Trial: whole-page scroll on the Bible tab (src/doc-scroll.js) so iOS status-bar tap-to-top works. */
+html.doc-scroll { height: auto; overflow-y: auto; overscroll-behavior-y: auto; }
+html.doc-scroll body { height: auto; overflow: visible; }
+html.doc-scroll #books-panel { position: relative; inset: auto; transform: none; min-height: 100vh; min-height: 100dvh; display: block; }
+html.doc-scroll #books-panel .panel-head { position: sticky; top: 0; z-index: 5; background: var(--bg); }
+html.doc-scroll #book-list { overflow: visible; }
