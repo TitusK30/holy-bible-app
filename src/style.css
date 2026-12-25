@@ -1706,3 +1706,42 @@ body:has(#player.ls) #pl-scrim { z-index: 44; }
 .sch-n { font: 15px var(--ui); color: var(--ink); }
 .sch-none { font: 13px var(--ui); color: var(--ink-3); padding: 6px 2px; }
 .set-subs.off { opacity: .45; }
+
+/* ---- Study themes (Topics tab; only on a phone where they were unlocked) ---- */
+.th-label { padding: 18px 22px 6px; font: 600 11.5px var(--ui); letter-spacing: 0.09em; text-transform: uppercase; color: var(--ink-3); }
+.th { padding: 4px 18px calc(env(safe-area-inset-bottom) + 40px); }
+.th-num { font: 600 11.5px var(--ui); letter-spacing: 0.09em; text-transform: uppercase; color: var(--accent); padding-top: 4px; }
+.th-title { font: 600 calc(26px * var(--ts, 1))/1.2 var(--serif); color: var(--ink); margin: 4px 0 6px; }
+.th-h { font: 600 calc(19px * var(--ts, 1))/1.25 var(--serif); color: var(--ink); margin: 28px 0 8px; padding-top: 14px; border-top: 0.5px solid var(--line); }
+.th-s { font: 600 12px var(--ui); letter-spacing: 0.07em; text-transform: uppercase; color: var(--accent); margin: 18px 0 6px; }
+.th-v { background: var(--card); border: 0.5px solid var(--line); border-radius: 14px; padding: 10px 14px 12px; margin: 8px 0; }
+.th-ref { font: 600 calc(15px * var(--ts, 1))/1.35 var(--ui); color: var(--ink); }
+.th-note { font: calc(16.5px * var(--ts, 1))/1.45 var(--serif); color: var(--ink-2); margin-top: 3px; }
+.th-n { font: calc(16.5px * var(--ts, 1))/1.45 var(--serif); color: var(--ink-2); margin: 8px 2px; }
+.th-q { margin: 12px 0; padding: 12px 16px; border-left: 3px solid var(--accent); background: var(--accent-soft); border-radius: 0 12px 12px 0; font: italic calc(17px * var(--ts, 1))/1.45 var(--serif); color: var(--ink); }
+.th a[data-r] { color: var(--accent); text-decoration: none; border-bottom: 1px solid var(--accent-soft); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.th-ref a[data-r] { font-weight: 600; }
+.th-dia { margin: 14px 0; padding: 12px 8px; background: var(--card); border: 0.5px solid var(--line); border-radius: 14px; }
+.th-dia svg { display: block; width: 100%; height: auto; }
+.th-dia text { stroke: none; }
+.th-dia .ln { stroke: var(--ink-3); stroke-width: 1.6; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.th-dia .dash { stroke-dasharray: 4 4; }
+.th-dia .ac { fill: var(--accent); }
+.th-dia .bx { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1; }
+.th-dia .tx { font: 600 11px var(--ui); fill: var(--ink); }
+.th-dia .tx2 { font: 10px var(--ui); fill: var(--ink-3); }
+.th-tab { width: 100%; border-collapse: collapse; margin: 12px 0; font: calc(15px * var(--ts, 1)) var(--ui); color: var(--ink-2); }
+.th-tab th, .th-tab td { text-align: left; padding: 7px 10px; border-bottom: 0.5px solid var(--line); }
+.th-tab th { font-size: 11.5px; letter-spacing: 0.07em; text-transform: uppercase; color: var(--ink-3); }
+.th-nav { display: flex; gap: 10px; margin-top: 34px; }
+.th-nav button, .th-nav span { flex: 1; }
+.th-nav button { text-align: left; padding: 12px 14px; border: 0.5px solid var(--line); border-radius: 14px; background: var(--card); font: 600 calc(14.5px * var(--ts, 1))/1.3 var(--serif); color: var(--ink); }
+.th-nav button.nx { text-align: right; }
+.th-nav small { display: block; font: 600 10.5px var(--ui); letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); margin-bottom: 3px; }
+.th-modal { position: fixed; inset: 0; z-index: 90; display: flex; align-items: center; justify-content: center; padding: 24px; background: rgba(0, 0, 0, 0.35); }
+.th-card { width: min(100%, 340px); background: var(--card); border-radius: 18px; padding: 20px 20px 16px; box-shadow: 0 16px 50px rgba(0, 0, 0, 0.3); }
+.th-mt { font: 600 20px var(--serif); color: var(--ink); }
+.th-card p { font: 14.5px/1.4 var(--ui); color: var(--ink-2); margin: 8px 0 12px; }
+.th-card input { width: 100%; box-sizing: border-box; padding: 11px 12px; font: 16px var(--ui); color: var(--ink); background: var(--bg); border: 0.5px solid var(--line); border-radius: 10px; }
+.th-err { min-height: 18px; margin-top: 6px; font: 13px var(--ui); color: #b3402f; }
+.th-mrow { display: flex; justify-content: flex-end; gap: 8px; margin-top: 6px; }

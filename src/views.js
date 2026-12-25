@@ -12,6 +12,7 @@ import {
   inRanges, noneRanges,
 } from './plans.js';
 import { VERSION } from './version.js';
+import { openThemeSheet } from './themes.js';
 import { planStreakChip } from './streak.js';
 import { pushPrefs, pushSupport, pushDenied, enablePush, disablePush, testPush } from './notify.js';
 import { recapCard } from './recap.js';
@@ -1113,7 +1114,15 @@ export async function renderSettings(body) {
   };
   frag.append(group('Your data', data));
 
-  frag.append(h('div', 'set-version', `<span>Version</span><b>${esc(VERSION)}</b>`));
+  const verEl = h('div', 'set-version', `<span>Version</span><b>${esc(VERSION)}</b>`);
+  { // hold the version line to open the private study-themes sheet
+    let t = 0;
+    const stop = () => clearTimeout(t);
+    verEl.addEventListener('pointerdown', () => { stop(); t = setTimeout(() => openThemeSheet(ctx.toast), 800); });
+    ['pointerup', 'pointerleave', 'pointercancel'].forEach((ev) => verEl.addEventListener(ev, stop));
+    verEl.addEventListener('contextmenu', (e) => e.preventDefault());
+  }
+  frag.append(verEl);
 
   body.replaceChildren(frag);
   body.scrollTop = keep;

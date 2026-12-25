@@ -22,6 +22,7 @@ import {
 import { SECTIONS, sectionOf, verseOfTheDay } from './meta.js';
 import { autoSync, dataFetch } from './offline.js';
 import { linkRefs } from './reflink.js';
+import { getThemes } from './themes.js';
 import { lsMap, lsBook, lsForChapter, loadMessage, parseRef, parseMsg, refSpec, renderBlocks, spans, lsSec, secsOf, lsShort, forgetLs } from './ls.js';
 import { partLabel, getPlan, listenStops, appDayOf, addDays, dateOf } from './plans.js';
 import { streakChips } from './streak.js';
@@ -3728,11 +3729,62 @@ async function topicText(t) {
 }
 const SHARE_SVG = '<svg viewBox="0 0 24 24"><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5M5 13v7h14v-7"/></svg>';
 const COPY_SVG = '<svg viewBox="0 0 24 24"><path d="M9 9h10v11H9zM15 9V5H5v11h4"/></svg>';
+// ---- Study themes: private, ordered outlines (only on a phone where they were unlocked in Settings) ----
+let themeOpen = null;
+window.addEventListener('themes-changed', () => { themeOpen = null; if (currentPage() === 'topics') renderTopics(); });
+// text with every Bible reference made tappable; a ref followed by ":" still links (zero-width space)
+function themeHtml(text, book) {
+  const html = esc(String(text).replace(/(\d[a-c]?):(?=\s|$)/g, '$1\u200b:'));
+  const first = /data-r="([^".]+)/.exec(linkRefs(html, book || 'Gen'));
+  return linkRefs(html, first ? first[1] : (book || 'Gen')).replace(/<a class="xref" data-r="undefined[^>]*>(.*?)<\/a>/g, '$1');
+}
+function renderThemeRows(list) {
+  const th = getThemes();
+  if (!th) return;
+  list.append(h('div', 'th-label', 'Study themes'));
+  th.forEach((t, i) => {
+    const n = t.s.reduce((a, x) => a + x.b.filter((y) => y.k === 'v').length, 0);
+    const b = h('button', 'topic-row th-row', `<span class="tt">${i + 1}. ${esc(t.title)}</span><span class="tc">${t.s.length} section${t.s.length > 1 ? 's' : ''} · ${n} verses</span>`);
+    b.onclick = () => { themeOpen = i; renderTopics(); list.scrollTop = 0; };
+    list.append(b);
+  });
+  list.append(h('div', 'th-label', 'My topics'));
+}
+function renderThemeDetail(list, i) {
+  const all = getThemes(), t = all[i];
+  const go = (k) => { themeOpen = k; renderTopics(); list.scrollTop = 0; };
+  const back = h('button', 'ls-back', '<svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>All topics');
+  back.onclick = () => { themeOpen = null; renderTopics(); };
+  const wrap = h('div', 'th');
+  wrap.append(h('div', 'th-num', `Theme ${i + 1} of ${all.length}`), h('h2', 'th-title', esc(t.title)));
+  for (const s of t.s) {
+    if (s.h) wrap.append(h('h3', 'th-h', esc(s.h)));
+    for (const b of s.b) {
+      if (b.k === 'v') {
+        const rh = themeHtml(b.r), bk = /data-r="([^".]+)/.exec(rh)?.[1];
+        wrap.append(h('div', 'th-v', `<div class="th-ref">${rh}</div><div class="th-note">${themeHtml(b.t, bk)}</div>`));
+      } else if (b.k === 'n') wrap.append(h('div', 'th-n', themeHtml(b.t)));
+      else if (b.k === 'q') wrap.append(h('div', 'th-q', themeHtml(b.t)));
+      else if (b.k === 's') wrap.append(h('div', 'th-s', esc(b.t)));
+      else if (b.k === 'd') wrap.append(h('div', 'th-dia', b.svg));
+      else if (b.k === 't') wrap.append(h('table', 'th-tab', b.rows.map((r, x) => `<tr>${r.map((c) => `<${x ? 'td' : 'th'}>${esc(c)}</${x ? 'td' : 'th'}>`).join('')}</tr>`).join('')));
+    }
+  }
+  const nav = h('div', 'th-nav');
+  if (i > 0) { const p = h('button', '', `<small>Previous</small>${i}. ${esc(all[i - 1].title)}`); p.onclick = () => go(i - 1); nav.append(p); } else nav.append(h('span'));
+  if (i < all.length - 1) { const n = h('button', 'nx', `<small>Next</small>${i + 2}. ${esc(all[i + 1].title)}`); n.onclick = () => go(i + 1); nav.append(n); }
+  wrap.append(nav);
+  wrap.addEventListener('click', (e) => { if (e.target.closest('a[data-r]')) fnLinkClick(e); });
+  list.append(back, wrap);
+}
 async function renderTopics() {
   const list = $('#book-list');
   list.replaceChildren();
+  if (themeOpen != null && getThemes()?.[themeOpen]) { renderThemeDetail(list, themeOpen); return; }
+  themeOpen = null;
   if (topicOpen && getTopic(topicOpen)) { await renderTopicDetail(list, getTopic(topicOpen)); return; }
   topicOpen = null;
+  renderThemeRows(list);
   const form = h('div', 'tp-new top', '<input type="text" placeholder="Start a new topic…" maxlength="80" autocomplete="off" /><button class="pill solid">Add</button>');
   const inp = $('input', form);
   const make = () => { const v = inp.value.trim(); if (!v) { inp.focus(); return; } topicOpen = createTopic(v).id; renderTopics(); };
