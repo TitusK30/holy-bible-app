@@ -30,7 +30,6 @@ import { swipeToDelete } from './swipe.js';
 import { renderSongs, resetSongs, findSong, queueSong } from './songs.js';
 import './songs.css';
 import './chat.css';
-import { initDocScroll } from './doc-scroll.js';
 import { initChat, renderChat, chatEnabled, reloadChatCfg } from './chat.js';
 import { initTogether, renderTogether, resetTogetherView, createWithPlan, openJoin, togetherEditing, stopTogether } from './together-view.js';
 
@@ -1620,7 +1619,6 @@ async function openNotes(book, ch, v, compose = false) {
 const booksPanel = $('#books-panel');
 let testament = 'NT';
 let panelTab = 'books';
-const docScroll = initDocScroll(booksPanel, $('#book-list'), () => panelTab === 'books');
 function renderPanel() {
   $('#books-title').textContent = PAGES.find((p) => p.tab === panelTab)?.title || 'Bible';
   $('#books-top').hidden = !(panelTab === 'books' || panelTab === 'study');
@@ -1639,8 +1637,6 @@ function renderPanel() {
   else renderAllNotes();
   if (panelTab !== 'together') stopTogether();
   $('#book-list').scrollTop = 0;
-  if (docScroll.isOn()) window.scrollTo(0, 0);
-  docScroll.sync();
 }
 function renderBooks() {
   const list = $('#book-list');
@@ -2111,7 +2107,7 @@ function openSearch(q, mode) {
   if (q != null) { sInput.value = q; runSearch(); } else setTimeout(() => sInput.focus(), 300);
 }
 $('#btn-search').onclick = () => openSearch();
-$('#books-top').onclick = () => (docScroll.isOn() ? docScroll.toTop() : $('#book-list').scrollTo({ top: 0, behavior: 'smooth' }));
+$('#books-top').onclick = () => $('#book-list').scrollTo({ top: 0, behavior: 'smooth' });
 $('#btn-top').onclick = () => panes[1].scrollTo({ top: 0, behavior: 'smooth' });
 let searchToken = 0;
 function verseRef(bid, c, v) { return refLabel(bid, c, v); }
