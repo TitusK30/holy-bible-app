@@ -4,11 +4,11 @@ import { swipeToDelete } from './swipe.js';
 import { leaveGroup, joinGroup, updateGroupPlan } from './together.js';
 import { getBook, getBooks } from './data.js';
 import { SECTIONS } from './meta.js';
-import { toggleRead, toggleLsRead, setLsSections, exportAll, importAll } from './user.js';
+import { toggleRead, setVerses, toggleLsRead, setLsSections, exportAll, importAll } from './user.js';
 import { lsMap, lsShort } from './ls.js';
 import {
   plansList, getPlan, savePlan, deletePlan, PRESETS, SCOPES, newPlan, scopeLabel, planStatus, previewPlan,
-  unitDone, runs, runLabel, partLabel, ymd, addDays, fmtDay, dateOf, dayDiff, kindOf, picksMessages, amount, fmtMins,
+  unitDone, runs, runLabel, verseLabel, partLabel, ymd, addDays, fmtDay, dateOf, dayDiff, kindOf, picksMessages, amount, fmtMins,
   inRanges, noneRanges,
 } from './plans.js';
 import { VERSION } from './version.js';
@@ -53,22 +53,24 @@ export const newPlanForGroup = () => { pv = { mode: 'pick', forGroup: true }; };
 export const showPlanDetail = (id) => { pv = { mode: 'detail', id }; };
 
 function openUnit(u) {
-  if (u.t === 'c') { ctx.closeBooks(); ctx.show(u.book, u.ch); }
+  if (u.t === 'c' || u.t === 'v') { ctx.closeBooks(); ctx.show(u.book, u.ch); }
   else ctx.openMessage(u.slug, u.n, u.t === 'p' ? { part: u } : {});
 }
 function setUnit(u, on) {
   if (u.t === 'c') toggleRead(u.book, u.ch, on);
+  else if (u.t === 'v') setVerses(u.book, u.ch, u.v1, u.v2, u.of, on);
   else if (u.t === 'p') setLsSections(u.slug, u.n, u.s1, u.s2, u.of, on);
   else toggleLsRead(u.slug, u.n, on);
 }
 const lsLine = (u) => `Life-study · ${esc(lsShort(u.lsTitle) || 'Life-study')}`;
 function unitRow(p, u) {
   const done = unitDone(p, u);
-  const row = h('div', 'pu-row' + (done ? ' done' : '') + (u.t !== 'c' ? ' ls' : '') + (u.t !== 'c' && p.ls === 'paired' ? ' paired' : ''));
+  const row = h('div', 'pu-row' + (done ? ' done' : '') + (u.t !== 'c' && u.t !== 'v' ? ' ls' : '') + (u.t !== 'c' && u.t !== 'v' && p.ls === 'paired' ? ' paired' : ''));
   const chk = h('button', 'pu-chk', I.check);
   chk.setAttribute('aria-label', done ? 'Mark as not read' : 'Mark as read');
   const label = u.t === 'c'
     ? `<span class="pu-t">${esc(getBook(u.book).name)} ${u.ch}</span>`
+    : u.t === 'v' ? `<span class="pu-t">${esc(verseLabel(u))}</span>`
     : `<span class="pu-t"><small>${lsLine(u)}</small>Message ${u.n}${u.title ? ` <em>${esc(u.title)}</em>` : ''}${u.t === 'p' ? `<span class="pu-part">${esc(cap1(partLabel(u)))}${u.len ? ` · ${esc(fmtMins(u.len / 10).replace('about ', '~'))}` : ''}</span>` : ''}</span>`;
   const lbl = h('button', 'pu-lbl', `${label}${I.chev}`);
   chk.onclick = () => {
@@ -117,7 +119,7 @@ function paceText(p, pd, long) {
   } else {
     if (p.ls === 'paired' && pd.msgs && pd.avg < 0.9) t = `about ${amount(pd.msgs)} message${pd.msgs > 1.1 ? 's' : ''} a day, with their chapters`;
     else {
-      t = `${range(pd.lo, pd.hi)} chapter${pd.hi === 1 ? '' : 's'} a day`;
+      t = pd.verses ? `${range(pd.vlo, pd.vhi)} verse${pd.vhi === 1 ? '' : 's'} a day` : `${range(pd.lo, pd.hi)} chapter${pd.hi === 1 ? '' : 's'} a day`;
       if (p.ls === 'paired' && pd.msgs) t += ` + about ${amount(pd.msgs)} message${pd.msgs > 1.1 ? 's' : ''}`;
     }
   }
@@ -268,7 +270,7 @@ function todayAmount(p, pd) {
   if (!pd) return '';
   const msg = (n) => `${pd.split || Math.abs(n - Math.round(n)) > 0.12 ? 'about ' : ''}${amount(n)} message${n > 1.1 ? 's' : ''}`;
   if (p.ls === 'only') return msg(pd.split ? pd.avg : pd.msgs);
-  const ch = pd.avg ? `${Math.round(pd.avg)} chapter${Math.round(pd.avg) === 1 ? '' : 's'}` : '';
+  const ch = pd.verses ? `about ${Math.round(pd.vavg)} verse${Math.round(pd.vavg) === 1 ? '' : 's'}` : pd.avg ? `${Math.round(pd.avg)} chapter${Math.round(pd.avg) === 1 ? '' : 's'}` : '';
   if (p.ls === 'paired' && pd.msgs) return ch ? `${ch} + ${msg(pd.msgs)}` : msg(pd.msgs);
   return ch;
 }
@@ -315,13 +317,14 @@ async function renderDetail(list, p) {
   const [chD, chT] = s.chapters, [mD, mT] = s.messages;
   const doneStat = chT && mT
     ? `<b>${chD}<small>/${chT}</small></b><span>chapters · ${mD}/${mT} msgs</span>`
-    : mT ? `<b>${mD}<small>/${mT}</small></b><span>messages done</span>` : `<b>${chD.toLocaleString()}<small>/${chT.toLocaleString()}</small></b><span>chapters done</span>`;
+    : mT ? `<b>${mD}<small>/${mT}</small></b><span>messages done</span>` : s.verses ? `<b>${s.verses[0].toLocaleString()}<small>/${s.verses[1].toLocaleString()}</small></b><span>verses done</span>` : `<b>${chD.toLocaleString()}<small>/${chT.toLocaleString()}</small></b><span>chapters done</span>`;
   const pd = s.perDay;
   const perStat = p.pace === 'perWeek' && p.perWeek
     ? `<b>${p.perWeek}</b><span>${p.ls === 'only' ? 'message' : 'chapter'}${p.perWeek > 1 ? 's' : ''} a week</span>`
     : p.ls === 'only'
     ? `<b>${pd.split ? amount(pd.avg) : pd.lo === pd.hi ? pd.lo : `${pd.lo}–${pd.hi}`}</b><span>message${pd.avg > 1.1 ? 's' : ''} a day${pd.mins ? ' · ' + esc(fmtMins(pd.mins).replace('about ', '~')) : ''}</span>`
     : p.ls === 'paired' && pd.msgs && pd.avg < 0.9 ? `<b>${amount(pd.msgs)}</b><span>messages a day + chapters</span>`
+    : pd.verses ? `<b>${pd.vlo === pd.vhi ? pd.vlo : `${pd.vlo}–${pd.vhi}`}</b><span>verses a day</span>`
     : `<b>${pd.lo === pd.hi ? pd.lo : `${pd.lo}–${pd.hi}`}</b><span>chapters a day${pd.msgs ? ` + ${amount(pd.msgs)} msg` : ''}</span>`;
   frag.append(h('div', 'pl-stats', `
     <div>${doneStat}</div>
@@ -867,7 +870,7 @@ export async function todayCard(onOpen) {
   return card;
 }
 // For the reader: the next unread reading in today's plans (or a plan's first day) after this chapter or message.
-const sameUnit = (u, x) => (x.t === 'c' ? u.t === 'c' && u.book === x.book && u.ch === x.ch : u.t !== 'c' && u.slug === x.slug && u.n === x.n);
+const sameUnit = (u, x) => (x.t === 'c' ? (u.t === 'c' || u.t === 'v') && u.book === x.book && u.ch === x.ch : u.t !== 'c' && u.t !== 'v' && u.slug === x.slug && u.n === x.n);
 export async function nextInPlan(book, ch, ls) {
   const x = ls ? { t: 'm', slug: ls.slug, n: ls.n } : { t: 'c', book, ch };
   for (const p of plansList()) {
@@ -882,7 +885,7 @@ export async function nextInPlan(book, ch, ls) {
   }
   return null;
 }
-export const unitText = (u) => (u.t === 'c' ? `${getBook(u.book).name} ${u.ch}` : `Life-study of ${lsShort(u.lsTitle)} · Message ${u.n}${u.t === 'p' ? ` · ${partLabel(u)}` : ''}`);
+export const unitText = (u) => (u.t === 'c' ? `${getBook(u.book).name} ${u.ch}` : u.t === 'v' ? verseLabel(u) : `Life-study of ${lsShort(u.lsTitle)} · Message ${u.n}${u.t === 'p' ? ` · ${partLabel(u)}` : ''}`);
 export { openUnit };
 
 // ======================================================================

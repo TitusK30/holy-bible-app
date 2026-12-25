@@ -1,7 +1,7 @@
 // On-device user data: highlights, notes, reading tracker. Stored in localStorage.
-const KEYS = { hl: 'u.highlights', notes: 'u.notes', read: 'u.read', lsread: 'u.lsread', topics: 'u.topics', lshl: 'u.lshl', lswhl: 'u.lswhl', prayers: 'u.prayers', plans: 'u.plans', lsprog: 'u.lsprog', streak: 'u.streak', together: 'u.together', fnhl: 'u.fnhl', xnotes: 'u.xnotes', lsfix: 'u.lsfix', vhl: 'u.vhl', bm: 'u.bm', lsbm: 'u.lsbm', songfav: 'u.songfav', chatfb: 'u.chatfb', chats: 'u.chats' };
+const KEYS = { hl: 'u.highlights', notes: 'u.notes', read: 'u.read', lsread: 'u.lsread', topics: 'u.topics', lshl: 'u.lshl', lswhl: 'u.lswhl', prayers: 'u.prayers', plans: 'u.plans', lsprog: 'u.lsprog', vprog: 'u.vprog', streak: 'u.streak', together: 'u.together', fnhl: 'u.fnhl', xnotes: 'u.xnotes', lsfix: 'u.lsfix', vhl: 'u.vhl', bm: 'u.bm', lsbm: 'u.lsbm', songfav: 'u.songfav', chatfb: 'u.chatfb', chats: 'u.chats' };
 const load = (k) => { try { return JSON.parse(localStorage.getItem(k) || '{}'); } catch { return {}; } };
-const store = { hl: load(KEYS.hl), notes: load(KEYS.notes), read: load(KEYS.read), lsread: load(KEYS.lsread), topics: load(KEYS.topics), lshl: load(KEYS.lshl), lswhl: load(KEYS.lswhl), prayers: load(KEYS.prayers), plans: load(KEYS.plans), lsprog: load(KEYS.lsprog), streak: load(KEYS.streak), together: load(KEYS.together), fnhl: load(KEYS.fnhl), xnotes: load(KEYS.xnotes), lsfix: load(KEYS.lsfix), vhl: load(KEYS.vhl), bm: load(KEYS.bm), lsbm: load(KEYS.lsbm), songfav: load(KEYS.songfav), chatfb: load(KEYS.chatfb), chats: load(KEYS.chats) };
+const store = { hl: load(KEYS.hl), notes: load(KEYS.notes), read: load(KEYS.read), lsread: load(KEYS.lsread), topics: load(KEYS.topics), lshl: load(KEYS.lshl), lswhl: load(KEYS.lswhl), prayers: load(KEYS.prayers), plans: load(KEYS.plans), lsprog: load(KEYS.lsprog), vprog: load(KEYS.vprog), streak: load(KEYS.streak), together: load(KEYS.together), fnhl: load(KEYS.fnhl), xnotes: load(KEYS.xnotes), lsfix: load(KEYS.lsfix), vhl: load(KEYS.vhl), bm: load(KEYS.bm), lsbm: load(KEYS.lsbm), songfav: load(KEYS.songfav), chatfb: load(KEYS.chatfb), chats: load(KEYS.chats) };
 // plans.js keeps its data here too, so Back up / Restore covers them
 export const getStore = (k) => store[k];
 export const saveStore = (k) => save(k);
@@ -14,7 +14,7 @@ window.addEventListener('storage', (e) => {
   const k = Object.keys(KEYS).find((x) => KEYS[x] === e.key);
   if (!k) return;
   store[k] = load(KEYS[k]);
-  if (k === 'read' || k === 'lsread' || k === 'lsprog' || k === 'plans' || k === 'streak') readChanged();
+  if (k === 'read' || k === 'lsread' || k === 'lsprog' || k === 'vprog' || k === 'plans' || k === 'streak') readChanged();
 });
 const save = (k) => localStorage.setItem(KEYS[k], JSON.stringify(store[k]));
 
@@ -99,7 +99,7 @@ export function toggleRead(book, ch, on) {
   const k = `${book}.${ch}`;
   const next = on ?? !store.read[k];
   if (next) store.read[k] = new Date().toISOString();
-  else delete store.read[k];
+  else { delete store.read[k]; if (store.vprog[k]) { delete store.vprog[k]; save('vprog'); } }
   save('read');
   readChanged();
   if (next) marked();
@@ -169,6 +169,32 @@ export function setLsSections(slug, n, a, b, total, on) {
   }
   if (!Object.keys(m).length) delete store.lsprog[k];
   save('lsprog');
+  readChanged();
+  if (on) marked();
+}
+// Verses of a chapter read so far (for plans that read a few verses a day): { "Php.1": { verse: isoDate } }
+export const verseDone = (book, ch, v) => store.vprog[`${book}.${ch}`]?.[v] || store.read[`${book}.${ch}`] || null;
+// Mark verses a..b of a chapter (of `total`) read or not. When every verse is read the chapter counts as read
+// in the tracker; un-marking a verse of a read chapter makes it partly read.
+export function setVerses(book, ch, a, b, total, on) {
+  const k = `${book}.${ch}`;
+  const now = new Date().toISOString();
+  const m = (store.vprog[k] ||= {});
+  if (on) {
+    for (let i = a; i <= b; i++) m[i] ||= now;
+    let all = true;
+    for (let i = 1; i <= total; i++) if (!m[i]) { all = false; break; }
+    if (all && !store.read[k]) { store.read[k] = now; save('read'); }
+  } else {
+    const was = store.read[k];
+    if (was) {
+      for (let i = 1; i <= total; i++) m[i] ||= was;
+      delete store.read[k]; save('read');
+    }
+    for (let i = a; i <= b; i++) delete m[i];
+  }
+  if (!Object.keys(m).length) delete store.vprog[k];
+  save('vprog');
   readChanged();
   if (on) marked();
 }

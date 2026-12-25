@@ -6,7 +6,7 @@
 // plan when the tracker says it was read on or after the day the plan was made or started (whichever is first),
 // or at any time if the plan counts earlier reading.
 import { getBooks, getBook } from './data.js';
-import { readDate, lsReadDate, lsSecDone, getStore, saveStore } from './user.js';
+import { readDate, lsReadDate, lsSecDone, verseDone, getStore, saveStore } from './user.js';
 import { lsMap, lsBook, lsSec, secsOf, lsShort } from './ls.js';
 
 // ---------- Dates (local calendar days as "YYYY-MM-DD") ----------
@@ -122,13 +122,15 @@ export const scopeLabel = (p) => {
 
 // ---------- Units: what the plan reads ----------
 // unit: { t: 'c', book, ch } | { t: 'm', slug, n, title, lsTitle, len }
+//     | { t: 'w', book, ch, v, of }  (one verse, only inside the scheduler: short plans are read by verses)
+//     | { t: 'v', book, ch, v1, v2, of } (verses v1..v2 of a chapter of `of` verses, as shown for a day)
 //     | { t: 's', ...message, i, of }  (one section, only inside the scheduler)
 //     | { t: 'p', ...message, s1, s2, of } (sections s1..s2 of a message, as shown for a day)
 // group: { units, w, track }; w is in chapters (Bible and paired plans) or in average messages (Life-study plans)
 const CH_LEN = 36; // an average chapter is about 3,600 characters
 const MSG_AVG = 172; // an average Life-study message is about 17,200 characters
 const unitsCache = new Map();
-export const unitKey = (u) => (u.t === 'c' ? `${u.book}.${u.ch}` : u.t === 'p' ? `lsp:${u.slug}.${u.n}.${u.s1}-${u.s2}` : u.t === 's' ? `lss:${u.slug}.${u.n}.${u.i}` : `ls:${u.slug}.${u.n}`);
+export const unitKey = (u) => (u.t === 'w' ? `vs:${u.book}.${u.ch}.${u.v}` : u.t === 'v' ? `vr:${u.book}.${u.ch}.${u.v1}-${u.v2}` : u.t === 'c' ? `${u.book}.${u.ch}` : u.t === 'p' ? `lsp:${u.slug}.${u.n}.${u.s1}-${u.s2}` : u.t === 's' ? `lss:${u.slug}.${u.n}.${u.i}` : `ls:${u.slug}.${u.n}`);
 const msgUnit = (b, n, book) => ({ t: 'm', slug: b.slug, n, title: b.titles?.[n] || '', lsTitle: b.title, book });
 
 async function lsAnchors() {
@@ -166,8 +168,19 @@ function lnds(keys) {
   return out;
 }
 
+// Verses in a chapter (KJV count; the Recovery Version agrees for every chapter that matters here)
+export const versesIn = (book, ch) => getBook(book)?.vc?.[ch - 1] || 30;
+// A short plan (fewer chapters than reading days, or less than a chapter a day) is read by verses, so every
+// reading day gets a few verses instead of a whole chapter every few days.
+function readsByVerses(p, nCh) {
+  if ((p.ls || 'none') !== 'none' || picksMessages(p) || !nCh) return false;
+  if (p.pace === 'perDay') return (p.perDay || 1) < 1 - 1e-9;
+  if (p.pace === 'perWeek') return (p.perWeek || 1) / (p.week?.length || 7) < 1 - 1e-9;
+  const until = p.pace === 'by' ? p.end : addDays(p.start, Math.max(1, p.days || 1) - 1);
+  return readingDays(p, p.start, { until }).length > nCh;
+}
 export async function planGroups(p) {
-  const sig = JSON.stringify([p.books, p.ranges, p.ls, p.lsBooks, p.lsRanges, p.order, p.split]);
+  const sig = JSON.stringify([p.books, p.ranges, p.ls, p.lsBooks, p.lsRanges, p.order, p.split, p.pace, p.start, p.end, p.days, p.perDay, p.perWeek, p.week]);
   const c = p.id && unitsCache.get(p.id);
   if (c && c.sig === sig) return c.groups;
   const ls = p.ls || 'none';
@@ -202,6 +215,9 @@ export async function planGroups(p) {
     const order = getBooks().map((b) => b.id);
     const books = (p.books || []).slice().sort((a, b) => order.indexOf(a) - order.indexOf(b));
     const anchors = ls !== 'none' ? await lsAnchors() : null;
+    let nCh = 0;
+    for (const id of books) { const b = getBook(id); if (b) for (let ch = 1; ch <= b.chapters; ch++) if (inRanges(p.ranges?.[id], ch)) nCh++; }
+    const byVerse = readsByVerses(p, nCh);
     for (const id of books) {
       const b = getBook(id);
       if (!b) continue;
@@ -216,6 +232,9 @@ export async function planGroups(p) {
         else if (ls === 'paired') {
           const ms = msgs.map((u) => ({ ...u, len: lenOf(u) }));
           groups.push({ units: [cu, ...ms], w: 1 + ms.reduce((a, u) => a + u.len / CH_LEN, 0), track });
+        } else if (byVerse) {
+          const of = versesIn(id, ch);
+          for (let v = 1; v <= of; v++) groups.push({ units: [{ t: 'w', book: id, ch, v, of }], w: 1, track });
         } else groups.push({ units: [cu], w: 1, track });
       }
     }
@@ -263,19 +282,25 @@ function finalize(gs) {
   const out = [];
   for (const g of gs) {
     for (const u of g.units) {
+      if (u.t === 'w') {
+        const last = out[out.length - 1];
+        if (last?.t === 'v' && last.book === u.book && last.ch === u.ch && last.v2 === u.v - 1) last.v2 = u.v;
+        else out.push({ t: 'v', book: u.book, ch: u.ch, v1: u.v, v2: u.v, of: u.of });
+        continue;
+      }
       if (u.t !== 's') { out.push(u); continue; }
       const last = out[out.length - 1];
       if (last?.t === 'p' && last.slug === u.slug && last.n === u.n && last.s2 === u.i - 1) { last.s2 = u.i; last.len += u.len; last.frac += u.frac; }
       else { const { i, ...rest } = u; out.push({ ...rest, t: 'p', s1: i, s2: i }); }
     }
   }
-  return out.map((u) => (u.t === 'p' && u.s1 === 0 && u.s2 === u.of - 1
+  return out.map((u) => (u.t === 'v' && u.v1 === 1 && u.v2 === u.of ? { t: 'c', book: u.book, ch: u.ch } : u)).map((u) => (u.t === 'p' && u.s1 === 0 && u.s2 === u.of - 1
     ? { t: 'm', slug: u.slug, n: u.n, title: u.title, lsTitle: u.lsTitle, book: u.book, len: u.len } : u));
 }
 // How much of the plan a "per day" amount counts: chapters, or messages for a Life-study plan.
 const paceTotal = (groups, p) => (p.ls === 'only'
   ? (p.split ? groups.reduce((a, g) => a + g.w, 0) : groups.length)
-  : groups.filter((g) => g.units[0].t === 'c').length);
+  : groups.reduce((a, g) => a + paceW(g, p), 0));
 // Number of reading days and their dates for the plan as first laid out.
 function planDays(p, groups) {
   if (p.pace === 'perWeek') {
@@ -303,7 +328,7 @@ function planDays(p, groups) {
 export const ADAPT_FROM = '2026-12-12'; // streak days before this keep the old fixed portions (history isn't rewritten)
 export const adaptMode = (p) => (p.group ? null : p.pace === 'perDay' || p.pace === 'perWeek' ? 'rate' : 'deadline');
 // how much of the "per day" amount a group is: chapters (Bible and paired plans) or messages (Life-study plans)
-const paceW = (g, p) => (p.ls === 'only' ? g.w : g.units[0].t === 'c' ? 1 : 0);
+const paceW = (g, p) => (p.ls === 'only' ? g.w : g.units[0].t === 'c' ? 1 : g.units[0].t === 'w' ? 1 / g.units[0].of : 0);
 // groups with some readings already done keep only the rest, and weigh only the rest
 function leftGroups(groups, isDone) {
   const out = [];
@@ -361,6 +386,12 @@ const atomsOf = (gs) => gs.flatMap((g) => g.units.map((u) => ({ u, key: unitKey(
 
 const doneAt = (u) => {
   if (u.t === 'c') return readDate(u.book, u.ch);
+  if (u.t === 'w') return verseDone(u.book, u.ch, u.v);
+  if (u.t === 'v') {
+    let last = null;
+    for (let i = u.v1; i <= u.v2; i++) { const d = verseDone(u.book, u.ch, i); if (!d) return null; if (!last || d > last) last = d; }
+    return last;
+  }
   if (u.t === 'm') return lsReadDate(u.slug, u.n);
   if (u.t === 's') return lsSecDone(u.slug, u.n, u.i);
   const whole = lsReadDate(u.slug, u.n);
@@ -413,6 +444,7 @@ export async function planStatus(p, today = ymd()) {
     const ok = unitDone(p, u);
     wAll += w; if (ok) { done++; wDone += w; }
     if (u.t === 'c') { chT++; if (ok) chD++; }
+    else if (u.t === 'w') { chT += 1 / u.of; if (ok) chD += 1 / u.of; }
     else { const k = u.slug + '.' + u.n; msgs.set(k, (msgs.get(k) ?? true) && ok); }
   }
   const msgD = [...msgs.values()].filter(Boolean).length;
@@ -464,7 +496,7 @@ export async function planStatus(p, today = ymd()) {
   const coming = sched.map((x) => x.units);
   return {
     total, done, pct: wAll ? wDone / wAll : 0, finished: total > 0 && done === total,
-    chapters: [chD, chT], messages: [msgD, msgs.size],
+    chapters: [Math.floor(chD + 1e-6), Math.round(chT)], verses: atoms[0]?.u.t === 'w' ? [done, total] : null, messages: [msgD, msgs.size],
     notStarted: today < p.start, end, originalEnd, mode: adaptive ? mode : null, pastDeadline: adaptive && mode === 'deadline' && today > originalEnd,
     daysTotal: adaptive ? elapsed - (todayEntry ? 1 : 0) + sched.length : relaid ? sched.length : dates.length,
     dayNum: adaptive ? (todayEntry ? elapsed : null) : dayIndex >= 0 ? dayIndex + 1 : null, elapsed,
@@ -472,7 +504,7 @@ export async function planStatus(p, today = ymd()) {
     catchUp, upcoming: next.slice(0, 7), schedule: sched, behind, ahead,
     perDay: summarizePace(relaid && mode === 'deadline' && coming.some((u) => u.length) ? coming : fixedDays, p),
     todayPace: todayEntry?.units.length ? summarizePace([todayEntry.units], p) : null,
-    needed: !adaptive && rest.length && leftW > 0 && today >= p.start ? { per: leftW / rest.length, days: rest.length, unit: p.ls === 'only' ? 'message' : 'chapter' } : null,
+    needed: !adaptive && rest.length && leftW > 0 && today >= p.start ? { per: leftW / rest.length, days: rest.length, unit: p.ls === 'only' ? 'message' : atoms[0]?.u.t === 'w' ? 'verse' : 'chapter' } : null,
   };
 }
 
@@ -525,21 +557,23 @@ const CH_MIN = 3.6; // minutes for an average chapter
 const lsMin = (len) => len / 10; // about 1,000 characters a minute
 function summarizePace(days, p) {
   const per = days.filter((us) => us.length).map((us) => {
-    let ch = 0, msg = 0, min = 0;
+    let ch = 0, msg = 0, min = 0, vs = 0;
     for (const u of us) {
-      if (u.t === 'c') { ch++; min += CH_MIN; } else { msg += u.t === 'p' ? u.frac : 1; min += lsMin(u.len || MSG_AVG); }
+      if (u.t === 'c') { ch++; vs += versesIn(u.book, u.ch); min += CH_MIN; } else if (u.t === 'v') { ch += (u.v2 - u.v1 + 1) / u.of; vs += u.v2 - u.v1 + 1; min += CH_MIN * (u.v2 - u.v1 + 1) / u.of; } else { msg += u.t === 'p' ? u.frac : 1; min += lsMin(u.len || MSG_AVG); }
     }
-    return { ch, msg, min };
+    return { ch, msg, min, vs };
   });
   if (!per.length) return { lo: 0, hi: 0, avg: 0, msgs: 0, mins: 0 };
   const main = per.map((x) => (p.ls === 'only' ? x.msg : x.ch));
   const avg = main.reduce((a, b) => a + b, 0) / main.length;
   const msgs = per.reduce((a, x) => a + x.msg, 0) / per.length;
   const mins = per.reduce((a, x) => a + x.min, 0) / per.length;
-  const whole = p.ls !== 'only' || !p.split;
+  const verses = per.some((x) => x.vs > 0) && days.flat().some((u) => u.t === 'v');
+  const vavg = per.reduce((a, x) => a + x.vs, 0) / per.length;
+  const whole = (p.ls !== 'only' || !p.split) && !verses;
   return {
     lo: whole ? Math.max(1, Math.round(Math.min(...main))) : avg, hi: whole ? Math.max(1, Math.round(Math.max(...main))) : avg,
-    avg, msgs, mins, split: !whole,
+    avg, msgs, mins, split: !whole && !verses, verses, vlo: Math.round(Math.min(...per.map((x) => x.vs))), vhi: Math.round(Math.max(...per.map((x) => x.vs))), vavg,
     secs: p.split ? days.flat().filter((u) => u.t === 'p').length : 0,
   };
 }
@@ -568,8 +602,8 @@ export async function previewPlan(p) {
     if (lay.length) { fixed = lay.map((x) => finalize(x.gs)); if (adaptMode(p) === 'rate') dates = lay.map((x) => x.date); }
   }
   const units = groups.flatMap((g) => g.units);
-  const msgs = new Set(units.filter((u) => u.t !== 'c').map((u) => u.slug + '.' + u.n)).size;
-  return { chapters: units.filter((u) => u.t === 'c').length, messages: msgs, days: dates.length, end: dates[dates.length - 1], perDay: summarizePace(fixed, p), first: fixed.find((d) => d.length) || [] };
+  const msgs = new Set(units.filter((u) => u.t !== 'c' && u.t !== 'w').map((u) => u.slug + '.' + u.n)).size;
+  return { chapters: units.filter((u) => u.t === 'c').length + Math.round(units.filter((u) => u.t === 'w').reduce((a, u) => a + 1 / u.of, 0)), verses: units.filter((u) => u.t === 'w').length, messages: msgs, days: dates.length, end: dates[dates.length - 1], perDay: summarizePace(fixed, p), first: fixed.find((d) => d.length) || [] };
 }
 
 // Today's units across every plan, so the reader can offer "next in your plan".
@@ -582,20 +616,30 @@ export async function todaysUnits() {
   return out;
 }
 
-// "John 3", "John 3–5" style labels for a run of chapter units.
+// "John 3", "John 3–5", "Philippians 1:28–2:3" style labels for a run of chapter and verse units.
+const span = (u) => (u.t === 'c' ? { c1: u.ch, v1: 1, c2: u.ch, v2: versesIn(u.book, u.ch) } : { c1: u.ch, v1: u.v1, c2: u.ch, v2: u.v2 });
 export function runs(units) {
   const out = [];
   for (const u of units) {
     const last = out[out.length - 1];
-    if (u.t === 'c' && last?.t === 'c' && last.book === u.book && last.c2 === u.ch - 1) { last.c2 = u.ch; last.units.push(u); }
-    else out.push(u.t === 'c' ? { t: 'c', book: u.book, c1: u.ch, c2: u.ch, units: [u] } : { ...u, units: [u] });
+    if (u.t !== 'c' && u.t !== 'v') { out.push({ ...u, units: [u] }); continue; }
+    const s = span(u);
+    if (last?.t === 'c' && last.book === u.book && last.v2 === versesIn(u.book, last.c2) && s.v1 === 1 && s.c1 === last.c2 + 1) {
+      last.c2 = s.c2; last.v2 = s.v2; last.units.push(u);
+    } else out.push({ t: 'c', book: u.book, ...s, units: [u] });
   }
   return out;
 }
 export const partLabel = (u) => (u.s1 === u.s2 ? `section ${u.s1 + 1} of ${u.of}` : `sections ${u.s1 + 1}–${u.s2 + 1} of ${u.of}`);
-export const runLabel = (r) => (r.t === 'c'
-  ? `${getBook(r.book).name} ${r.c1}${r.c2 !== r.c1 ? '–' + r.c2 : ''}`
-  : `LS ${lsShort(r.lsTitle)} ${r.n}${r.t === 'p' ? ` (${r.s1 === r.s2 ? '§' + (r.s1 + 1) : '§' + (r.s1 + 1) + '–' + (r.s2 + 1)})` : ''}`);
+// "Philippians 1:1–4", "Philippians 1:28–2:3", "Philippians 2"
+export const verseLabel = (u) => runLabel({ t: 'c', book: u.book, ...span(u) });
+export const runLabel = (r) => {
+  if (r.t !== 'c') return `LS ${lsShort(r.lsTitle)} ${r.n}${r.t === 'p' ? ` (${r.s1 === r.s2 ? '§' + (r.s1 + 1) : '§' + (r.s1 + 1) + '–' + (r.s2 + 1)})` : ''}`;
+  const nm = getBook(r.book).name, whole1 = r.v1 === 1, whole2 = r.v2 === versesIn(r.book, r.c2);
+  if (whole1 && whole2) return `${nm} ${r.c1}${r.c2 !== r.c1 ? '–' + r.c2 : ''}`;
+  if (r.c1 === r.c2) return `${nm} ${r.c1}:${r.v1}${r.v2 !== r.v1 ? '–' + r.v2 : ''}`;
+  return `${nm} ${r.c1}:${r.v1}–${r.c2}:${r.v2}`;
+};
 export { lsBook };
 
 // Stopping points for listening: today's unread readings (with catch-up), then each coming day's unread readings.

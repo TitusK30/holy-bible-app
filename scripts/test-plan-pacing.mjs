@@ -190,10 +190,10 @@ const out = await page.evaluate(async () => {
   reset();
   p = plan({ scope: 'custom', books: ['Mrk'], pace: 'perWeek', perWeek: 5 });
   s = await P.planStatus(p, '2027-01-01');
-  ok('per week: finish is Jan 22 (22 reading days)', s.originalEnd === '2027-01-22' && s.daysTotal === 22, `${s.originalEnd} ${s.daysTotal}`);
+  ok('per week: 5 a week read daily (by verses) finishes Jan 23 (22.4 days of reading)', s.originalEnd === '2027-01-23' && s.daysTotal === 23, `${s.originalEnd} ${s.daysTotal}`);
   let wk = 0;
-  for (const d of s.schedule) if (d.date <= '2027-01-07') wk += chs(d.units);
-  ok('per week: the first 7 days hold 5 chapters', wk === 5, wk);
+  for (const d of s.schedule) if (d.date <= '2027-01-07') wk += d.units.reduce((a, u) => a + (u.t === 'c' ? 1 : (u.v2 - u.v1 + 1) / u.of), 0);
+  ok('per week: the first 7 days hold 5 chapters', Math.abs(wk - 5) < 0.2 && s.schedule.slice(0, 7).every((d) => d.units.length), wk);
   // weekdays only: 5 a week = 1 per reading day
   p = plan({ scope: 'custom', books: ['Mrk'], pace: 'perWeek', perWeek: 5, week: [1, 2, 3, 4, 5] });
   s = await P.planStatus(p, '2027-01-01');
@@ -202,6 +202,31 @@ const out = await page.evaluate(async () => {
   mark('Mrk', 1, 5, '2027-01-01');
   s = await P.planStatus(p, '2027-01-04');
   ok('per week: reading a week ahead finishes a week sooner', s.end < s.originalEnd, `${s.end} vs ${s.originalEnd}`);
+  // Short plans are read by verses: Philippians (104 verses) by Jan 31, every day, never blank days or whole chapters every few days
+  reset();
+  const vp = plan({ scope: 'custom', books: ['Php'], pace: 'by', end: '2027-01-31' });
+  let vs = await P.planStatus(vp, '2027-01-01');
+  const vdays = vs.schedule.filter((d) => d.units.length);
+  const vcount = (us) => us.reduce((a, u) => a + (u.t === 'c' ? P.versesIn(u.book, u.ch) : u.v2 - u.v1 + 1), 0);
+  ok('Philippians by Jan 31: all 31 days have a reading', vs.schedule.length === 31 && vdays.length === 31, `${vs.schedule.length}/${vdays.length}`);
+  ok('Philippians: 3-4 verses a day', vdays.every((d) => vcount(d.units) >= 3 && vcount(d.units) <= 4), vdays.map((d) => vcount(d.units)).join());
+  ok('Philippians: covers 104 verses', vdays.reduce((a, d) => a + vcount(d.units), 0) === 104, 0);
+  ok('Philippians: ranges look right', label(vdays[0].units) === 'Philippians 1:1–3', vdays.slice(0, 9).map((d) => label(d.units)).join(' | '));
+  const v40 = await P.planStatus(plan({ scope: 'custom', books: ['Php'], pace: 'days', days: 40, end: '2027-02-09' }), '2027-01-01');
+  ok('chapter-spanning ranges when a day crosses a chapter', v40.schedule.some((d) => /\d+:\d+–\d+:\d+/.test(label(d.units))), v40.schedule.map((d) => label(d.units)).join(' | '));
+  // reading ahead re-spreads by verses
+  const vv = U.getStore('vprog'); for (const k of Object.keys(vv)) delete vv[k];
+  vv['Php.1'] = Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8].map((i) => [i, at('2027-01-01')]));
+  vs = await P.planStatus(vp, '2027-01-02');
+  const nd = vs.schedule.filter((d) => d.units.length);
+  ok('verse plan: partial chapter progress is kept and re-spread', nd.length === 30 && vcount(nd[0].units) >= 3 && label(nd[0].units).startsWith('Philippians 1:9'), label(nd[0].units) + ' / ' + nd.length);
+  // 1 a day by chapter count but fewer chapters than days: per-day below 1 chapter
+  const pp = plan({ scope: 'custom', books: ['Php'], pace: 'perDay', perDay: 0.25 });
+  const ps = await P.planStatus(pp, '2027-01-01');
+  ok('per day 1/4 chapter: about 7-8 verses a day', ps.schedule[0] && vcount(ps.schedule[0].units) >= 6 && vcount(ps.schedule[0].units) <= 8, label(ps.schedule[0].units));
+  // many chapters still read by whole chapters
+  const mp = plan({ scope: 'custom', books: ['Mrk'], pace: 'days', days: 8, end: '2027-01-08' });
+  ok('plans with enough chapters stay whole chapters', (await P.planStatus(mp, '2027-01-01')).schedule[0].units.every((u) => u.t === 'c'), 0);
   return results;
 });
 let fail = 0;

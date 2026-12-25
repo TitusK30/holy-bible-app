@@ -2977,7 +2977,8 @@ function psSegs(units) {
   const out = [];
   for (const u of units) {
     const l = out[out.length - 1];
-    if (u.t === 'c') { if (l?.t === 'b' && l.book === u.book && l.c2 === u.ch - 1) l.c2 = u.ch; else out.push({ t: 'b', book: u.book, c1: u.ch, c2: u.ch }); }
+    if (u.t === 'v') out.push({ t: 'b', book: u.book, c1: u.ch, c2: u.ch, fv: u.v1, tv: u.v2 >= u.of ? 0 : u.v2 });
+    else if (u.t === 'c') { if (l?.t === 'b' && !l.fv && !l.tv && l.book === u.book && l.c2 === u.ch - 1) l.c2 = u.ch; else out.push({ t: 'b', book: u.book, c1: u.ch, c2: u.ch }); }
     else out.push(u.t === 'p' ? { t: 'l', slug: u.slug, n: u.n, s1: u.s1, s2: u.s2 } : { t: 'l', slug: u.slug, n: u.n });
   }
   return out;
@@ -2989,8 +2990,8 @@ async function psRun() {
   pl.on = true; pl.left = 'range'; pl.seg = null;
   if (g.t === 'b') {
     closePanel(lsPanel);
-    pl.mode = 'bible'; pl.lsRange = null; pl.book = g.book; pl.ch = g.c1; pl.v = 1;
-    pl.range = { fb: g.book, fc: g.c1, fv: 1, tb: g.book, tc: g.c2, tv: 0 };
+    pl.mode = 'bible'; pl.lsRange = null; pl.book = g.book; pl.ch = g.c1; pl.v = g.fv || 1;
+    pl.range = { fb: g.book, fc: g.c1, fv: g.fv || 1, tb: g.book, tc: g.c2, tv: g.tv || 0 };
     await show(g.book, g.c1);
   } else {
     pl.mode = 'ls'; pl.range = null; pl.lsRange = { f: g.n, t: g.n }; pl.i = 0;
