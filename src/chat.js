@@ -217,6 +217,56 @@ async function lsIndex() {
   d.t.forEach((line, i) => { for (const tok of line.split(' ')) { const k = tok.lastIndexOf(':'); const t = tok.slice(0, k); (post.get(t) || post.set(t, []).get(t)).push([i, +tok.slice(k + 1)]); } });
   return (lsIdx = { m: d.m, post, N: d.m.length });
 }
+
+// "Explain Life-study of Genesis message 71 and 72", "msg 72", "LS Gen 72": the exact messages the person named.
+async function lsAsk(q, here) {
+  const m = await lsMap(); if (!m) return [];
+  const bs = getBooks();
+  const norm = (x) => x.toLowerCase().replace(/[^a-z0-9]/g, '');
+  const bookOf = (txt) => { // a book named (fully or abbreviated) in txt -> ls-map book
+    const words = txt.toLowerCase().replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter(Boolean);
+    for (let i = 0; i < words.length; i++) for (let k = Math.min(3, words.length - i); k >= 1; k--) {
+      const n = norm(words.slice(i, i + k).join(''));
+      if (n.length < 3 || /^(life|study|message|messages|msg|the|and|what|was|his|jacob)$/.test(n)) continue;
+      const b = bs.find((x) => norm(x.name) === n || norm(x.id) === n);
+      if (b) { const lb = m.books.find((y) => bs[y.first]?.id === b.id); if (lb) return lb; }
+    }
+    return null;
+  };
+  const nums = [];
+  const addList = (txt) => {
+    for (const r of txt.matchAll(/(\d{1,3})(?:\s*(?:-|–|to|through|thru)\s*(\d{1,3}))?/g)) {
+      const a = +r[1], z = r[2] ? +r[2] : a;
+      if (z >= a && z - a <= 7) for (let i = a; i <= z; i++) nums.push({ n: i, at: r.index });
+    }
+  };
+  let at = -1;
+  for (const r of q.matchAll(/\b(?:messages?|msgs?|mess|ms)\b\.?\s*#?\s*(\d{1,3}(?:\s*(?:,|and|&|\+|to|through|thru|-|–)\s*#?\d{1,3})*)/gi)) { addList(r[1]); at = r.index; }
+  let lb = null;
+  if (!nums.length) { // "LS Gen 72", "Life-study of Exodus 12"
+    const r = /\b(?:ls|life[\s-]*study)\b\s*(?:of\s+)?([a-z0-9. ]{2,24}?)\s+(\d{1,3}(?:\s*(?:,|and|&|to|-|–)\s*\d{1,3})*)\b(?!\s*:)/i.exec(q);
+    if (r && (lb = bookOf(r[1]))) { addList(r[2]); at = r.index; }
+  }
+  if (!nums.length) return [];
+  lb = lb || bookOf(q) || (here?.ls ? m.books.find((b) => b.slug === here.ls.slug) : null);
+  if (!lb) return [];
+  const have = new Set(lb.nums);
+  return [...new Set(nums.map((x) => x.n))].filter((n) => have.has(n)).slice(0, 8).map((n) => ({ slug: lb.slug, n, book: lb }));
+}
+// The whole message as readable text: title, every outline heading in order, every paragraph (shortened only when the budget is tight).
+async function fullMessage(slug, n, book, cap) {
+  const msg = await loadMessage(slug, n);
+  const paras = msg.b.filter(([t]) => t === 'p').length || 1;
+  const per = Math.max(260, Math.floor((cap - 1200) / paras));
+  let pn = 0;
+  const lines = [`TITLE: ${strip(msg.t || book.titles[n] || '')}`];
+  for (const [t, html] of msg.b) {
+    const tx = strip(html); if (!tx) continue;
+    if (t === 'p') { pn++; lines.push(`(¶${pn}) ${clip(tx, per)}`); }
+    else lines.push(`${t === 'k' || t === 's' ? '' : '## '}${tx}`);
+  }
+  return lines.join('\n');
+}
 const LIMITS = { verses: 22, notes: 9, paras: 7 };
 const RETRIEVE = {
   async bible(ctx, q, terms, st) {
@@ -296,6 +346,15 @@ const RETRIEVE = {
   async ls(ctx, q, terms, st) {
     const m = await lsMap();
     if (!m) return [];
+    if (st.exact?.length) { // the person named these messages: give the AI each one in full, and nothing unrelated
+      const cap = Math.min(34000, Math.floor(70000 / st.exact.length));
+      const out = [];
+      for (const x of st.exact) {
+        try { out.push({ id: `L:${x.slug}/${x.n}`, kind: 'L', slug: x.slug, n: x.n, label: `${lsShort(x.book.title)} · Message ${x.n}`, title: x.book.titles[x.n] || '', text: await fullMessage(x.slug, x.n, x.book, cap) }); } catch { /* missing message: said below */ }
+      }
+      st.exactMissing = st.exact.length - out.length;
+      return out;
+    }
     const cand = new Map(); // "slug/n" -> score
     const add = (slug, n, s) => { const k = slug + '/' + n; cand.set(k, Math.max(cand.get(k) || 0, s)); };
     if (st.pinLs) add(st.pinLs.slug, st.pinLs.n, 1000);
@@ -479,6 +538,7 @@ async function gather(ctx, q, history, signal) {
     if (pa) for (const m of mentioned(pa.text)) if (m.v1 != null) st.proposed.push(m);
   }
   let note = '';
+  try { const ex = await lsAsk(q, here); if (ex.length && cfg.cats.ls !== false) { st.exact = ex; st.mode = 'lsx'; st.refs = []; st.books = []; } } catch { /* optional */ }
   const vague = !st.refs.length && !bh.ids.length && terms.length <= 1 && /\b(this|it|that|here|verse|passage|mean|explain|these)\b/i.test(q);
   if (vague && !here.ls) st.refs.push({ book: here.book, ch: here.ch, v1: null, v2: null });
   if (vague && here.ls) st.pinLs = here.ls;
@@ -495,8 +555,8 @@ async function gather(ctx, q, history, signal) {
     out.note = ''; out.mode = 'hlr';
     return out;
   }
-  const counting = /\b(how many|number of|count)\b/i.test(q) && st.refs.length;
-  if (!counting) {
+  const counting = !st.exact && /\b(how many|number of|count)\b/i.test(q) && st.refs.length;
+  if (!counting && !st.exact) {
     try {
       const x = await expand(q, history, signal);
       st.kind = x.kind;
@@ -507,12 +567,13 @@ async function gather(ctx, q, history, signal) {
       note = e.status === 429 ? 'The AI’s free limit was reached (even after retrying), so I used a quicker on-device search.' : 'The AI search step was busy (I tried a few times), so I used a quicker on-device search.';
     }
   }
-  try { terms = [...new Set([...terms, ...(await related(terms))])].slice(0, 24); } catch { /* optional */ }
+  if (!st.exact) try { terms = [...new Set([...terms, ...(await related(terms))])].slice(0, 24); } catch { /* optional */ }
   let src = [];
   const retrieveAll = async (tm) => {
     const out = [];
     for (const c of CATS) {
       if (!c.wired || cfg.cats[c.id] === false || !RETRIEVE[c.id]) continue;
+      if (st.exact && c.id !== 'ls') continue;
       try { out.push(...(await RETRIEVE[c.id](ctx, q, tm, st))); } catch (e) { /* a category that fails is simply left out */ }
     }
     return out;
@@ -532,7 +593,7 @@ async function gather(ctx, q, history, signal) {
   // Thin on footnotes and Life-study (typical for broad doctrinal questions): search again with wider words.
   const deep = src.filter((x) => x.kind === 'F' || x.kind === 'L').length;
   const verses = src.filter((x) => x.kind === 'V').length;
-  if (!counting && !looksLikeAction(q) && !st.refs.length && (deep < 3 || verses < 3)) {
+  if (!st.exact && !counting && !looksLikeAction(q) && !st.refs.length && (deep < 3 || verses < 3)) {
     try {
       const raw = await complete(BROAD, `Question: ${q}\nWords already tried: ${terms.join(', ')}`, signal);
       const j = JSON.parse(raw.slice(raw.indexOf('{'), raw.lastIndexOf('}') + 1));
@@ -543,6 +604,11 @@ async function gather(ctx, q, history, signal) {
       const have = new Set(src.map((x) => x.id));
       for (const x of again) if (!have.has(x.id)) { src.push(x); have.add(x.id); }
     } catch (e) { if (e.name === 'AbortError') throw e; }
+  }
+  if (st.exact) {
+    src.facts = [`The person asked about these exact Life-study messages: ${st.exact.map((x) => `${lsShort(x.book.title)} message ${x.n} ("${x.book.titles[x.n] || ''}")`).join('; ')}. Their full text is in the material below${st.exactMissing ? `, EXCEPT ${st.exactMissing} that could not be loaded (say so plainly)` : ''}.`];
+    src.note = note; src.mode = 'lsx';
+    return src;
   }
   try { src.push(...(await trail(ctx, st, src))); } catch { /* optional */ }
   try { src.facts = await facts(ctx, st); } catch { src.facts = []; }
@@ -847,7 +913,12 @@ function emptyState() {
 }
 let stick = true;
 const scrollEnd = (force) => { if (force) stick = true; if (stick) body.scrollTop = body.scrollHeight; };
-const modeLine = (m) => (m === 'compare' ? 'FORMAT: this is a comparison of two things. First one plain sentence saying what is compared. Then a small table written with | bars: a header row (blank first cell, then the two sides), a --- row, then 4-6 rows each starting with a short label (for example Who, Key events, Where, Main lesson, Footnote or Life-study insight), with a short phrase in each cell and its source id in brackets like [V:Gen.22.2]. Then two short sentences: the biggest difference, and what they share. Use only the material for both sides; if the material has little on one side, say so plainly in that cell instead of guessing.\n\n' : m === 'hlr' ? 'FORMAT: the person asked to review their own highlighted verses. The material holds ALL of their highlights in the book, each marked highlighted. Group them into 3-6 themes you find in the verses themselves. For each theme: a bold theme name, one plain sentence on what ties the verses together, then a bullet per verse: its reference, a few words of its content, and its id in brackets like [V:Jhn.3.16]. Every highlighted verse goes in exactly one theme (use "Other" if needed). Use only the verses in the material; do not add verses they did not highlight. If there are none, say so kindly and tell them how to highlight a verse (hold a verse and choose Highlight).\n\n' : m === 'study' ? 'FORMAT: this is a "study this chapter" request. Use exactly these short parts, each starting with a bold label: **In a nutshell** (2 sentences), **How it flows** (the outline in plain words, 3-6 short bullets), **Key verses** (3-5 verses, each as its reference plus one plain line), **Life-study to read** (2-3 messages with a one-line reason each, with their [L:…] ids).\n\n' : '');
+const LSX = `FORMAT: the person named specific Life-study messages, and the MATERIAL holds each one in FULL (its title, outline headings marked ##, and numbered paragraphs (¶n)). Read it and answer from it only; never answer from other passages or from memory. This one ignores the "no headings" and "do not answer from Life-study alone" rules above. Use exactly this layout, with each bold label on its own line:
+**Overview** — one plain sentence on what the named message(s) are about together.
+Then for EACH message, in number order: a line "**Message N: its title**" and 3-6 bullets of its main points, following the message's own outline headings in order (each bullet: the point in plain words, a short detail from the paragraphs, and the cite [L:slug/n]). Mention the key Bible passages it discusses when the paragraphs name them.
+Then, only if the person asked a side question (for example "what was Jacob's trick?"): **Your question** — answer it directly in 2-5 sentences from the paragraphs that speak to it, citing [L:slug/n]; if the named messages do not address it, say so in one plain sentence and say which part they do cover instead.
+If the FACTS say some message could not be loaded, say so plainly instead of guessing its content. Do not drift to other people or topics the messages do not cover.\n\n`;
+const modeLine = (m) => (m === 'lsx' ? LSX : m === 'compare' ? 'FORMAT: this is a comparison of two things. First one plain sentence saying what is compared. Then a small table written with | bars: a header row (blank first cell, then the two sides), a --- row, then 4-6 rows each starting with a short label (for example Who, Key events, Where, Main lesson, Footnote or Life-study insight), with a short phrase in each cell and its source id in brackets like [V:Gen.22.2]. Then two short sentences: the biggest difference, and what they share. Use only the material for both sides; if the material has little on one side, say so plainly in that cell instead of guessing.\n\n' : m === 'hlr' ? 'FORMAT: the person asked to review their own highlighted verses. The material holds ALL of their highlights in the book, each marked highlighted. Group them into 3-6 themes you find in the verses themselves. For each theme: a bold theme name, one plain sentence on what ties the verses together, then a bullet per verse: its reference, a few words of its content, and its id in brackets like [V:Jhn.3.16]. Every highlighted verse goes in exactly one theme (use "Other" if needed). Use only the verses in the material; do not add verses they did not highlight. If there are none, say so kindly and tell them how to highlight a verse (hold a verse and choose Highlight).\n\n' : m === 'study' ? 'FORMAT: this is a "study this chapter" request. Use exactly these short parts, each starting with a bold label: **In a nutshell** (2 sentences), **How it flows** (the outline in plain words, 3-6 short bullets), **Key verses** (3-5 verses, each as its reference plus one plain line), **Life-study to read** (2-3 messages with a one-line reason each, with their [L:…] ids).\n\n' : '');
 function hereLine() {
   const h0 = ctx.here();
   const bits = h0.ls ? [`the Life-study message ${h0.ls.slug} ${h0.ls.n}`] : [`${getBook(h0.book).name} chapter ${h0.ch}${h0.v ? `, near verse ${h0.v}` : ''}`];
@@ -994,7 +1065,7 @@ async function send(again) {
         finish(); return;
       }
     }
-    const msgs = [...hist.map((m) => ({ role: m.role, content: m.text })), { role: 'user', content: `${hereLine()}${modeLine(am.src.mode)}MATERIAL:\n${asMaterial(am.src)}\n\nQUESTION: ${q}${isCont(q) && hist.length ? '\n\n(This continues your previous answer: go on from where it stopped using the material, and do not repeat what you already said.)' : ''}\n\n(Format reminder: no headings; cite with ids like [V:Jhn.1.1]; the very last line must be exactly FOLLOWUPS: first question | second question)` }];
+    const msgs = [...hist.map((m) => ({ role: m.role, content: m.text })), { role: 'user', content: `${hereLine()}${modeLine(am.src.mode)}MATERIAL:\n${asMaterial(am.src)}\n\nQUESTION: ${q}${isCont(q) && hist.length ? '\n\n(This continues your previous answer: go on from where it stopped using the material, and do not repeat what you already said.)' : ''}\n\n(Format reminder: ${am.src.mode === 'lsx' ? 'use the bold-label layout described; ' : 'no headings; '}cite with ids like [V:Jhn.1.1]; the very last line must be exactly FOLLOWUPS: first question | second question)` }];
     // the API wants the turns to alternate, starting with the person
     const fixed = [];
     for (const m of msgs) { if (fixed.length && fixed[fixed.length - 1].role === m.role) fixed[fixed.length - 1].content += '\n\n' + m.content; else fixed.push(m); }
