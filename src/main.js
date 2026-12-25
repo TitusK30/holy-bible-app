@@ -1,3 +1,4 @@
+import './install.js';
 import './gate.js';
 import './style.css';
 import './theme-bright.css';
