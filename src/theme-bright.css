@@ -28,12 +28,12 @@
   font-family: var(--ui); font-weight: 800; letter-spacing: 0;
 }
 :root[data-theme='bright'] :is(.ls-item .t, .pr-text, .book-row > button, .trk-head .nm, .topic-row .tt) { font-weight: 700; }
-:root[data-theme='bright'] .book-row > button { font-size: 18px; }
-:root[data-theme='bright'] .trk-head .nm { font-size: 17px; }
-:root[data-theme='bright'] .ls-item .t { font-size: 16.5px; }
-:root[data-theme='bright'] .topic-row .tt { font-size: 18px; }
+:root[data-theme='bright'] .book-row > button { font-size: calc(18px * var(--ts, 1)); }
+:root[data-theme='bright'] .trk-head .nm { font-size: calc(17px * var(--ts, 1)); }
+:root[data-theme='bright'] .ls-item .t { font-size: calc(16.5px * var(--ts, 1)); }
+:root[data-theme='bright'] .topic-row .tt { font-size: calc(18px * var(--ts, 1)); }
 :root[data-theme='bright'] .sec-head { font-weight: 800; letter-spacing: 0.1em; }
-:root[data-theme='bright'] .testament-head { font-size: 14px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-3); }
+:root[data-theme='bright'] .testament-head { font-size: calc(14px * var(--ts, 1)); letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-3); }
 :root[data-theme='bright'] .testament-head::before, :root[data-theme='bright'] .testament-head::after { height: 2px; border-radius: 2px; }
 
 /* ---------- Chapter heading & verse numbers ---------- */
@@ -70,7 +70,7 @@
 :root[data-theme='bright'] :is(.ctx-pill, .bsum-pill) { background: #fff4e0; color: #e08600; font-weight: 800; box-shadow: 0 3px 0 #ffc86b; }
 :root[data-theme='bright'] .ctx-pill:active { transform: translateY(3px); box-shadow: none; }
 :root[data-theme='bright'] .ctx-key { font-weight: 800; color: var(--b-d); background: var(--b-soft); box-shadow: 0 3px 0 var(--b-edge); }
-:root[data-theme='bright'] .ctx-theme { font-family: var(--ui); font-weight: 800; font-size: 23px; }
+:root[data-theme='bright'] .ctx-theme { font-family: var(--ui); font-weight: 800; font-size: calc(23px * var(--ts, 1)); }
 
 /* ---------- Cards with a solid bottom edge ---------- */
 :root[data-theme='bright'] :is(.set-card, .pl-card, .ring-card, .votd, .pr-card, .pl-stats > div, .pl-preset, .plan-next) {
@@ -106,10 +106,10 @@
 :root[data-theme='bright'] .pl-cheer::before { content: '🎉 '; }
 :root[data-theme='bright'] .pl-done b { color: var(--g-d); }
 :root[data-theme='bright'] .pl-done b::before { content: '🏆 '; }
-:root[data-theme='bright'] .trk-c { border: 2px solid var(--line); box-shadow: 0 3px 0 var(--line); font-size: 15px; color: var(--ink-2); }
+:root[data-theme='bright'] .trk-c { border: 2px solid var(--line); box-shadow: 0 3px 0 var(--line); font-size: calc(15px * var(--ts, 1)); color: var(--ink-2); }
 :root[data-theme='bright'] .trk-c.done { color: #fff; border-color: var(--sec, var(--g)); box-shadow: 0 3px 0 color-mix(in srgb, var(--sec, var(--g)) 72%, #000); }
 :root[data-theme='bright'] .trk-c:active { transform: translateY(3px); box-shadow: none; }
-:root[data-theme='bright'] .chap-grid button { background: #fff; border: 2px solid var(--line); box-shadow: 0 3px 0 var(--line); font-size: 16px; }
+:root[data-theme='bright'] .chap-grid button { background: #fff; border: 2px solid var(--line); box-shadow: 0 3px 0 var(--line); font-size: calc(16px * var(--ts, 1)); }
 :root[data-theme='bright'] .chap-grid button:active { transform: translateY(3px); box-shadow: none; }
 :root[data-theme='bright'] .chap-grid button.cur { background: var(--b); border-color: var(--b); color: #fff; box-shadow: 0 3px 0 var(--b-d); }
 :root[data-theme='bright'] .cn-num { border: 2px solid var(--line); box-shadow: 0 3px 0 var(--line); }
@@ -162,13 +162,13 @@
 .joy-bit { position: fixed; z-index: 2147482000; pointer-events: none; display: block; }
 .joy-word { position: fixed; z-index: 2147482001; pointer-events: none; white-space: nowrap; font: 800 18px 'Nunito', ui-rounded, system-ui, sans-serif;
   color: #fff; background: #58cc02; padding: 6px 14px; border-radius: 14px; box-shadow: 0 4px 0 #58a700; }
-.joy-word.big { font-size: 22px; padding: 12px 22px; border-radius: 18px; background: #ffc800; color: #6b4b00; box-shadow: 0 5px 0 #e0a500; }
+.joy-word.big { font-size: calc(22px * var(--ts, 1)); padding: 12px 22px; border-radius: 18px; background: #ffc800; color: #6b4b00; box-shadow: 0 5px 0 #e0a500; }
 :root[data-theme='bright'] :is(.dr-txt small, .set-row2, .sr-sub, .pl-meta, .ring-sub, .pl-stats span, .s-status, .peek-sub) { font-weight: 600; }
 :root[data-theme='bright'] .close-btn { font-weight: 800; color: var(--b-d); }
 :root[data-theme='bright'] :is(.pu-t, .pl-day .r, .pl-day .d) { font-family: var(--ui); font-weight: 700; }
 
 /* Tracker: per-book Select all / Deselect all, chunky like the circles */
-:root[data-theme='bright'] .trk-all { font-weight: 800; font-size: 13px; letter-spacing: 0.04em; text-transform: uppercase; background: var(--card); color: var(--sec, var(--b-d)); border: 2px solid var(--line); box-shadow: 0 3px 0 var(--line); border-radius: 14px; padding: 6px 14px; }
+:root[data-theme='bright'] .trk-all { font-weight: 800; font-size: calc(13px * var(--ts, 1)); letter-spacing: 0.04em; text-transform: uppercase; background: var(--card); color: var(--sec, var(--b-d)); border: 2px solid var(--line); box-shadow: 0 3px 0 var(--line); border-radius: 14px; padding: 6px 14px; }
 :root[data-theme='bright'] .trk-all.full { color: var(--ink-3); }
 :root[data-theme='bright'] .trk-all.warn { color: var(--r); border-color: color-mix(in srgb, var(--r) 45%, var(--line)); }
 :root[data-theme='bright'] .trk-all:active { transform: translateY(3px); box-shadow: none; }

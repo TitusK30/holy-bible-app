@@ -71,6 +71,7 @@ function applySettings() {
   if (theme === 'bright-dark') root.dataset.shade = 'dark'; else delete root.dataset.shade;
   root.style.setProperty('--fs', settings.fs + 'px');
   root.style.setProperty('--lh', settings.lh);
+  root.style.setProperty('--ts', settings.ts || 1);
   root.style.setProperty('--read', (FONTS.find((f) => f[0] === settings.font) || FONTS[0])[2]);
   root.dataset.margin = settings.margin || 'medium';
   root.dataset.align = settings.align || 'left';

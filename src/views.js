@@ -1032,9 +1032,16 @@ export async function renderSettings(body) {
   const spacing = seg(SPACING.map(([k, l]) => [k, `<i class="lh lh-${k.replace('.', '')}"></i>${l}`]), String(nearest(S.lh, SPACING.map((x) => +x[0]))), (k) => { S.lh = +k; apply(); renderSettings(body); }, 'icons');
   const margins = seg(MARGINS.map(([k, l]) => [k, `<i class="mg mg-${k}"></i>${l}`]), S.margin || 'medium', (k) => { S.margin = k; apply(); renderSettings(body); }, 'icons');
   const align = seg([['left', 'Ragged'], ['justify', 'Justified']], S.align || 'left', (k) => { S.align = k; apply(); renderSettings(body); });
+  const tsv = () => Math.round((S.ts || 1) * 100);
+  const tsz = h('div', 'set-slider', `<span class="ss-a sm">A</span><input type="range" min="80" max="150" step="5" value="${tsv()}" aria-label="App text size"><span class="ss-a lg">A</span><output>${tsv()}%</output>`);
+  const trng = $('input', tsz);
+  const tfill = () => trng.style.setProperty('--p', ((trng.value - 80) / 70) * 100 + '%');
+  tfill();
+  trng.oninput = () => { S.ts = +trng.value / 100; $('output', tsz).textContent = trng.value + '%'; tfill(); apply(); };
   frag.append(group('Text',
     row('Font', null, fonts, true),
-    row('Size', null, size, true),
+    row('Size', 'Bible and Life-study text', size, true),
+    row('App text size', 'Menus, notes, chat, plans, pop-ups', tsz, true),
     row('Line spacing', null, spacing, true),
     row('Margins', null, margins, true),
     row('Alignment', null, align, true)));
