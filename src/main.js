@@ -32,7 +32,6 @@ import './songs.css';
 import './chat.css';
 import { initChat, renderChat, chatEnabled, reloadChatCfg } from './chat.js';
 import { initTogether, renderTogether, resetTogetherView, createWithPlan, openJoin, togetherEditing, stopTogether } from './together-view.js';
-import './tap-top.js';
 
 const $ = (s, el = document) => el.querySelector(s);
 const h = (tag, cls, html) => {

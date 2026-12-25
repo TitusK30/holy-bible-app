@@ -1706,6 +1706,3 @@ body:has(#player.ls) #pl-scrim { z-index: 44; }
 .sch-n { font: 15px var(--ui); color: var(--ink); }
 .sch-none { font: 13px var(--ui); color: var(--ink-3); padding: 6px 2px; }
 .set-subs.off { opacity: .45; }
-
-/* Trial: tap the top edge to scroll to top (src/tap-top.js). Sits in the safe-area band only. */
-#tap-top { position: fixed; top: 0; left: 0; right: 0; height: max(env(safe-area-inset-top), 14px); z-index: 42; background: transparent; -webkit-tap-highlight-color: transparent; }
