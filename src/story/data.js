@@ -1,6 +1,8 @@
 // The Timeline page's data: places, events, kings and prophets, the Gospel harmony, journeys,
-// kingdoms and lifelines. Facts come from the Bible text itself; coordinates and outside dates are common knowledge.
+// kingdoms and lifelines. The life of Jesus is in gospel-events.js. Facts come from the Bible text itself; coordinates and outside dates are common knowledge.
 // Refs are written "Gen 12:1-9" with the app's book ids.
+import { GOSPEL_SRC } from './gospel-events.js';
+import { toP, toYear } from './where.js';
 
 // straight quotes in the lists below come out as proper ones
 const curl = (s) => s.replace(/(\w)'/g, '$1’').replace(/"([^"]*)"/g, '“$1”');
@@ -176,8 +178,26 @@ Galatia|39.4|32.7|3|Gal 1:2; Act 16:6
 Arabia|32.3|37.0|4|Gal 1:17|?
 `).map(([n, la, lo, s, r, q]) => [n, { n, la: +la, lo: +lo, s: +s, refs: parseRefs(r), q: q === '?' }]));
 
+// ---------- The life of Jesus ----------
+// PHASES: its parts, each with its events (on the line, in the list). HARMONY: the same events for the Gospels tab,
+// in one run with a { part } before each phase; g holds each Gospel's passage, all every passage when there is more than one.
+export const PHASES = [];
+for (const r of lines(GOSPEL_SRC)) {
+  if (r[0][0] === '#') { PHASES.push({ i: PHASES.length, name: r[0].slice(2), y0: +r[1], y1: +r[2], events: [] }); continue; }
+  const [t, , , , , pl, s, when = '', also] = r, all = ['Mat', 'Mrk', 'Luk', 'Jhn'].map((b, i) => (r[i + 1] ? parseRefs(r[i + 1].split(';').map((x) => `${b} ${x.trim()}`).join(';')) : []));
+  const ph = PHASES[PHASES.length - 1], pin = /^-?[\d.]+$/.test(when);
+  ph.events.push({ t, pl: pl || null, s: +s, y: pin ? +when : null, d: pin ? '' : when, refs: [...all.flat(), ...parseRefs(also)], ph, all, g: all.map((x) => x[0] || null) });
+}
+// events without a year of their own are spaced evenly along the line between their neighbours
+for (const { y0, y1, events } of PHASES) {
+  const n = events.length, pins = [[-0.5, toP(y0)], ...events.flatMap((e, i) => (e.y == null ? [] : [[i, toP(e.y)]])), [n - 0.5, toP(y1 - 1e-7)]];
+  events.forEach((e, i) => { if (e.y != null) return; const k = pins.findIndex(([x]) => x > i), [a, pa] = pins[k - 1], [b, pb] = pins[k]; e.y = toYear(pa + ((pb - pa) * (i - a)) / (b - a)); });
+}
+export const HARMONY = PHASES.flatMap((ph) => [{ part: ph.name }, ...ph.events.filter((e) => e.g.some(Boolean))]);
+
 // year | title | refs | place | size (1 = biggest moments) | short date override
-export const EVENTS = lines(`
+// The life of Jesus is not here: it comes from gospel-events.js, just before Pentecost.
+const OTHERS = lines(`
 -3121|God creates the heavens and the earth|Gen 1:1-31|| 1
 -3030|The garden in Eden|Gen 2:8-25|| 2
 -2938|The fall|Gen 3:1-24|| 1
@@ -284,25 +304,6 @@ export const EVENTS = lines(`
 -164|The temple is rededicated|Jhn 10:22|Jerusalem| 2
 -63|Rome takes Jerusalem||Jerusalem| 2
 -20|Herod rebuilds the temple|Jhn 2:20|Jerusalem| 3
--5.6|Gabriel comes to Mary|Luk 1:26-38|Nazareth| 2
--5|Jesus is born|Luk 2:1-20; Mat 1:18-25|Bethlehem| 1
--4.3|Escape to Egypt|Mat 2:13-23|Egypt| 3
-7.5|The boy Jesus in the temple|Luk 2:41-52|Jerusalem| 3
-26.8|Jesus is baptized|Mat 3:13-17; Mrk 1:9-11; Luk 3:21-22|Bethany beyond the Jordan| 1
-27.1|Water into wine|Jhn 2:1-11|Cana| 2
-27.35|Nicodemus comes by night|Jhn 3:1-21|Jerusalem| 2
-27.6|The woman at the well|Jhn 4:1-42|Sychar| 2
-28.3|The sermon on the mount|Mat 5:1-48; Luk 6:20-49|Sea of Galilee| 1
-28.9|Jesus calms the sea|Mat 8:23-27; Mrk 4:35-41; Luk 8:22-25|Sea of Galilee| 2
-29.27|Feeding the five thousand|Mat 14:13-21; Mrk 6:30-44; Luk 9:10-17; Jhn 6:1-15|Bethsaida| 1
-29.5|"You are the Christ"|Mat 16:13-20|Caesarea Philippi| 1
-29.6|The transfiguration|Mat 17:1-8; Mrk 9:2-8; Luk 9:28-36|| 2
-30.05|Lazarus is raised|Jhn 11:1-44|Bethany| 1
-30.24|Jesus enters Jerusalem|Mat 21:1-11; Mrk 11:1-11; Luk 19:28-44; Jhn 12:12-19|Jerusalem| 2
-30.285|The Lord's table|Mat 26:17-30; Luk 22:7-23|Jerusalem| 2
-30.32|The crucifixion|Mat 27:32-56; Mrk 15:21-41; Luk 23:26-49; Jhn 19:16-37|Jerusalem| 1
-30.355|The resurrection|Mat 28:1-10; Mrk 16:1-8; Luk 24:1-12; Jhn 20:1-18|Jerusalem| 1
-30.39|The ascension|Luk 24:50-53; Act 1:6-11|Bethany| 2
 30.5|Pentecost|Act 2:1-47|Jerusalem| 1
 33.2|Stephen is stoned|Act 7:54-60|Jerusalem| 2
 34.6|Saul meets the Lord|Act 9:1-19|Damascus| 1
@@ -329,7 +330,10 @@ export const EVENTS = lines(`
 183|The thousand years|Rev 20:1-6|| 2
 190|New heaven and new earth|Rev 21:1-8|| 2
 196|New Jerusalem|Rev 21:9-27; Rev 22:1-5|| 1
-`).map(([y, t, r, pl, s, d], i) => ({ i, y: +y, t, refs: parseRefs(r), pl: pl || null, s: +s || 3, d }));
+`).map(([y, t, r, pl, s, d]) => ({ y: +y, t, refs: parseRefs(r), pl: pl || null, s: +s || 3, d }));
+const PENTECOST = OTHERS.findIndex((e) => e.t === 'Pentecost');
+export const EVENTS = [...OTHERS.slice(0, PENTECOST), ...PHASES.flatMap((ph) => ph.events), ...OTHERS.slice(PENTECOST)];
+EVENTS.forEach((e, i) => { e.i = i; });
 
 // People whose years the text gives (or nearly gives). a = dates are close, not stated
 export const PEOPLE = lines(`
@@ -437,109 +441,6 @@ Habakkuk|-609|-603|J|Hab 1-3
 Daniel|-605|-580|B|Dan 1-12
 Ezekiel|-593|-580|B|Ezk 1-48
 `).map(([n, a, b, to, r]) => ({ n, a: +a, b: +b, to, refs: parseRefs(r) }));
-
-// ---------- The Gospels side by side ----------
-// "# part"  or  title | Matthew | Mark | Luke | John | place
-export const HARMONY = lines(`
-# He comes
-The Word in the beginning||||1:1-18|
-John's birth is promised|||1:5-25||Jerusalem
-Gabriel comes to Mary|||1:26-38||Nazareth
-John is born|||1:57-80||
-Joseph's dream|1:18-25||||
-Jesus is born|||2:1-7||Bethlehem
-The shepherds|||2:8-20||Bethlehem
-Simeon and Anna|||2:21-38||Jerusalem
-The wise men|2:1-12||||Bethlehem
-Escape to Egypt|2:13-23||||Egypt
-In the temple at twelve|||2:41-52||Jerusalem
-# He begins
-John prepares the way|3:1-12|1:1-8|3:1-18|1:19-28|Bethany beyond the Jordan
-The baptism|3:13-17|1:9-11|3:21-22||Bethany beyond the Jordan
-The temptation|4:1-11|1:12-13|4:1-13||
-"Behold, the Lamb of God"||||1:29-51|Bethany beyond the Jordan
-Water into wine||||2:1-11|Cana
-The temple cleansed, first time||||2:13-25|Jerusalem
-Nicodemus||||3:1-21|Jerusalem
-The woman at the well||||4:1-42|Sychar
-# In Galilee
-Preaching in Galilee|4:12-17|1:14-15|4:14-15|4:43-45|Capernaum
-Rejected at Nazareth|||4:16-30||Nazareth
-"Follow Me"|4:18-22|1:16-20|5:1-11||Sea of Galilee
-Peter's mother-in-law|8:14-17|1:29-34|4:38-41||Capernaum
-A leper is cleansed|8:1-4|1:40-45|5:12-16||
-Let down through the roof|9:1-8|2:1-12|5:17-26||Capernaum
-Matthew is called|9:9-13|2:13-17|5:27-32||Capernaum
-New wine, fresh wineskins|9:14-17|2:18-22|5:33-39||
-The pool of Bethesda||||5:1-47|Jerusalem
-Lord of the Sabbath|12:1-14|2:23-3:6|6:1-11||
-The twelve are chosen|10:1-4|3:13-19|6:12-16||
-The sermon on the mount|5:1-7:29||6:17-49||Sea of Galilee
-The centurion's faith|8:5-13||7:1-10||Capernaum
-The widow's son at Nain|||7:11-17||Nain
-John sends to ask|11:2-19||7:18-35||
-A sinful woman anoints His feet|||7:36-50||
-The sower|13:1-23|4:1-20|8:4-15||Sea of Galilee
-The mustard seed|13:31-32|4:30-32|13:18-19||Sea of Galilee
-He calms the sea|8:23-27|4:35-41|8:22-25||Sea of Galilee
-Demons sent into the hogs|8:28-34|5:1-20|8:26-39||Gergesa
-Jairus's daughter; the hem|9:18-26|5:21-43|8:40-56||Capernaum
-The twelve are sent out|10:5-42|6:7-13|9:1-6||
-John the Baptist is killed|14:1-12|6:14-29|9:7-9||
-Feeding the five thousand|14:13-21|6:30-44|9:10-17|6:1-15|Bethsaida
-Walking on the sea|14:22-33|6:45-52||6:16-21|Sea of Galilee
-The bread of life||||6:22-71|Capernaum
-The Canaanite woman|15:21-28|7:24-30|||Tyre
-Feeding the four thousand|15:32-39|8:1-10|||
-"You are the Christ"|16:13-20|8:27-30|9:18-21||Caesarea Philippi
-The transfiguration|17:1-8|9:2-8|9:28-36||
-The boy with a demon|17:14-21|9:14-29|9:37-43||
-# To Jerusalem
-At the Feast of Tabernacles||||7:1-52|Jerusalem
-The light of the world||||8:12-59|Jerusalem
-The man born blind||||9:1-41|Jerusalem
-The good Shepherd||||10:1-18|Jerusalem
-The good Samaritan|||10:25-37||
-Martha and Mary|||10:38-42||Bethany
-Teach us to pray|||11:1-13||
-Lost sheep, lost coin, lost son|||15:1-32||
-Lazarus is raised||||11:1-44|Bethany
-Ten lepers|||17:11-19||
-Let the children come|19:13-15|10:13-16|18:15-17||
-The rich young ruler|19:16-30|10:17-31|18:18-30||
-Blind Bartimaeus|20:29-34|10:46-52|18:35-43||Jericho
-Zaccheus|||19:1-10||Jericho
-# The last week
-Mary anoints Him|26:6-13|14:3-9||12:1-8|Bethany
-Riding into Jerusalem|21:1-11|11:1-11|19:28-44|12:12-19|Jerusalem
-The temple is cleansed|21:12-17|11:15-19|19:45-48||Jerusalem
-Whose image is this?|22:15-22|12:13-17|20:20-26||Jerusalem
-The widow's two coins||12:41-44|21:1-4||Jerusalem
-On the Mount of Olives|24:1-51|13:1-37|21:5-36||Jerusalem
-The ten virgins|25:1-13||||Jerusalem
-Judas agrees to betray Him|26:14-16|14:10-11|22:3-6||Jerusalem
-He washes their feet||||13:1-20|Jerusalem
-The Lord's table|26:20-30|14:17-26|22:14-23||Jerusalem
-The vine and the Spirit||||14:1-16:33|Jerusalem
-His prayer to the Father||||17:1-26|Jerusalem
-Gethsemane|26:36-46|14:32-42|22:39-46|18:1|Jerusalem
-He is arrested|26:47-56|14:43-52|22:47-53|18:2-12|Jerusalem
-Peter denies Him|26:69-75|14:66-72|22:54-62|18:15-27|Jerusalem
-Before Pilate|27:11-26|15:1-15|23:1-25|18:28-19:16|Jerusalem
-The crucifixion|27:32-56|15:21-41|23:26-49|19:16-37|Jerusalem
-The burial|27:57-61|15:42-47|23:50-56|19:38-42|Jerusalem
-# He lives
-The empty tomb|28:1-8|16:1-8|24:1-12|20:1-10|Jerusalem
-Mary Magdalene sees Him||16:9-11||20:11-18|Jerusalem
-On the way to Emmaus||16:12-13|24:13-35||Emmaus
-He comes to the disciples|||24:36-49|20:19-23|Jerusalem
-Thomas believes||||20:24-29|Jerusalem
-Breakfast by the sea||||21:1-25|Sea of Galilee
-"Go and disciple the nations"|28:16-20|16:15-18|||
-The ascension||16:19-20|24:50-53||Bethany
-`).map((r) => (r[0][0] === '#' ? { part: r[0].slice(2) } : {
-  t: r[0], pl: r[5] || null, g: ['Mat', 'Mrk', 'Luk', 'Jhn'].map((b, i) => (r[i + 1] ? parseRefs(`${b} ${r[i + 1]}`)[0] : null)),
-}));
 
 // ---------- Journeys ----------
 // Stops: "Place | year | what happened | verses". "~lat,lon" lines only bend the road.

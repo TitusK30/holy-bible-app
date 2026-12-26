@@ -1,5 +1,5 @@
 // Find anything on the Timeline: people, places, moments, kings, prophecies, churches, the events of Revelation.
-import { EVENTS, PLACES, LIVES, KINGS, PROPHETS, JOURNEYS, HARMONY } from './data.js';
+import { EVENTS, PLACES, LIVES, KINGS, PROPHETS, JOURNEYS } from './data.js';
 import { PROPHECIES, CHURCHES, END } from './study.js';
 import { $, h, esc, hue, ICON } from './fx.js';
 const norm = (s) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f‘’“”"']/g, '');
@@ -9,10 +9,9 @@ export function finder(ctx, close) {
     ...KINGS.map((x) => ['King', x.n, x.side === 'I' ? 'Israel' : x.side === 'J' ? 'Judah' : 'All Israel', () => S.king(x), 42]),
     ...JOURNEYS.map((x) => ['Journey', x.name, '', () => { close(); ctx.go('map', { id: x.id }); }, x.hue]),
     ...Object.values(PLACES).filter((p) => p.refs.length).map((x) => ['Place', x.n, '', () => S.place(x), 172]),
-    ...EVENTS.map((x) => ['Moment', x.t, x.pl || x.era.name, () => S.event(x), x.era.hue]),
+    ...EVENTS.map((x) => ['Moment', x.t, x.pl || x.ph?.name || x.era.name, () => S.event(x), x.era.hue]),
     ...CHURCHES.map((x, i) => ['Church', x.n, x.kind, () => { close(); ctx.go('churches', { n: i }); }, x.hue]),
     ...END.map((x) => ['Revelation', x.t, x.ph.name, () => S.end(x), x.ph.hue]), ...PROPHECIES.map((x) => ['Prophecy', x.t, ctx.label(x.ot[0]), () => S.prophecy(x), x.g.hue]),
-    ...HARMONY.filter((x) => x.t).map((x) => ['Gospels', x.t, x.pl || '', () => S.harmony(x), 350]),
   ].map((a) => ({ a, k: norm(a[1]), k2: norm(a[2] || '') }));
   const el = h('div', 'sy-find', `<div class="sf-bar">${ICON.search}<input type="search" placeholder="A person, place or moment" enterkeyhint="search" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="Find on the Timeline"><button aria-label="Close search">Cancel</button></div><div class="sf-list panel-body"></div>`), inp = $('input', el), list = $('.sf-list', el);
   const show = () => {
