@@ -1,7 +1,6 @@
 // Find anything on the Timeline: people, places, moments, kings, prophecies, names, types, books, the events of Revelation.
 import { EVENTS, PLACES, LIVES, KINGS, PROPHETS, JOURNEYS } from './data.js';
 import { PROPHECIES, CHURCHES, END } from './study.js';
-import { FEASTS, OFFERINGS } from './feasts.js';
 import { TYPES, typeHue } from './types.js';
 import { NAMES } from './names.js';
 import { FAMILY, WOMEN } from './family.js';
@@ -24,7 +23,6 @@ export function finder(ctx, close) {
     ...END.map((x) => ['Revelation', x.t, x.ph.name, () => S.end(x), x.ph.hue]), ...PROPHECIES.map((x) => ['Prophecy', x.t, ctx.label(x.ot[0]), () => S.prophecy(x), x.g.hue]),
     ...SIGNS.map((x) => ['Miracle', x.t, x.pl, () => S.sign(x), x.k[2]]), ...TOLD.map((x) => ['Parable', x.t, x.k[1], () => S.sign(x), x.k[2]]),
     ...NAMES.map((x) => ['Name', x.t, x.tr, () => S.nameOf(x), x.gr.hue]), ...TYPES.map((x) => ['Type', x.t, x.christ, () => S.type(x), typeHue(x)]),
-    ...FEASTS.map((x) => ['Feast', x.t, x.when, () => S.feast(x), x.hue]), ...OFFERINGS.map((x) => ['Offering', x.t, x.christ, () => S.offering(x), x.hue]),
     ...FAMILY.filter((x) => !LIVES.some((l) => l.n === x.n)).map((x) => ['Family tree', x.n, x.on === 'l' ? 'Luke 3' : x.on === 'm' ? 'Matthew 1' : 'Matthew 1 and Luke 3', () => open('family', { i: x.i }), x.on === 'm' ? 350 : 150]), ...Object.keys(WOMEN).filter((n) => !LIVES.some((l) => l.n === n)).map((n) => ['Family tree', n, 'Matthew 1', () => S.woman(n), 350]),
     ...[...EMPIRES, STONE].map((x) => ['Daniel', x.n, x.bs, () => S.empire(x), x.hue]), ...LAST.map((x) => ['The beast', x.t, 'Revelation 13', () => S.lastBeast(x), 352]),
     ...STEPS.map((x) => ['Church history', x.t, x.when, () => S.step(x), x.ch.hue]), ...BOOKS.map((x) => ['Book', ctx.name(x.id), x.who, () => S.bookOf(x), x.k.hue]),

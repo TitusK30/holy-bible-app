@@ -18,7 +18,6 @@ import { familyView, FAMILY, WOMEN, kin, lifeOf, kingOf } from './family.js';
 import { signsView, PARTS } from './signs.js';
 import { namesView } from './names.js';
 import { typesView, TYPES, typeHue } from './types.js';
-import { feastView, FEASTS, OFFERINGS } from './feasts.js';
 import { beastView, beastArt, EMPIRES, STONE, LAST } from './beasts.js';
 import { glyph } from './glyphs.js';
 import { finder } from './find.js';
@@ -28,7 +27,7 @@ const GROUPS = [
   ['story', 'Story', '<path d="M3 13c3 0 3-5 6-5s3 7 6 7 3-4 6-4"/><circle cx="9" cy="8" r="1.7"/><circle cx="15" cy="15" r="1.7"/>', [['story', 'Timeline', riverView], ['books', 'Books', booksView], ['history', 'Church history', historyView]]],
   ['places', 'Places', '<path d="M9 4.5 3.5 6.500v13L9 17.500l6 2 5.5-2v-13l-5.5 2zM9 4.500v13M15 6.500v13"/>', [['map', 'Map', mapView]]],
   ['people', 'People', '<circle cx="12" cy="6" r="2.6"/><circle cx="6" cy="18" r="2.600"/><circle cx="18" cy="18" r="2.600"/><path d="M12 8.600V12M6 15.400V12h12v3.400"/>', [['lives', 'Lives', livesView], ['family', 'Family tree', familyView], ['kings', 'Kings', kingsView]]],
-  ['christ', 'Christ', '<path d="M12 3.500v17M6.500 9h11"/>', [['gospels', 'Gospels', gospelsView], ['signs', 'Miracles', signsView], ['names', 'Names', namesView], ['types', 'Types', typesView], ['feasts', 'Feasts', feastView]]],
+  ['christ', 'Christ', '<path d="M12 3.500v17M6.500 9h11"/>', [['gospels', 'Gospels', gospelsView], ['signs', 'Miracles', signsView], ['names', 'Names', namesView], ['types', 'Types', typesView]]],
   ['prophecy', 'Prophecy', '<path d="M3.500 17.500h17M6 17.500a6 6 0 0 1 12 0M12 4v3.500M4.5 9l2.3 2.300M19.5 9l-2.300 2.300M8 21h8"/>', [['prophecies', 'Fulfilled', prophecyView], ['beasts', 'Beasts', beastView], ['churches', 'Churches', churchView], ['revelation', 'Revelation', revelationView]]],
 ];
 const TABS = GROUPS.flatMap((g) => g[3].map(([id, t, view]) => ({ id, t, view, g })));
@@ -104,8 +103,6 @@ function sheets(ctx, go) {
   const lab = (t) => h('div', 'sy-lab', esc(t));
   const S = {
     deep,
-    feast(f) { const e = tint(h('div', 'sy-sheet'), f.hue), c = hue(f.hue, 1, P.dark ? 8 : -8); e.append(kick(`${f.when} · ${f.sea}`), title(f.t), h('div', 'sy-line', esc(f.us)), passages(f.refs.slice(0, 1), hue(f.hue, 0.45), 'In Israel'), h('div', 'sy-arrow', ICON.down), passages(f.ful, c, f.i < 4 ? 'Fulfilled in Christ' : 'In Christ, still ahead'), h('div', 'sy-gap'), deep(f.notes, f.ls)); if (f.refs.length > 1) e.append(refs(f.refs.slice(1))); open(e, foot(...steps(FEASTS, f.i, (z) => S.feast(z)))).classList.add('peek-tall'); },
-    offering(o) { const w = h('div', 'of-who'); ['God', 'The priests', 'The one who brings it'].forEach((t, i) => w.append(h('div', `${'gpo'[i]}${o.who[i] === 'Nothing' ? ' none' : ''}`, `<i></i><small>${t}</small><b>${esc(o.who[i])}</b>`))); card({ k: o.christ, t: o.t, line: o.line, more: o.us, x: o.hue, mid: [lab('Who receives it'), w], notes: o.notes, ls: o.ls, r: o.refs, bs: steps(OFFERINGS, OFFERINGS.indexOf(o), (z) => S.offering(z), (z) => z.short) }); },
     type(x) {
       const c = typeHue(x), e = tint(h('div', 'sy-sheet ty-sheet'), c); e.append(h('div', 'ty-top', `<i>${glyph(x.ic)}</i>`)); e.firstChild.append(h('div', '')); e.firstChild.lastChild.append(kick(x.christ), title(x.t)); const g = h('div', 'ty-two'); g.append(h('b', '', esc(x.t)), h('b', 'x', 'Christ'));
       for (const q of x.pairs) for (const [t, r, k] of [[q.a, q.ar, ''], [q.b, q.br, 'x']]) { const b = h('button', k, `<span>${esc(t)}</span><small>${esc(r.map((z) => ctx.label(z)).join('; '))}</small>`); b.onclick = () => ctx.peek(r); g.append(b); } e.append(g, deep(x.notes, x.ls)); open(e, foot(...steps(TYPES, x.i, (z) => S.type(z)))).classList.add('peek-tall');
