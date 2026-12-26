@@ -804,7 +804,7 @@ async function renderFriend(list, f) {
     for (const p of plans) {
       const pct = Math.round(p.pct * 1000) / 10;
       const card = h('button', 'pl-card tg-fplan', `<div class="tg-ch"><div class="pl-name">${esc(p.name)}</div><span class="tg-ft ${esc(p.today)}">${esc(TODAY[p.today] || '')}</span></div>
-        <div class="pl-prog"><div class="pl-bar"><i style="width:${pct}%;background:${esc(o.color)}"></i></div><span>${pct}%</span></div>`);
+        <div class="tg-pbar"><div class="tg-pt"><i style="width:${Math.max(pct, 1.5)}%;--c:${esc(o.color)}"></i></div><b>${pct}<small>%</small></b></div>`);
       card.onclick = () => go({ mode: 'friendplan', code, id: p.id });
       frag.append(card);
     }
@@ -880,9 +880,11 @@ export { kick };
 
 // ---------- Milestones (quiet badges, nothing to rank) ----------
 function badgesRow(lists) {
-  const { earned } = milestones(lists);
+  const { days, earned, next } = milestones(lists);
   if (!earned.length) return null;
-  const row = h('div', 'tg-badges');
-  for (const n of earned) row.append(h('div', 'tg-badge', `<b>${n}</b><span>days together</span>`));
+  const R = 30, C = 2 * Math.PI * R, prev = earned[earned.length - 1];
+  const frac = next ? (days - prev) / (next - prev) : 1;
+  const row = h('div', 'tg-ms', `<div class="tg-ring"><svg viewBox="0 0 72 72"><circle class="bg" cx="36" cy="36" r="${R}"/><circle class="fg" cx="36" cy="36" r="${R}" style="--c:${C.toFixed(1)};--o:${(C * (1 - frac)).toFixed(1)}"/></svg><b>${days}</b></div>
+    <div class="tg-msr"><span class="t">days together</span><div class="tg-meds">${earned.map((n) => `<i class="m">${n}</i>`).join('')}${next ? `<i class="m next">${next}</i>` : ''}</div></div>`);
   return row;
 }

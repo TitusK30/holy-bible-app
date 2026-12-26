@@ -1834,3 +1834,33 @@ body:has(#player.ls) #pl-scrim { z-index: 44; }
 @media (prefers-reduced-motion: reduce) { .tg-enter > *, .tg-heart, .tg-fflame .flame-n, .tg-fflame::before, .tg-dot, .tg-rd i, .tg-av, .tg-badge, .tg-fplan .pl-bar i { animation: none !important; } }
 .tg-dstrip { padding: 10px 6px 14px; margin: 0 -6px; }
 .tg-nudged.big { margin: 8px 20px 14px; }
+
+/* Milestone ring + medals */
+.tg-ms { display: flex; align-items: center; gap: 18px; margin: 4px 18px 16px; padding: 14px 18px; background: var(--card); border: 0.5px solid var(--line); border-radius: 22px; }
+.tg-ring { position: relative; width: 72px; height: 72px; flex: none; }
+.tg-ring svg { width: 100%; height: 100%; transform: rotate(-90deg); overflow: visible; }
+.tg-ring circle { fill: none; stroke-width: 6; stroke-linecap: round; }
+.tg-ring .bg { stroke: color-mix(in srgb, var(--ink) 10%, transparent); }
+.tg-ring .fg { stroke: var(--accent); stroke-dasharray: var(--c); stroke-dashoffset: var(--o); animation: tgRing 1.3s var(--ease, ease) 0.25s both; filter: drop-shadow(0 0 4px color-mix(in srgb, var(--accent) 45%, transparent)); }
+@keyframes tgRing { from { stroke-dashoffset: var(--c); } }
+.tg-ring b { position: absolute; inset: 0; display: grid; place-items: center; font: 500 26px var(--serif); color: var(--ink); animation: tgPop 0.7s cubic-bezier(.3,1.5,.5,1) 0.3s both; }
+.tg-msr { min-width: 0; }
+.tg-msr .t { display: block; font: 500 15px var(--ui); color: var(--ink); }
+.tg-meds { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.tg-meds .m { font: 600 12px var(--ui); font-style: normal; min-width: 30px; padding: 5px 9px; text-align: center; border-radius: 999px; color: var(--accent); background: var(--accent-soft); animation: tgPop 0.5s cubic-bezier(.3,1.5,.5,1) both; }
+.tg-meds .m:nth-child(2) { animation-delay: 0.1s; } .tg-meds .m:nth-child(3) { animation-delay: 0.2s; }
+.tg-meds .m.next { background: transparent; color: var(--ink-3); box-shadow: inset 0 0 0 1.5px var(--line); border-radius: 999px; }
+/* Friend plan cards */
+.tg-fplan { padding: 14px 16px 14px; border-radius: 20px; }
+.tg-fplan .pl-name { font-size: calc(18px * var(--ts, 1)); }
+.tg-ft { padding: 4px 10px; border-radius: 999px; background: color-mix(in srgb, var(--ink) 7%, transparent); opacity: 1; font-size: calc(11.5px * var(--ts, 1)); }
+.tg-ft.due { background: var(--accent-soft); color: var(--accent); }
+.tg-ft.done { background: var(--accent); color: var(--card); }
+.tg-pbar { display: flex; align-items: center; gap: 12px; margin-top: 12px; }
+.tg-pt { flex: 1; height: 8px; border-radius: 4px; background: color-mix(in srgb, var(--ink) 9%, transparent); overflow: hidden; }
+.tg-pt i { display: block; height: 100%; border-radius: 4px; background: linear-gradient(90deg, color-mix(in srgb, var(--c) 70%, #fff), var(--c)); transform-origin: left; animation: tgGrow 1s var(--ease, ease) 0.2s both; position: relative; overflow: hidden; }
+.tg-pt i::after { content: ''; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, rgba(255,255,255,.45) 50%, transparent 70%); transform: translateX(-100%); animation: tgShine 3.6s ease-in-out 1.4s infinite; }
+@keyframes tgShine { 60%, 100% { transform: translateX(100%); } }
+.tg-pbar b { font: 500 17px var(--serif); color: var(--ink); min-width: 44px; text-align: right; font-variant-numeric: tabular-nums; }
+.tg-pbar small { font-size: 12px; color: var(--ink-3); margin-left: 1px; }
+@media (prefers-reduced-motion: reduce) { .tg-ring .fg, .tg-ring b, .tg-meds .m, .tg-pt i, .tg-pt i::after { animation: none !important; } }
