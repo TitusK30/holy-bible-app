@@ -1,7 +1,7 @@
 // The Together page: reading groups that follow one shared plan. See together.js for what is shared.
 import {
   connected, me, setMe, groupsList, getGroup, createGroup, previewGroup, joinGroup, leaveGroup, sendNudge,
-  nudgesForMe, refresh, watch, onTogether, syncState, myMarks, cleanCode, validCode, fmtCode, COLORS, kick,
+  nudgesForMe, dismissNudge, refresh, watch, onTogether, syncState, myMarks, cleanCode, validCode, fmtCode, COLORS, kick,
   friendsList, getFriend, friendOther, friendMe, friendStreak, friendNudgesForMe, inviteFriend, previewFriend, acceptFriend,
   removeFriend, sendFriendNudge, refreshFriend, watchFriend, sharingReads, setSharingReads, readsByDay, readLabels,
   newFriendCode, friendCodeCopied, dropUnusedFriendCode,
@@ -42,12 +42,24 @@ export function openJoin(code) { tv = { mode: 'join', kind: 'group', code: clean
 export const togetherEditing = () => tv.mode === 'create' || tv.mode === 'join' || tv.mode === 'friendJoin' || tv.mode === 'circleJoin' || tv.mode === 'circleNew' || !!document.activeElement?.closest?.('.tg-form');
 export function stopTogether() { stopWatch?.(); stopWatch = null; }
 
+const HEART = '<svg class="tg-heart" viewBox="0 0 24 24"><path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2z"/></svg>';
+function nudgeBanner(html, code) {
+  const b = h('button', 'tg-nudged big', `${HEART}<span>${html}</span><i aria-label="Dismiss">×</i>`);
+  b.onclick = () => { b.classList.add('out'); setTimeout(() => { dismissNudge(code); ctx.rerender(); }, 260); };
+  return b;
+}
 const avatar = (m, cls = '') => `<span class="tg-av ${cls}" style="--c:${esc(m.color)}">${esc((m.name || '?').trim().charAt(0).toUpperCase())}</span>`;
 let connectOpen = false;
 const go = (next) => { tv = next; ctx.rerender(); };
 function back(label, fn) { const b = h('button', 'ls-back', `${I.back}${esc(label)}`); b.onclick = fn; return b; }
 
 export async function renderTogether(list) {
+  const key = tv.mode + (tv.code || '');
+  const fresh = list.dataset.tk !== key; list.dataset.tk = key;
+  await renderTogetherInner(list);
+  if (fresh) { list.classList.add('tg-enter'); clearTimeout(list._te); list._te = setTimeout(() => list.classList.remove('tg-enter'), 1400); }
+}
+async function renderTogetherInner(list) {
   if (tv.mode !== 'group' && tv.mode !== 'friend' && tv.mode !== 'friendplan' && tv.mode !== 'circle') stopTogether();
   if (!connected()) return list.replaceChildren(notConnected());
   if (tv.mode === 'group' && !getGroup(tv.code)) tv = { mode: 'home' };
@@ -197,10 +209,10 @@ async function groupCard(g) {
   const today = await todayRow(g);
   const people = g.members || [];
   const doneN = today ? people.filter((x) => today.state(x.id) === 'full').length : 0;
-  const nudged = nudgesForMe(g).length;
+  const nudged = nudgesForMe(g).length && !(today && me() && today.state(me().id) === 'full');
   card.innerHTML = `<div class="tg-ch"><div><div class="pl-name">${esc(g.group.name)}</div><div class="pl-meta"><span>${esc(p ? scopeLabel(p) : '')}</span></div></div>${I.chev}</div>
     <div class="tg-cf"><span class="tg-avs">${people.slice(0, 8).map((x) => avatar(x, 'sm')).join('')}</span><span>${today ? `${doneN} of ${people.length} read today` : p && ymd() < p.start ? `Starts ${esc(fmtDay(p.start))}` : 'Nothing due today'}</span></div>
-    ${nudged ? `<div class="tg-nudged">${esc(nudgeText(g))}</div>` : ''}${g.gone ? '<div class="tg-err">This group no longer exists.</div>' : ''}`;
+    ${nudged ? `<div class="tg-nudged">${HEART}<span>${esc(nudgeText(g))}</span></div>` : ''}${g.gone ? '<div class="tg-err">This group no longer exists.</div>' : ''}`;
   card.onclick = () => go({ mode: 'group', code: g.group.code });
   return card;
 }
@@ -240,7 +252,7 @@ async function renderGroup(list, g) {
   frag.append(top);
   const { days, all, total, marks, p } = await groupDays(g);
   frag.append(h('div', 'tg-head', `<div class="pl-name big">${esc(g.group.name)}</div><div class="pl-meta"><span>${esc(p ? scopeLabel(p) : '')}${p ? ` · ${esc(fmtDay(p.start, { month: 'short', day: 'numeric' }))} to ${esc(fmtDay(all[all.length - 1]?.date || p.end, { month: 'short', day: 'numeric', year: 'numeric' }))}` : ''}</span></div>`));
-  const nt = nudgeText(g); if (nt) frag.append(h('div', 'tg-nudged big', esc(nt)));
+  const nt = nudgeText(g); if (nt) frag.append(nudgeBanner(esc(nt), code));
   if (g.gone) frag.append(h('div', 'tg-err', 'This group no longer exists on the server.'));
   const sl = syncLine(); if (sl) frag.append(sl);
 
@@ -741,7 +753,7 @@ function friendCard(f) {
   const card = h('button', 'pl-card tg-card tg-fcard');
   card.innerHTML = `<div class="tg-ch"><div class="tg-fl">${o ? avatar(o) : '<span class="tg-av pend">?</span>'}<div><div class="pl-name">${esc(o ? o.name : 'Invite sent')}</div><div class="pl-meta"><span>${esc(fWord(st, o))}</span></div></div></div>
     <span class="tg-flame">${flameSvg(st.count, st.today)}</span></div>
-    ${friendNudgesForMe(f).length ? `<div class="tg-nudged">${esc(o?.name || 'A friend')} is thinking of you. Read today?</div>` : ''}${f.gone ? '<div class="tg-err">This friendship was removed.</div>' : ''}`;
+    ${friendNudgesForMe(f).length ? `<div class="tg-nudged">${HEART}<span>${esc(o?.name || 'A friend')} is thinking of you. Read today?</span></div>` : ''}${f.gone ? '<div class="tg-err">This friendship was removed.</div>' : ''}`;
   card.onclick = () => go({ mode: 'friend', code: f.code });
   return card;
 }
@@ -766,7 +778,7 @@ async function renderFriend(list, f) {
     <div class="pl-name big">${esc(o ? `You and ${o.name}` : 'Waiting for a friend')}</div>
     <div class="pl-meta"><span>${esc(fWord(st, o))}</span></div>${st.longest > st.count ? `<div class="pl-meta"><span>Longest: ${st.longest} ${st.longest === 1 ? 'day' : 'days'}</span></div>` : ''}`));
   $('.tg-fflame', frag).onclick = () => openDaySheet([my && { ...my, mine: true }, o].filter(Boolean), 'friend', code);
-  if (nudged) frag.append(h('div', 'tg-nudged big', `${esc(o.name)} is thinking of you. Read today?`));
+  if (nudged) frag.append(nudgeBanner(`${esc(o.name)} is thinking of you. Read today?`, code));
   if (!o) {
     const b = h('button', 'pill solid wide', `${I.share} Copy the code again`);
     b.onclick = () => shareFriendLink(code);

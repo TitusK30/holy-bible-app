@@ -457,10 +457,13 @@ export async function sendNudge(code, toId) {
   server().ping(code);
   await refresh(code);
 }
+// A nudge only lives on the day it was sent, and goes away once dismissed (or, for friends, once I've read).
+const nudgeOff = (code) => (S().nudgeOff || {})[code] === streakToday();
+export function dismissNudge(code) { (S().nudgeOff ||= {})[code] = streakToday(); save(); changedLocal(); }
 export function nudgesForMe(g) {
-  const id = me()?.id;
-  const since = addDaysStr(ymd(), -2);
-  return (g.nudges || []).filter((n) => n.to === id && n.day >= since);
+  const id = me()?.id, today = streakToday();
+  if (nudgeOff(g.group?.code)) return [];
+  return (g.nudges || []).filter((n) => n.to === id && n.day === today);
 }
 const addDaysStr = (s, n) => { const [y, m, d] = s.split('-').map(Number); return ymd(new Date(y, m - 1, d + n)); };
 
@@ -711,8 +714,9 @@ export async function sendFriendNudge(code, toId) {
   await refreshFriend(code);
 }
 export function friendNudgesForMe(f) {
-  const id = me()?.id, since = addDays(ymd(), -2);
-  return (f.nudges || []).filter((n) => n.to === id && n.day >= since);
+  const id = me()?.id, today = streakToday();
+  if (nudgeOff(f.code) || new Set(friendMe(f)?.days || []).has(today)) return [];
+  return (f.nudges || []).filter((n) => n.to === id && n.day === today);
 }
 async function syncFriend(code) {
   const sv = server(); const f = fcode(code);

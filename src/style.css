@@ -1788,3 +1788,49 @@ body:has(#player.ls) #pl-scrim { z-index: 44; }
 .th-upd span { display: block; color: var(--ink-2); font-size: 13px; margin-top: 2px; }
 /* Timeline in the side menu */
 :root[data-theme='bright'] .dr-item[data-pg='story'] .dr-ico { --c: #1f9d8f; }
+
+/* Together polish: entrance, living flame, heart, chips */
+.tg-enter > * { animation: tgUp 0.55s var(--ease, cubic-bezier(.2,.7,.2,1)) both; animation-delay: calc(var(--i, 0) * 55ms); }
+.tg-enter > :nth-child(1) { --i: 0; } .tg-enter > :nth-child(2) { --i: 1; } .tg-enter > :nth-child(3) { --i: 2; } .tg-enter > :nth-child(4) { --i: 3; }
+.tg-enter > :nth-child(5) { --i: 4; } .tg-enter > :nth-child(6) { --i: 5; } .tg-enter > :nth-child(7) { --i: 6; } .tg-enter > :nth-child(n+8) { --i: 7; }
+@keyframes tgUp { from { opacity: 0; transform: translateY(14px) scale(0.985); } }
+.tg-fhero .tg-fav .tg-av { animation: tgPop 0.6s cubic-bezier(.3,1.5,.5,1) both; }
+.tg-fhero .tg-fav .tg-av:nth-child(2) { animation-delay: 0.12s; }
+@keyframes tgPop { from { opacity: 0; transform: scale(0.5); } }
+.tg-fflame { position: relative; transition: transform 0.25s var(--ease, ease); }
+.tg-fflame:active { transform: scale(0.94); }
+.tg-fflame:has(.flame-n.lit)::before { content: ''; position: absolute; inset: 8% 14% 0; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--gold) 45%, transparent), transparent); animation: tgGlow 3.2s ease-in-out infinite; z-index: -1; filter: blur(8px); }
+.tg-fflame .flame-n.lit { transform-origin: 50% 100%; animation: tgFlick 3.2s ease-in-out infinite; }
+@keyframes tgGlow { 50% { opacity: 0.55; transform: scale(1.12); } }
+@keyframes tgFlick { 0%, 100% { transform: scale(1) rotate(0); } 30% { transform: scale(1.025, 1.04) rotate(-1deg); } 65% { transform: scale(0.99, 1.015) rotate(1deg); } }
+.tg-fflame .flame-n.ice { animation: tgShiver 5s ease-in-out infinite; }
+@keyframes tgShiver { 0%, 90%, 100% { transform: none; } 93% { transform: translateX(-1px); } 96% { transform: translateX(1px); } }
+.tg-nudged { display: flex; align-items: center; gap: 8px; width: calc(100% - 40px); text-align: left; background: color-mix(in srgb, var(--gold) 13%, transparent); padding: 10px 12px; border-radius: 14px; transition: opacity 0.26s, transform 0.26s var(--ease, ease); }
+.tg-card > .tg-nudged { width: 100%; box-sizing: border-box; }
+.tg-nudged.big { margin: 8px 20px 4px; }
+.tg-nudged.out { opacity: 0; transform: scale(0.94) translateY(-6px); }
+.tg-nudged span { flex: 1; min-width: 0; }
+.tg-nudged i { font: normal 20px/1 var(--ui); color: var(--ink-3); padding: 0 4px; }
+.tg-heart { width: 18px; height: 18px; flex: none; fill: var(--gold); transform-origin: 50% 60%; animation: tgBeat 2.4s ease-in-out infinite; }
+@keyframes tgBeat { 0%, 40%, 100% { transform: scale(1); } 10% { transform: scale(1.22); } 20% { transform: scale(1); } 28% { transform: scale(1.14); } }
+.tg-card, .tg-fplan, .tg-recap, .tg-nudge { transition: transform 0.22s var(--ease, ease), box-shadow 0.3s; }
+.tg-card:active, .tg-fplan:active { transform: scale(0.982); }
+.tg-nudge:active:not(:disabled) { transform: scale(0.96); }
+.tg-dot.full, .tg-rd i.on { animation: tgPop 0.5s cubic-bezier(.3,1.5,.5,1) both; }
+.tg-rd i:nth-child(2) { animation-delay: 40ms; } .tg-rd i:nth-child(3) { animation-delay: 80ms; } .tg-rd i:nth-child(4) { animation-delay: 120ms; }
+.tg-rd i:nth-child(5) { animation-delay: 160ms; } .tg-rd i:nth-child(6) { animation-delay: 200ms; } .tg-rd i:nth-child(7) { animation-delay: 240ms; }
+.tg-rd i.td:not(.on) { animation: tgPulse 2.4s ease-in-out infinite; }
+@keyframes tgPulse { 50% { box-shadow: inset 0 0 0 1.5px var(--accent); } }
+.tg-dstrip button { transition: background 0.25s, color 0.25s, transform 0.25s cubic-bezier(.3,1.4,.5,1); }
+.tg-dstrip button.on { transform: translateY(-2px) scale(1.06); box-shadow: 0 4px 12px color-mix(in srgb, var(--accent) 35%, transparent); }
+.tg-dstrip button:active { transform: scale(0.94); }
+.tg-dstrip button i.all { animation: tgPop 0.5s cubic-bezier(.3,1.5,.5,1) both; }
+.tg-cm.read .tg-av { transition: box-shadow 0.4s, opacity 0.4s; }
+.tg-cm.read .tg-av.lg { animation: tgPop 0.6s cubic-bezier(.3,1.5,.5,1) both; }
+.tg-pb i, .pl-bar i { transition: width 0.8s var(--ease, ease); }
+.tg-fplan .pl-bar i { transform-origin: left; animation: tgGrow 0.9s var(--ease, ease) both; }
+@keyframes tgGrow { from { transform: scaleX(0); } }
+.tg-badge { animation: tgPop 0.6s cubic-bezier(.3,1.5,.5,1) both; }
+@media (prefers-reduced-motion: reduce) { .tg-enter > *, .tg-heart, .tg-fflame .flame-n, .tg-fflame::before, .tg-dot, .tg-rd i, .tg-av, .tg-badge, .tg-fplan .pl-bar i { animation: none !important; } }
+.tg-dstrip { padding: 10px 6px 14px; margin: 0 -6px; }
+.tg-nudged.big { margin: 8px 20px 14px; }
