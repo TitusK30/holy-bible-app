@@ -2531,6 +2531,7 @@ function story() {
     label: storyLabel, snippet: storySnippet, passage: storyPassage, openPeek, closePeek: () => closePeek(true), openChapter: storyGo, openStory,
     peek: (refs) => peekPassages(refs.map((r) => ({ title: storyLabel(r), spec: { book: r.book, c1: r.c1, v1: r.v1 || 1, c2: r.c2, v2: r.v2, whole: !r.v1 } }))),
     span: (a, b) => { const f = (y) => `${Math.round(Math.abs(y))}`; return a < 0 && b < 0 ? `c. ${f(a)}–${f(b)} BC` : a < 0 ? `c. ${f(a)} BC – AD ${f(b)}` : `c. AD ${f(a)}–${f(b)}`; },
+    info: async (b) => (await loadText(settings.source, b)).info, // the book's own introduction lines
     note: (b, c, v, mark) => peekNote(b, c, v, mark), message: (slug, n) => peekMessage(slug, n),
     planSpots: storyPlanSpots, visible: () => storyPanel.classList.contains('on'),
   })).catch((e) => { storyP = null; throw e; }));

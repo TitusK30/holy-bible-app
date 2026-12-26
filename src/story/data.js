@@ -6,7 +6,7 @@ import { toP, toYear } from './where.js';
 
 // straight quotes in the lists below come out as proper ones
 const curl = (s) => s.replace(/(\w)'/g, '$1’').replace(/"([^"]*)"/g, '“$1”');
-const lines = (s) => curl(s).trim().split('\n').map((x) => x.split('|').map((y) => y.trim()));
+export const lines = (s) => curl(s).trim().split('\n').map((x) => x.split('|').map((y) => y.trim()));
 export function parseRefs(s) {
   return (s || '').split(';').map((x) => {
     const m = /^(\w{3}) (\d+)(?::(\d+)(?:-(?:(\d+):)?(\d+))?|-(\d+))?$/.exec(x.trim());
