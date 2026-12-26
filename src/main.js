@@ -24,7 +24,8 @@ import { autoSync, dataFetch } from './offline.js';
 import { linkRefs } from './reflink.js';
 import { getThemes, themeEdited, saveThemeEdit, resetTheme, themeToText, textToTheme, originalTheme } from './themes.js';
 import { lsMap, lsBook, lsForChapter, loadMessage, parseRef, parseMsg, refSpec, renderBlocks, spans, lsSec, secsOf, lsShort, forgetLs } from './ls.js';
-import { partLabel, getPlan, listenStops, appDayOf, addDays, dateOf } from './plans.js';
+import { partLabel, getPlan, listenStops, appDayOf, addDays, dateOf, plansList, planStatus, unitDone } from './plans.js';
+import { whereIs } from './story/where.js';
 import { streakChips } from './streak.js';
 import { startTogether } from './together.js';
 import { startPush } from './notify.js';
@@ -174,6 +175,14 @@ async function renderChapter(book, ch) {
     const pill = h('button', 'ls-pill', `<svg viewBox="0 0 24 24"><path d="M5 5.5C7.5 4.5 10 4.7 12 6.2c2-1.5 4.5-1.7 7-.7V18c-2.5-1-5-.8-7 .7-2-1.5-4.5-1.7-7-.7z M12 6.2V18.7"/></svg>Life-study · ${lsList.length === 1 ? 'Message ' + lsList[0].n : lsList.length + ' messages'}`);
     pill.onclick = () => openLsList(book, ch, lsList);
     pills.append(pill);
+  }
+  // "Where am I?": the chapter's place on the Timeline (chapters with no safe date have none)
+  const spot = whereIs(book, ch);
+  if (spot) {
+    const sp = h('button', 'ctx-pill st-pill', `<svg viewBox="0 0 24 24"><path d="M12 20.5s6.5-5.7 6.5-10.5a6.5 6.5 0 0 0-13 0c0 4.8 6.5 10.5 6.5 10.5z"/><circle cx="12" cy="10" r="2.3"/></svg>${esc([spot.place, spot.date].filter(Boolean).join(' · ') || spot.era.name)}`);
+    sp.setAttribute('aria-label', `Where this is in the story: ${sp.textContent}`);
+    sp.onclick = async () => (await story()).where(book, ch);
+    pills.append(sp);
   }
   if (pills.children.length) el.append(pills);
   const headings = text.headings || {};
@@ -374,6 +383,7 @@ function openPeek(content, foot) {
   document.body.append(p);
   peeks.push(p);
   requestAnimationFrame(() => { peekScrim.classList.add('on'); p.classList.add('on'); });
+  return p;
 }
 
 // ---------- Context: a short overview of the chapter, in a pop-up over the reader ----------
@@ -1982,7 +1992,8 @@ $('#title').onclick = () => openBooks('books');
 // ---------- Search & concordance ----------
 const searchPanel = $('#search-panel');
 const chatPanel = $('#chat-panel');
-const allPanels = () => [booksPanel, searchPanel, setPanel, lsPanel, chatPanel];
+const storyPanel = $('#story-panel');
+const allPanels = () => [booksPanel, searchPanel, setPanel, lsPanel, chatPanel, storyPanel];
 const sInput = $('#search-input');
 const sResults = $('#search-results');
 const filtersEl = $('#filters');
@@ -2222,6 +2233,7 @@ const PAGES = [
   { id: 'read', title: 'Read', icon: '<path d="M12 6.5C10.2 5.2 7.6 4.6 4 4.6v13.2c3.6 0 6.2.6 8 1.9 1.8-1.3 4.4-1.9 8-1.9V4.6c-3.6 0-6.2.6-8 1.9zM12 6.5v13.2"/>' },
   { id: 'books', tab: 'books', title: 'Bible', sub: 'Books and chapters', icon: '<rect x="4" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.6"/>' },
   { id: 'study', tab: 'study', title: 'Life-Study', sub: 'Messages by chapter', icon: '<path d="M6 4h9.5L19 7.5V20H6z"/><path d="M9 10h7M9 13.5h7M9 17h4.5"/>' },
+  { id: 'story', title: 'Timeline', sub: 'The Bible’s story and map', icon: '<path d="M3 13c3 0 3-5.5 6-5.5s3 8 6 8 3-4.5 6-4.5"/><circle cx="9" cy="7.5" r="1.8"/><circle cx="15" cy="15.5" r="1.8"/>' },
   { id: 'reading', tab: 'reading', title: 'Tracker', sub: 'Chapters you’ve read', icon: '<circle cx="12" cy="12" r="8"/><path d="M8.5 12.3l2.4 2.4 4.8-5"/>' },
   { id: 'plans', tab: 'plans', title: 'Plans', sub: 'Reading plans', icon: '<rect x="4" y="5.5" width="16" height="14.5" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4M8.5 14l2 2 4-4"/>' },
   { id: 'together', tab: 'together', title: 'Together', sub: 'Connect with others', icon: '<circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19c.6-3.3 2.8-5.2 5.5-5.2s4.9 1.9 5.5 5.2"/><circle cx="16.6" cy="9.3" r="2.6"/><path d="M15.4 13.9c2.6-.2 4.5 1.5 5.1 4.6"/>' },
@@ -2239,6 +2251,7 @@ const drawerScrim = $('#drawer-scrim');
 const drList = $('.dr-list', drawer);
 function currentPage() {
   if (setPanel.classList.contains('on')) return 'settings';
+  if (storyPanel.classList.contains('on')) return 'story';
   if (chatPanel.classList.contains('on')) return 'chat';
   if (searchPanel.classList.contains('on')) return 'search';
   if (lsPanel.classList.contains('on')) return 'lsmsg';
@@ -2303,6 +2316,7 @@ function goPage(id) {
   if (id === 'read') { for (const p of allPanels()) closePanel(p); return; }
   if (id === 'study' && lsPanel.classList.contains('on')) { lsToList(); return; }
   if (id === 'chat') return instantOpen(chatPanel, () => { renderChat(); openPanel(chatPanel); });
+  if (id === 'story') return openStory();
   if (id === 'search') return instantOpen(searchPanel, () => openSearch());
   if (id === 'settings') return instantOpen(setPanel, openSettings);
   if (id === 'songs') resetSongs();
@@ -2488,6 +2502,7 @@ onReadChange(() => {
   rcTimer = setTimeout(refreshReadViews, 30);
 });
 function refreshReadViews() {
+  if (storyPanel.classList.contains('on')) story().then((s) => s.refresh());
   document.querySelectorAll('.chapter').forEach((c) => {
     const slot = c.querySelector('.plan-slot'), mark = c.querySelector('.mark-read');
     if (slot && mark) { paintMark(mark); paintPlanSlot(slot, mark, c.dataset.book, +c.dataset.ch); }
@@ -2512,6 +2527,61 @@ function refreshReadViews() {
     lb.querySelectorAll('.trk-row').forEach((row) => row._paint?.());
     lb.querySelector('.tracker-top')?.parentElement?._paint?.();
   }
+}
+
+// ---------- Timeline (src/story): the Bible's story, map, kings, Gospels, Paul and lifelines ----------
+// Its code and data load the first time they are needed.
+let storyP = null;
+function story() {
+  return (storyP ||= import('./story/index.js').then((m) => m.initStory($('#story-body'), {
+    pos: () => pos, read: (b, c) => !!readDate(b, c), name: (b) => getBook(b).name, chapters: (b) => getBook(b).chapters,
+    short: (b) => (getBook(b).name.length < 8 ? getBook(b).name : STORY_ABBR[b] || getBook(b).name),
+    label: storyLabel, snippet: storySnippet, passage: storyPassage, openPeek, closePeek: () => closePeek(true), openChapter: storyGo, openStory,
+    peek: (refs) => peekPassages(refs.map((r) => ({ title: storyLabel(r), spec: { book: r.book, c1: r.c1, v1: r.v1 || 1, c2: r.c2, v2: r.v2, whole: !r.v1 } }))),
+    span: (a, b) => { const f = (y) => `${Math.round(Math.abs(y))}`; return a < 0 && b < 0 ? `c. ${f(a)}–${f(b)} BC` : a < 0 ? `c. ${f(a)} BC – AD ${f(b)}` : `c. AD ${f(a)}–${f(b)}`; },
+    planSpots: storyPlanSpots, visible: () => storyPanel.classList.contains('on'),
+  })).catch((e) => { storyP = null; throw e; }));
+}
+const STORY_ABBR = { Deu: 'Deut', '1Sa': '1 Sam', '2Sa': '2 Sam', '1Ch': '1 Chron', '2Ch': '2 Chron', Neh: 'Neh', Pro: 'Prov', Ecc: 'Eccl', Sng: 'Song', Jer: 'Jer', Lam: 'Lam', Ezk: 'Ezek', Hab: 'Hab', Zep: 'Zeph', Zec: 'Zech', Mal: 'Mal', Mat: 'Matt', '1Co': '1 Cor', '2Co': '2 Cor', Gal: 'Gal', Eph: 'Eph', Php: 'Phil', Col: 'Col', '1Th': '1 Thes', '2Th': '2 Thes', '1Ti': '1 Tim', '2Ti': '2 Tim', Phm: 'Philem', '1Pe': '1 Pet', '2Pe': '2 Pet', Rev: 'Rev' };
+const storyLabel = (r) => `${getBook(r.book).name} ${r.c1}${r.v1 ? `:${r.v1}` : ''}${r.c2 !== r.c1 ? `–${r.c2}${r.v2 ? `:${r.v2}` : ''}` : r.v2 > r.v1 ? `–${r.v2}` : ''}`;
+const storyText = async (r) => (await loadText(settings.source, r.book)).chapters;
+const storySnippet = async (r) => { const t = (await storyText(r).catch(() => null))?.[r.c1 - 1]?.[(r.v1 || 1) - 1]; return t ? plainText(t).replace(/<[^>]*>/g, '').replace(/\s*\/\s*|\s+/g, ' ').trim() : ''; };
+async function storyPassage(r) {
+  const chs = await storyText(r); let out = '';
+  for (let c = r.c1; c <= r.c2; c++) {
+    const vs = chs[c - 1] || [], a = c === r.c1 ? r.v1 || 1 : 1, b = c === r.c2 ? r.v2 || vs.length : vs.length;
+    if (r.c2 > r.c1) out += `<h5>Chapter ${c}</h5>`;
+    for (let v = a; v <= b; v++) if (vs[v - 1] != null) out += `<p><sup>${v}</sup>${safeInline(vs[v - 1].replace(/\[[GH]\d+\]/g, ''))}</p>`;
+  }
+  return out;
+}
+// fetched quietly a little after the app opens, so the first tap is instant and a later update can't strand it
+setTimeout(() => (window.requestIdleCallback || setTimeout)(() => import('./story/index.js').catch(() => {})), 7000);
+// where each reading plan is now: the first reading still to do that has a place on the line
+async function storyPlanSpots() {
+  const out = [];
+  for (const p of plansList()) {
+    const s = await planStatus(p);
+    if (s.finished) continue;
+    const u = [...s.catchUp, ...(s.today?.units || []), ...s.schedule.filter((d) => d.date >= appDayOf()).flatMap((d) => d.units)].find((x) => x.book && !unitDone(p, x) && whereIs(x.book, x.ch));
+    if (u) out.push({ id: p.id, name: p.name.length > 18 ? p.name.slice(0, 17) + '…' : p.name, book: u.book, ch: u.ch });
+  }
+  return out;
+}
+async function openStory(tab, opt) {
+  closePeek(true); setSheet('closed');
+  const s = await story();
+  if (storyPanel.classList.contains('on')) { s.open(tab, opt); return; }
+  hideOverPill(); hideLsBack();
+  instantOpen(storyPanel, () => { openPanel(storyPanel); s.open(tab, opt); });
+}
+new MutationObserver(() => { if (!storyPanel.classList.contains('on')) storyP?.then((s) => s.hide()); }).observe(storyPanel, { attributes: true, attributeFilter: ['class'] });
+// From the Timeline to the reader, with a pill to come back to the same spot
+function storyGo(book, ch, v) {
+  closePeek(true); setSheet('closed');
+  for (const p of allPanels()) closePanel(p);
+  show(book, ch, v);
+  showBackPill('Timeline', () => openStory());
 }
 
 function openGroupView(code) {
@@ -3425,6 +3495,7 @@ function labelPassages(list) {
 const goSvg = '<svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
 // From the Life-study to the Bible reader, leaving a pill to come back to the same place in the message.
 function goFromLs(book, ch, v) {
+  if (storyPanel.classList.contains('on')) return storyGo(book, ch, v);
   closePeek(true);
   setSheet('closed');
   const back = lsCur ? { ...lsCur, top: lsBodyEl.scrollTop } : null;

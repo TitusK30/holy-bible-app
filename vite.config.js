@@ -61,7 +61,7 @@ export default defineConfig({
         // Stamps the version into sw.js, so a new VERSION always ships a new service worker.
         importScripts: ['push-sw.js'], // push + notification-click handlers (public/push-sw.js)
         additionalManifestEntries: [{ url: 'version.json', revision: BUILD }],
-        globPatterns: ['**/*.{js,css,html,woff2,png}', 'data/books.json'],
+        globPatterns: ['**/*.{js,css,html,woff2,png,webp}', 'data/books.json'],
         globIgnores: ['data/**/!(books).json', 'data/ls/**'],
         maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
         // The offline fill (src/offline.js) sends its downloads with an x-fill header so they skip
