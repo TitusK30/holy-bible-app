@@ -6,8 +6,8 @@ import { StoryMap } from './map.js';
 
 for (const e of EVENTS) { e.p = toP(e.y); e.era = eraOfP(e.p); }
 for (const ph of PHASES) { ph.p0 = toP(ph.y0); ph.p1 = toP(ph.y1 - 1e-7); }
-export const phaseDates = (ph) => { const l = ph.events.filter((e) => e.y > 30.19).length ? ['c. AD 30–33'] : [...new Set([ph.events[0], ph.events[ph.events.length - 1]].map((e) => fmtYear(e.y)))]; return l.length > 1 ? `${l[0]} – ${l[1].replace(/^c\. (AD )?/, l[0].includes('BC') ? 'AD ' : '')}` : l[0]; };
-export const eventDate = (e) => (e.d ? e.d.replace(/^-$/, '') : e.era.undated ? '' : e.era.id === 'judges' ? 'Days of the judges' : e.y > 30.19 && e.y < 30.6 ? 'c. AD 30–33' : fmtYear(e.y, !(e.y === -713 || e.y === -63 || e.y === -332 || e.y === 70 || e.y === -165)));
+export const phaseDates = (ph) => { const l = [...new Set([ph.events[0], ph.events[ph.events.length - 1]].map((e) => fmtYear(e.y)))]; return l.length > 1 ? `${l[0]} – ${l[1].replace(/^c\. (AD )?/, l[0].includes('BC') ? 'AD ' : '')}` : l[0]; };
+export const eventDate = (e) => (e.d ? e.d.replace(/^-$/, '') : e.era.undated ? '' : e.era.id === 'judges' ? 'Days of the judges' : fmtYear(e.y, !(e.y === -713 || e.y === -63 || e.y === -332 || e.y === 70 || e.y === -165)));
 
 // ---------- View ----------
 export function riverView(host, ctx) {

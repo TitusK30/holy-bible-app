@@ -5,7 +5,7 @@ import { P, $, h, esc, hue, calm } from './fx.js';
 
 // year (for the order) | how it reads | church 0-6 | size | title | one line | more | what came back | verses
 export const STEPS = lines(`
-30|AD 30|0|1|The church begins|On the day of Pentecost the Spirit is poured out in Jerusalem, and about three thousand are added.|They continued in the teaching and fellowship of the apostles, the breaking of bread and the prayers, and met from house to house.||Act 2:1-4; Act 2:41-47
+33|AD 33|0|1|The church begins|On the day of Pentecost the Spirit is poured out in Jerusalem, and about three thousand are added.|They continued in the teaching and fellowship of the apostles, the breaking of bread and the prayers, and met from house to house.||Act 2:1-4; Act 2:41-47
 64|c. AD 64|0|2|Nero’s persecution|Rome burns, and the emperor blames the Christians.|Early writers say that Paul and Peter both gave their lives in Rome in Nero’s days.||2Ti 4:6-8; 2Pe 1:14
 70|AD 70|0|1|The temple is destroyed|Titus and the Roman army burn Jerusalem and the temple, as the Lord had said.|Not one stone was left upon another. The old way of worship came to an end, and the church went on among the nations.||Mat 24:1-2; Luk 19:43-44; Luk 21:20-24
 90|c. AD 90|0|2|John on Patmos|The last apostle writes to seven real churches, and draws the whole story ahead of time.|The seven letters were for seven cities, and also a picture of the church from that day until the Lord returns.||Rev 1:9-11; Rev 1:19-20

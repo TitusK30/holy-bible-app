@@ -3,9 +3,9 @@ import { TOTAL, ERAS, toP, fmtYear } from './where.js';
 import { PGROUPS, PROPHECIES } from './study.js';
 import { P, $, h, esc, hue, clamp, fit, onTick, poke, calm, easeOut, roundRect, ICON } from './fx.js';
 
-const END_AT = { come: -5, life: 28, death: 30.31, rises: 30.37, types: 30.33, ahead: 179 };
+const END_AT = { come: -1.8, life: 31, death: 33.31, rises: 33.37, types: 33.33, ahead: 179 };
 export const promised = (x) => (x.y == null ? '' : x.y < -1996 ? 'In the beginning' : fmtYear(x.y));
-export function yearsBefore(x) { if (x.y == null || x.y < -1996 || x.g.id === 'ahead') return ''; const n = (x.g.id === 'come' ? -5 : 30) - x.y; return `About ${(Math.round(n / 50) * 50).toLocaleString('en-US')} years before`; }
+export function yearsBefore(x) { if (x.y == null || x.y < -1996 || x.g.id === 'ahead') return ''; const n = (x.g.id === 'come' ? -2 : 33) - x.y; return `About ${(Math.round(n / 50) * 50).toLocaleString('en-US')} years before`; }
 
 export function prophecyView(host, ctx) {
   host.innerHTML = `<div class="pr-arcs"><canvas aria-label="Prophecies as arcs through time"></canvas></div><div class="sy-chipbar pr-chips"></div><div class="pr-list panel-body"></div>`;

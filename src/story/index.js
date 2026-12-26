@@ -147,7 +147,7 @@ function sheets(ctx, go) {
     },
     prophet(q) { const e = h('div', 'sy-sheet'); e.append(kick({ I: 'Prophet to Israel', J: 'Prophet to Judah', N: 'Sent to Nineveh', B: 'Prophet among the captives' }[q.to]), title(q.n)); const ks = KINGS.filter((k) => k.a < q.b - 0.01 && k.b > q.a + 0.01); if (ks.length) e.append(h('div', 'sy-lab', 'Kings in his days'), chips(ks.map((k) => [k.n, () => S.king(k), hue(k.side === 'I' ? 20 : k.side === 'J' ? 225 : 42)]))); e.append(h('div', 'sy-lab', 'Read'), chapters(q.refs)); open(e); },
     life(l) {
-      const e = h('div', 'sy-sheet'), met = LIVES.filter((x) => x !== l && x.a < l.b && x.b > l.a), n = lifeYears(l); const yrs = l.early ? `Years ${fromAdam(l.a)}–${fromAdam(l.b)} from Adam` : l.ever ? 'Born c. 5 BC' : ctx.span(l.a, l.b);
+      const e = h('div', 'sy-sheet'), met = LIVES.filter((x) => x !== l && x.a < l.b && x.b > l.a), n = lifeYears(l); const yrs = l.early ? `Years ${fromAdam(l.a)}–${fromAdam(l.b)} from Adam` : l.ever ? 'Born c. 2 BC' : ctx.span(l.a, l.b);
       e.append(kick(l.k === 'W' ? `Active ${yrs}` : yrs), title(l.n)); if (l.line) e.append(h('div', 'sy-line', esc(l.line)));
       if (l.ever) e.append(h('div', 'sy-big', '<b>Living</b><span>forever and ever</span>')); else if (n) e.append(h('div', 'sy-big', `<b>${n}</b><span>${l.n === 'Enoch' ? 'years, then God took him' : 'years'}</span>`));
       if (met.length) { const w = chips(met.map((x) => [x.n, () => S.life(x)])); if (met.length > 12) w.classList.add('scroll'); e.append(h('div', 'sy-lab', `Alive with ${met.length === 1 ? 'one other here' : `${met.length} others here`}`), w); }

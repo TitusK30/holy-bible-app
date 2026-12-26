@@ -304,9 +304,9 @@ const OTHERS = lines(`
 -165|The temple is rededicated|Jhn 10:22|Jerusalem| 2
 -63|Rome takes Jerusalem||Jerusalem| 2
 -20|Herod rebuilds the temple|Jhn 2:20|Jerusalem| 3
-30.5|Pentecost|Act 2:1-47|Jerusalem| 1
-33.2|Stephen is stoned|Act 7:54-60|Jerusalem| 2
-34.6|Saul meets the Lord|Act 9:1-19|Damascus| 1
+33.5|Pentecost|Act 2:1-47|Jerusalem| 1
+34.6|Stephen is stoned|Act 7:54-60|Jerusalem| 2
+35.5|Saul meets the Lord|Act 9:1-19|Damascus| 1
 40|Peter goes to Cornelius|Act 10:1-48|Caesarea| 2
 43|First called Christians|Act 11:19-26|Antioch| 2
 47.3|Paul's first journey|Act 13:1-12|Antioch| 1
@@ -600,67 +600,67 @@ Damascus|-445.08
 ~32.6,35.5
 Jerusalem|-445|The wall in fifty-two days|Neh 2:11-18; Neh 6:15`),
   jr('birth', 'Jesus as a child', 340, 'NT', `
-Nazareth|-5.6|Gabriel comes to Mary|Luk 1:26-38
+Nazareth|-2.45|Gabriel comes to Mary|Luk 1:26-38
 ~32.4,35.45
-Jericho|-5.05
-Bethlehem|-5|Born and laid in a manger|Luk 2:1-7
-Jerusalem|-4.9|Presented in the temple|Luk 2:22-38
-Bethlehem|-4.5|The wise men|Mat 2:1-12
+Jericho|-1.85
+Bethlehem|-1.8|Born and laid in a manger|Luk 2:1-7
+Jerusalem|-1.7|Presented in the temple|Luk 2:22-38
+Bethlehem|-1.55|The wise men|Mat 2:1-12
 ~31.3,34.4
 ~31.0,33.3
-Egypt|-4.3|Safe from Herod|Mat 2:13-15
+Egypt|-1.4|Safe from Herod|Mat 2:13-15
 ~31.05,33.3
 ~31.7,34.65
 ~32.4,34.95
-Nazareth|-4|Home|Mat 2:19-23`),
+Nazareth|-0.9|Home|Mat 2:19-23`),
   jr('ministry', 'The Ministry of Jesus', 350, 'NT', `
-Nazareth|26.7|Leaves home|Mrk 1:9
-Bethany beyond the Jordan|26.8|Baptized|Mat 3:13-17
-Cana|27.1|Water into wine|Jhn 2:1-11
-Capernaum|27.2|A few days there|Jhn 2:12
-Jerusalem|27.3|The temple; Nicodemus|Jhn 2:13-22; Jhn 3:1-21
-Sychar|27.6|Living water|Jhn 4:5-26
-Nazareth|27.8|Rejected|Luk 4:16-30
-Capernaum|28|His own city|Mat 4:13-17; Mrk 2:1-12
-Nain|28.5|"Young man, arise"|Luk 7:11-17
-Sea of Galilee|28.9|"Be silent! Be still!"|Mrk 4:35-41
-Gergesa|28.95|Legion is set free|Mrk 5:1-20
-Bethsaida|29.27|Five loaves, two fish|Luk 9:10-17
-Tyre|29.4|A mother's faith|Mat 15:21-28
-Caesarea Philippi|29.5|"You are the Christ"|Mat 16:13-20
-Capernaum|29.65|The tax money in the fish|Mat 17:24-27
-Jerusalem|29.8|"I am the light of the world"|Jhn 7:14; Jhn 8:12
-Bethany beyond the Jordan|30|Beyond the Jordan|Jhn 10:40-42
-Bethany|30.05|"Lazarus, come out!"|Jhn 11:17-44
-Jericho|30.2|Bartimaeus and Zaccheus|Mrk 10:46-52; Luk 19:1-10
-Bethany|30.23|Mary's ointment|Jhn 12:1-8
-Jerusalem|30.32|Crucified and risen|Jhn 19:16-30; Jhn 20:1-18`),
+Nazareth|29.7|Leaves home|Mrk 1:9
+Bethany beyond the Jordan|29.8|Baptized|Mat 3:13-17
+Cana|30.1|Water into wine|Jhn 2:1-11
+Capernaum|30.2|A few days there|Jhn 2:12
+Jerusalem|30.3|The temple; Nicodemus|Jhn 2:13-22; Jhn 3:1-21
+Sychar|30.6|Living water|Jhn 4:5-26
+Nazareth|30.8|Rejected|Luk 4:16-30
+Capernaum|31|His own city|Mat 4:13-17; Mrk 2:1-12
+Nain|31.5|"Young man, arise"|Luk 7:11-17
+Sea of Galilee|31.9|"Be silent! Be still!"|Mrk 4:35-41
+Gergesa|31.95|Legion is set free|Mrk 5:1-20
+Bethsaida|32.27|Five loaves, two fish|Luk 9:10-17
+Tyre|32.4|A mother's faith|Mat 15:21-28
+Caesarea Philippi|32.5|"You are the Christ"|Mat 16:13-20
+Capernaum|32.65|The tax money in the fish|Mat 17:24-27
+Jerusalem|32.8|"I am the light of the world"|Jhn 7:14; Jhn 8:12
+Bethany beyond the Jordan|33|Beyond the Jordan|Jhn 10:40-42
+Bethany|33.05|"Lazarus, come out!"|Jhn 11:17-44
+Jericho|33.2|Bartimaeus and Zaccheus|Mrk 10:46-52; Luk 19:1-10
+Bethany|33.23|Mary's ointment|Jhn 12:1-8
+Jerusalem|33.32|Crucified and risen|Jhn 19:16-30; Jhn 20:1-18`),
   jr('philip', 'Philip', 60, 'ACTS', `
-Jerusalem|33.4|One of the seven|Act 6:5; Act 8:1
-Samaria|33.6|Great joy in that city|Act 8:5-8
+Jerusalem|34.7|One of the seven|Act 6:5; Act 8:1
+Samaria|34.9|Great joy in that city|Act 8:5-8
 ~31.8,35.1
-Gaza|33.8|The Ethiopian eunuch, on the desert road|Act 8:26-39
-Ashdod|33.85|Found at Azotus, preaching|Act 8:40
-Caesarea|33.9|Preaches in every city on the way|Act 8:40; Act 21:8`),
+Gaza|35.1|The Ethiopian eunuch, on the desert road|Act 8:26-39
+Ashdod|35.15|Found at Azotus, preaching|Act 8:40
+Caesarea|35.2|Preaches in every city on the way|Act 8:40; Act 21:8`),
   jr('peter', 'Peter', 186, 'ACTS', `
-Jerusalem|33.65|Sent down with John|Act 8:14
-Samaria|33.7|They receive the Holy Spirit|Act 8:14-17
-Jerusalem|33.75|Gospel in the villages on the way|Act 8:25
+Jerusalem|34.95|Sent down with John|Act 8:14
+Samaria|35|They receive the Holy Spirit|Act 8:14-17
+Jerusalem|35.05|Gospel in the villages on the way|Act 8:25
 Lydda|39|Aeneas is healed|Act 9:32-35
 Joppa|39.3|Dorcas is raised; the great sheet|Act 9:36-43; Act 10:9-16
 Caesarea|40|Cornelius: the door opens to the nations|Act 10:24-48
 Jerusalem|40.2|Tells the brothers what God did|Act 11:1-18`),
   jr('paul0', 'Paul’s early years', 220, 'PAUL', `
-Jerusalem|33.5|Saul ravages the church|Act 8:1-3
+Jerusalem|34.8|Saul ravages the church|Act 8:1-3
 ~32.7,35.55
-Damascus|34.2|A light from heaven|Act 9:1-19
-Arabia|34.8|Into Arabia|Gal 1:15-17
-Damascus|36.6|Let down in a basket|Act 9:23-25
+Damascus|35.5|A light from heaven|Act 9:1-19
+Arabia|36.1|Into Arabia|Gal 1:15-17
+Damascus|38.3|Let down in a basket|Act 9:23-25
 ~32.7,35.55
-Jerusalem|37|Fifteen days with Peter|Gal 1:18; Act 9:26-28
-Caesarea|37.1|Sent off to Tarsus|Act 9:30
+Jerusalem|38.5|Fifteen days with Peter|Gal 1:18; Act 9:26-28
+Caesarea|38.6|Sent off to Tarsus|Act 9:30
 ~34.5,34.9
-Tarsus|37.3|Home for some years|Act 9:30; Gal 1:21
+Tarsus|38.8|Home for some years|Act 9:30; Gal 1:21
 Antioch|43|Barnabas brings him|Act 11:25-26
 ~34.5,36.2
 Jerusalem|44|Relief for the famine|Act 11:27-30
@@ -873,10 +873,10 @@ Esther|-479|-474|W|Est 2:17; Est 4:14-16|For such a time as this
 Ezra|-458|-444|W|Ezr 7:6-10; Neh 8:1-2|Taught the law to the returned
 Nehemiah|-445|-433|W|Neh 1:1-4; Neh 6:15|Rebuilt the wall in fifty-two days
 Malachi|-433|-430|W|Mal 1:1; Mal 3:1|The last prophet before Christ
-Herod the Great|-37|-4|W|Mat 2:1-3; Mat 2:16-19|King when Jesus was born
-Mary|-6|33|W|Luk 1:26-38; Act 1:14|Mother of Jesus
-John the Baptist|-5.5|29|A|Luk 1:57-66; Mrk 6:27-29|Prepared the way of the Lord
-Jesus|-5|30.4|A|Luk 2:7; Mrk 15:37; Rev 1:18|Died, rose, and is living forever
+Herod the Great|-37|-1|W|Mat 2:1-3; Mat 2:16-19|King when Jesus was born
+Mary|-3|33.5|W|Luk 1:26-38; Act 1:14|Mother of Jesus
+John the Baptist|-2.1|32|A|Luk 1:57-66; Mrk 6:27-29|Prepared the way of the Lord
+Jesus|-1.8|33.4|A|Luk 2:7; Mrk 15:37; Rev 1:18|Died, rose, and is living forever
 `).map((r) => [r[0], +r[1], +r[2], ...r.slice(3)]);
 export const LIVES = [...early, ...later].map(([n, a, b, k, r, line], i) => ({ i, n, a, b, k, refs: parseRefs(r), line, early: i < early.length, taken: n === 'Enoch' || n === 'Elijah', ever: n === 'Jesus' }));
 // Ages the text adds up itself (years at the start of the reign plus the reign); reigns that share a year with the next king make the dates one off.

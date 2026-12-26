@@ -3,7 +3,8 @@
 //
 // Years are astronomical-style numbers: negative = BC, positive = AD. Dates follow the Recovery Version
 // (its book introductions and footnotes: Exodus 1491 BC, David 1056, the fall 588); years it does not give are
-// filled in from the same older count, so that they agree with it. Shown as "c.".
+// filled in from the same older count, so that they agree with it. The crucifixion, AD 33, is worked out: thirty-three
+// and a half years, Pilate AD 26-35, and the church in Jerusalem by about 34 (Life-study of Philemon 2). Shown as "c.".
 // The first and last eras carry no dates; their numbers only set the order.
 
 // k: [year, position 0..1 inside the era]. Busy years get more room, so chapters come out about equally wide.
@@ -19,9 +20,9 @@ export const ERAS = [
   { id: 'judah', name: 'Judah Alone', w: 1.7, hue: 236, k: [[-721, 0], [-610, .6], [-588, 1]] },
   { id: 'exile', name: 'The Exile', w: 1.4, hue: 280, k: [[-588, 0], [-536, 1]] },
   { id: 'return', name: 'The Return', w: 2.1, hue: 170, k: [[-536, 0], [-515, .3], [-484, .32], [-474, .56], [-458, .58], [-457, .68], [-445.5, .7], [-430, 1]] },
-  { id: 'between', name: 'Between the Testaments', w: 1.1, hue: 215, k: [[-430, 0], [-6, 1]] },
-  { id: 'christ', name: 'The Life of Christ', w: 4.8, hue: 350, k: [[-6, 0], [-4, .09], [8.3, .11], [26.7, .12], [27.9, .19], [28.5, .32], [29.2, .42], [29.75, .52], [30, .62], [30.2, .73], [30.28, .83], [30.31, .88], [30.35, .95], [30.4, 1]] },
-  { id: 'church', name: 'The Early Church', w: 3.4, hue: 200, k: [[30.4, 0], [34, .16], [43, .27], [47, .31], [51, .39], [55, .51], [60, .66], [64, .82], [70, .92], [100, 1]] },
+  { id: 'between', name: 'Between the Testaments', w: 1.1, hue: 215, k: [[-430, 0], [-3, 1]] },
+  { id: 'christ', name: 'The Life of Christ', w: 4.8, hue: 350, k: [[-3, 0], [-.9, .09], [12.3, .11], [29.7, .12], [30.9, .19], [31.5, .32], [32.2, .42], [32.75, .52], [33, .62], [33.2, .73], [33.28, .83], [33.31, .88], [33.35, .95], [33.4, 1]] },
+  { id: 'church', name: 'The Early Church', w: 3.4, hue: 200, k: [[33.4, 0], [36, .16], [43, .27], [47, .31], [51, .39], [55, .51], [60, .66], [64, .82], [70, .92], [100, 1]] },
   { id: 'come', name: 'Things to Come', w: 1.6, hue: 46, undated: true, k: [[100, 0], [200, 1]] },
 ];
 let at = 0;
@@ -74,11 +75,11 @@ export const SPANS = {
   Isa: [[1, 66, -760, -696]], Jer: [[1, 52, -629, -588]], Lam: [[1, 5, -588, -587.4]], Ezk: [[1, 48, -595, -573]], Dan: [[1, 12, -606, -534]],
   Hos: [[1, 14, -785, -725]], Amo: [[1, 9, -787, -787]], Jon: [[1, 4, -862, -862]], Mic: [[1, 7, -750, -710]],
   Nam: [[1, 3, -713, -713]], Zep: [[1, 3, -630, -630]], Hab: [[1, 3, -626, -626]], Hag: [[1, 2, -520, -520]], Zec: [[1, 14, -520, -518]], Mal: [[1, 4, -430.4, -430.2]],
-  Mat: [[1, 2, -6, -4, N], [3, 4, 26.7, 27.9, N], [5, 13, 27.9, 29.2, N], [14, 18, 29.2, 29.8, N], [19, 20, 29.8, 30.2, N], [21, 28, 30.2, 30.4, N]],
-  Mrk: [[1, 1, 26.7, 27.9, N], [2, 5, 27.9, 29.2, N], [6, 9, 29.2, 29.8, N], [10, 10, 29.8, 30.2, N], [11, 16, 30.2, 30.4, N]],
-  Luk: [[1, 2, -6, -4, N], [3, 4, 26.7, 27.9, N], [5, 8, 27.9, 29.2, N], [9, 9, 29.2, 29.8, N], [10, 18, 29.8, 30.2, N], [19, 24, 30.2, 30.4, N]],
-  Jhn: [[1, 4, 26.7, 27.9, N], [5, 5, 28, 29.1, N], [6, 6, 29.2, 29.5, N], [7, 11, 29.75, 30.2, N], [12, 21, 30.2, 30.4, N]],
-  Act: [[1, 7, 30.4, 34, N], [8, 12, 34, 44.9, N], [13, 14, 47, 48.6, N], [15, 15, 50.6, 51.4, N], [16, 18, 51.6, 55, N], [19, 20, 56, 60, N], [21, 26, 60, 61.6, N], [27, 28, 61.6, 64, N]],
+  Mat: [[1, 2, -3, -.9, N], [3, 4, 29.7, 30.9, N], [5, 13, 30.9, 32.2, N], [14, 18, 32.2, 32.8, N], [19, 20, 32.8, 33.2, N], [21, 28, 33.2, 33.4, N]],
+  Mrk: [[1, 1, 29.7, 30.9, N], [2, 5, 30.9, 32.2, N], [6, 9, 32.2, 32.8, N], [10, 10, 32.8, 33.2, N], [11, 16, 33.2, 33.4, N]],
+  Luk: [[1, 2, -3, -.9, N], [3, 4, 29.7, 30.9, N], [5, 8, 30.9, 32.2, N], [9, 9, 32.2, 32.8, N], [10, 18, 32.8, 33.2, N], [19, 24, 33.2, 33.4, N]],
+  Jhn: [[1, 4, 29.7, 30.9, N], [5, 5, 31, 32.1, N], [6, 6, 32.2, 32.5, N], [7, 11, 32.75, 33.2, N], [12, 21, 33.2, 33.4, N]],
+  Act: [[1, 7, 33.4, 34.8, N], [8, 12, 34.8, 44.9, N], [13, 14, 47, 48.6, N], [15, 15, 50.6, 51.4, N], [16, 18, 51.6, 55, N], [19, 20, 56, 60, N], [21, 26, 60, 61.6, N], [27, 28, 61.6, 64, N]],
   Jas: [[1, 5, 50, 50]], Gal: [[1, 6, 54, 54]], '1Th': [[1, 5, 54, 54]], '2Th': [[1, 3, 54, 54]], '1Co': [[1, 16, 59, 59]], '2Co': [[1, 13, 60, 60]], Rom: [[1, 16, 60, 60.2]],
   Eph: [[1, 6, 64, 64]], Php: [[1, 4, 64, 64]], Col: [[1, 4, 64, 64]], Phm: [[1, 1, 64, 64]], '1Ti': [[1, 6, 65, 65]], Tit: [[1, 3, 65, 65]], '2Ti': [[1, 4, 67, 67]],
   '1Pe': [[1, 5, 64, 64]], '2Pe': [[1, 3, 69, 69]], Heb: [[1, 13, 67, 67]], Jud: [[1, 1, 69, 69]], '1Jn': [[1, 5, 90, 95]], '2Jn': [[1, 1, 90, 95]], '3Jn': [[1, 1, 90, 95]],
@@ -140,7 +141,7 @@ export function whereIs(book, ch) {
   if (book === 'Jdg' || book === 'Rut') date = 'Days of the judges';
   else if (era.undated) date = '';
   else if (spread) date = spread[1] < 0 ? `c. ${-spread[0]}–${-spread[1]} BC` : `c. AD ${spread[0]}–${spread[1]}`;
-  else if (era.id === 'christ' && y > 26) date = y > 30.19 ? 'c. AD 30–33' : `c. AD ${Math.floor(y)}`;
+  else if (era.id === 'christ' && y > 29) date = `c. AD ${Math.floor(y + 1e-6)}`;
   else if (book === 'Num' && ch > 14 && ch < 20) date = 'c. 1490–1452 BC';
   else if (era.id === 'fathers') date = fmtYear(Math.round(y / 10) * 10);
   else date = fmtYear(s_ && (era.id === 'judah' || era.id === 'divided' || era.id === 'united') ? Math.round(y / 5) * 5 : y);

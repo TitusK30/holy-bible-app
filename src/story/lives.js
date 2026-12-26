@@ -6,7 +6,7 @@ import { P, $, h, esc, hue, clamp, lerp, fit, calm, tween, poke, onTick, gesture
 
 const GAP = { gap: true, y: -210 }; // the quiet years between Malachi and Christ
 const ROWS = LIVES.flatMap((l) => (l.n === 'Herod the Great' ? [GAP, l] : [l]));
-{ let y = -1e9; for (const r of ROWS) { if (!r.gap) r.y = r.ever ? 29.6 : Math.min(r.b - 0.02 * (r.b - r.a), r.a + (r.b - r.a) * 0.3); r.y = y = Math.max(y + 0.01, r.y); } }
+{ let y = -1e9; for (const r of ROWS) { if (!r.gap) r.y = r.ever ? 32.6 : Math.min(r.b - 0.02 * (r.b - r.a), r.a + (r.b - r.a) * 0.3); r.y = y = Math.max(y + 0.01, r.y); } }
 // a smooth curve through points that only ever rise or fall between them (monotone cubic): no jerk from one row to the next
 function curve(xs, ys) {
   const n = xs.length, d = [], m = []; for (let i = 0; i < n - 1; i++) d.push((ys[i + 1] - ys[i]) / (xs[i + 1] - xs[i]));
@@ -17,7 +17,7 @@ const yearAt = curve(ROWS.map((_, i) => i), ROWS.map((r) => r.y));
 const WIDE = [[-4004, 1650], [-2530, 1500], [-2030, 900], [-1830, 460], [-1545, 330], [-1045, 230], [-600, 200], [-430, 190], [-210, 420], [-30, 120], [30, 100]]; // years across the screen, at a year
 const wideAt = curve(WIDE.map((q) => q[0]), WIDE.map((q) => Math.log(q[1])));
 const JUMPS = ['Adam', 'Noah', 'Abraham', 'Moses', 'Ruth', 'David', 'Elijah', 'Isaiah', 'Daniel', 'Ezra', 'Jesus'];
-const MARKS = [[FLOOD, 'The flood'], [-1491, 'The Exodus'], [-975, 'The kingdom splits'], [-721, 'Israel falls'], [-588, 'Jerusalem falls'], [-536, 'The return'], [30.3, 'The cross']];
+const MARKS = [[FLOOD, 'The flood'], [-1491, 'The Exodus'], [-975, 'The kingdom splits'], [-721, 'Israel falls'], [-588, 'Jerusalem falls'], [-536, 'The return'], [33.3, 'The cross']];
 export const lifeYears = (l) => (l.k === 'L' ? `${AGES[l.n] || (l.early || l.a % 1 === 0 ? l.b - l.a : Math.round(l.b - l.a))}` : '');
 const hueOf = (l) => (l.ever ? 46 : (262 + l.i * 17) % 360);
 const barHue = (l) => { const q = hueOf(l); return hue(q, 1, l.ever ? (P.dark ? 0 : 6) : P.dark ? -4 : q > 35 && q < 200 ? -17 : -4); };
