@@ -22,7 +22,7 @@ import {
 import { SECTIONS, sectionOf, verseOfTheDay } from './meta.js';
 import { autoSync, dataFetch } from './offline.js';
 import { linkRefs } from './reflink.js';
-import { getThemes } from './themes.js';
+import { getThemes, themeEdited, saveThemeEdit, resetTheme, themeToText, textToTheme, originalTheme } from './themes.js';
 import { lsMap, lsBook, lsForChapter, loadMessage, parseRef, parseMsg, refSpec, renderBlocks, spans, lsSec, secsOf, lsShort, forgetLs } from './ls.js';
 import { partLabel, getPlan, listenStops, appDayOf, addDays, dateOf } from './plans.js';
 import { streakChips } from './streak.js';
@@ -3773,7 +3773,10 @@ function renderThemeDetail(list, i) {
   const back = h('button', 'ls-back', '<svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>All topics');
   back.onclick = () => { themeOpen = null; renderTopics(); };
   const wrap = h('div', 'th');
-  wrap.append(h('div', 'th-num', `Theme ${i + 1} of ${all.length}`), h('h2', 'th-title', esc(t.title)));
+  const ebtn = h('button', 'th-edit', 'Edit');
+  ebtn.onclick = () => renderThemeEditor(list, i);
+  wrap.append(h('div', 'th-top', `<div class="th-num">Theme ${i + 1} of ${all.length}${themeEdited(i) ? ' · edited' : ''}</div>`), h('h2', 'th-title', esc(t.title)));
+  $('.th-top', wrap).append(ebtn);
   for (const s of t.s) {
     if (s.h) wrap.append(h('h3', 'th-h', esc(s.h)));
     for (const b of s.b) {
@@ -3793,6 +3796,21 @@ function renderThemeDetail(list, i) {
   wrap.append(nav);
   wrap.addEventListener('click', (e) => { if (e.target.closest('a[data-r]')) fnLinkClick(e); });
   list.append(back, wrap);
+}
+function renderThemeEditor(list, i) {
+  const t = getThemes()[i];
+  list.replaceChildren();
+  const ed = h('div', 'th th-ed');
+  ed.innerHTML = `<div class="th-num">Editing theme ${i + 1}</div><textarea class="th-ta" spellcheck="true"></textarea><p class="th-help"># title · ## section heading · - note · &gt; quote · @ label · Reference :: your note for a verse. Verses stay tappable.</p><div class="th-erow"><button class="pill ghost" data-x="c">Cancel</button>${themeEdited(i) ? '<button class="pill ghost" data-x="r">Reset to original</button>' : ''}<button class="pill solid" data-x="s">Save</button></div>`;
+  const ta = $('textarea', ed);
+  ta.value = themeToText(t);
+  const done = () => { renderTopics(); list.scrollTop = 0; };
+  $('[data-x="c"]', ed).onclick = done;
+  $('[data-x="s"]', ed).onclick = () => { saveThemeEdit(i, textToTheme(ta.value, originalTheme(i))); themeOpen = i; renderTopics(); toast('Saved'); };
+  const r = $('[data-x="r"]', ed);
+  if (r) r.onclick = () => { if (confirm('Put this theme back to the original? Your edits to it will be lost.')) { resetTheme(i); themeOpen = i; renderTopics(); toast('Back to the original'); } };
+  list.append(ed);
+  ta.style.height = Math.max(320, ta.scrollHeight + 20) + 'px';
 }
 async function renderTopics() {
   const list = $('#book-list');
