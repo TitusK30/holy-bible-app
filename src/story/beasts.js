@@ -15,12 +15,12 @@ export const BEASTS = [];
 for (const r of lines(`
 # babylon|D|Babylon|Babylon|606 to 538 BC|42|0|A lion with eagle's wings: Nebuchadnezzar and his empire, the fiercest and proudest of them all.|Dan 2:32.1; Dan 7:4.1|daniel/9|Dan 7:4
 The head of gold|Daniel told the king that this part of the statue was him.|Dan 2:36-38
-Eagle's wings|It moved quickly and struck from above.|Dan 7:4
+Eagle's wings|It was in the air, which belongs to Satan, and it moved swiftly.|Dan 7:4; Eph 2:2
 The wings plucked|Its power to move was taken away. The king lived like an animal in the field.|Dan 4:31-33
 A man's heart|He looked up to heaven, and his mind came back to him.|Dan 4:34-37
 # persia|D|Persia|Medo-Persia|538 to 333 BC|212|1|A bear: slower than the lion, and just as cruel.|Dan 7:5.1; Dan 8:3.1; Dan 8:4.1|daniel/9|Dan 7:5
 Breast and arms of silver|A second kingdom, lower than Babylon.|Dan 2:39
-Raised up on one side|Media and Persia became one empire, and Persia was the stronger side.|Dan 7:5
+Raised up on one side|Media and Persia became one empire. In Daniel 8 the higher horn shows that Persia was the stronger.|Dan 7:5; Dan 8:3
 Three ribs in its teeth|Three kingdoms it had devoured: Babylon, Asia Minor and Egypt.|Dan 7:5
 Told to eat much flesh|It went on to swallow more nations.|Dan 7:5
 # greece|D|Greece|Greece|333 to 63 BC|28|2|A leopard: Alexander the Great, faster than anyone before him. He died at 32.|Dan 7:6.1; Dan 8:8.2|daniel/9|Dan 7:6
@@ -32,14 +32,14 @@ Legs of iron|One empire in two parts, east and west.|Dan 2:40
 Iron teeth, bronze claws|It devoured and crushed, and trampled whatever was left.|Dan 7:19
 Its years|Jesus was born under Rome, and Rome crucified Him.|Luk 2:1; Jhn 19:15-16
 Still here|The form of the empire is gone, but its culture and spirit live on until the end.|Dan 7:12
-# toes|D|Ten kings|The ten kings and the small horn|Still to come|352|4|The Roman Empire comes back at the end, and one king rises above the other ten: Antichrist.|Dan 7:8.1; Dan 7:8.2; Dan 7:25.2|daniel/10|Dan 7:8
-Ten toes, ten horns|Ten kings who rule at the same time.|Dan 7:24; Rev 17:12-13
-Iron mixed with clay|Partly the rule of one man and partly the rule of the people. It never holds together.|Dan 2:41-43
+# toes|D|Ten kings|The ten kings and the small horn|After Rome, to the end|352|4|The Roman Empire comes back at the end, and one king rises above the other ten: Antichrist.|Dan 2:33.1; Dan 7:8.1; Dan 7:8.2; Dan 7:25.2|daniel/10|Dan 7:8
+Feet of iron and clay|The nations from the fall of Rome until Christ comes. Partly the rule of one man and partly the rule of the people, and it never holds together.|Dan 2:41-43
+Ten toes, ten horns|Only the toes are the ten kings. They rule together at the very end, under Antichrist.|Dan 7:24; Rev 17:12-13
 Three horns pulled out|Three of the ten fall before him, and he becomes the strongest.|Dan 7:8
 Eyes like a man's|He sees sharply into things.|Dan 7:8
 A mouth speaking great things|He speaks against God.|Dan 7:25; Rev 13:5-6
 Time, times and half a time|Three and a half years, the great tribulation. Then his kingdom is taken away.|Dan 7:25-26
-# duel|D|Ram and goat|The ram and the goat|Daniel 8|18|-1|Two years later Daniel saw Persia and Greece again, this time in a fight.|Dan 8:3.1; Dan 8:5.1; Dan 8:9.1; Dan 8:14.1|daniel/11|Dan 8:3-8
+# duel|D|Ram and goat|The ram and the goat|Daniel 8, about 552 BC|18|-1|Daniel saw the four beasts about 555 BC. About 552 BC he saw Persia and Greece again, this time in a fight.|Dan 8:3.1; Dan 8:5.1; Dan 8:9.1; Dan 8:14.1|daniel/11|Dan 8:3-8
 A ram with two horns|Media and Persia. The longer horn came up last: Persia, under Cyrus.|Dan 8:3; Dan 8:20
 Pushing west, north and south|It took Babylon, Assyria and Egypt.|Dan 8:4
 A goat from the west|Greece, coming so fast that it did not touch the ground.|Dan 8:5; Dan 8:21
@@ -49,10 +49,10 @@ A little horn|Antiochus Epiphanes of Syria, 175 to 164 BC. He stopped the sacrif
 The sanctuary cleansed|Judas Maccabeus won the temple back in 165 BC.|Dan 8:13-14
 # stone|D|The stone|The stone that ends them all|When He comes|150|-1|Christ comes, and every kingdom of man is gone at once.|Dan 2:34.1; Dan 2:34.2; Dan 2:35.3; Dan 7:13.1|daniel/13|Dan 2:34-35
 Cut out without hands|Christ, put to death and raised up by God.|Dan 2:34
+One like a Son of Man|This is His ascension. After redemption was accomplished, He came before the throne of God to receive the kingdom. Then He comes back to rule.|Dan 7:13-14
 It strikes the feet|He comes with His overcomers against Antichrist and the ten kings.|Dan 2:44-45; Rev 19:19-21
 Everything falls together|All human rule, from Babel to the end, is blown away like chaff.|Dan 2:35
 It becomes a great mountain|God's kingdom fills the whole earth forever.|Dan 2:35; Rev 11:15
-One like a Son of Man|Daniel saw Him come to the throne to receive this kingdom.|Dan 7:13-14
 # dragon|R|Dragon|The great red dragon|Revelation 12|356|-1|Satan himself. He stands behind everything the beast does.|Rev 12:3.1; Rev 12:3.2; Rev 12:4.1; Rev 12:9.1|revelation/37|Rev 12:3-4
 Red|The blood he has shed. He was a murderer from the beginning.|Jhn 8:44
 A dragon now|In Genesis he was a serpent, small and subtle. By now he has grown large and cruel.|Gen 3:1; Rev 12:9
@@ -62,11 +62,12 @@ Ready to devour the child|He has fought against God's people ever since Genesis 
 Thrown down|He is cast out of heaven to the earth, and knows his time is short.|Rev 12:9-12
 # sea|R|The beast|The beast out of the sea|Revelation 13|12|-1|Antichrist, the last Caesar: everything the four empires were, gathered into one man.|Rev 13:1.1; Rev 13:1.2; Rev 13:2.1; Rev 13:3.1; Rev 13:5.1|revelation/40|Rev 13:1-2
 Out of the sea|He comes from one of the nations around the Mediterranean. His spirit comes from the abyss.|Rev 13:1; Rev 17:8
+Where he is from|Probably Greece or old Macedonia. The Life-study sees this in the little horn, which comes out of one of Greece's four kingdoms.|Dan 8:8-9; Dan 8:21-23
 Ten horns with crowns|Ten kings who give him their power. They are the ten toes of the statue.|Rev 17:12-13
 Names of blasphemy|The Caesars called themselves gods, and so will he.|Rev 13:1; 2Th 2:4
 The dragon's throne|Satan gives him his own power and authority.|Rev 13:2
 One head killed and healed|He is killed and comes back, a false copy of the resurrection, and the whole earth follows him.|Rev 13:3-4
-Forty-two months|He breaks his covenant with Israel halfway through the seven years.|Rev 13:5; Dan 9:27
+Forty-two months|The great tribulation, the last half of the seven years. It begins when he breaks his covenant with Israel.|Rev 13:5; Dan 9:27
 War with the saints|Against the Jews who keep God's commandments, and the believers still on earth.|Rev 13:7; Rev 12:17
 # heads|R|Seven heads|The seven heads|Revelation 17|268|-1|Seven Caesars, as the footnotes read it. Each was one with Satan, and claimed to be God.|Rev 17:8.1; Rev 17:10.1; Rev 17:11.1; Rev 13:18.2|revelation/52|Rev 17:9-11
 The eighth, out of the seven|The seventh is killed. The spirit of Nero, the fifth, raises his body, and the two together are the eighth.|Rev 17:11; Rev 13:3
@@ -78,14 +79,17 @@ A voice like a dragon|When he speaks, it is Satan's voice.|Rev 13:11
 Fire from heaven|His signs look like Elijah's, so it will be hard to tell him from a true prophet.|Rev 13:13; 1Ki 18:36-38
 An image that speaks|No idol could ever speak before. This one can.|Rev 13:14-15
 The mark|No one can buy or sell without it.|Rev 13:16-17
-# harlot|R|The woman|The woman on the scarlet beast|Revelation 17|330|-1|Babylon the Great as a religion. The footnotes see the apostate church here, carried by the empire.|Rev 17:3.4; Rev 17:4.4; Rev 17:5.1; Rev 17:9.1; Rev 17:16.1|revelation/51|Rev 17:3-6
-A scarlet beast|The Roman Empire and Antichrist, in the same color as the dragon.|Rev 17:3
-Gold, stones and pearls|What New Jerusalem is built with, she only wears on the outside.|Rev 17:4; Rev 21:18-21
+# harlot|R|The harlot|The harlot and the woman|Revelation 17|330|-1|Two things in one picture, as the footnotes read it. The harlot is the apostate Roman Church, and the woman is the city of Rome.|Rev 17:3.4; Rev 17:4.4; Rev 17:5.1; Rev 17:9.1; Rev 17:16.1; Rev 17:18.1|revelation/51|Rev 17:3-6
+The harlot|Babylon the Great as a religion, the apostate Roman Church.|Rev 17:1; Rev 17:5
+The woman|The city of Rome, the material Babylon. It ruled over the kings of the earth when John wrote.|Rev 17:18
+A scarlet beast|The Roman Empire and Antichrist, in the same color as the dragon. It carries her.|Rev 17:3
+Gold, stones and pearls|What New Jerusalem is built with, the harlot only wears on the outside.|Rev 17:4; Rev 21:18-21
 A golden cup|It looks like something of God, but it is full of idols.|Rev 17:4
 Seven mountains|The city of Rome is built on seven hills.|Rev 17:9
-Many waters|The peoples and nations she sits on.|Rev 17:1; Rev 17:15
-Her end|The beast and the ten kings turn on her and burn her.|Rev 17:16-17
-# end|R|The end|How it ends|Revelation 19 and 20|150|-1|All of them go against the Lamb, and the Lamb overcomes.|Rev 17:14.1; Rev 19:20.1|revelation/55|Rev 19:19-20
+Many waters|The peoples and nations the harlot sits on.|Rev 17:1; Rev 17:15
+The harlot's end|At the beginning of the great tribulation, Antichrist and the ten kings turn on her and burn her.|Rev 17:16-17
+The city's end|Rome itself falls later, at the end of the great tribulation.|Rev 18:2
+# end|R|The end|How it ends|Revelation 19 and 20|150|-1|The harlot is already gone. The beast, the false prophet and the kings go against the Lamb, and the Lamb overcomes.|Rev 17:14.1; Rev 19:20.1|revelation/55|Rev 19:19-20
 The last war|The beast and the kings gather at Armageddon to fight against Him.|Rev 16:14-16; Rev 19:19
 The Lamb overcomes|He is Lord of lords and King of kings, and those with Him are called and chosen and faithful.|Rev 17:14
 The lake of fire|The beast and the false prophet are thrown into it alive.|Rev 19:20
@@ -114,7 +118,7 @@ export function beastView(host, ctx) {
     const s = h('section', 'bx-sec bx-first', '<h3>One statue, four empires</h3><p>The king saw a statue. Daniel saw the same empires as beasts. Tap one.</p><div class="bs-one"><div class="bs-st"></div><div class="bs-rows"></div><div class="bs-mt"></div></div>'); s.style.cssText = col(42); s.dataset.id = 'statue';
     one = $('.bs-one', s); const st = $('.bs-st', s), rows = $('.bs-rows', s), mt = $('.bs-mt', s), E = BEASTS.filter((x) => x.part >= 0);
     st.innerHTML = STATUE + '<i class="bs-rock"></i>'; st.querySelectorAll('.pt').forEach((g) => { g.onclick = () => go(E[+g.classList[1][1]].id); });
-    rows.replaceChildren(...E.map((e) => { const b = h('button', 'bs-r', `${beastArt(e.id)}<span><b>${esc(e.id === 'toes' ? 'The ten kings' : e.t)}</b><small>${esc(e.d)}</small></span>`); b.style.cssText = col(e.hue); b.onclick = () => go(e.id); return b; }));
+    rows.replaceChildren(...E.map((e) => { const b = h('button', 'bs-r', `${beastArt(e.id)}<span><b>${esc(e.id === 'toes' ? 'Feet and ten toes' : e.t)}</b><small>${esc(e.id === 'toes' ? 'After Rome' : e.d)}</small></span>`); b.style.cssText = col(e.hue); b.onclick = () => go(e.id); return b; }));
     const k = h('button', 'bs-stone', '<b>And then the stone</b><small>Tap to see what it does</small>'); k.style.cssText = col(150); k.onclick = strike; rows.append(k);
     mt.innerHTML = '<svg viewBox="0 0 100 70" preserveAspectRatio="none"><path d="M-70 72C-30 56 -4 42 16 27C24 21 28 23 34 17C42 8 50 4 55 3C62 5 68 12 76 20C80 24 84 23 90 28C110 44 140 58 170 72z"/></svg><div><b>A kingdom that will never be destroyed</b><span>The stone became a great mountain and filled the whole earth.</span><button class="peek-go solid">What the stone is</button><button class="bs-again">Stand it up again</button></div>'; $('.peek-go', mt).onclick = () => go('stone'); $('.bs-again', mt).onclick = reset; return s;
   }
