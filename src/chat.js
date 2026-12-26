@@ -9,6 +9,7 @@ import { getStore, saveStore } from './user.js';
 import { myFacts, summaryFor, wantsHlReview, highlightSources } from './chat-me.js';
 import { QUIZ_RE, STOP_RE, QUIZ_SYSTEM, quizCount, quizEnd, fmtScore, parseStyle, parseBroad, typeFor, scopeFor, leaks, isDup, verseWindow, STYLE_NAME } from './chat-quiz.js';
 import { looksLikeAction, durationOf, runActions, ACTION_SYSTEM } from './chat-actions.js';
+import { createVoice, voiceSupported } from './chat-voice.js';
 import { lsMap, lsForChapter, loadMessage, lsShort } from './ls.js';
 
 const $ = (s, el = document) => el.querySelector(s);
@@ -1018,7 +1019,14 @@ async function quizTurn(q, am, signal) {
   am.quiz = next; am.src = src; am.text = parts.join('\n\n');
   return true;
 }
+// Voice mode wraps send(): when an answer lands it is read aloud, then the mic opens again
+let voice = null;
 async function send(again) {
+  const n = conv.length;
+  await sendText(again);
+  if (voice?.on && conv.length > n) voice.answered(conv[conv.length - 1]);
+}
+async function sendText(again) {
   if (busy) { busy.abort(); return; }
   const q = (typeof again === 'string' ? again : input.value).trim().replace(/\b(?:live|life|lief|lifestudy)[\s-]*stud(?:y|ies)\b/gi, 'Life-study');
   if (!q || !getKey()) { if (!getKey()) { conv.length || paint(); } return; }
@@ -1105,6 +1113,25 @@ export function initChat(c) {
   input = $('#chat-input');
   sendBtn = $('#chat-send');
   sendBtn.onclick = send;
+  const mic = $('#chat-mic'), vnote = h('div', 'chat-vnote'); vnote.hidden = true;
+  $('.chat-bar', panel).before(vnote);
+  voice = createVoice({
+    send: (q) => { input.value = q; autosize(); send(); },
+    speak: (t, done) => ctx.voice.speak(t, done),
+    cancelSpeech: () => ctx.voice.cancel(),
+    onState: (st, d) => {
+      mic.classList.toggle('on', st !== 'off');
+      mic.setAttribute('aria-label', st === 'off' ? 'Talk to Chat' : 'Stop voice');
+      panel.classList.toggle('voicing', st !== 'off');
+      vnote.hidden = st === 'off' && !d;
+      vnote.textContent = st === 'listening' ? (d ? '“' + d + '”' : 'Listening…') : st === 'thinking' ? 'Thinking…' : st === 'speaking' ? 'Speaking… tap the mic to stop, or the text to interrupt' : d || '';
+      vnote.classList.toggle('off', st === 'off');
+      if (st === 'off' && d) setTimeout(() => { if (!voice.on) vnote.hidden = true; }, 6000);
+    },
+  });
+  if (!voiceSupported()) mic.classList.add('dim');
+  mic.onclick = () => { if (voice.on) voice.stop(); else { if (!getKey()) return; ctx.audioPause?.(); input.blur(); voice.start(); } };
+  vnote.onclick = () => voice.interrupt();
   body.addEventListener('click', (e) => { if (e.target.closest('a.xref')) ctx.xrefClick(e); const l = e.target.closest('.chat-lsl'); if (l) ctx.peekMessage(l.dataset.slug, +l.dataset.n); });
   input.addEventListener('input', autosize);
   input.addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); send(); } });

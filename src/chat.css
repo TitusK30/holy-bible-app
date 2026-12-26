@@ -113,3 +113,13 @@
 .chat-choices button.pick .ch-l { background: var(--accent); color: var(--bg, #fff); }
 @keyframes choicein { to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .chat-choices button { animation: none; opacity: 1; transform: none; } }
+/* Voice conversation */
+#chat-mic { flex: 0 0 auto; width: 40px; height: 40px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); display: grid; place-items: center; }
+#chat-mic svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+#chat-mic.dim { opacity: 0.45; }
+#chat-mic.on { background: var(--accent); color: var(--bg); animation: chatmic 1.8s infinite ease-in-out; }
+@keyframes chatmic { 0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 40%, transparent); } 50% { box-shadow: 0 0 0 9px transparent; } }
+.chat-vnote { padding: 8px 18px; text-align: center; font: 14.5px/1.4 var(--ui); color: var(--ink-3); border-top: 0.5px solid var(--line); background: var(--bg); }
+.chat-vnote.off { color: var(--ink-3); }
+#chat-panel.voicing #chat-input { opacity: 0.6; }
+@media (prefers-reduced-motion: reduce) { #chat-mic.on { animation: none; } }

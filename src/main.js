@@ -2378,6 +2378,22 @@ onRestore(() => {
 });
 initChat({
   toast, share: shareText,
+  audioPause: () => { if (pl.playing) { pl.playing = false; pl.token++; synth?.cancel(); plPaint(); } },
+  voice: {
+    speak: (text, done) => {
+      if (!synth) return done();
+      synth.cancel();
+      const u = new SpeechSynthesisUtterance(speakable(text));
+      u.rate = settings.rate || 1;
+      const vc = voices().find((v) => v.voiceURI === settings.voice) || bestVoice();
+      if (vc) u.voice = vc;
+      u.lang = vc?.lang || 'en-US';
+      let fin = false; const end = () => { if (!fin) { fin = true; done(); } };
+      u.onend = end; u.onerror = end;
+      setTimeout(() => synth.speak(u), 90);
+    },
+    cancel: () => synth?.cancel(),
+  },
   act: {
     snapshot: () => ({ theme: settings.theme, textSize: settings.fs, font: settings.font, speed: settings.rate || 1 }),
     goTab: (id) => { closePeek(true); goPage(id); },
