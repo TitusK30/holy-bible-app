@@ -28,5 +28,5 @@ export function churchView(host, ctx) {
   function go(i, quick) { cur = clamp(i, 0, 6); lock = Date.now(); mark(); if (view.value === 'one') cards.scrollTo({ left: X(cur), behavior: quick || calm() ? 'auto' : 'smooth' }); }
   cards.addEventListener('scroll', () => { if (Date.now() - lock < 550) return; let b = 0; for (let i = 0; i < 7; i++) if (Math.abs(X(i) - cards.scrollLeft) < Math.abs(X(b) - cards.scrollLeft)) b = i; if (b !== cur) { cur = b; mark(); } }, { passive: true });
   function mode() { const one = view.value === 'one'; cards.hidden = !one; cmp.hidden = one; mark(); if (one) go(cur, true); }
-  return { show(opt) { if (!built) build(); if (opt?.n != null) { cur = opt.n; view.set('one'); } mode(); requestAnimationFrame(() => { view.set(view.value); if (view.value === 'one') go(cur, true); }); }, hide() {}, theme() { if (built) { build(); mode(); } }, destroy() {}, go };
+  return { show(opt) { if (!built) build(); if (opt?.n != null) { cur = opt.n; view.set('one'); } mode(); requestAnimationFrame(() => { view.set(view.value); if (view.value === 'one') go(cur, true); }); }, hide() {}, theme() { if (built) { build(); mode(); } }, destroy() {}, go, top: () => { if (view.value === 'one') { host.querySelectorAll('.ch-card').forEach((c) => { c.scrollTop = 0; }); go(0); } else rowsEl.scrollTo({ top: 0, behavior: calm() ? 'auto' : 'smooth' }); } };
 }

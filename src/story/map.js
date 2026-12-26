@@ -140,15 +140,7 @@ export class StoryMap {
     for (const p of placeList) { const st = this.la.get(p.n); if (!st || st.a < 0.35) continue; const [sx, sy] = this.toScreen(p.x, p.y); let d = Math.hypot(sx - x, sy - y); if (st.box && x > st.box[0] - 5 && x < st.box[2] + 5 && y > st.box[1] - 7 && y < st.box[3] + 7) d = Math.min(d, 6); if (d < bd) { bd = d; best = p; } }
     return best;
   }
-  // Two eras side by side: the same map drawn twice with a clip at the divider
-  draw(dt) {
-    const c = this.v.ctx, { w, h: ht } = this.v, sp = this.scene.split;
-    this.fade = false;
-    if (!sp) { this.paint(c, this.scene, dt, 'la'); return; }
-    this.lb ||= new Map(); const x = sp.x * w;
-    c.save(); c.beginPath(); c.rect(0, 0, x, ht); c.clip(); this.paint(c, sp.a, dt, 'la', 0, x); c.restore();
-    c.save(); c.beginPath(); c.rect(x, 0, w - x, ht); c.clip(); this.paint(c, sp.b, dt, 'lb', x, w); c.restore();
-  }
+  draw(dt) { this.fade = false; this.paint(this.v.ctx, this.scene, dt, 'la'); }
   paint(c, s, dt, key, cx0 = 0, cx1 = 1e9) {
     const { w, h: ht, d } = this.v, cam = this.cam, z = cam.z, ox = w / 2 - cam.x * z, oy = ht / 2 - cam.y * z, mini = this.opt.mini;
     const world = () => c.setTransform(d * z, 0, 0, d * z, d * ox, d * oy), flat = () => c.setTransform(d, 0, 0, d, 0, 0);

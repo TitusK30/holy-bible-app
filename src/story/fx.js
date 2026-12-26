@@ -105,7 +105,7 @@ export function gestures(el, on) {
     } else if (mode === 'pan') {
       if (e.timeStamp - lt > 70) vx = vy = 0;
       if (on.glide !== false && Math.hypot(vx, vy) > 0.05 && !calm()) {
-        glide = onTick((dt) => { const f = 0.9972 ** dt; if (on.pan?.(vx * dt, vy * dt, null, null) === false) { vx *= 0.6; vy *= 0.6; } vx *= f; vy *= f; if (Math.hypot(vx, vy) < 0.012) { stop(); on.end?.(0, 0); return false; } return true; });
+        glide = onTick((dt) => { const f = (on.glideK || 0.9972) ** dt; if (on.pan?.(vx * dt, vy * dt, null, null) === false) { vx *= 0.6; vy *= 0.6; } vx *= f; vy *= f; if (Math.hypot(vx, vy) < 0.012) { stop(); on.end?.(0, 0); return false; } return true; });
       } else on.end?.(vx, vy);
     } else if (mode === 'caught') on.end?.(0, 0);
     mode = null;

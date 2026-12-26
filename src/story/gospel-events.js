@@ -6,7 +6,7 @@
 // title | Matthew | Mark | Luke | John | place | size (1 = biggest moments) | when | elsewhere
 // when: a year pins the event to it, words are shown as they are, - shows no date. Empty: spread evenly in between.
 export const GOSPEL_SRC = `
-# He comes|-6|8
+# He comes|-6|8.3
 The Word in the beginning||||1:1-18||3|-
 From Abraham and Adam to Christ|1:1-17||3:23-38|||3|-
 John's birth is promised|||1:5-25||Jerusalem|3|-5.9
@@ -21,7 +21,7 @@ The wise men|2:1-12||||Bethlehem|3
 Escape to Egypt|2:13-15||||Egypt|3|-4.4
 Herod kills the boys of Bethlehem|2:16-18||||Bethlehem|3
 Home to Nazareth|2:19-23||2:39-40||Nazareth|3|-4
-The boy Jesus in the temple|||2:41-52||Jerusalem|3|7.5
+The boy Jesus in the temple|||2:41-52||Jerusalem|3|8
 # He begins|26.7|27.9
 John prepares the way|3:1-12|1:1-8|3:1-18||Bethany beyond the Jordan|3
 Jesus is baptized|3:13-17|1:9-11|3:21-22||Bethany beyond the Jordan|1

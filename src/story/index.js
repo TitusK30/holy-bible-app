@@ -1,6 +1,5 @@
 // The Timeline page: many ways to look at the same story, in five groups. Loaded only when it is first opened.
 import './story.css';
-import { ERAS, TOTAL, DEBATED, SPANS, toP, eraDates, whereIs } from './where.js';
 import { EVENTS, PLACES, KINGS, PROPHETS, LIVES, fromAdam, parseRefs } from './data.js';
 import { END } from './study.js';
 import { P, $, h, esc, hue, readTheme, clamp, lerp, fit, tween, calm, poke, roundRect, ICON } from './fx.js';
@@ -15,8 +14,6 @@ import { churchView } from './churches.js';
 import { revelationView } from './revelation.js';
 import { booksView } from './books.js';
 import { historyView, STEPS } from './history.js';
-import { cityView } from './city.js';
-import { templeView, sameIn } from './temple.js';
 import { familyView, FAMILY, WOMEN, kin, lifeOf, kingOf } from './family.js';
 import { signsView, PARTS } from './signs.js';
 import { namesView } from './names.js';
@@ -29,7 +26,7 @@ import { finder } from './find.js';
 // group: id, name, icon, and its pages (id, name, view)
 const GROUPS = [
   ['story', 'Story', '<path d="M3 13c3 0 3-5 6-5s3 7 6 7 3-4 6-4"/><circle cx="9" cy="8" r="1.7"/><circle cx="15" cy="15" r="1.7"/>', [['story', 'Timeline', riverView], ['books', 'Books', booksView], ['history', 'Church history', historyView]]],
-  ['places', 'Places', '<path d="M9 4.5 3.5 6.500v13L9 17.500l6 2 5.5-2v-13l-5.5 2zM9 4.500v13M15 6.500v13"/>', [['map', 'Map', mapView], ['city', 'Jerusalem', cityView], ['temple', 'Temple', templeView]]],
+  ['places', 'Places', '<path d="M9 4.5 3.5 6.500v13L9 17.500l6 2 5.5-2v-13l-5.5 2zM9 4.500v13M15 6.500v13"/>', [['map', 'Map', mapView]]],
   ['people', 'People', '<circle cx="12" cy="6" r="2.6"/><circle cx="6" cy="18" r="2.600"/><circle cx="18" cy="18" r="2.600"/><path d="M12 8.600V12M6 15.400V12h12v3.400"/>', [['lives', 'Lives', livesView], ['family', 'Family tree', familyView], ['kings', 'Kings', kingsView]]],
   ['christ', 'Christ', '<path d="M12 3.500v17M6.500 9h11"/>', [['gospels', 'Gospels', gospelsView], ['signs', 'Miracles', signsView], ['names', 'Names', namesView], ['types', 'Types', typesView], ['feasts', 'Feasts', feastView]]],
   ['prophecy', 'Prophecy', '<path d="M3.500 17.500h17M6 17.500a6 6 0 0 1 12 0M12 4v3.500M4.5 9l2.3 2.300M19.5 9l-2.300 2.300M8 21h8"/>', [['prophecies', 'Fulfilled', prophecyView], ['beasts', 'Beasts', beastView], ['churches', 'Churches', churchView], ['revelation', 'Revelation', revelationView]]],
@@ -57,9 +54,16 @@ export function initStory(body, main) {
     cur = id; localStorage.setItem('storyTab', id);
     last[def.g[0]] = id; localStorage.setItem('storyLast', JSON.stringify(last));
     nav.querySelectorAll('button').forEach((b) => { const on = b.dataset.t === def.g[0]; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); if (on) ind(b); });
+    subs.hidden = def.g[3].length < 2;
     if (was?.g !== def.g) subs.replaceChildren(...def.g[3].map(([k, t]) => { const b = h('button', '', t); b.dataset.t = k; b.setAttribute('role', 'tab'); b.onclick = () => { if (k !== cur) go(k); }; return b; }));
     subs.querySelectorAll('button').forEach((b) => { const on = b.dataset.t === id; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); if (on) subs.scrollTo({ left: b.offsetLeft - (subs.clientWidth - b.offsetWidth) / 2, behavior: calm() || !dir ? 'auto' : 'smooth' }); });
     v.show(opt); poke();
+  }
+  // the arrow in the header: back to the top (or the beginning) of whatever page is open
+  function top() {
+    if (find) { $('.sf-list', find.el).scrollTo({ top: 0, behavior: calm() ? 'auto' : 'smooth' }); return; }
+    const v = views[cur]; if (!v) return; if (v.top) { v.top(); return; }
+    for (const e of v.el.querySelectorAll('*')) if (e.scrollTop > 0 && e.clientHeight) e.scrollTo({ top: 0, behavior: calm() ? 'auto' : 'smooth' });
   }
   nav.querySelectorAll('button').forEach((b) => { b.onclick = () => { const g = GROUPS.find((x) => x[0] === b.dataset.t); if (TABS.find((t) => t.id === cur)?.g !== g) go(g[3].some((x) => x[0] === last[g[0]]) ? last[g[0]] : g[3][0][0]); }; });
   new MutationObserver(() => { if (cur) theme(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-shade', 'style'] });
@@ -67,7 +71,7 @@ export function initStory(body, main) {
   new ResizeObserver(() => { const b = $('button.on', nav); if (b) ind(b); }).observe(nav);
   api = {
     open(tab, opt) { theme(); closeFind(); go(tab || cur || localStorage.getItem('storyTab') || 'story', opt); }, hide() { views[cur]?.hide?.(); }, refresh() { views.story?.refreshDots(); poke(); },
-    where: (book, ch) => ctx.sheets.where(book, ch), views, sheets: ctx.sheets, theme,
+    top, views, sheets: ctx.sheets, theme,
   };
   return api;
 }
@@ -100,12 +104,6 @@ function sheets(ctx, go) {
   const lab = (t) => h('div', 'sy-lab', esc(t));
   const S = {
     deep,
-    // the house of God: a whole house, or one thing in it
-    stop3(q) {
-      if (!q.house) return card({ k: q.when, t: q.name, line: q.line, more: q.about, x: 42, notes: q.notes, ls: q.ls, r: q.refs });
-      const same = sameIn(q); card({ k: `${q.house.name} · ${q.i + 1} of ${q.house.stops.length}`, t: q.t, line: q.line, more: q.about, x: 42, notes: q.notes, ls: q.ls, r: q.refs, mid: same.length ? [lab('The same in the other houses'), chips(same.map((z) => [`${z.house.tab}: ${z.t.replace(/^(The|An?) /, '')}`, () => jump('temple', { house: z.house.id, stop: z.id }), hue(42)]))] : null });
-    },
-    cover(c) { card({ k: 'The coverings of the tabernacle', t: c.t, line: c.line, more: c.about, x: 28, notes: c.notes, ls: 'exodus/95', r: c.refs }); },
     feast(f) { const e = tint(h('div', 'sy-sheet'), f.hue), c = hue(f.hue, 1, P.dark ? 8 : -8); e.append(kick(`${f.when} · ${f.sea}`), title(f.t), h('div', 'sy-line', esc(f.us)), passages(f.refs.slice(0, 1), hue(f.hue, 0.45), 'In Israel'), h('div', 'sy-arrow', ICON.down), passages(f.ful, c, f.i < 4 ? 'Fulfilled in Christ' : 'In Christ, still ahead'), h('div', 'sy-gap'), deep(f.notes, f.ls)); if (f.refs.length > 1) e.append(refs(f.refs.slice(1))); open(e, foot(...steps(FEASTS, f.i, (z) => S.feast(z)))).classList.add('peek-tall'); },
     offering(o) { const w = h('div', 'of-who'); ['God', 'The priests', 'The one who brings it'].forEach((t, i) => w.append(h('div', `${'gpo'[i]}${o.who[i] === 'Nothing' ? ' none' : ''}`, `<i></i><small>${t}</small><b>${esc(o.who[i])}</b>`))); card({ k: o.christ, t: o.t, line: o.line, more: o.us, x: o.hue, mid: [lab('Who receives it'), w], notes: o.notes, ls: o.ls, r: o.refs, bs: steps(OFFERINGS, OFFERINGS.indexOf(o), (z) => S.offering(z), (z) => z.short) }); },
     type(x) {
@@ -125,15 +123,11 @@ function sheets(ctx, go) {
     },
     lastBeast(q) { card({ k: 'The beast of Revelation 13', t: q.t, line: q.line, x: q.id === 'end' ? 150 : 352, notes: q.notes, ls: q.ls, r: q.refs, bs: steps(LAST, q.i, (z) => S.lastBeast(z)) }); },
     bookOf(b) {
-      const e = tint(h('div', 'sy-sheet'), b.k.hue); e.append(kick(`${b.k.n} · written ${b.when}`), title(ctx.name(b.id)), h('div', 'sy-line', esc(b.theme)), h('div', 'bk-who', `<small>Written by</small><b>${esc(b.who)}</b>`)); const inf = h('details', 'bk-info', '<summary>From the introduction in your Bible</summary>'); inf.hidden = true; e.append(inf); ctx.info(b.id).then((l) => { if (l?.length) { inf.hidden = false; for (const t of l) { const i = t.indexOf(':'); inf.append(h('p', '', i > 0 && i < 40 ? `<small>${esc(t.slice(0, i))}</small>${esc(t.slice(i + 1).trim())}` : esc(t))); } } }).catch(() => {});
+      const e = tint(h('div', 'sy-sheet'), b.k.hue); e.append(kick(`${b.k.n} · ${b.spoke ? 'prophesied' : 'written'} ${b.when.replace(/^[A-Z](?!D)/, (x) => x.toLowerCase())}`), title(ctx.name(b.id)), h('div', 'sy-line', esc(b.theme)), h('div', 'bk-who', `<small>Written by</small><b>${esc(b.who)}</b>`)); const inf = h('details', 'bk-info', '<summary>From the introduction in your Bible</summary>'); inf.hidden = true; e.append(inf); ctx.info(b.id).then((l) => { if (l?.length) { inf.hidden = false; for (const t of l) { const i = t.indexOf(':'); inf.append(h('p', '', i > 0 && i < 40 ? `<small>${esc(t.slice(0, i))}</small>${esc(t.slice(i + 1).trim())}` : esc(t))); } } }).catch(() => {});
       e.append(chapters([{ book: b.id, c1: 1, c2: ctx.chapters(b.id) }])); open(e, foot([`Read ${ctx.name(b.id)} 1`, () => ctx.openChapter(b.id, 1), true]));
     },
     sign(x) { S.harmony({ ...x, pl: [PARTS[x.p], x.pl].filter(Boolean).join(' · ') }, x); },
     step(x) { const mid = x.back ? h('div', 'hy-back', `<small>What came back</small><b>${esc(x.back)}</b>`) : null; card({ k: x.when, t: x.t, line: x.line, more: x.more, x: x.ch.hue, mid: [mid, x.y > 90 ? chips([[`${x.ch.n}: ${x.ch.kind.toLowerCase()}`, () => jump('churches', { n: x.c }), hue(x.ch.hue)]]) : null], r: x.refs, bs: steps(STEPS, x.i, (z) => S.step(z)) }); },
-    city(q) {
-      if (q.places) return card({ k: q.when, t: q.name, line: q.line, more: q.about, x: q.id === 'new' ? 44 : 28, notes: q.notes, ls: q.ls, r: q.refs });
-      const g = q.id === 'temple' && q.age.id !== 'new'; card({ k: [q.age.name, q.q].filter(Boolean).join(' · '), t: q.t, line: q.line, more: q.about, x: q.age.id === 'jesus' ? 350 : q.age.id === 'new' ? 44 : 28, notes: q.notes, ls: q.age.id === 'new' ? 'revelation/61' : null, r: q.refs, bs: g ? [['Step inside the temple', () => jump('temple', { house: q.age.id === 'jesus' ? 'returned' : 'solomon' }), true]] : null });
-    },
     event(e) {
       const box = h('div', 'sy-sheet'); box.style.setProperty('--c', hue(e.era.hue, 1, P.dark ? 8 : -8)); box.append(kick([eventDate(e), e.ph?.name || e.era.name].filter(Boolean).join(' · ')), title(e.t)); const p = e.pl && PLACES[e.pl]; if (p) { const m = minimap(p, zFor(p)); m.onclick = () => jump('map', { place: p.n, p: e.p }); box.append(m); }
       if (e.refs.length) box.append(refs(e.refs)); const r = e.refs[0], bs = []; if (e.y > 100) { const x = END.find((q) => q.refs.some((z) => e.refs.some((y) => y.book === z.book && y.c1 === z.c1))); if (x) bs.push(['In Revelation', () => jump('revelation', { id: x.id })]); } if (e.ph && e.g.filter(Boolean).length > 1) bs.push(['Compare', () => { ctx.closePeek(); S.harmony(e); }]); if (p) bs.push(['Map', () => jump('map', { place: p.n, p: e.p })]); if (r) bs.push([`Read ${ctx.name(r.book)} ${r.c1}`, () => ctx.openChapter(r.book, r.c1, r.v1), true]); open(box, bs.length ? foot(...bs) : null);
@@ -147,10 +141,6 @@ function sheets(ctx, go) {
       const box = h('div', 'sy-sheet'), p = PLACES[m.pl], i = r.marks.indexOf(m); box.style.setProperty('--c', hue(r.j.hue, 1, P.dark ? 8 : -8)); box.append(kick([r.j.name, `stop ${i + 1} of ${r.marks.length}`].join(' · ')), title(m.t), h('div', 'sy-sub', esc([m.pl, tripDate(m.yr), i ? `${mi(m.mi)} so far` : ''].filter(Boolean).join(' · '))), refs(m.refs || []));
       open(box, foot([`About ${m.pl}`, () => S.place(p)], ...(m.refs?.[0] ? [[`Read ${ctx.name(m.refs[0].book)} ${m.refs[0].c1}`, () => ctx.openChapter(m.refs[0].book, m.refs[0].c1, m.refs[0].v1), true]] : [])));
     },
-    book(b) {
-      const ss = SPANS[b], e = h('div', 'sy-sheet'), w = whereIs(b, ss[0][0]); e.append(kick([ss[0][4] ? w?.era.name : w?.date, DEBATED.has(b) ? 'date debated' : ''].filter(Boolean).join(' · ')), title(ctx.name(b)), chapters([{ book: b, c1: 1, c2: ctx.chapters(b) }])); open(e);
-    },
-    person(x) { const e = h('div', 'sy-sheet'); e.append(kick([ctx.span(x.a, x.b)].join('')), title(x.n), refs(x.refs)); const j = Object.values(ROUTES).filter((r) => r.j.name.includes(x.n) || (x.n === 'Paul' && r.j.group === 'PAUL') || (x.n === 'Moses' && ['exodus', 'wilderness'].includes(r.j.id))); if (j.length) e.append(chips(j.map((r) => [r.j.name, () => jump('map', { id: r.j.id }), hue(r.j.hue)]))); open(e); },
     king(k) {
       const e = h('div', 'sy-sheet'), vd = { g: 'Did right', e: 'Did evil', m: 'Began well, or mixed' }[k.v]; e.append(kick(`${{ U: 'All Israel', I: 'King of Israel', J: k.n === 'Athaliah' ? 'Queen of Judah' : 'King of Judah' }[k.side]} · ${k.d}`), title(k.n), h('div', 'sy-line', `${kingInfo(k).len ? `<b>${esc(kingInfo(k).len)}.</b> ` : ''}${esc(kingInfo(k).line || '')}`)); const q = h('button', `sy-verdict ${k.v}`, `<b>${vd}</b><span></span><small>${esc(ctx.label(k.vv))}</small>`); q.onclick = () => ctx.peek([k.vv]); ctx.snippet(k.vv).then((t) => { $('span', q).textContent = t; }); e.append(q);
       const ps = PROPHETS.filter((x) => x.a < k.b && x.b > k.a); if (ps.length) e.append(h('div', 'sy-lab', 'Prophets in his days'), chips(ps.map((x) => [x.n, () => S.prophet(x)]))); e.append(h('div', 'sy-lab', 'Read'), chapters(k.refs)); const line = KINGS.filter((x) => x.side === k.side), i = line.indexOf(k), pv = line[i - 1], nx = line[i + 1]; const sw = (x) => () => { ctx.closePeek(); S.king(x); }; open(e, pv || nx ? foot(...[pv && [`‹ ${pv.n}`, sw(pv)], nx && [`${nx.n} ›`, sw(nx)]].filter(Boolean)) : null);
@@ -180,13 +170,6 @@ function sheets(ctx, go) {
       on.forEach(([g, [, n, c], all], i) => { const b = h('button', i ? '' : 'on', `${n}<small>${esc(ctx.label(g).replace(/^\D+ /, ''))}</small>`); b.style.setProperty('--c', hue(c, 1, P.dark ? 6 : -4)); b.onclick = () => { lock = Date.now(); mark(i); row.scrollTo({ left: row.children[i].offsetLeft - 16, behavior: calm() ? 'auto' : 'smooth' }); }; tabs.append(b); const col = h('div', 'four-col'); col.style.setProperty('--c', hue(c, 1, P.dark ? 6 : -4)); const tx = h('div', 'four-tx'); const rd = h('button', 'four-go', `Open ${esc(ctx.name(g.book))} ${g.c1} ${ICON.go}`); rd.onclick = () => ctx.openChapter(g.book, g.c1, g.v1); col.append(tx, rd); row.append(col); Promise.all(all.map((q) => ctx.passage(q))).then((l) => { tx.innerHTML = l.join(''); }); });
       const mark = (i) => [...tabs.children].forEach((b, k) => b.classList.toggle('on', k === i)); row.addEventListener('scroll', () => { if (Date.now() - lock < 600) return; const i = Math.round(row.scrollLeft / ((row.children[1]?.offsetLeft - row.children[0].offsetLeft) || 1e9)); mark(clamp(i, 0, on.length - 1)); }, { passive: true });
       if (on.length < 2) row.classList.add('one'); e.append(tabs, row); open(e).classList.add('peek-tall', 'four-peek');
-    },
-    // "Where am I?" from the reader
-    where(book, ch) {
-      readTheme(); const w = whereIs(book, ch); if (!w) return; const e = h('div', 'sy-sheet'), p = w.place && PLACES[w.place]; e.style.setProperty('--c', hue(w.era.hue, 1, P.dark ? 8 : -8)); e.append(kick(`${ctx.name(book)} ${ch}`), title(w.era.name), h('div', 'sy-sub', esc([w.letter && w.date ? `Written ${w.date}` : w.date, DEBATED.has(book) ? 'debated' : ''].filter(Boolean).join(', '))));
-      const st = h('div', 'sy-strip', '<canvas></canvas>'); e.append(st); if (p) { const m = minimap(p, zFor(p)); m.onclick = () => jump('map', { place: p.n, p: w.p }); e.append(m); }
-      const bs = []; if (p) bs.push(['Map', () => jump('map', { place: p.n, p: w.p })]); bs.push(['Timeline', () => jump('story', { p: w.p }), true]); open(e, foot(...bs));
-      const v = fit($('canvas', st), () => draw(1)); let k = 0; const draw = (q) => { const c = v.ctx, W = v.w, y = 26; c.clearRect(0, 0, W, v.h); const sx = (z) => 4 + (z / TOTAL) * (W - 8); for (const r of ERAS) { roundRect(c, sx(r.p0) + 1, y - 6, sx(r.p1) - sx(r.p0) - 2, 12, 5); c.fillStyle = hue(r.hue, r === w.era ? 1 : 0.38); c.fill(); } const x = sx(lerp(0, w.p, q)); c.fillStyle = P.ink; c.beginPath(); c.arc(x, y, 11, 0, 7); c.fillStyle = P.card; c.fill(); c.beginPath(); c.arc(x, y, 7.5, 0, 7); c.fillStyle = hue(w.era.hue, 1, P.dark ? 8 : -8); c.fill(); }; tween(1100, (q) => { k = q; draw(k); });
     },
   };
   return S;

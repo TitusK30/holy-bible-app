@@ -1,14 +1,12 @@
 // Find anything on the Timeline: people, places, moments, kings, prophecies, names, types, books, the events of Revelation.
 import { EVENTS, PLACES, LIVES, KINGS, PROPHETS, JOURNEYS } from './data.js';
 import { PROPHECIES, CHURCHES, END } from './study.js';
-import { HOUSES } from './temple.js';
 import { FEASTS, OFFERINGS } from './feasts.js';
 import { TYPES, typeHue } from './types.js';
 import { NAMES } from './names.js';
 import { FAMILY, WOMEN } from './family.js';
 import { EMPIRES, STONE, LAST } from './beasts.js';
 import { SIGNS, TOLD } from './signs.js';
-import { AGES } from './city.js';
 import { STEPS } from './history.js';
 import { BOOKS } from './books.js';
 import { $, h, esc, hue, ICON } from './fx.js';
@@ -27,8 +25,6 @@ export function finder(ctx, close) {
     ...SIGNS.map((x) => ['Miracle', x.t, x.pl, () => S.sign(x), x.k[2]]), ...TOLD.map((x) => ['Parable', x.t, x.k[1], () => S.sign(x), x.k[2]]),
     ...NAMES.map((x) => ['Name', x.t, x.tr, () => S.nameOf(x), x.gr.hue]), ...TYPES.map((x) => ['Type', x.t, x.christ, () => S.type(x), typeHue(x)]),
     ...FEASTS.map((x) => ['Feast', x.t, x.when, () => S.feast(x), x.hue]), ...OFFERINGS.map((x) => ['Offering', x.t, x.christ, () => S.offering(x), x.hue]),
-    ...HOUSES.flatMap((q) => [['Temple', q.name, q.when, () => open('temple', { house: q.id }), 42], ...q.stops.map((x) => ['Temple', x.t, q.name, () => open('temple', { house: q.id, stop: x.id }), 42]), ...(q.covers || []).map((x) => ['Temple', x.t, q.name, () => S.cover(x), 42])]),
-    ...AGES.flatMap((q) => [['Jerusalem', q.name, q.when, () => open('city', { age: q.id }), 28], ...q.places.map((x) => ['Jerusalem', x.t, q.name, () => open('city', { age: q.id, place: x.id }), 28])]),
     ...FAMILY.filter((x) => !LIVES.some((l) => l.n === x.n)).map((x) => ['Family tree', x.n, x.on === 'l' ? 'Luke 3' : x.on === 'm' ? 'Matthew 1' : 'Matthew 1 and Luke 3', () => open('family', { i: x.i }), x.on === 'm' ? 350 : 150]), ...Object.keys(WOMEN).filter((n) => !LIVES.some((l) => l.n === n)).map((n) => ['Family tree', n, 'Matthew 1', () => S.woman(n), 350]),
     ...[...EMPIRES, STONE].map((x) => ['Daniel', x.n, x.bs, () => S.empire(x), x.hue]), ...LAST.map((x) => ['The beast', x.t, 'Revelation 13', () => S.lastBeast(x), 352]),
     ...STEPS.map((x) => ['Church history', x.t, x.when, () => S.step(x), x.ch.hue]), ...BOOKS.map((x) => ['Book', ctx.name(x.id), x.who, () => S.bookOf(x), x.k.hue]),

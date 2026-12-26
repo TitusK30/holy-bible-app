@@ -1,65 +1,93 @@
-// Adam to Jesus, one life under another. Scroll: time runs with you, and everyone alive at that moment lights up.
+// Adam to Jesus, one life under another. Drag: time runs with you, and everyone alive at that moment lights up.
 // The scale opens up along the way (nine-hundred-year lives first, short ones later), so every bar stays readable.
-import { LIVES, FLOOD, fromAdam } from './data.js';
-import { P, $, h, esc, hue, clamp, lerp, fit, calm, tween, poke } from './fx.js';
+// One canvas draws it all, so the rows, the bars and the years always move in the same frame as the finger.
+import { LIVES, AGES, FLOOD, fromAdam } from './data.js';
+import { P, $, h, esc, hue, clamp, lerp, fit, calm, tween, poke, onTick, gestures, roundRect } from './fx.js';
 
 const GAP = { gap: true, y: -210 }; // the quiet years between Malachi and Christ
 const ROWS = LIVES.flatMap((l) => (l.n === 'Herod the Great' ? [GAP, l] : [l]));
 { let y = -1e9; for (const r of ROWS) { if (!r.gap) r.y = r.ever ? 29.6 : Math.min(r.b - 0.02 * (r.b - r.a), r.a + (r.b - r.a) * 0.3); r.y = y = Math.max(y + 0.01, r.y); } }
-const SPANS = [[-4174, 1650], [-2700, 1500], [-2200, 900], [-2000, 460], [-1500, 330], [-1000, 230], [-600, 200], [-430, 190], [-210, 420], [-30, 120], [30, 100]]; // years across the screen, at a year
-const spanAt = (y) => { let i = 1; while (i < SPANS.length - 1 && y > SPANS[i][0]) i++; const [a, p] = SPANS[i - 1], [b, q] = SPANS[i], t = clamp((y - a) / (b - a), 0, 1); return Math.exp(lerp(Math.log(p), Math.log(q), t)); };
+// a smooth curve through points that only ever rise or fall between them (monotone cubic): no jerk from one row to the next
+function curve(xs, ys) {
+  const n = xs.length, d = [], m = []; for (let i = 0; i < n - 1; i++) d.push((ys[i + 1] - ys[i]) / (xs[i + 1] - xs[i]));
+  for (let i = 0; i < n; i++) m.push(i === 0 ? d[0] : i === n - 1 ? d[n - 2] : d[i - 1] * d[i] <= 0 ? 0 : (2 * d[i - 1] * d[i]) / (d[i - 1] + d[i]));
+  return (x) => { x = clamp(x, xs[0], xs[n - 1]); let lo = 0, hi = n - 1; while (hi - lo > 1) { const k = (lo + hi) >> 1; if (xs[k] <= x) lo = k; else hi = k; } const w = xs[hi] - xs[lo], t = (x - xs[lo]) / w, t2 = t * t, t3 = t2 * t; return ys[lo] * (2 * t3 - 3 * t2 + 1) + m[lo] * w * (t3 - 2 * t2 + t) + ys[hi] * (3 * t2 - 2 * t3) + m[hi] * w * (t3 - t2); };
+}
+const yearAt = curve(ROWS.map((_, i) => i), ROWS.map((r) => r.y));
+const WIDE = [[-4004, 1650], [-2530, 1500], [-2030, 900], [-1830, 460], [-1545, 330], [-1045, 230], [-600, 200], [-430, 190], [-210, 420], [-30, 120], [30, 100]]; // years across the screen, at a year
+const wideAt = curve(WIDE.map((q) => q[0]), WIDE.map((q) => Math.log(q[1])));
 const JUMPS = ['Adam', 'Noah', 'Abraham', 'Moses', 'Ruth', 'David', 'Elijah', 'Isaiah', 'Daniel', 'Ezra', 'Jesus'];
-const MARKS = [[FLOOD, 'The flood'], [-1446, 'The Exodus'], [-931, 'The kingdom splits'], [-722, 'Israel falls'], [-586, 'Jerusalem falls'], [-538, 'The return'], [30.3, 'The cross']];
-export const lifeYears = (l) => (l.k === 'L' ? `${l.early || l.a % 1 === 0 ? l.b - l.a : Math.round(l.b - l.a)}` : '');
+const MARKS = [[FLOOD, 'The flood'], [-1491, 'The Exodus'], [-975, 'The kingdom splits'], [-721, 'Israel falls'], [-588, 'Jerusalem falls'], [-536, 'The return'], [30.3, 'The cross']];
+export const lifeYears = (l) => (l.k === 'L' ? `${AGES[l.n] || (l.early || l.a % 1 === 0 ? l.b - l.a : Math.round(l.b - l.a))}` : '');
 const hueOf = (l) => (l.ever ? 46 : (262 + l.i * 17) % 360);
+const barHue = (l) => { const q = hueOf(l); return hue(q, 1, l.ever ? (P.dark ? 0 : 6) : P.dark ? -4 : q > 35 && q < 200 ? -17 : -4); };
 
 export function livesView(host, ctx) {
   host.innerHTML = `<div class="lv-top"><div><b class="lv-y"></b><small></small></div><div class="lv-n"><b></b><small>alive together</small></div></div><div class="lv-with"></div>
-    <div class="lv-stage"><canvas class="lv-bg"></canvas><div class="lv-scroll panel-body"><div class="lv-rows"></div></div></div><div class="lv-jump"></div>`;
-  const stage = $('.lv-stage', host), sc = $('.lv-scroll', host), rows = $('.lv-rows', host), withEl = $('.lv-with', host), jump = $('.lv-jump', host);
-  let RH = 36, LINE = 0, els = [], key = '', seen = false, raf = 0, stop = null, lastN = null, Y = 0;
-  const v = fit($('.lv-bg', host), () => { if (seen) { size(); paint(); } });
+    <div class="lv-stage"><canvas aria-label="Lives from Adam to Jesus, one under another"></canvas></div><div class="lv-jump"></div>`;
+  const cv = $('canvas', host), withEl = $('.lv-with', host), jump = $('.lv-jump', host), yEl = $('.lv-y', host), sEl = $('.lv-top small', host), nEl = $('.lv-n b', host);
+  let RH = 40, LINE = 0, pos = 0, key = '', stop = null, aliveKey = null, cur = -1, dirty = true, axis = null, Y = 0, press = -1; // pos: pixels travelled down the rows
+  const st = ROWS.map(() => ({ a: 0, m: null, w: 0, nw: 0 })), chips = []; // a: how lit, m: name inside its bar (1) or beside it (0)
+  const v = fit(cv, () => { LINE = Math.round(v.h * 0.4); dirty = true; }), max = () => (ROWS.length - 1) * RH;
+  const font = (small) => `${small ? 500 : 600} ${(small ? 12 : 13.5) * Math.min(P.ts, 1.2)}px ${P.ui}`;
   function build() {
-    rows.replaceChildren(); els = ROWS.map((l, i) => {
-      if (l.gap) { const e = h('div', 'lv-gap', '<span>About 400 years without a prophet’s book</span>'); rows.append(e); return { l, e }; }
-      const yrs = lifeYears(l), e = h('button', `lv-row k${l.k}`, `<span class="lv-bar"></span><span class="lv-name">${esc(l.n)}${yrs ? `<small>${yrs}</small>` : ''}</span>`); e.style.setProperty('--c', hue(hueOf(l), 1, l.ever ? (P.dark ? 0 : 6) : P.dark ? -4 : ((q) => (q > 35 && q < 200 ? -17 : -4))(hueOf(l)))); if (l.taken) e.classList.add('taken'); if (l.ever) e.classList.add('ever');
-      e.onclick = () => { stop?.(); ctx.sheets.life(l); }; rows.append(e); return { l, e, bar: $('.lv-bar', e), name: $('.lv-name', e), nw: 0 };
-    });
-    jump.replaceChildren(...JUMPS.map((n) => { const b = h('button', '', n); b._i = ROWS.findIndex((r) => r.n === n); b.onclick = () => to(b._i); return b; }));
-    size();
+    const f = pos / RH; RH = Math.round(40 * Math.min(P.ts, 1.25)); pos = f * RH; aliveKey = null; cur = -1;
+    const c = document.createElement('canvas').getContext('2d'); ROWS.forEach((l, i) => { if (l.gap) return; const s = st[i], y = lifeYears(l); c.font = font(); s.w = c.measureText(l.n).width; c.font = font(true); s.nw = s.w + (y ? 6 + c.measureText(y).width : 0); s.y = y; s.c = barHue(l); });
+    // everyone's button is made once and only shown or hidden; the latest born stands first
+    chips.length = 0; withEl.replaceChildren(...[...LIVES].reverse().map((l) => { const b = h('button', '', `<i></i>${esc(l.n)}`); b.style.setProperty('--c', hue(hueOf(l))); b.hidden = true; b.onclick = () => { halt(); ctx.sheets.life(l); }; chips[l.i] = b; return b; }));
+    jump.replaceChildren(...JUMPS.map((n) => { const b = h('button', '', n); b._i = ROWS.findIndex((r) => r.n === n); b.onclick = () => to(b._i); return b; })); dirty = true;
   }
-  function size() {
-    if (!stage.clientHeight) return; RH = Math.round(36 * Math.min(P.ts, 1.25)); LINE = Math.round(stage.clientHeight * 0.4); stage.style.setProperty('--rh', `${RH}px`);
-    rows.style.paddingTop = `${LINE - RH / 2}px`; rows.style.height = `${ROWS.length * RH + stage.clientHeight - RH}px`; els.forEach((o) => { if (o.name) o.nw = o.name.offsetWidth; });
-  }
-  const to = (i, ms = 900) => { stop?.(); const a = sc.scrollTop, b = i * RH; if (calm()) { sc.scrollTop = b; return; } stop = tween(clamp(Math.abs(b - a) * 1.1, 400, ms * 1.6), (t) => { sc.scrollTop = lerp(a, b, t); }, () => { stop = null; }); };
-  function paint() {
-    raf = 0; if (!els.length || !v.w) return; const W = v.w, f = clamp(sc.scrollTop / RH, 0, ROWS.length - 1), i = Math.min(ROWS.length - 2, Math.floor(f)), y = (Y = lerp(ROWS[i].y, ROWS[i + 1].y, f - i)), k = W / spanAt(y), cx = W * 0.5, X = (q) => cx + (q - y) * k;
-    const top = Math.floor((sc.scrollTop - LINE) / RH) - 1, bot = top + Math.ceil(stage.clientHeight / RH) + 3, foc = Math.round(f), alive = [];
-    els.forEach(({ l, e, bar, name, nw }, n) => {
-      if (l.gap) return; const on = y >= l.a - 1e-6 && (y <= l.b || l.ever); if (on) alive.push(l); if (n < top || n > bot) return;
-      const a = X(l.a), b = l.ever ? W + 30 : X(l.b), w = Math.max(5, b - a); bar.style.transform = `translateX(${a}px)`; bar.style.width = `${w}px`;
-      const va = Math.max(a, 0), vb = Math.min(b, W), inside = vb - va > nw + 20; name.classList.toggle('in', inside); name.style.transform = `translateX(${inside ? clamp(va + 11, a + 11, Math.max(a + 11, b - nw - 8)) : b + nw + 14 < W ? Math.max(b, 0) + 8 : Math.max(6, Math.min(a, W) - nw - 8)}px)`;
-      e.classList.toggle('alive', on); e.classList.toggle('foc', n === foc);
+  const halt = () => { stop?.(); stop = null; };
+  const to = (i, ms = 900) => { halt(); g.stop(); const a = pos, b = i * RH; if (calm()) { pos = b; dirty = true; poke(); return; } stop = tween(clamp(Math.abs(b - a) * 1.1, 400, ms * 1.6), (t) => { pos = lerp(a, b, t); dirty = true; }, () => { stop = null; }); };
+  const rowAt = (y) => Math.round((y - LINE + pos) / RH);
+  const g = gestures(cv, {
+    glideK: 0.9979, down: () => { halt(); axis = null; }, start: () => { press = -1; },
+    // down the rows or along the years, whichever way the finger set out: the same journey
+    pan: (dx, dy) => { axis ||= Math.abs(dx) > Math.abs(dy) ? 'x' : 'y'; const was = pos; pos = clamp(pos - (axis === 'x' ? dx * 1.4 : dy), 0, max()); dirty = true; return pos !== was || !(axis === 'x' ? dx : dy); },
+    tap: (x, y) => { const i = rowAt(y), l = ROWS[i]; if (!l || l.gap) return; press = i; dirty = true; poke(); setTimeout(() => { press = -1; dirty = true; poke(); }, 220); ctx.sheets.life(l); },
+  });
+  function draw(dt) {
+    const c = v.ctx, W = v.w, H = v.h, f = pos / RH, y = (Y = yearAt(f)), k = W / Math.exp(wideAt(y)), cx = W / 2, X = (q) => cx + (q - y) * k, ease = calm() ? 1 : 1 - Math.exp(-dt / 80), alive = []; let busy = false;
+    c.clearRect(0, 0, W, H); ground(c, X, k, y, W, H);
+    const dark = P.dark ? (P.bright ? '#0d1518' : '#14120e') : '#fff', foc = Math.round(f), bh = RH - 8; c.textBaseline = 'middle'; c.textAlign = 'left'; c.lineJoin = 'round';
+    c.save(); c.beginPath(); c.rect(0, 0, W, H - 21); c.clip();
+    ROWS.forEach((l, n) => {
+      const py = LINE + n * RH - pos, s = st[n], seen = py > -RH && py < H + RH;
+      if (l.gap) { if (seen) { const t = 'About 400 years without a prophet’s book'; c.font = font(); const tw = c.measureText(t).width; roundRect(c, cx - tw / 2 - 14, py - 14, tw + 28, 28, 14); c.fillStyle = P.bg2; c.fill(); c.fillStyle = P.ink2; c.fillText(t, cx - tw / 2, py + 0.5); } return; }
+      const on = y >= l.a - 1e-6 && (y <= l.b || l.ever); if (on) alive.push(l); if (!seen) { s.a = on ? 1 : 0; s.m = null; return; }
+      if (Math.abs(on - s.a) > 0.01) { s.a = lerp(s.a, +on, ease); busy = true; } else s.a = +on;
+      const a = X(l.a), b = l.ever ? W + 30 : X(l.b), w = Math.max(6, b - a), al = lerp(0.38, 1, s.a);
+      if (b > -30 && a < W + 30) { // only the part near the screen is drawn: some bars are many screens wide
+        const x0 = Math.max(a, -30), x1 = Math.min(a + w, W + 30); c.globalAlpha = al * (l.k === 'A' ? 0.86 : 1);
+        if (l.taken) { const gr = c.createLinearGradient(a, 0, a + w, 0); gr.addColorStop(0, s.c); gr.addColorStop(0.6, s.c); gr.addColorStop(1, s.c.replace(/, 1\)$/, ', 0)')); c.fillStyle = gr; } else c.fillStyle = s.c;
+        if (l.ever) { c.shadowColor = s.c; c.shadowBlur = 16; } roundRect(c, x0, py - bh / 2, x1 - x0, bh, 11); c.fill(); c.shadowColor = 'transparent'; c.shadowBlur = 0;
+        if (l.k === 'W') { c.save(); c.clip(); c.beginPath(); for (let q = a - bh + Math.floor((x0 - a) / 14) * 14; q < x1; q += 14) { c.moveTo(q, py + bh / 2); c.lineTo(q + bh * 0.47, py - bh / 2); } c.strokeStyle = P.bg; c.globalAlpha *= 0.24; c.lineWidth = 6; c.stroke(); c.restore(); }
+        if (n === press) { roundRect(c, x0, py - bh / 2, x1 - x0, bh, 11); c.globalAlpha = 0.22; c.fillStyle = P.ink; c.fill(); }
+      }
+      // the name rides inside its bar while there is room, and slides out beside it when there is not
+      const va = Math.max(a, 0), vb = Math.min(b, W), inside = vb - va > s.nw + 22, xi = clamp(va + 12, a + 12, Math.max(a + 12, b - s.nw - 9)), xo = b + s.nw + 14 < W ? Math.max(b, 0) + 9 : Math.max(8, Math.min(a, W) - s.nw - 9);
+      if (s.m == null) s.m = +inside; else if (Math.abs(inside - s.m) > 0.01) { s.m = lerp(s.m, +inside, ease); busy = true; } else s.m = +inside;
+      const nx = lerp(xo, xi, s.m), inn = s.m > 0.5; c.globalAlpha = inn ? lerp(0.62, 1, s.a) : lerp(0.55, 1, s.a); c.fillStyle = inn ? (l.ever ? '#14120e' : dark) : P.ink; c.font = font(); if (!inn) { c.lineWidth = 4; c.strokeStyle = P.bg; c.strokeText(l.n, nx, py + 0.5); } c.fillText(l.n, nx, py + 0.5);
+      if (s.y) { c.font = font(true); c.globalAlpha *= 0.8; if (!inn) c.strokeText(s.y, nx + s.w + 6, py + 0.5); c.fillText(s.y, nx + s.w + 6, py + 0.5); }
     });
-    const early = y < -2166; $('.lv-y', host).textContent = early ? `Year ${Math.round(fromAdam(y))}` : y < 0 ? `${Math.max(1, Math.round(-y))} BC` : `AD ${Math.max(1, Math.round(y))}`; $('.lv-top small', host).textContent = early ? 'counting from Adam' : y < -1050 && y > -1375 ? 'c. · days of the judges' : 'circa'; $('.lv-n b', host).textContent = alive.length;
-    const key2 = alive.map((l) => l.i).join(); if (key2 !== lastN) { lastN = key2; withEl.innerHTML = alive.map((l) => `<button data-i="${l.i}" style="--c:${hue(hueOf(l))}"><i></i>${esc(l.n)}</button>`).join('') || '<span>&nbsp;</span>'; withEl.scrollLeft = 1e5; }
-    let cur = 0; [...jump.children].forEach((b, n) => { if (b._i <= foc) cur = n; }); [...jump.children].forEach((b, n) => { const on = n === cur; if (on && !b.classList.contains('on')) jump.scrollTo({ left: b.offsetLeft - (jump.clientWidth - b.offsetWidth) / 2, behavior: calm() ? 'auto' : 'smooth' }); b.classList.toggle('on', on); });
-    ground(X, k, y);
+    c.restore(); c.globalAlpha = 1; words(y, alive, foc); return busy;
+  }
+  const put = (e, t) => { if (e.textContent !== t) e.textContent = t; };
+  function words(y, alive, foc) {
+    const early = y < -1996; put(yEl, early ? `Year ${Math.round(fromAdam(y))}` : y < 0 ? `${Math.max(1, Math.round(-y))} BC` : `AD ${Math.max(1, Math.round(y))}`); put(sEl, early ? 'counting from Adam' : y < -1096 && y > -1425 ? 'c. · days of the judges' : 'circa'); put(nEl, String(alive.length));
+    const k2 = alive.map((l) => l.i).join(); if (k2 !== aliveKey) { aliveKey = k2; const set = new Set(alive.map((l) => l.i)); chips.forEach((b, i) => { if (b.hidden === set.has(i)) b.hidden = !set.has(i); }); }
+    let n = 0; [...jump.children].forEach((b, i) => { if (b._i <= foc) n = i; }); if (n !== cur) { cur = n; [...jump.children].forEach((b, i) => { b.classList.toggle('on', i === n); if (i === n) jump.scrollTo({ left: b.offsetLeft - (jump.clientWidth - b.offsetWidth) / 2, behavior: calm() ? 'auto' : 'smooth' }); }); }
   }
   // quiet lines behind the bars: the years, and the great moments as they pass by
-  function ground(X, k, y) {
-    const c = v.ctx, { w, h: H } = v; c.clearRect(0, 0, w, H); const step = [10, 20, 50, 100, 200, 500].find((s) => s * k > 62) || 1000, half = w / 2 / k, base = y < -2166 ? FLOOD - 1656 : 0; c.font = `600 ${11 * P.ts}px ${P.ui}`; c.textAlign = 'center'; c.textBaseline = 'alphabetic';
-    for (let q = Math.ceil((y - half - base) / step) * step + base; q < y + half; q += step) { const x = X(q); c.fillStyle = P.line; c.fillRect(x - 0.5, 0, 1, H - 20); c.fillStyle = P.ink3; const n = y < -2166 ? Math.round(q - base) : q < 0 ? -q : q; if (Math.abs(x - w / 2) > 4) c.fillText(n === 0 ? (y < -2166 ? '0' : '') : n, x, H - 6); }
+  function ground(c, X, k, y, w, H) {
+    const step = [10, 20, 50, 100, 200, 500].find((s) => s * k > 62) || 1000, half = w / 2 / k, base = y < -1996 ? FLOOD - 1656 : 0; c.font = `600 ${11 * P.ts}px ${P.ui}`; c.textAlign = 'center'; c.textBaseline = 'alphabetic';
+    for (let q = Math.ceil((y - half - base) / step) * step + base; q < y + half; q += step) { const n = y < -1996 ? Math.round(q - base) : q < 0 ? -q : q; if (n < 0 || (y >= -1996 && q > 60)) continue; const x = X(q); c.fillStyle = P.line; c.fillRect(x - 0.5, 0, 1, H - 20); c.fillStyle = P.ink3; if (Math.abs(x - w / 2) > 4) c.fillText(n === 0 ? (y < -1996 ? '0' : '') : n, x, H - 6); }
     for (const [q, t] of MARKS) { const x = X(q); if (x < -60 || x > w + 60) continue; c.strokeStyle = P.accent; c.globalAlpha = 0.75; c.lineWidth = 1.6; c.setLineDash([5, 5]); c.beginPath(); c.moveTo(x, 20); c.lineTo(x, H - 22); c.stroke(); c.setLineDash([]); c.globalAlpha = 1; c.fillStyle = P.accent; c.font = `700 ${11.5 * P.ts}px ${P.ui}`; const tw = c.measureText(t).width / 2; c.fillText(t, clamp(x, tw + 6, w - tw - 6), 14); }
     c.fillStyle = P.ink; c.globalAlpha = 0.85; c.fillRect(w / 2 - 1, 22, 2, H - 44); c.globalAlpha = 1; c.beginPath(); c.arc(w / 2, LINE, 5, 0, 7); c.fill();
   }
-  sc.addEventListener('scroll', () => { raf ||= requestAnimationFrame(paint); }, { passive: true }); sc.addEventListener('pointerdown', () => { stop?.(); stop = null; }, { passive: true });
-  withEl.onclick = (e) => { const b = e.target.closest('button'); if (b) { stop?.(); ctx.sheets.life(LIVES[+b.dataset.i]); } };
-  // drag sideways: the same journey, by hand
-  { let x0 = null, s0 = 0, on = false; sc.style.touchAction = 'pan-y'; sc.addEventListener('pointerdown', (e) => { x0 = [e.clientX, e.clientY]; s0 = sc.scrollTop; on = false; }); sc.addEventListener('pointermove', (e) => { if (!x0) return; const dx = e.clientX - x0[0]; if (!on && Math.abs(dx) > 9 && Math.abs(dx) > Math.abs(e.clientY - x0[1])) { on = true; try { sc.setPointerCapture(e.pointerId); } catch {} } if (on) sc.scrollTop = s0 - dx * 1.6; }); for (const n of ['pointerup', 'pointercancel']) sc.addEventListener(n, () => { x0 = null; }); sc.addEventListener('click', (e) => { if (on) { e.stopPropagation(); on = false; } }, true); }
+  const off = onTick((dt) => { if (!dirty || !v.w || !key || !host.classList.contains('on') || !ctx.visible()) return false; dirty = false; dirty = draw(dt); return dirty; });
   return {
-    show(opt) { v.size(); const k = P.bg + P.ink + P.ts + P.ui; if (k !== key) { key = k; build(); } else size(); seen = true; paint(); const i = opt?.n ? ROWS.findIndex((r) => r.n === opt.n) : -1; if (i >= 0) requestAnimationFrame(() => to(i)); else if (!host.dataset.in) { host.dataset.in = '1'; if (!calm()) setTimeout(() => to(9, 1500), 250); } poke(); },
-    hide() { stop?.(); stop = null; }, theme() { if (seen) { key = P.bg + P.ink + P.ts + P.ui; lastN = null; const t = sc.scrollTop; build(); sc.scrollTop = t; paint(); } }, to, year: () => Y, rows: ROWS, destroy() { v.off(); },
+    show(opt) { v.size(); const k = P.bg + P.ink + P.ts + P.ui; if (k !== key) { key = k; build(); } dirty = true; const i = opt?.n ? ROWS.findIndex((r) => r.n === opt.n) : -1; if (i >= 0) to(i); else if (!host.dataset.in) { host.dataset.in = '1'; if (!calm()) setTimeout(() => { if (!pos) to(9, 1500); }, 250); } poke(); },
+    hide() { halt(); g.stop(); }, theme() { if (key) { key = P.bg + P.ink + P.ts + P.ui; build(); poke(); } }, top: () => to(0), to, year: () => Y, rows: ROWS, pos: () => pos, destroy() { off(); v.off(); },
   };
 }

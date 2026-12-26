@@ -2562,6 +2562,7 @@ async function storyPlanSpots() {
   }
   return out;
 }
+$('#story-top').onclick = () => storyP?.then((s) => s.top());
 async function openStory(tab, opt) {
   closePeek(true); setSheet('closed');
   const s = await story();

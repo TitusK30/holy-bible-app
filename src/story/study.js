@@ -10,76 +10,76 @@ const lines = (s) => curl(s).trim().split('\n').map((x) => x.split('|').map((y) 
 export const PGROUPS = [], PROPHECIES = [];
 for (const r of lines(`
 # come|He comes|340
-The seed of the woman|Gen 3:15|Gal 4:4; Heb 2:14|-2938
-Abraham's seed, a blessing to all nations|Gen 12:3; Gen 22:18|Gal 3:8; Gal 3:16|-2091
-From the tribe of Judah|Gen 49:10|Heb 7:14; Rev 5:5|-1859
-A star out of Jacob|Num 24:17|Mat 2:2; Rev 22:16|-1407
-A Son for David's throne|2Sa 7:12-13; Isa 9:6-7|Luk 1:32-33; Act 13:22-23|-999
-Born of a virgin|Isa 7:14|Mat 1:22-23|-735
+The seed of the woman|Gen 3:15|Gal 4:4; Heb 2:14|-2768
+Abraham's seed, a blessing to all nations|Gen 12:3; Gen 22:18|Gal 3:8; Gal 3:16|-1921
+From the tribe of Judah|Gen 49:10|Heb 7:14; Rev 5:5|-1689
+A star out of Jacob|Num 24:17|Mat 2:2; Rev 22:16|-1452
+A Son for David's throne|2Sa 7:12-13; Isa 9:6-7|Luk 1:32-33; Act 13:22-23|-1045
+Born of a virgin|Isa 7:14|Mat 1:22-23|-742
 Born in Bethlehem|Mic 5:2|Mat 2:4-6; Luk 2:4-7|-710
 Called out of Egypt|Hos 11:1|Mat 2:14-15|-730
 Rachel weeping for her children|Jer 31:15|Mat 2:16-18|-590
 A voice in the wilderness|Isa 40:3|Mat 3:1-3; Jhn 1:23|-700
-A messenger goes before Him|Mal 3:1|Mat 11:10; Mrk 1:2-4|-435
+A messenger goes before Him|Mal 3:1|Mat 11:10; Mrk 1:2-4|-430
 # life|His life|28
 Good news to the poor|Isa 61:1-2|Luk 4:17-21|-700
 A great light in Galilee|Isa 9:1-2|Mat 4:13-16|-730
 He carries our sicknesses|Isa 53:4|Mat 8:16-17|-700
 The gentle Servant|Isa 42:1-4|Mat 12:17-21|-700
-The Prophet like Moses|Deu 18:15-18|Jhn 6:14; Act 3:20-22|-1406
-He speaks in parables|Psa 78:2|Mat 13:34-35|-1000
-Zeal for God's house|Psa 69:9|Jhn 2:16-17|-1000
+The Prophet like Moses|Deu 18:15-18|Jhn 6:14; Act 3:20-22|-1452
+He speaks in parables|Psa 78:2|Mat 13:34-35|-1040
+Zeal for God's house|Psa 69:9|Jhn 2:16-17|-1040
 The King on a donkey|Zec 9:9|Mat 21:4-7; Jhn 12:14-15|-518
-Praise from the mouths of children|Psa 8:2|Mat 21:15-16|-1000
+Praise from the mouths of children|Psa 8:2|Mat 21:15-16|-1040
 The stone the builders rejected|Psa 118:22-23|Mat 21:42; Act 4:11|
 # death|His death|0
-Betrayed by a friend|Psa 41:9|Jhn 13:18|-1000
+Betrayed by a friend|Psa 41:9|Jhn 13:18|-1040
 Thirty pieces of silver|Zec 11:12-13|Mat 26:14-16; Mat 27:9-10|-518
 The Shepherd is struck|Zec 13:7|Mat 26:31|-518
-Hated without a cause|Psa 69:4|Jhn 15:25|-1000
+Hated without a cause|Psa 69:4|Jhn 15:25|-1040
 Silent, like a lamb|Isa 53:7|Mat 27:12-14; Act 8:32-35|-700
 Counted among the lawless|Isa 53:12|Luk 22:37; Luk 23:32-33|-700
-Lots cast for His clothes|Psa 22:18|Jhn 19:23-24|-1000
-Forsaken by God|Psa 22:1|Mat 27:46|-1000
-Vinegar for His thirst|Psa 69:21|Jhn 19:28-30|-1000
-Not one bone broken|Exo 12:46; Psa 34:20|Jhn 19:33-36|-1446
+Lots cast for His clothes|Psa 22:18|Jhn 19:23-24|-1040
+Forsaken by God|Psa 22:1|Mat 27:46|-1040
+Vinegar for His thirst|Psa 69:21|Jhn 19:28-30|-1040
+Not one bone broken|Exo 12:46; Psa 34:20|Jhn 19:33-36|-1491
 They look on Him they pierced|Zec 12:10|Jhn 19:34-37|-518
 He bears our sins|Isa 53:5-6|1Pe 2:24-25|-700
 A rich man's tomb|Isa 53:9|Mat 27:57-60|-700
 # rises|He lives|150
-Not left among the dead|Psa 16:8-11|Act 2:25-32|-1000
-"You are My Son"|Psa 2:7|Act 13:32-33; Heb 1:5|-1000
-At God's right hand|Psa 110:1|Act 2:33-36; Heb 1:13|-1000
-A Priest forever|Psa 110:4|Heb 5:5-6; Heb 7:17|-1000
-Gifts from on high|Psa 68:18|Eph 4:7-8|-1000
+Not left among the dead|Psa 16:8-11|Act 2:25-32|-1040
+"You are My Son"|Psa 2:7|Act 13:32-33; Heb 1:5|-1040
+At God's right hand|Psa 110:1|Act 2:33-36; Heb 1:13|-1040
+A Priest forever|Psa 110:4|Heb 5:5-6; Heb 7:17|-1040
+Gifts from on high|Psa 68:18|Eph 4:7-8|-1040
 The Spirit poured out|Jol 2:28-32|Act 2:16-21|
 A new covenant|Jer 31:31-34|Luk 22:20; Heb 8:8-13|-590
 A light to the nations|Isa 49:6|Act 13:46-48|-700
-David's fallen house raised up|Amo 9:11-12|Act 15:15-18|-760
+David's fallen house raised up|Amo 9:11-12|Act 15:15-18|-787
 # types|Pictures of Him|262
-Adam and the last Adam|Gen 2:7|1Co 15:45-47|-3030
-Melchizedek, king and priest|Gen 14:18-20|Heb 7:1-3|-2084
-The only son offered|Gen 22:1-14|Heb 11:17-19; Rom 8:32|-2050
-The ladder to heaven|Gen 28:12-13|Jhn 1:51|-1928
-The Passover lamb|Exo 12:3-7|1Co 5:7; Jhn 1:29|-1446
-Manna, bread from heaven|Exo 16:14-15|Jhn 6:48-51|-1446
-Water from the struck rock|Exo 17:6|1Co 10:4; Jhn 7:37-39|-1446
-The tabernacle filled with glory|Exo 40:34-35|Jhn 1:14|-1445
-Blood on the day of Atonement|Lev 16:15-17|Heb 9:11-12|-1445
-The sheaf of the firstfruits|Lev 23:10-11|1Co 15:20-23|-1445
-The bronze serpent lifted up|Num 21:8-9|Jhn 3:14-15|-1407
-The temple|1Ki 8:10-11|Jhn 2:19-21|-959
-Jonah's three days|Jon 1:17|Mat 12:39-40|-772
+Adam and the last Adam|Gen 2:7|1Co 15:45-47|-2860
+Melchizedek, king and priest|Gen 14:18-20|Heb 7:1-3|-1914
+The only son offered|Gen 22:1-14|Heb 11:17-19; Rom 8:32|-1880
+The ladder to heaven|Gen 28:12-13|Jhn 1:51|-1760
+The Passover lamb|Exo 12:3-7|1Co 5:7; Jhn 1:29|-1491
+Manna, bread from heaven|Exo 16:14-15|Jhn 6:48-51|-1491
+Water from the struck rock|Exo 17:6|1Co 10:4; Jhn 7:37-39|-1491
+The tabernacle filled with glory|Exo 40:34-35|Jhn 1:14|-1490
+Blood on the day of Atonement|Lev 16:15-17|Heb 9:11-12|-1490
+The sheaf of the firstfruits|Lev 23:10-11|1Co 15:20-23|-1490
+The bronze serpent lifted up|Num 21:8-9|Jhn 3:14-15|-1452
+The temple|1Ki 8:10-11|Jhn 2:19-21|-1005
+Jonah's three days|Jon 1:17|Mat 12:39-40|-862
 # ahead|Still ahead|46
-Coming with the clouds|Dan 7:13-14|Mat 24:30; Rev 1:7|-550
+Coming with the clouds|Dan 7:13-14|Mat 24:30; Rev 1:7|-556
 His feet on the Mount of Olives|Zec 14:4|Act 1:11-12|-518
-Ruling with an iron rod|Psa 2:8-9|Rev 2:26-27; Rev 19:15|-1000
+Ruling with an iron rod|Psa 2:8-9|Rev 2:26-27; Rev 19:15|-1040
 Treading the winepress|Isa 63:1-3|Rev 19:13-15|-700
 All Israel saved|Isa 59:20-21|Rom 11:25-27|-700
 A kingdom never destroyed|Dan 2:44|Rev 11:15|-603
 Death swallowed up|Isa 25:8|1Co 15:54; Rev 21:4|-700
 A new heaven and a new earth|Isa 65:17|2Pe 3:13; Rev 21:1|-700
-The river of life|Ezk 47:1-12|Rev 22:1-2|-573
+The river of life|Ezk 47:1-12|Rev 22:1-2|-574
 `)) {
   if (r[0][0] === '#') PGROUPS.push({ id: r[0].slice(2), name: r[1], hue: +r[2] });
   else PROPHECIES.push({ i: PROPHECIES.length, g: PGROUPS[PGROUPS.length - 1], t: r[0], ot: parseRefs(r[1]), nt: parseRefs(r[2]), y: r[3] ? +r[3] : null });
@@ -107,7 +107,7 @@ export const CHURCHES = [
   { n: 'Philadelphia', hue: 150, means: 'Brotherly love', kind: 'The recovered church', from: 19.1, to: null, when: 'Early nineteenth century until He comes', refs: 'Rev 3:7-13', ls: 15, notes: ['3:7.1', '3:8.3', '3:10.2'],
     about: 'The proper church life recovered through the brothers raised up in England, returning to His word and His name alone.',
     him: { t: 'The Holy One, the true One, who has the key of David', r: 'Rev 3:7' }, good: { t: 'A little power, yet keeping His word and not denying His name', r: 'Rev 3:8; Rev 3:10' }, bad: null, call: { t: 'Hold fast, that no one take your crown', r: 'Rev 3:11' }, win: { t: 'Kept from the hour of trial; a pillar in the temple of God', r: 'Rev 3:10; Rev 3:12' } },
-  { n: 'Laodicea', hue: 18, means: 'Opinion of the people', kind: 'The degraded recovered church', from: 19.7, to: null, when: 'Less than a century after the recovery, until He comes', refs: 'Rev 3:14-22', ls: 16, notes: ['3:14.1', '3:17.1', '3:20.1'],
+  { n: 'Laodicea', hue: 18, means: 'Opinion of the people', kind: 'The degraded recovered church', from: 19.48, to: null, when: 'Less than a century after the recovery, until He comes', refs: 'Rev 3:14-22', ls: 16, notes: ['3:14.1', '3:17.1', '3:20.1'],
     about: 'The recovered church gone lukewarm: proud of its knowledge, with the Lord knocking outside its door.',
     him: { t: 'The Amen, the faithful and true Witness', r: 'Rev 3:14' }, good: null, bad: { t: 'Neither cold nor hot; proud, yet poor, blind and naked', r: 'Rev 3:15-17' }, call: { t: 'Buy gold, white garments and eyesalve; open the door', r: 'Rev 3:18-20' }, win: { t: 'To dine with Him and sit with Him on His throne', r: 'Rev 3:20-21' } },
 ].map(church);
@@ -235,7 +235,7 @@ The Euphrates dries up|The kings are gathered to Armageddon.|Rev 16:12-16|16:12.
 export const KINGINFO = Object.fromEntries(lines(`
 U Saul|40 years|Israel's first king; he did not obey, and lost the kingdom.|Act 13:21
 U David|40 years|A man after God's heart; he took Jerusalem and brought the ark home.|1Ki 2:11
-U Solomon|40 years|He built the temple, then his wives turned his heart.|1Ki 11:42
+U Solomon|40 years|He loved Jehovah and built the temple; in his old age his wives turned his heart.|1Ki 11:42
 I Jeroboam I|22 years|Set up golden calves at Bethel and Dan.|1Ki 14:20
 I Nadab|2 years|Killed by Baasha during a siege.|1Ki 15:25
 I Baasha|24 years|Wiped out the house of Jeroboam.|1Ki 15:33
