@@ -1,6 +1,5 @@
-// The end of the age, as the Life-study of Revelation and the footnotes lay it out: in order, as a chart of who is
-// where, one period at a time, and as the three sevens (seals, trumpets, bowls), each opening out of the one before.
-import { PHASES, END, LANES, CELLS, SEVENS, endOf } from './study.js';
+// The end of the age, as the Life-study of Revelation and the footnotes lay it out: in order, and as the three sevens (seals, trumpets, bowls), each opening out of the one before.
+import { PHASES, END, SEVENS } from './study.js';
 import { P, $, h, esc, hue, calm, seg } from './fx.js';
 
 const G = { // small line drawings
@@ -10,13 +9,13 @@ export const glyph = (k) => `<svg viewBox="0 0 24 24"><path d="${G[k] || G.scrol
 const col = (x) => `--c:${hue(x)};--t:${hue(x, 1, P.dark ? 8 : -9)};--s:${hue(x, P.dark ? 0.2 : 0.13)}`;
 
 export function revelationView(host, ctx) {
-  host.innerHTML = `<div class="re-bar"></div><div class="re-order"><div class="re-steps"></div><div class="re-list panel-body"></div></div><div class="re-chart" hidden><div class="rc-map"></div><div class="rc-pages"></div><div class="lv-jump"></div></div><div class="re-sev" hidden><div class="sv-list panel-body"></div><div class="lv-jump"></div></div>`;
-  const order = $('.re-order', host), steps = $('.re-steps', host), list = $('.re-list', host), chart = $('.re-chart', host), sev = $('.re-sev', host);
-  const map = $('.rc-map', chart), pages = $('.rc-pages', chart), cJump = $('.lv-jump', chart), svList = $('.sv-list', sev), sJump = $('.lv-jump', sev); let key = '', spy = 0, cur = 0, own = 0, cSpy = 0, sSpy = 0;
+  host.innerHTML = `<div class="re-bar"></div><div class="re-order"><div class="re-steps"></div><div class="re-list panel-body"></div></div><div class="re-sev" hidden><div class="sv-list panel-body"></div><div class="lv-jump"></div></div>`;
+  const order = $('.re-order', host), steps = $('.re-steps', host), list = $('.re-list', host), sev = $('.re-sev', host);
+  const svList = $('.sv-list', sev), sJump = $('.lv-jump', sev); let key = '', spy = 0, sSpy = 0;
   const soft = () => (calm() ? 'auto' : 'smooth'), light = (row, n) => [...row.children].forEach((b, i) => { b.classList.toggle('on', i === n); if (i === n) row.scrollTo({ left: b.offsetLeft - (row.clientWidth - b.offsetWidth) / 2, behavior: soft() }); });
-  const views = ['order', 'chart', 'sevens'], saved = localStorage.getItem('storyRev');
-  const view = seg([['order', 'In order'], ['chart', 'Chart'], ['sevens', 'The sevens']], views.includes(saved) ? saved : 'order', (v) => { localStorage.setItem('storyRev', v); mode(); }, 'View'); $('.re-bar', host).append(view.el);
-  function build() { buildOrder(); buildChart(); buildSevens(); }
+  const views = ['order', 'sevens'], saved = localStorage.getItem('storyRev');
+  const view = seg([['order', 'In order'], ['sevens', 'The sevens']], views.includes(saved) ? saved : 'order', (v) => { localStorage.setItem('storyRev', v); mode(); }, 'View'); $('.re-bar', host).append(view.el);
+  function build() { buildOrder(); buildSevens(); }
   // ---------- in order ----------
   function buildOrder() {
     steps.innerHTML = PHASES.map((p) => `<button style="${col(p.hue)};flex:${END.filter((e) => e.ph === p).length + 1}" aria-label="${esc(p.name)}"></button>`).join(''); steps.querySelectorAll('button').forEach((b, i) => { b.onclick = () => list.scrollTo({ top: list.children[i].offsetTop, behavior: calm() ? 'auto' : 'smooth' }); });
@@ -29,21 +28,6 @@ export function revelationView(host, ctx) {
   }
   function sync() { spy = 0; const y = list.scrollTop + 60; let c = 0; for (let i = 0; i < PHASES.length; i++) if (list.children[i]?.offsetTop <= y) c = i; [...steps.children].forEach((b, i) => { b.classList.toggle('on', i === c); b.classList.toggle('done', i < c); }); }
   list.addEventListener('scroll', () => { spy ||= requestAnimationFrame(sync); }, { passive: true });
-  // ---------- the chart ----------
-  // On top the whole chart as a small picture; below it one period at a time, everyone in large rows. Swipe for the next period.
-  function buildChart() {
-    map.replaceChildren(...PHASES.map((p, i) => { const b = h('button', '', LANES.map((l, n) => `<i class="${CELLS.some((c) => c.l === n && c.a <= i && c.b >= i) ? '' : 'no'}" style="--c:${hue(l.hue)}"></i>`).join('')); b.setAttribute('aria-label', p.name); b.onclick = () => toPhase(i); return b; }));
-    pages.replaceChildren(...PHASES.map((p, i) => {
-      const s = h('section', 'rc-page', `<header><b>${esc(p.name)}</b><small>${esc(p.sub)}</small></header>`); s.style.cssText = col(p.hue);
-      for (const c of CELLS.filter((q) => q.a <= i && q.b >= i)) { const l = LANES[c.l], e = h('button', 'rc-row', `<small>${esc(l.n)}</small><b>${esc(c.t)}</b>`); e.style.cssText = col(l.hue); e.onclick = () => ctx.sheets.end(endOf(c.id)); s.append(e); }
-      return s;
-    }));
-    cJump.replaceChildren(...PHASES.map((p, i) => { const b = h('button', '', esc(p.short)); b.onclick = () => toPhase(i); return b; })); markPhase(cur);
-  }
-  function markPhase(i) { cur = i; [...map.children].forEach((b, n) => b.classList.toggle('on', n === i)); light(cJump, i); }
-  function toPhase(i, quick) { own = Date.now(); markPhase(i); pages.scrollTo({ left: i * pages.clientWidth, behavior: quick ? 'auto' : soft() }); }
-  pages.addEventListener('scroll', () => { cSpy ||= requestAnimationFrame(() => { cSpy = 0; if (Date.now() - own < 600 || !pages.clientWidth) return; const i = Math.round(pages.scrollLeft / pages.clientWidth); if (i !== cur) markPhase(i); }); }, { passive: true });
-  pages.addEventListener('pointerdown', () => { own = 0; });
   // ---------- the sevens ----------
   // One list to scroll: seven seals, then the trumpets that the last seal holds, then the bowls that the last trumpet holds.
   function buildSevens() {
@@ -58,7 +42,7 @@ export function revelationView(host, ctx) {
   const toSeven = (r) => svList.scrollTo({ top: svList.children[r].offsetTop, behavior: soft() });
   function syncSevens() { sSpy = 0; const y = svList.scrollTop + 80, end = svList.scrollTop + svList.clientHeight > svList.scrollHeight - 4; let n = 0; SEVENS.forEach((_, r) => { if (svList.children[r]?.offsetTop <= y) n = r; }); if (end && svList.scrollTop > 0) n = SEVENS.length - 1; if (!sJump.children[n]?.classList.contains('on')) light(sJump, n); }
   svList.addEventListener('scroll', () => { sSpy ||= requestAnimationFrame(syncSevens); }, { passive: true });
-  function mode() { const v = view.value; order.hidden = v !== 'order'; chart.hidden = v !== 'chart'; sev.hidden = v !== 'sevens'; if (v === 'order') sync(); else if (v === 'chart') toPhase(cur, true); else syncSevens(); }
-  function top() { if (view.value === 'chart') { pages.querySelectorAll('.rc-page').forEach((x) => { x.scrollTop = 0; }); toPhase(0); } else (view.value === 'order' ? list : svList).scrollTo({ top: 0, behavior: soft() }); }
+  function mode() { const v = view.value; order.hidden = v !== 'order'; sev.hidden = v !== 'sevens'; if (v === 'order') sync(); else syncSevens(); }
+  function top() { (view.value === 'order' ? list : svList).scrollTo({ top: 0, behavior: soft() }); }
   return { show(opt) { const k = P.bg + P.ink; if (k !== key) { key = k; build(); } if (opt?.id) { view.set('order'); mode(); requestAnimationFrame(() => { const e = $(`[data-id="${opt.id}"]`, list); if (e) { list.scrollTop = e.offsetTop - 90; e.classList.add('flash'); setTimeout(() => e.classList.remove('flash'), 1600); } }); } else mode(); requestAnimationFrame(() => view.set(view.value)); }, hide() {}, theme() { key = P.bg + P.ink; const t = list.scrollTop, u = svList.scrollTop; build(); list.scrollTop = t; svList.scrollTop = u; mode(); }, destroy() {}, top };
 }

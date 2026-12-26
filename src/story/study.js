@@ -161,46 +161,6 @@ heaven|new|1|All things new|No more death, sorrow, crying or pain.|Rev 21:1-7|21
 city|new|1|The New Jerusalem|The bride, the wife of the Lamb: God and man dwelling in each other.|Rev 21:2-3; Rev 21:9-27|21:2.3; 21:3.1|59|city
 river|new|1|The river and the tree of life|God's servants see His face and reign forever.|Rev 22:1-5|22:1.2; 22:2.1|66|river
 `).map(([id, ph, s, t, line, refs, notes, ls, ic]) => ({ id, ph: PHASES.find((p) => p.id === ph), s: +s, t, line, refs: parseRefs(refs), notes: notes.split(';').map((x) => x.trim()), ls: +ls, ic }));
-export const endOf = (id) => END.find((e) => e.id === id);
-
-// Who is where, phase by phase: lane | from phase | to phase | text | card
-export const LANES = ['Christ', 'Overcomers', 'Other believers', 'Israel', 'The nations', 'Antichrist', 'Satan'].map((n, i) => ({ n, i, hue: [46, 150, 205, 225, 96, 0, 280][i] }));
-export const CELLS = lines(`
-0|0|1|On the throne, opening the seals|throne
-0|2|2|Coming secretly, clothed with a cloud|t6
-0|3|3|Comes openly, with His army|armageddon
-0|4|4|Reigns over all the earth|reign
-0|5|5|Judges the dead|white
-0|6|6|The lamp of the city|city
-1|0|0|Overcome in the churches|throne
-1|1|1|Caught up to the throne|manchild
-1|2|2|Late overcomers resist the beast|late
-1|3|3|His bride, at the wedding dinner|marriage
-1|4|4|Kings and priests with Him|reign
-1|6|6|In the New Jerusalem|city
-2|0|0|Growing until ripe|s14
-2|1|2|Left to ripen through the trial|woman
-2|3|3|Raised, caught up and judged|harvest
-2|4|4|Reward, or discipline|bema
-2|6|6|In the New Jerusalem|city
-3|1|1|A covenant with Antichrist|covenant
-3|2|2|Persecuted; a remnant sealed|sealed
-3|3|3|Rescued and saved|israel
-3|4|4|Priests to the nations|restored
-4|0|1|Hear the gospel of grace|s14
-4|2|2|Plagues, and the eternal gospel|gospel
-4|3|3|The sheep and the goats|nations
-4|4|4|Live under His rule|restored
-4|5|5|Many rebel once more|gog
-4|6|6|Walk in the city's light|city
-5|1|1|Makes a covenant|covenant
-5|2|2|Rules, 42 months|beast
-5|3|3|Into the lake of fire|armageddon
-6|0|1|Accuses the believers|war
-6|2|2|Cast down to the earth|war
-6|3|4|Bound in the abyss|bound
-6|5|5|Loosed, then the lake of fire|gog
-`).map(([l, a, b, t, id]) => ({ l: +l, a: +a, b: +b, t, id }));
 
 // Seven seals, seven trumpets, seven bowls: each seventh opens the next seven
 const seven = (name, one, when, hue, src) => ({ name, one, when, hue, list: lines(src).map(([t, line, r, n, ls, col]) => ({ t, line, refs: parseRefs(r), notes: n.split(';').map((x) => x.trim()), ls: +ls, col })) });
