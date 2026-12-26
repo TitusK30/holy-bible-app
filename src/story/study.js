@@ -12,73 +12,139 @@ for (const r of lines(`
 # come|He comes|340
 The seed of the woman|Gen 3:15|Gal 4:4; Heb 2:14|-2768
 Abraham's seed, a blessing to all nations|Gen 12:3; Gen 22:18|Gal 3:8; Gal 3:16|-1921
+Through Isaac, the promised son|Gen 17:19; Gen 21:12|Rom 9:7-9; Heb 11:17-18|-1897
 From the tribe of Judah|Gen 49:10|Heb 7:14; Rev 5:5|-1689
 A star out of Jacob|Num 24:17|Mat 2:2; Rev 22:16|-1452
 A Son for David's throne|2Sa 7:12-13; Isa 9:6-7|Luk 1:32-33; Act 13:22-23|-1045
+A shoot from the stump of Jesse|Isa 11:1|Mat 2:23; Rev 22:16|-700
+A righteous Branch for David|Jer 23:5-6|Luk 1:32; 1Co 1:30|-590
+A body prepared for Him|Psa 40:6-8|Heb 10:5-7|-1040
+Elijah comes first|Mal 4:5-6|Luk 1:17; Mat 17:10-13|-430
+The Sun of righteousness|Mal 4:2|Luk 1:78-79|-430
 Born of a virgin|Isa 7:14|Mat 1:22-23|-742
 Born in Bethlehem|Mic 5:2|Mat 2:4-6; Luk 2:4-7|-710
+Gold and frankincense brought to Him|Isa 60:6|Mat 2:11|-700
 Called out of Egypt|Hos 11:1|Mat 2:14-15|-730
 Rachel weeping for her children|Jer 31:15|Mat 2:16-18|-590
 A voice in the wilderness|Isa 40:3|Mat 3:1-3; Jhn 1:23|-700
 A messenger goes before Him|Mal 3:1|Mat 11:10; Mrk 1:2-4|-430
 # life|His life|28
-Good news to the poor|Isa 61:1-2|Luk 4:17-21|-700
+The Spirit rests on Him|Isa 11:2|Luk 3:22; Jhn 1:32-33|-700
 A great light in Galilee|Isa 9:1-2|Mat 4:13-16|-730
+Good news to the poor|Isa 61:1-2|Luk 4:17-21|-700
+The blind see and the lame walk|Isa 35:5-6|Mat 11:4-5|-700
 He carries our sicknesses|Isa 53:4|Mat 8:16-17|-700
 The gentle Servant|Isa 42:1-4|Mat 12:17-21|-700
 The Prophet like Moses|Deu 18:15-18|Jhn 6:14; Act 3:20-22|-1452
+All taught by God|Isa 54:13|Jhn 6:45|-700
 He speaks in parables|Psa 78:2|Mat 13:34-35|-1040
+They hear but do not understand|Isa 6:9-10|Mat 13:13-15|-758
+One Shepherd for the flock|Ezk 34:23|Jhn 10:11; Jhn 10:16|-586
+Come to the waters, you who thirst|Isa 55:1|Jhn 7:37; Rev 22:17|-700
 Zeal for God's house|Psa 69:9|Jhn 2:16-17|-1040
 The King on a donkey|Zec 9:9|Mat 21:4-7; Jhn 12:14-15|-518
+"Blessed is He who comes"|Psa 118:25-26|Mat 21:9; Jhn 12:13|
 Praise from the mouths of children|Psa 8:2|Mat 21:15-16|-1040
+A house of prayer|Isa 56:7|Mat 21:12-13|-700
 The stone the builders rejected|Psa 118:22-23|Mat 21:42; Act 4:11|
+A stone of stumbling|Isa 8:14|Rom 9:32-33; 1Pe 2:8|-742
+Who has believed our report?|Isa 53:1|Jhn 12:37-38|-700
 # death|His death|0
+The rulers gather against Him|Psa 2:1-2|Act 4:25-28|-1040
 Betrayed by a friend|Psa 41:9|Jhn 13:18|-1040
 Thirty pieces of silver|Zec 11:12-13|Mat 26:14-16; Mat 27:9-10|-518
 The Shepherd is struck|Zec 13:7|Mat 26:31|-518
 Hated without a cause|Psa 69:4|Jhn 15:25|-1040
+Struck and spat upon|Isa 50:6|Mat 26:67; Mat 27:30|-700
 Silent, like a lamb|Isa 53:7|Mat 27:12-14; Act 8:32-35|-700
+His face marred|Isa 52:14|Mat 27:29-30; Jhn 19:1-3|-700
+Hands and feet pierced|Psa 22:16|Jhn 20:25-27|-1040
 Counted among the lawless|Isa 53:12|Luk 22:37; Luk 23:32-33|-700
+Praying for those who sinned|Isa 53:12|Luk 23:34|-700
 Lots cast for His clothes|Psa 22:18|Jhn 19:23-24|-1040
+Mocked by those passing by|Psa 22:7-8|Mat 27:39-43|-1040
+His friends stand far away|Psa 38:11|Luk 23:49|-1040
 Forsaken by God|Psa 22:1|Mat 27:46|-1040
 Vinegar for His thirst|Psa 69:21|Jhn 19:28-30|-1040
+"Into Your hands"|Psa 31:5|Luk 23:46|-1040
+Messiah is cut off|Dan 9:26|Luk 24:26; 1Pe 3:18|-538
 Not one bone broken|Exo 12:46; Psa 34:20|Jhn 19:33-36|-1491
 They look on Him they pierced|Zec 12:10|Jhn 19:34-37|-518
+A fountain opened for sin|Zec 13:1|Jhn 19:34; 1Jn 1:7|-518
 He bears our sins|Isa 53:5-6|1Pe 2:24-25|-700
+Cursed, hanging on a tree|Deu 21:22-23|Gal 3:13|-1452
 A rich man's tomb|Isa 53:9|Mat 27:57-60|-700
 # rises|He lives|150
 Not left among the dead|Psa 16:8-11|Act 2:25-32|-1040
+Raised up on the third day|Hos 6:2|Luk 24:46; 1Co 15:4|-730
 "You are My Son"|Psa 2:7|Act 13:32-33; Heb 1:5|-1040
+Declaring God's name to His brothers|Psa 22:22|Heb 2:11-12; Jhn 20:17|-1040
+He sees a seed|Isa 53:10-11|Jhn 12:24; Heb 2:10|-700
 At God's right hand|Psa 110:1|Act 2:33-36; Heb 1:13|-1040
+Everything under His feet|Psa 8:4-6|Heb 2:6-9; Eph 1:22|-1040
+A throne forever and ever|Psa 45:6-7|Heb 1:8-9|
 A Priest forever|Psa 110:4|Heb 5:5-6; Heb 7:17|-1040
 Gifts from on high|Psa 68:18|Eph 4:7-8|-1040
 The Spirit poured out|Jol 2:28-32|Act 2:16-21|
 A new covenant|Jer 31:31-34|Luk 22:20; Heb 8:8-13|-590
+A new heart and His Spirit within|Ezk 36:26-27|Jhn 3:5-6; 2Co 3:3|-586
+The precious cornerstone|Isa 28:16|1Pe 2:6; Eph 2:20|-700
+He builds the temple of God|Zec 6:12-13|Mat 16:18; Heb 8:1|-518
+Good news on the mountains|Isa 52:7|Rom 10:15|-700
 A light to the nations|Isa 49:6|Act 13:46-48|-700
 David's fallen house raised up|Amo 9:11-12|Act 15:15-18|-787
+The nations hope in Jesse's root|Isa 11:10|Rom 15:12|-700
+"Not My people" become His people|Hos 1:10; Hos 2:23|Rom 9:24-26; 1Pe 2:10|-730
+Found by those who did not seek|Isa 65:1|Rom 10:20|-700
 # types|Pictures of Him|262
 Adam and the last Adam|Gen 2:7|1Co 15:45-47|-2860
+Eve, taken out of Adam|Gen 2:21-23|Eph 5:30-32; Jhn 19:34|-2860
+Clothed with skins|Gen 3:21|Gal 3:27; Luk 15:22|-2860
+Abel's accepted offering|Gen 4:4|Heb 11:4; Heb 12:24|-2677
+Saved through water in the ark|Gen 7:17-18|1Pe 3:20-21|-2390
 Melchizedek, king and priest|Gen 14:18-20|Heb 7:1-3|-1914
 The only son offered|Gen 22:1-14|Heb 11:17-19; Rom 8:32|-1880
 The ladder to heaven|Gen 28:12-13|Jhn 1:51|-1760
+Joseph, sold and then exalted|Gen 37:28; Gen 41:41-43|Act 7:9-13; Act 5:31|-1728
 The Passover lamb|Exo 12:3-7|1Co 5:7; Jhn 1:29|-1491
+Through the Red Sea|Exo 14:21-22|1Co 10:1-2|-1491
 Manna, bread from heaven|Exo 16:14-15|Jhn 6:48-51|-1491
 Water from the struck rock|Exo 17:6|1Co 10:4; Jhn 7:37-39|-1491
+The lampstand|Exo 25:31|Jhn 8:12; Rev 1:12-13|-1490
+The veil, torn open|Exo 26:31-33|Mat 27:51; Heb 10:19-20|-1490
 The tabernacle filled with glory|Exo 40:34-35|Jhn 1:14|-1490
 Blood on the day of Atonement|Lev 16:15-17|Heb 9:11-12|-1490
 The sheaf of the firstfruits|Lev 23:10-11|1Co 15:20-23|-1490
+Aaron's rod that budded|Num 17:8|Heb 9:4; Jhn 11:25|-1470
+The red heifer|Num 19:2-9|Heb 9:13-14|-1452
 The bronze serpent lifted up|Num 21:8-9|Jhn 3:14-15|-1452
+The cities of refuge|Num 35:11|Heb 6:18|-1452
+Joshua and the promised rest|Jos 1:2-3|Heb 4:8-10|-1452
+Boaz, the redeeming kinsman|Rut 4:9-10|Eph 1:7; Eph 5:25|-1312
 The temple|1Ki 8:10-11|Jhn 2:19-21|-1005
+Solomon, the wise king|1Ki 10:1-3|Mat 12:42|-992
 Jonah's three days|Jon 1:17|Mat 12:39-40|-862
 # ahead|Still ahead|46
+The last seven years|Dan 9:27|Mat 24:15; 2Th 2:3-4|-538
+The sun turned to darkness|Jol 2:31|Mat 24:29; Rev 6:12|
+They look on Him and mourn|Zec 12:10-12|Mat 24:30; Rev 1:7|-518
 Coming with the clouds|Dan 7:13-14|Mat 24:30; Rev 1:7|-556
 His feet on the Mount of Olives|Zec 14:4|Act 1:11-12|-518
-Ruling with an iron rod|Psa 2:8-9|Rev 2:26-27; Rev 19:15|-1040
+The harvest and the winepress|Jol 3:13|Rev 14:15-19|
 Treading the winepress|Isa 63:1-3|Rev 19:13-15|-700
 All Israel saved|Isa 59:20-21|Rom 11:25-27|-700
+Many who sleep awake|Dan 12:2|Jhn 5:28-29|-534
+Ruling with an iron rod|Psa 2:8-9|Rev 2:26-27; Rev 19:15|-1040
 A kingdom never destroyed|Dan 2:44|Rev 11:15|-603
+The saints receive the kingdom|Dan 7:18; Dan 7:27|Rev 5:10; Rev 20:4|-556
+King over all the earth|Zec 14:9|Rev 11:15|-518
+Creation at peace|Isa 11:6-9|Rom 8:19-21|-700
+Every knee will bow|Isa 45:23|Rom 14:11; Php 2:10-11|-700
+Gog and Magog|Ezk 38:2|Rev 20:7-9|-586
 Death swallowed up|Isa 25:8|1Co 15:54; Rev 21:4|-700
 A new heaven and a new earth|Isa 65:17|2Pe 3:13; Rev 21:1|-700
+The gates never shut|Isa 60:11|Rev 21:24-26|-700
+God Himself is the light|Isa 60:19-20|Rev 21:23; Rev 22:5|-700
 The river of life|Ezk 47:1-12|Rev 22:1-2|-574
 `)) {
   if (r[0][0] === '#') PGROUPS.push({ id: r[0].slice(2), name: r[1], hue: +r[2] });

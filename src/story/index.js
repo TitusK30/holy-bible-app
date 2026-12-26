@@ -18,7 +18,7 @@ import { familyView, FAMILY, WOMEN, kin, lifeOf, kingOf } from './family.js';
 import { signsView, PARTS } from './signs.js';
 import { namesView } from './names.js';
 import { typesView, TYPES, typeHue } from './types.js';
-import { beastView, beastArt, EMPIRES, STONE, LAST } from './beasts.js';
+import { beastView } from './beasts.js';
 import { glyph } from './glyphs.js';
 import { finder } from './find.js';
 
@@ -114,11 +114,7 @@ function sheets(ctx, go) {
       if (p.wife) e.append(chips([[`${p.wife}`, () => S.woman(p.wife), hue(350)]])); if (p.notes) e.append(deep(p.notes)); e.append(refs(p.refs)); const bs = []; if (l) bs.push(['His life', () => S.life(l)]); if (l && l.woman) bs[0][0] = 'Her life'; if (p.n === 'Mary') bs.splice(0, 1, ['Her life', () => S.life(l)]); if (k) bs.push(['His reign', () => S.king(k)]); open(e, bs.length ? foot(...bs) : null);
     },
     woman(n) { const [r, t, note] = WOMEN[n]; card({ k: 'In Matthew’s list', t: n, line: t, x: 350, notes: [note], r: parseRefs(r) }); },
-    empire(q) {
-      const st = q === STONE, pic = h('div', 'bs-pic', beastArt(q.art)), i = EMPIRES.indexOf(q); const two = h('div', 'bs-two', `<div><small>Daniel 2</small><b>${esc(q.st)}</b></div><div><small>Daniel 7</small><b>${esc(q.bs)}</b></div>`);
-      card({ k: q.d, t: q.n, x: q.hue, pic, mid: [two, h('div', 'sy-line', esc(q.line)), h('div', 'sy-more', esc(q.more))], notes: q.notes, ls: q.ls, r: q.refs, bs: st ? null : i < 4 ? steps(EMPIRES, i, (z) => S.empire(z), (z) => z.n) : [['‹ Rome', () => { ctx.closePeek(); S.empire(EMPIRES[3]); }], ['The stone ›', () => { ctx.closePeek(); S.empire(STONE); }]] });
-    },
-    lastBeast(q) { card({ k: 'The beast of Revelation 13', t: q.t, line: q.line, x: q.id === 'end' ? 150 : 352, notes: q.notes, ls: q.ls, r: q.refs, bs: steps(LAST, q.i, (z) => S.lastBeast(z)) }); },
+    beast(x) { jump('beasts', { id: x.id }); },
     bookOf(b) {
       const e = tint(h('div', 'sy-sheet'), b.k.hue); e.append(kick(`${b.k.n} · ${b.spoke ? 'prophesied' : 'written'} ${b.when.replace(/^[A-Z](?!D)/, (x) => x.toLowerCase())}`), title(ctx.name(b.id)), h('div', 'sy-line', esc(b.theme)), h('div', 'bk-who', `<small>Written by</small><b>${esc(b.who)}</b>`)); const inf = h('details', 'bk-info', '<summary>From the introduction in your Bible</summary>'); inf.hidden = true; e.append(inf); ctx.info(b.id).then((l) => { if (l?.length) { inf.hidden = false; for (const t of l) { const i = t.indexOf(':'); inf.append(h('p', '', i > 0 && i < 40 ? `<small>${esc(t.slice(0, i))}</small>${esc(t.slice(i + 1).trim())}` : esc(t))); } } }).catch(() => {});
       e.append(chapters([{ book: b.id, c1: 1, c2: ctx.chapters(b.id) }])); open(e, foot([`Read ${ctx.name(b.id)} 1`, () => ctx.openChapter(b.id, 1), true]));

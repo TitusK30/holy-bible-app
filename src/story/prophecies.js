@@ -16,7 +16,7 @@ export function prophecyView(host, ctx) {
     chips.replaceChildren(...PGROUPS.map((g) => { const b = h('button', '', `<i style="background:${hue(g.hue)}"></i>${esc(g.name)}`); b._g = g; b.onclick = () => { const s = list.querySelector(`[data-g="${g.id}"]`); list.scrollTo({ top: s.offsetTop - 2, behavior: calm() ? 'auto' : 'smooth' }); }; return b; }));
     list.replaceChildren(); cards = [];
     for (const g of PGROUPS) {
-      const sec = h('section', 'pr-sec'); sec.dataset.g = g.id; sec.style.setProperty('--c', hue(g.hue)); sec.style.setProperty('--t', hue(g.hue, 1, P.dark ? 8 : -8)); sec.append(h('h3', '', esc(g.name)));
+      const sec = h('section', 'pr-sec'); sec.dataset.g = g.id; sec.style.setProperty('--c', hue(g.hue)); sec.style.setProperty('--t', hue(g.hue, 1, P.dark ? 8 : -8)); sec.append(h('h3', '', `${esc(g.name)}<small>${PROPHECIES.filter((q) => q.g === g).length}</small>`));
       for (const x of PROPHECIES.filter((q) => q.g === g)) {
         const c = h('div', 'pr-card', `<button class="pr-t"><b>${esc(x.t)}</b><small>${esc(promised(x))}</small></button><div class="pr-link"><button data-k="ot">${esc(ctx.label(x.ot[0]))}</button><i></i><button data-k="nt">${esc(ctx.label(x.nt[0]))}</button></div>`);
         $('.pr-t', c).onclick = () => ctx.sheets.prophecy(x); c.querySelectorAll('.pr-link button').forEach((b) => { b.onclick = () => ctx.peek(x[b.dataset.k]); }); $('.pr-link i', c).onclick = () => ctx.sheets.prophecy(x);

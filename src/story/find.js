@@ -4,7 +4,7 @@ import { PROPHECIES, CHURCHES, END } from './study.js';
 import { TYPES, typeHue } from './types.js';
 import { NAMES } from './names.js';
 import { FAMILY, WOMEN } from './family.js';
-import { EMPIRES, STONE, LAST } from './beasts.js';
+import { BEASTS } from './beasts.js';
 import { SIGNS, TOLD } from './signs.js';
 import { STEPS } from './history.js';
 import { BOOKS } from './books.js';
@@ -24,7 +24,7 @@ export function finder(ctx, close) {
     ...SIGNS.map((x) => ['Miracle', x.t, x.pl, () => S.sign(x), x.k[2]]), ...TOLD.map((x) => ['Parable', x.t, x.k[1], () => S.sign(x), x.k[2]]),
     ...NAMES.map((x) => ['Name', x.t, x.tr, () => S.nameOf(x), x.gr.hue]), ...TYPES.map((x) => ['Type', x.t, x.christ, () => S.type(x), typeHue(x)]),
     ...FAMILY.filter((x) => !LIVES.some((l) => l.n === x.n)).map((x) => ['Family tree', x.n, x.on === 'l' ? 'Luke 3' : x.on === 'm' ? 'Matthew 1' : 'Matthew 1 and Luke 3', () => open('family', { i: x.i }), x.on === 'm' ? 350 : 150]), ...Object.keys(WOMEN).filter((n) => !LIVES.some((l) => l.n === n)).map((n) => ['Family tree', n, 'Matthew 1', () => S.woman(n), 350]),
-    ...[...EMPIRES, STONE].map((x) => ['Daniel', x.n, x.bs, () => S.empire(x), x.hue]), ...LAST.map((x) => ['The beast', x.t, 'Revelation 13', () => S.lastBeast(x), 352]),
+    ...BEASTS.map((x) => [x.side === 'D' ? 'Daniel' : 'Revelation', x.t, x.line, () => S.beast(x), x.hue]),
     ...STEPS.map((x) => ['Church history', x.t, x.when, () => S.step(x), x.ch.hue]), ...BOOKS.map((x) => ['Book', ctx.name(x.id), x.who, () => S.bookOf(x), x.k.hue]),
   ].map((a) => ({ a, k: norm(a[1]), k2: norm(`${a[2] || ''} ${ALSO[norm(a[1])] || ''}`) }));
   const el = h('div', 'sy-find', `<div class="sf-bar">${ICON.search}<input type="search" placeholder="A person, place, name or moment" enterkeyhint="search" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="Find on the Timeline"><button aria-label="Close search">Cancel</button></div><div class="sf-list panel-body"></div>`), inp = $('input', el), list = $('.sf-list', el);
