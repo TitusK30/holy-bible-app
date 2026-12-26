@@ -9,7 +9,6 @@ const VERDICT = { g: ['Did right', ICON.good], m: ['Mixed', ICON.mixed], e: ['Di
 const JUMPS = [['Saul', -1096], ['David', -1056], ['Solomon', -1015], ['The split', -975], ['Elijah’s days', -918], ['Israel falls', -742], ['Hezekiah', -726], ['Josiah', -641], ['Judah falls', -610.2]];
 export const kingInfo = (k) => KINGINFO[`${k.side}|${k.n}`] || {};
 const prophetsOf = (k) => PROPHETS.filter((q) => (k.side === 'U' || (q.to === 'I' || q.n === 'Jonah' ? k.side === 'I' : k.side === 'J')) && k.a < q.b - 0.01 && k.b > q.a + 0.01);
-const alone = (k) => k.side === 'J' && k.a >= -721; // after Israel fell Judah has the whole width
 // Every card is tall enough to read and to tap: a shared, stretched scale keeps both kingdoms lined up year by year.
 function scale(per, min) {
   const cuts = [...new Set([Y0, Y1, ...KINGS.flatMap((k) => [k.a, k.b])])].sort((a, b) => a - b), segs = cuts.slice(1).map((b, i) => ({ a: cuts[i], b, h: (b - cuts[i]) * per }));
@@ -25,10 +24,10 @@ export function kingsView(host, ctx) {
   const TOP = 14, LINE = 60; // where on the screen "now" is
   function build() {
     const ts = P.ts; last = ''; cur = -1;
-    S = scale(1.6, (k) => { const n = prophetsOf(k).map((q) => q.n).join(' · ').length, room = k.side === 'U' || alone(k) ? 44 : 21; return (62 + Math.ceil(n / room) * 17 + (k.side === 'U' ? 12 : 0)) * ts; });
+    S = scale(1.6, (k) => { const n = prophetsOf(k).map((q) => q.n).join(' · ').length, room = k.side === 'U' ? 44 : 21; return (62 + Math.ceil(n / room) * 17 + (k.side === 'U' ? 12 : 0)) * ts; });
     body.replaceChildren(); els = []; body.style.height = `${S.H + 24}px`;
     for (const k of KINGS) {
-      const inf = kingInfo(k), ps = prophetsOf(k), y = S.at(k.a), e = h('div', `kv-king ${k.side} ${k.v}${alone(k) ? ' alone' : ''}`, `<span><b>${esc(k.n)}${VERDICT[k.v][1]}</b><small>${esc(inf.len || k.d)}</small>${ps.length ? `<em>${ps.map((q) => esc(q.n)).join(' · ')}</em>` : ''}</span>`);
+      const inf = kingInfo(k), ps = prophetsOf(k), y = S.at(k.a), e = h('div', `kv-king ${k.side} ${k.v}`, `<span><b>${esc(k.n)}${VERDICT[k.v][1]}</b><small>${esc(inf.len || k.d)}</small>${ps.length ? `<em>${ps.map((q) => esc(q.n)).join(' · ')}</em>` : ''}</span>`);
       e.style.top = `${y + 2}px`; e.style.height = `${S.at(k.b) - y - 5}px`; e.setAttribute('role', 'button'); e.tabIndex = 0; e.setAttribute('aria-label', `${k.n}, ${inf.len}, ${VERDICT[k.v][0]}${ps.length ? `. Prophets: ${ps.map((q) => q.n).join(', ')}` : ''}`);
       e.onclick = () => ctx.sheets.king(k); e.onkeydown = (q) => { if (q.key === 'Enter' || q.key === ' ') { q.preventDefault(); ctx.sheets.king(k); } }; e._k = k; els.push(e); body.append(e);
     }
@@ -50,7 +49,7 @@ export function kingsView(host, ctx) {
       for (const [c, k, none] of [['.i', i, 'in exile'], ['.j', j, 'in exile']]) { const b = $(c + ' b', now), t = c === '.j' && u ? pr?.n || '–' : k ? k.n : none; b.className = c === '.j' && u ? '' : k ? k.v : 'none'; if (b.textContent === t) continue; b.textContent = t; if (!calm()) b.animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 200 }); }
       for (const e of els) e.classList.toggle('now', e._k === i || e._k === j);
     }
-    let n = 0; JUMPS.forEach(([, a], q) => { if (a <= y + 0.05) n = q; }); if (n !== cur) { cur = n; [...jump.children].forEach((b, q) => { b.classList.toggle('on', q === n); if (q === n) jump.scrollTo({ left: b.offsetLeft - (jump.clientWidth - b.offsetWidth) / 2, behavior: calm() ? 'auto' : 'smooth' }); }); }
+    let n = 0; JUMPS.forEach(([, a], q) => { if (a <= y + 0.05) n = q; }); if (sc.scrollTop > 0 && sc.scrollTop + sc.clientHeight > sc.scrollHeight - 4) n = JUMPS.length - 1; if (n !== cur) { cur = n; [...jump.children].forEach((b, q) => { b.classList.toggle('on', q === n); if (q === n) jump.scrollTo({ left: b.offsetLeft - (jump.clientWidth - b.offsetWidth) / 2, behavior: calm() ? 'auto' : 'smooth' }); }); }
   }
   sc.addEventListener('scroll', () => { raf ||= requestAnimationFrame(paint); }, { passive: true });
   now.onclick = (e) => { const c = e.target.closest('.kv-k'); if (!c) return; const y = here(), k = reign(c.classList.contains('i') ? 'I' : 'J', y); if (!k) return; if (k.side === 'U' && c.classList.contains('j')) { const q = PROPHETS.find((x) => y >= x.a && y < x.b); if (q) ctx.sheets.prophet(q); } else ctx.sheets.king(k); };
