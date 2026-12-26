@@ -1,7 +1,7 @@
 // The Timeline page: many ways to look at the same story, in five groups. Loaded only when it is first opened.
 import './story.css';
 import { EVENTS, PLACES, KINGS, PROPHETS, LIVES, fromAdam, parseRefs } from './data.js';
-import { END } from './study.js';
+import { END, SEVENS } from './study.js';
 import { P, $, h, esc, hue, readTheme, clamp, lerp, fit, tween, calm, poke, roundRect, ICON } from './fx.js';
 import { StoryMap, ROUTES } from './map.js';
 import { riverView, eventDate } from './river.js';
@@ -161,7 +161,7 @@ function sheets(ctx, go) {
     },
     church(c) { jump('churches', { n: ['Ephesus', 'Smyrna', 'Pergamos', 'Thyatira', 'Sardis', 'Philadelphia', 'Laodicea'].indexOf(c.n) }); },
     end(x) { const e = h('div', 'sy-sheet'), i = END.indexOf(x), nx = END[i + 1], pv = END[i - 1]; e.style.setProperty('--c', hue(x.ph.hue, 1, P.dark ? 8 : -8)); e.append(kick(x.ph.name), title(x.t), h('div', 'sy-line', esc(x.line)), deep(x.notes, x.ls), refs(x.refs)); const sw = (q) => () => { ctx.closePeek(); S.end(q); }; open(e, foot(...[pv && ['‹ Previous', sw(pv)], nx && ['Next ›', sw(nx), true]].filter(Boolean))); },
-    seven(s, i) { const x = s.list[i], e = h('div', 'sy-sheet'); e.style.setProperty('--c', hue(s.hue, 1, P.dark ? 8 : -8)); e.append(kick(`${s.one} ${i + 1} of 7`), title(x.t), h('div', 'sy-line', esc(x.line)), deep(x.notes, x.ls), refs(x.refs)); open(e, x.refs[0] ? foot([`Read Revelation ${x.refs[0].c1}`, () => ctx.openChapter('Rev', x.refs[0].c1, x.refs[0].v1), true]) : null); },
+    seven(s, i) { const x = s.list[i], e = h('div', 'sy-sheet'); e.style.setProperty('--c', hue(s.hue, 1, P.dark ? 8 : -8)); e.append(kick(`${s.one} ${i + 1} of 7`), title(x.t), h('div', 'sy-line', esc(x.line)), deep(x.notes, x.ls), refs(x.refs)); const k = SEVENS.indexOf(s) * 7 + i, sw = (n) => () => { ctx.closePeek(); S.seven(SEVENS[Math.floor(n / 7)], n % 7); }; open(e, foot(...[k > 0 && ['‹ Previous', sw(k - 1)], k < 20 && ['Next ›', sw(k + 1), true]].filter(Boolean))); },
     harmony(x, sign) {
       const e = h('div', 'sy-sheet sy-four'), on = x.g.map((g, i) => [g, GOSPELS[i], x.all?.[i] || [g]]).filter(([g]) => g); e.append(kick(x.pl || 'Gospels'), title(x.t)); if (sign) { tint(e, sign.k[2]); e.append(h('div', 'sy-line', esc(sign.line))); if (sign.notes.length) e.append(deep(sign.notes)); } const tabs = h('div', 'four-tabs'), row = h('div', 'four-row'); let lock = 0;
       on.forEach(([g, [, n, c], all], i) => { const b = h('button', i ? '' : 'on', `${n}<small>${esc(ctx.label(g).replace(/^\D+ /, ''))}</small>`); b.style.setProperty('--c', hue(c, 1, P.dark ? 6 : -4)); b.onclick = () => { lock = Date.now(); mark(i); row.scrollTo({ left: row.children[i].offsetLeft - 16, behavior: calm() ? 'auto' : 'smooth' }); }; tabs.append(b); const col = h('div', 'four-col'); col.style.setProperty('--c', hue(c, 1, P.dark ? 6 : -4)); const tx = h('div', 'four-tx'); const rd = h('button', 'four-go', `Open ${esc(ctx.name(g.book))} ${g.c1} ${ICON.go}`); rd.onclick = () => ctx.openChapter(g.book, g.c1, g.v1); col.append(tx, rd); row.append(col); Promise.all(all.map((q) => ctx.passage(q))).then((l) => { tx.innerHTML = l.join(''); }); });
