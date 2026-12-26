@@ -176,14 +176,6 @@ async function renderChapter(book, ch) {
     pill.onclick = () => openLsList(book, ch, lsList);
     pills.append(pill);
   }
-  // "Where am I?": the chapter's place on the Timeline (chapters with no safe date have none)
-  const spot = whereIs(book, ch);
-  if (spot) {
-    const sp = h('button', 'ctx-pill st-pill', `<svg viewBox="0 0 24 24"><path d="M12 20.5s6.5-5.7 6.5-10.5a6.5 6.5 0 0 0-13 0c0 4.8 6.5 10.5 6.5 10.5z"/><circle cx="12" cy="10" r="2.3"/></svg>${esc([spot.place, spot.date].filter(Boolean).join(' · ') || spot.era.name)}`);
-    sp.setAttribute('aria-label', `Where this is in the story: ${sp.textContent}`);
-    sp.onclick = async () => (await story()).where(book, ch);
-    pills.append(sp);
-  }
   if (pills.children.length) el.append(pills);
   const headings = text.headings || {};
   const notes = text.notes || {};

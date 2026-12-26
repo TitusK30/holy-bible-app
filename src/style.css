@@ -502,7 +502,6 @@ body.no-votd .votd, body.no-votd .votd-float { display: none; }
 .ctx-pill:active { transform: scale(0.97); }
 .ctx-pill svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 
-.st-pill { background: color-mix(in srgb, var(--ink) 7%, transparent); color: var(--ink-2); }
 /* Context pop-up */
 .peek.peek-tall { max-height: 82vh; max-height: 82dvh; }
 .ctx { padding-bottom: 6px; }
