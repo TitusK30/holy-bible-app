@@ -1,7 +1,7 @@
 // The whole Bible on one winding line: drag, fling, pinch into an era, hold to peek, tap to open.
 import { ERAS, SPANS, DEBATED, TOTAL, toP, eraOfP, eraDates, fmtYear, whereIs } from './where.js';
 import { EVENTS, PEOPLE, PLACES } from './data.js';
-import { P, $, h, esc, hue, clamp, lerp, ease, easeOut, fit, gestures, onTick, poke, tween, calm, holdCard, holdHide, roundRect, ICON } from './fx.js';
+import { P, $, h, esc, hue, clamp, lerp, ease, easeOut, fit, gestures, onTick, poke, tween, calm, holdCard, holdHide, roundRect, seg, swipe, ICON } from './fx.js';
 import { StoryMap } from './map.js';
 
 for (const e of EVENTS) { e.p = toP(e.y); e.era = eraOfP(e.p); }
@@ -30,10 +30,15 @@ const PBARS = PEOPLE.map((x) => ({ ...x, p0: toP(x.a), p1: toP(Math.min(x.b, 99.
 // ---------- View ----------
 export function riverView(host, ctx) {
   host.innerHTML = `<div class="rv-top"><button class="rv-nav" data-d="-1" aria-label="Earlier">${ICON.left}</button><div class="rv-era"><b></b><small></small></div><button class="rv-nav" data-d="1" aria-label="Later">${ICON.right}</button></div>
-    <div class="rv-stage"><canvas class="rv-cv" aria-label="Bible timeline"></canvas><div class="rv-tools"><button class="sy-fab" data-a="tour" aria-label="Play the whole story">${ICON.play}</button><button class="sy-fab txt" data-a="lane"></button></div></div>
+    <div class="rv-bar"></div>
+    <div class="rv-stage"><canvas class="rv-cv" aria-label="Bible timeline"></canvas></div><div class="rv-list panel-body" hidden></div>
     <button class="rv-card"><span class="rv-mini"><canvas></canvas></span><span class="rv-txt"><small></small><b></b><em></em></span><i class="rv-go">${ICON.right}</i></button>
     <div class="rv-over"><canvas aria-label="The whole story"></canvas></div>`;
   const cv = $('.rv-cv', host), top = $('.rv-top', host), card = $('.rv-card', host), over = $('.rv-over canvas', host);
+  const view = seg([['line', 'Line'], ['list', 'List']], localStorage.getItem('storyView') === 'list' ? 'list' : 'line', (v) => setView(v), 'View');
+  const lane = seg([['books', 'Books'], ['people', 'People']], localStorage.getItem('storyLane') || 'books', (v) => { S.lane = v; localStorage.setItem('storyLane', v); laneT = 0; dirty = true; poke(); }, 'Bars under the line');
+  const tourB = h('button', 'rv-play', ICON.play); tourB.setAttribute('aria-label', 'Play the whole story'); $('.rv-bar', host).append(view.el, lane.el, tourB);
+  const listEl = $('.rv-list', host);
   const S = { p: 0, s: 150, lane: localStorage.getItem('storyLane') || 'books' }; // p: story place at the middle; s: pixels per unit
   let dirty = true, focus = null, era = null, fly = null, tour = null, dots = [], held = null, rowsNow = 1, laneT = 1, topGlow = null, seen = false;
   const v = fit(cv, () => { if (!seen) { seen = true; start(); } layout(); dirty = true; }), ov = fit(over, () => { dirty = true; });
@@ -56,7 +61,7 @@ export function riverView(host, ctx) {
       const f = e.s === 1 ? 14.5 : 13; mctx.font = `${e.s === 1 ? 700 : 600} ${f * P.ts}px ${P.ui}`; if (st.ts !== P.ts + P.ui) { st.ts = P.ts + P.ui; st.lines = split(e.t); st.w = Math.max(...st.lines.map((x) => mctx.measureText(x).width)); }
       const x = e.p * S.s, w = st.w + 14; let slot = 0;
       const okZoom = e.s === 1 ? S.s > 26 : e.s === 2 ? S.s > 58 : S.s > 105;
-      if (okZoom) for (const k of [st.slot, ...slots].filter(Boolean)) if (!used[k]?.some(([a, b]) => x - w / 2 < b && x + w / 2 > a) && (Math.abs(k) === 1 || !used[Math.sign(k)].some(([, , c]) => Math.abs(c - x) < 0 ))) { slot = k; break; }
+      if (okZoom) for (const k of [st.slot, ...slots].filter((q) => used[q])) if (!used[k].some(([a, b]) => x - w / 2 < b && x + w / 2 > a) && (Math.abs(k) === 1 || !used[Math.sign(k)].some(([, , c]) => Math.abs(c - x) < 0 ))) { slot = k; break; }
       if (slot) { used[slot].push([x - w / 2, x + w / 2, x]); if (Math.abs(slot) === 2) (used[Math.sign(slot)] || []).push([x - 5, x + 5, x]); st.slot = slot; st.to = 1; } else st.to = 0;
     }
   }
@@ -102,13 +107,11 @@ export function riverView(host, ctx) {
     for (const ev of vis) { const st = L.get(ev); if (st.a < 0.02) { if (S.s > 60) { const x = X(ev.p); c.globalAlpha = 0.55; c.fillStyle = P.card; c.beginPath(); c.arc(x, wave(ev.p), 2.2, 0, 7); c.fill(); c.globalAlpha = 1; } } }
     for (const ev of vis) {
       const st = L.get(ev); if (st.a < 0.02) continue; const x = X(ev.p), y = wave(ev.p), on = ev === focus || ev === held, r = (ev.s === 1 ? 7.5 : 5.5) + (on ? 2.5 : 0), ly = y + st.off, up = st.off < 0, ec = hue(ev.era.hue, 1, P.dark ? 8 : -8);
-      const hid = up && ly - st.lines.length * 9 < 54 ? clamp((x + st.w / 2 - (w - 175)) / 24, 0, 1) : 0; // fade out under the buttons
-      if (hid === 1) { c.globalAlpha = st.a; c.beginPath(); c.arc(x, y, r, 0, 7); c.fillStyle = P.card; c.fill(); c.beginPath(); c.arc(x, y, r - 2.6, 0, 7); c.fillStyle = ec; c.fill(); c.globalAlpha = 1; continue; }
-      c.globalAlpha = st.a; c.strokeStyle = hue(ev.era.hue, on ? 0.9 : 0.4); c.lineWidth = on ? 2 : 1.4; const lh = 15.5 * P.ts, hh = (st.lines.length * lh) / 2; c.beginPath(); c.moveTo(x, y); c.lineTo(x, up ? ly + hh + 1 : ly - hh - 1); c.stroke();
+            c.globalAlpha = st.a; c.strokeStyle = hue(ev.era.hue, on ? 0.9 : 0.4); c.lineWidth = on ? 2 : 1.4; const lh = 15.5 * P.ts, hh = (st.lines.length * lh) / 2; c.beginPath(); c.moveTo(x, y); c.lineTo(x, up ? ly + hh + 1 : ly - hh - 1); c.stroke();
       if (on) { c.globalAlpha = st.a * 0.25; c.fillStyle = ec; c.beginPath(); c.arc(x, y, r + 7, 0, 7); c.fill(); c.globalAlpha = st.a; }
       c.beginPath(); c.arc(x, y, r, 0, 7); c.fillStyle = P.card; c.fill(); c.beginPath(); c.arc(x, y, r - 2.6, 0, 7); c.fillStyle = ec; c.fill();
       const f = (ev.s === 1 ? 14.5 : 13) * P.ts; c.font = `${ev.s === 1 ? 700 : 600} ${f}px ${P.ui}`; c.lineWidth = 5; c.strokeStyle = P.bg; c.fillStyle = on ? ec : ev.s === 1 ? P.ink : P.ink2;
-      st.lines.forEach((t, i) => { const yy = ly + (i - (st.lines.length - 1) / 2) * lh; c.globalAlpha = st.a * (1 - hid) * 0.7; c.strokeText(t, x, yy); c.globalAlpha = st.a * (1 - hid); c.fillText(t, x, yy); });
+      st.lines.forEach((t, i) => { const yy = ly + (i - (st.lines.length - 1) / 2) * lh; c.globalAlpha = st.a * 0.7; c.strokeText(t, x, yy); c.globalAlpha = st.a; c.fillText(t, x, yy); });
       c.globalAlpha = 1;
     }
     // you, and your plans
@@ -127,7 +130,7 @@ export function riverView(host, ctx) {
     if (S.lane === 'books') for (const b of BARS) bar(c, b, g, hueOf(b.book), ctx.short(b.book), true); else for (const b of PBARS) bar(c, b, g, eraOfP(b.p0).hue, b.n, false);
     c.restore();
     overview(now);
-    if (e !== era) { era = e; $('b', top).textContent = e.name; $('small', top).textContent = eraDates(e); if (!calm()) $('.rv-era', top).animate([{ opacity: 0.2, transform: 'translateY(5px)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'ease-out' }); top.style.setProperty('--c', hue(e.hue, 1, P.dark ? 8 : -8)); }
+    paintTop(e);
     return busy;
   }
   function bar(c, b, g, hx, name, book) {
@@ -161,10 +164,10 @@ export function riverView(host, ctx) {
   const goEra = (e) => flyTo((e.p0 + e.p1) / 2, eraZoom(e), 750);
   const stopAll = () => { fly?.(); fly = null; stopTour(); };
   // The whole story, big moment by big moment
-  function stopTour() { if (tour) { clearTimeout(tour.t); tour = null; $('[data-a=tour]', host).innerHTML = ICON.play; } }
+  function stopTour() { if (tour) { clearTimeout(tour.t); tour = null; tourB.innerHTML = ICON.play; } }
   function playTour() {
     if (tour) { stopTour(); fly?.(); fly = null; return; }
-    const list = EVENTS.filter((e) => e.s === 1); let i = list.findIndex((e) => e.p > S.p + 0.02); if (i < 0) i = 0; tour = { t: 0 }; $('[data-a=tour]', host).innerHTML = ICON.pause;
+    const list = EVENTS.filter((e) => e.s === 1); let i = list.findIndex((e) => e.p > S.p + 0.02); if (i < 0) i = 0; tour = { t: 0 }; tourB.innerHTML = ICON.pause;
     const go = () => { if (!tour) return; const ev = list[i++]; if (!ev) { stopTour(); return; } flyTo(ev.p, clamp(S.s, 120, 230), 1050, () => { if (tour) tour.t = setTimeout(go, 1250); }); }; go();
   }
   const near = (x, y, rad = 30) => {
@@ -190,18 +193,37 @@ export function riverView(host, ctx) {
     holdEnd: () => { held = null; dirty = true; poke(); holdHide(); },
   });
   // drag the small strip at the bottom to travel the whole Bible
-  { let on = false; const go = (e) => { const r = over.getBoundingClientRect(); S.p = clamp(((e.clientX - r.left - 14) / (r.width - 28)) * TOTAL, 0, TOTAL); bound(); poke(); };
-    over.style.touchAction = 'none'; over.addEventListener('pointerdown', (e) => { stopAll(); on = true; try { over.setPointerCapture(e.pointerId); } catch {} const r = over.getBoundingClientRect(); flyTo(clamp(((e.clientX - r.left - 14) / (r.width - 28)) * TOTAL, 0, TOTAL), S.s, 320); });
+  { let on = false; const go = (e) => { const r = over.getBoundingClientRect(); S.p = clamp(((e.clientX - r.left - 14) / (r.width - 28)) * TOTAL, 0, TOTAL); if (isList()) { listTo(S.p); overview(); return; } bound(); poke(); };
+    over.style.touchAction = 'none'; over.addEventListener('pointerdown', (e) => { stopAll(); on = true; try { over.setPointerCapture(e.pointerId); } catch {} if (isList()) { go(e); return; } const r = over.getBoundingClientRect(); flyTo(clamp(((e.clientX - r.left - 14) / (r.width - 28)) * TOTAL, 0, TOTAL), S.s, 320); });
     over.addEventListener('pointermove', (e) => { if (on) { fly?.(); fly = null; go(e); } }); for (const n of ['pointerup', 'pointercancel']) over.addEventListener(n, () => { on = false; }); }
   // swipe the era's name to step through the eras
   { let x0 = null; top.style.touchAction = 'pan-y'; top.addEventListener('pointerdown', (e) => { x0 = e.clientX; }); top.addEventListener('pointerup', (e) => { if (x0 != null && Math.abs(e.clientX - x0) > 36) stepEra(e.clientX < x0 ? 1 : -1); x0 = null; }); }
-  function stepEra(d) { stopAll(); goEra(ERAS[clamp(eraOfP(S.p).i + d, 0, ERAS.length - 1)]); }
+  function stepEra(d) { stopAll(); if (isList()) { listTo((ERAS[clamp(secAt()._e.i + d, 0, ERAS.length - 1)]).p0 + 0.001, true); return; } goEra(ERAS[clamp(eraOfP(S.p).i + d, 0, ERAS.length - 1)]); }
   host.querySelectorAll('.rv-nav').forEach((b) => { b.onclick = () => stepEra(+b.dataset.d); });
-  $('.rv-era', host).onclick = () => { stopAll(); if (S.s > minS() * 1.4) flyTo(TOTAL / 2, minS(), 900); else goEra(eraOfP(S.p)); };
-  const laneB = $('[data-a=lane]', host), paintLane = () => { laneB.textContent = S.lane === 'books' ? 'People' : 'Books'; };
-  laneB.onclick = () => { S.lane = S.lane === 'books' ? 'people' : 'books'; localStorage.setItem('storyLane', S.lane); laneT = 0; paintLane(); dirty = true; poke(); }; paintLane();
-  $('[data-a=tour]', host).onclick = playTour;
+  $('.rv-era', host).onclick = () => { stopAll(); if (isList()) return; if (S.s > minS() * 1.4) flyTo(TOTAL / 2, minS(), 900); else goEra(eraOfP(S.p)); };
+  tourB.onclick = playTour;
   card.onclick = () => { if (focus) { stopAll(); ctx.sheets.event(focus); } };
+  // swipe the card: the next or the previous moment
+  function stepEvent(d) { stopAll(); const l = EVENTS.filter((e) => e === focus || L.get(e)?.to), i = l.indexOf(focus), n = l[i + d] || EVENTS[EVENTS.indexOf(focus) + d]; if (n) { setFocus(n); flyTo(n.p, Math.max(S.s, 60), 420); } }
+  swipe(card, stepEvent);
+
+  // ---------- the same story as a list ----------
+  let built = '';
+  function buildList() {
+    const key = P.ink + P.bg + P.ts; if (built === key) return; built = key; listEl.replaceChildren();
+    for (const e of ERAS) {
+      const sec = h('section', 'rl-era'); sec.style.setProperty('--c', hue(e.hue)); sec.style.setProperty('--t', hue(e.hue, 1, P.dark ? 8 : -8)); sec._e = e;
+      for (const ev of EVENTS.filter((x) => x.era === e)) { const b = h('button', `rl-row s${ev.s}`, `<i></i><span class="rl-d">${esc(eventDate(ev).replace('Days of the judges', ''))}</span><span class="rl-t"><b>${esc(ev.t)}</b>${ev.pl && ev.s < 3 ? `<small>${esc(ev.pl)}</small>` : ''}</span>`); b._ev = ev; b.onclick = () => { S.p = ev.p; setFocus(ev); ctx.sheets.event(ev); }; sec.append(b); }
+      listEl.append(sec);
+    }
+  }
+  const secAt = () => { const t = listEl.scrollTop + 30; return [...listEl.children].filter((x) => x.offsetTop <= t).pop() || listEl.firstChild; };
+  const paintTop = (e) => { if (e === era) return; era = e; $('b', top).textContent = e.name; $('small', top).textContent = eraDates(e); if (!calm()) $('.rv-era', top).animate([{ opacity: 0.2, transform: 'translateY(5px)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'ease-out' }); top.style.setProperty('--c', hue(e.hue, 1, P.dark ? 8 : -8)); };
+  let lq = 0; listEl.addEventListener('scroll', () => { lq ||= requestAnimationFrame(() => { lq = 0; const x = secAt(); if (!x || !isList()) return; const k = clamp((listEl.scrollTop + 30 - x.offsetTop) / x.offsetHeight, 0, 1); S.p = lerp(x._e.p0, x._e.p1 - 0.001, k); paintTop(x._e); overview(); }); }, { passive: true });
+  const isList = () => view.value === 'list';
+  function listTo(p, smooth) { const e = eraOfP(p), x = [...listEl.children].find((q) => q._e === e); if (!x) return; const row = [...x.querySelectorAll('.rl-row')].reduce((a, q) => (Math.abs(q._ev.p - p) < Math.abs((a?._ev.p ?? 1e9) - p) ? q : a), null); listEl.scrollTo({ top: smooth ? x.offsetTop - 4 : row ? row.offsetTop - 90 : x.offsetTop, behavior: smooth && !calm() ? 'smooth' : 'auto' }); }
+  function setView(v) { stopAll(); localStorage.setItem('storyView', v); const l = v === 'list'; host.classList.toggle('list', l); $('.rv-stage', host).hidden = card.hidden = lane.el.hidden = tourB.hidden = l; listEl.hidden = !l; const p = S.p; if (l) { buildList(); listTo(p); overview(); } else { v0(); S.p = p; bound(); draw.b = true; poke(); } }
+  const v0 = () => { v.size(); ov.size(); };
 
   function start() { // opens at the chapter you are reading, zooming in from the whole story
     const w = whereIs(ctx.pos().book, ctx.pos().ch); S.p = TOTAL / 2; S.s = minS(); layout();
@@ -216,10 +238,10 @@ export function riverView(host, ctx) {
     for (const d of await ctx.planSpots().catch(() => [])) { const q = whereIs(d.book, d.ch); if (!q) continue; nw[d.id] = q.p; const from = old[d.id]; list.push({ plan: true, p: from ?? q.p, from: from != null && Math.abs(from - q.p) > 0.01 ? from : null, to: q.p, label: d.name, book: d.book, ch: d.ch }); }
     localStorage.setItem('storyPlanDots', JSON.stringify(nw)); dots = list; dirty = true; poke();
   }
-  const off = onTick((dt, now) => { if (!cv.isConnected || !host.classList.contains('on') || !ctx.visible()) return false; const b = dirty || draw.b; dirty = false; if (b) draw.b = draw(dt, now); return draw.b || dirty; });
+  const off = onTick((dt, now) => { if (!cv.isConnected || !host.classList.contains('on') || !ctx.visible() || isList()) return false; const b = dirty || draw.b; dirty = false; if (b) draw.b = draw(dt, now); return draw.b || dirty; });
   return {
-    show() { v.size(); ov.size(); mini.v.size(); refreshDots(); dirty = true; draw.b = true; poke(); }, hide() { stopTour(); holdHide(); },
-    theme() { layout(); mini.dirty = true; era = null; if (focus) { const f = focus; focus = null; setFocus(f); } dirty = true; draw.b = true; poke(); },
-    goTo(p, s = 200) { if (!seen || !v.w) { pending = { p, s }; return; } stopAll(); flyTo(p, s, 1100); }, S, flyTo, refreshDots, destroy() { off(); mini.destroy(); v.off(); ov.off(); },
+    show() { setView(view.value); v.size(); ov.size(); mini.v.size(); refreshDots(); dirty = true; draw.b = true; poke(); }, hide() { stopTour(); holdHide(); },
+    theme() { if (isList()) { const t = listEl.scrollTop; buildList(); listEl.scrollTop = t; } layout(); mini.dirty = true; era = null; if (focus) { const f = focus; focus = null; setFocus(f); } dirty = true; draw.b = true; poke(); },
+    goTo(p, s = 200) { if (isList()) { view.set('line'); setView('line'); } if (!seen || !v.w) { pending = { p, s }; return; } stopAll(); flyTo(p, s, 1100); }, S, flyTo, refreshDots, destroy() { off(); mini.destroy(); v.off(); ov.off(); },
   };
 }

@@ -156,6 +156,33 @@ export const ICON = {
   pause: '<svg viewBox="0 0 24 24"><path d="M8.5 5.5v13M15.5 5.5v13" stroke-width="3.4"/></svg>',
   left: '<svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>', right: '<svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>',
   go: '<svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
-  mail: '<svg viewBox="0 0 24 24"><rect x="3.5" y="6" width="17" height="12.5" rx="2.4"/><path d="M4.5 8l7.5 5.6L19.500 8"/></svg>',
+  mail: '<svg viewBox="0 0 24 24"><rect x="3.5" y="6" width="17" height="12.5" rx="2.4"/><path d="M4.5 8l7.5 5.6L19.5 8"/></svg>',
 };
 export function roundRect(c, x, y, w, ht, r) { r = Math.min(r, w / 2, ht / 2); c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + ht, r); c.arcTo(x + w, y + ht, x, y + ht, r); c.arcTo(x, y + ht, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
+
+// ---------- Small choices in one row, with a sliding highlight ----------
+export function seg(list, val, on, label) {
+  const el = h('div', 'sy-seg', `<i></i>${list.map(([id, t]) => `<button data-v="${id}">${t}</button>`).join('')}`); if (label) el.setAttribute('aria-label', label); el.setAttribute('role', 'group');
+  const paint = () => el.querySelectorAll('button').forEach((b) => { const o = b.dataset.v === val; b.classList.toggle('on', o); b.setAttribute('aria-pressed', o); if (o && b.offsetWidth) { const i = $('i', el); i.style.width = `${b.offsetWidth}px`; i.style.transform = `translateX(${b.offsetLeft}px)`; } });
+  el.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b || b.dataset.v === val) return; val = b.dataset.v; paint(); on(val); });
+  new ResizeObserver(paint).observe(el);
+  return { el, get value() { return val; }, set(v) { val = v; paint(); } };
+}
+// Swipe a card sideways: it follows the finger, then on(1) for next or on(-1) for previous. A tap still works as a tap.
+export function swipe(el, on) {
+  let x0 = null, y0 = 0, dx = 0, id = null, did = false; el.style.touchAction = 'pan-y';
+  el.addEventListener('pointerdown', (e) => { x0 = e.clientX; y0 = e.clientY; dx = 0; id = null; did = false; });
+  el.addEventListener('pointermove', (e) => { if (x0 == null) return; const d = e.clientX - x0; if (id == null) { if (Math.abs(d) < 9 || Math.abs(d) < Math.abs(e.clientY - y0)) return; id = e.pointerId; did = true; try { el.setPointerCapture(id); } catch {} } dx = d; el.style.transform = `translateX(${dx * 0.6}px)`; el.style.opacity = 1 - Math.min(0.5, Math.abs(dx) / 300); });
+  const up = (e) => { if (x0 == null) return; x0 = null; if (id == null) return; const go = e.type === 'pointerup' && Math.abs(dx) > 34, s = Math.sign(dx); el.style.transform = el.style.opacity = ''; if (calm()) { if (go) on(-s); return; } if (go) { on(-s); el.animate([{ transform: `translateX(${-s * 60}px)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 300, easing: 'cubic-bezier(.22,.8,.22,1)' }); } else el.animate([{ transform: `translateX(${dx * 0.6}px)` }, { transform: 'none' }], { duration: 220, easing: 'ease-out' }); };
+  el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+  el.addEventListener('click', (e) => { if (did) { e.stopImmediatePropagation(); e.preventDefault(); did = false; } }, true);
+}
+Object.assign(ICON, {
+  up: '<svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg>', down: '<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>',
+  fit: '<svg viewBox="0 0 24 24"><path d="M4 9V5.500A1.5 1.5 0 0 1 5.5 4H9M15 4h3.500A1.5 1.5 0 0 1 20 5.500V9M20 15v3.500a1.5 1.5 0 0 1-1.500 1.500H15M9 20H5.500A1.5 1.5 0 0 1 4 18.500V15"/></svg>',
+  list: '<svg viewBox="0 0 24 24"><path d="M9 6.500h11M9 12h11M9 17.500h11"/><circle cx="4.7" cy="6.5" r="1"/><circle cx="4.7" cy="12" r="1"/><circle cx="4.7" cy="17.5" r="1"/></svg>',
+  prev: '<svg viewBox="0 0 24 24"><path d="M17.5 6.500v11L9 12z" fill="currentColor"/><path d="M6.5 6.500v11"/></svg>', next: '<svg viewBox="0 0 24 24"><path d="M6.5 6.500v11L15 12z" fill="currentColor"/><path d="M17.5 6.500v11"/></svg>',
+  search: '<svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/></svg>', close: '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+  note: '<svg viewBox="0 0 24 24"><path d="M6 4h9.500L19 7.500V20H6z"/><path d="M9 11h7M9 15h5"/></svg>', book: '<svg viewBox="0 0 24 24"><path d="M12 6.500C10.2 5.2 7.6 4.6 4 4.600v13.200c3.6 0 6.2.6 8 1.9 1.8-1.300 4.4-1.900 8-1.900V4.600c-3.600 0-6.200.6-8 1.900zM12 6.500v13.2"/></svg>',
+  good: '<svg viewBox="0 0 24 24"><path d="M6 12.500l4 4 8-9"/></svg>', evil: '<svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17"/></svg>', mixed: '<svg viewBox="0 0 24 24"><path d="M6 9.500c2-2 4-2 6 0s4 2 6 0M6 15c2-2 4-2 6 0s4 2 6 0"/></svg>',
+});

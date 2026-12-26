@@ -4,6 +4,8 @@ import { PLACES, JOURNEYS, REALMS } from './data.js';
 import { P, hue, clamp, lerp, ease, fit, gestures, onTick, poke, calm } from './fx.js';
 
 export const WX = (lo) => (lo - W0) * K;
+export const invLL = (x, y) => [(Math.atan(Math.sinh(((MN - y / K) * Math.PI) / 180)) * 180) / Math.PI, x / K + W0];
+export const miles = ([a, b], [c, d]) => { const q = Math.PI / 180, s = Math.sin(((c - a) * q) / 2) ** 2 + Math.cos(a * q) * Math.cos(c * q) * Math.sin(((d - b) * q) / 2) ** 2; return 7918 * Math.asin(Math.sqrt(s)); };
 export const WY = (la) => (MN - (Math.log(Math.tan(Math.PI / 4 + (la * Math.PI) / 360)) * 180) / Math.PI) * K;
 for (const p of Object.values(PLACES)) { p.x = WX(p.lo); p.y = WY(p.la); }
 export const placeList = Object.values(PLACES).filter((p) => p.refs.length);
@@ -57,7 +59,8 @@ export function buildRoute(j) {
   // playing time: move between stops (longer roads take longer, but not in proportion), pause where something happens
   let T = 0; stops.forEach((p, i) => { if (i) T += 420 + Math.sqrt(p.l - stops[i - 1].l) * 150; p.t0 = T; T += p.t ? 1150 : 0; p.t1 = T; });
   const xs = s.map((p) => p[0]), ys = s.map((p) => p[1]);
-  return { j, s, len, stops, T, box: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)], y0: stops[0].yr, y1: stops[stops.length - 1].yr };
+  let mi = 0, pm = null; s.forEach((q, i) => { const ll = invLL(q[0], q[1]); if (i) mi += miles(pm, ll); pm = ll; q.push(mi); }); stops.forEach((p) => { p.mi = s[p.idx][3]; });
+  return { j, s, len, stops, T, mi, marks: stops.filter((p) => p.t), box: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)], y0: stops[0].yr, y1: stops[stops.length - 1].yr };
 }
 export const ROUTES = Object.fromEntries(JOURNEYS.map((j) => [j.id, buildRoute(j)]));
 // u (0..1 of the playing time) -> how far along, and the stop we are at or have last passed
@@ -73,12 +76,12 @@ export function routeAtYear(r, y) {
 }
 export function pointAt(r, l) {
   const s = r.s; let a = 0, b = s.length - 1; while (b - a > 1) { const m = (a + b) >> 1; if (s[m][2] <= l) a = m; else b = m; }
-  const f = clamp((l - s[a][2]) / (s[b][2] - s[a][2] || 1), 0, 1); return [lerp(s[a][0], s[b][0], f), lerp(s[a][1], s[b][1], f), a];
+  const f = clamp((l - s[a][2]) / (s[b][2] - s[a][2] || 1), 0, 1); return [lerp(s[a][0], s[b][0], f), lerp(s[a][1], s[b][1], f), a, lerp(s[a][3], s[b][3], f)];
 }
 
 const MINZ = [0, 0, 2.1, 3.6, 7, 12];
 export class StoryMap {
-  // scene: what to show. { routes: [{ r, l, a (opacity), dot }], realms: {id: opacity}, focus: place, names: Set|null, arcs: [] }
+  // scene: what to show. { routes: [{ r, l, a (opacity), dot }], realms: {id: opacity}, focus: place, names: Set|null }
   constructor(canvas, opt = {}) {
     this.cv = canvas; this.opt = opt; this.cam = { x: 560, y: 380, z: 1.2 }; this.scene = { routes: [], realms: {}, names: null }; this.la = new Map(); this.pulse = 0;
     this.pad = opt.pad || { t: 20, r: 20, b: 20, l: 20 };
@@ -126,7 +129,7 @@ export class StoryMap {
       this.cam = { x: lerp(f.a.x, f.b.x, e), y: lerp(f.a.y, f.b.y, e), z: Math.exp(lerp(Math.log(f.a.z), Math.log(f.b.z), e)) * dip }; if (!this.opt.mini) this.bound();
       if (f.t >= 1) this.fly = null; busy = this.dirty = true;
     }
-    const s = this.scene, dots = s.routes.some((r) => r.dot && r.a > 0.05) || s.focus || s.arcs?.length;
+    const s = this.scene, dots = s.routes.some((r) => r.dot && r.a > 0.05) || s.focus;
     if (dots && !calm()) { this.pulse = now; if (!this.dirty && now - (this.lp || 0) > 40) this.dirty = true; busy = true; }
     if (this.fade) { this.dirty = true; busy = true; }
     if (this.dirty) { this.dirty = false; this.lp = now; this.draw(dt); if (this.fade) busy = true; }
@@ -179,15 +182,15 @@ export class StoryMap {
     // routes
     for (const q of s.routes || []) if (q.a > 0.01) this.route(c, q, world, flat, mini);
     flat();
-    for (const a of s.arcs || []) this.arc(c, a);
     if (!mini) this.labels(c, s, dt, key, on, cx0, cx1); else if (s.focus) this.beacon(c, s.focus);
   }
   route(c, { r, l, a, dot }, world, flat, mini) {
-    const z = this.cam.z, col = r.j.hue, w = mini ? 2.2 : 3.6; world(); c.globalAlpha = a;
+    const z = this.cam.z, col = r.j.hue, w = mini ? 2.2 : 4.6; world(); c.globalAlpha = a;
     const line = (to) => { c.beginPath(); c.moveTo(r.s[0][0], r.s[0][1]); const [x, y, i] = pointAt(r, to); for (let k = 1; k <= i; k++) c.lineTo(r.s[k][0], r.s[k][1]); c.lineTo(x, y); return [x, y]; };
     if (l < r.len - 0.01) { line(r.len); c.strokeStyle = hue(col, 0.5); c.lineWidth = (w * 0.5) / z; c.setLineDash([0.1 / z, (w * 1.9) / z]); c.lineWidth = (w * 0.75) / z; c.stroke(); c.setLineDash([]); }
-    if (l > 0) { line(l); c.strokeStyle = P.bg; c.lineWidth = (w + 3) / z; c.globalAlpha = a * 0.75; c.stroke(); c.globalAlpha = a; c.strokeStyle = hue(col); c.lineWidth = w / z; c.stroke(); }
+    if (l > 0) { line(l); c.strokeStyle = P.bg; c.lineWidth = (w + 3.6) / z; c.globalAlpha = a * 0.9; c.stroke(); c.globalAlpha = a; c.strokeStyle = hue(col); c.lineWidth = w / z; c.stroke(); }
     flat();
+    if (!mini && l > 0) { const gap = 62 / z; c.strokeStyle = P.on; c.lineWidth = 1.7; c.lineJoin = 'round'; for (let q = gap * 0.6; q < l - 10 / z; q += gap) { if (r.marks.some((m) => Math.abs(m.l - q) < 13 / z)) continue; const a0 = pointAt(r, q - 1.5 / z), a1 = pointAt(r, q + 1.5 / z), [x, y] = this.toScreen((a0[0] + a1[0]) / 2, (a0[1] + a1[1]) / 2); if (x < -9 || y < -9 || x > this.v.w + 9 || y > this.v.h + 9) continue; c.save(); c.translate(x, y); c.rotate(Math.atan2(a1[1] - a0[1], a1[0] - a0[0])); c.beginPath(); c.arc(0, 0, 6.5, 0, 7); c.fillStyle = hue(col); c.fill(); c.beginPath(); c.moveTo(-1.6, -3); c.lineTo(1.8, 0); c.lineTo(-1.6, 3); c.stroke(); c.restore(); } }
     if (!mini) for (const p of r.stops) if (p.t) { const [x, y] = this.toScreen(p.x, p.y), done = p.l <= l + 0.01; c.beginPath(); c.arc(x, y, done ? 4.6 : 3.4, 0, 7); c.fillStyle = done ? hue(col) : P.bg; c.fill(); c.lineWidth = 1.8; c.strokeStyle = done ? P.bg : hue(col); c.stroke(); }
     if (dot) { const [x, y] = this.toScreen(...pointAt(r, l)); this.dotAt(c, x, y, hue(col), mini ? 0.7 : 1, a); }
     c.globalAlpha = 1;
@@ -197,13 +200,6 @@ export class StoryMap {
     c.globalAlpha = a; c.beginPath(); c.arc(x, y, 9.5 * k, 0, 7); c.fillStyle = P.card; c.shadowColor = 'rgba(0,0,0,.35)'; c.shadowBlur = 8; c.shadowOffsetY = 2; c.fill(); c.shadowColor = 'transparent'; c.shadowBlur = c.shadowOffsetY = 0; c.beginPath(); c.arc(x, y, 6.2 * k, 0, 7); c.fillStyle = col; c.fill(); c.globalAlpha = 1;
   }
   beacon(c, p) { const [x, y] = this.toScreen(p.x, p.y); this.dotAt(c, x, y, P.accent, 0.85); }
-  // a letter flying from one city to another
-  arc(c, { from, to, t, a, col }) {
-    const [x0, y0] = this.toScreen(from.x, from.y), [x1, y1] = this.toScreen(to.x, to.y), mx = (x0 + x1) / 2, my = (y0 + y1) / 2 - Math.hypot(x1 - x0, y1 - y0) * 0.32 - 14;
-    c.globalAlpha = a; c.beginPath(); c.moveTo(x0, y0); c.quadraticCurveTo(mx, my, x1, y1); c.strokeStyle = P.bg; c.lineWidth = 5; c.stroke(); c.strokeStyle = col; c.lineWidth = 2.4; c.setLineDash([2, 7]); c.stroke(); c.setLineDash([]);
-    const u = t, v = 1 - u, x = v * v * x0 + 2 * v * u * mx + u * u * x1, y = v * v * y0 + 2 * v * u * my + u * u * y1;
-    c.save(); c.translate(x, y); c.fillStyle = P.card; c.strokeStyle = col; c.lineWidth = 2; c.shadowColor = 'rgba(0,0,0,.3)'; c.shadowBlur = 8; c.beginPath(); c.roundRect(-13, -9, 26, 18, 4); c.fill(); c.shadowColor = 'transparent'; c.shadowBlur = 0; c.stroke(); c.beginPath(); c.moveTo(-11, -6); c.lineTo(0, 2.500); c.lineTo(11, -6); c.stroke(); c.restore(); c.globalAlpha = 1;
-  }
   labels(c, s, dt, key, realms, cx0, cx1) {
     const { w, h: ht } = this.v, z = this.cam.z, m = this[key], used = s.keep ? [s.keep] : [], k = 1 - Math.exp(-dt / 110), names = s.names;
     // kingdom names, wide and quiet

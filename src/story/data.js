@@ -1,4 +1,4 @@
-// The Timeline page's data: places, events, kings and prophets, the Gospel harmony, Paul's letters, journeys,
+// The Timeline page's data: places, events, kings and prophets, the Gospel harmony, journeys,
 // kingdoms and lifelines. Facts come from the Bible text itself; coordinates and outside dates are common knowledge.
 // Refs are written "Gen 12:1-9" with the app's book ids.
 
@@ -82,6 +82,8 @@ Arnon|31.46|35.70|5|Num 21:13; Deu 2:24
 Mahanaim|32.20|35.75|5|Gen 32:1-2; 2Sa 17:24-29|?
 Penuel|32.185|35.695|4|Gen 32:22-32|?
 Gilead|32.45|35.80|4|Gen 31:23-25; Gen 37:25; Jer 8:22
+Moab|31.35|35.75|4|Rut 1:1-7; 2Ki 3:4-27|?
+Lydda|31.951|34.888|5|Act 9:32-35
 Jabesh-gilead|32.40|35.62|5|1Sa 11:1-11; 1Sa 31:11-13|?
 Ramoth-gilead|32.57|36.01|4|1Ki 22:29-37; 2Ki 9:1-6|?
 Brook Cherith|32.36|35.60|5|1Ki 17:2-7|?
@@ -539,24 +541,6 @@ The ascension||16:19-20|24:50-53||Bethany
   t: r[0], pl: r[5] || null, g: ['Mat', 'Mrk', 'Luk', 'Jhn'].map((b, i) => (r[i + 1] ? parseRefs(`${b} ${r[i + 1]}`)[0] : null)),
 }));
 
-// ---------- Paul's letters ----------
-// book | year on the line | shown date | written from | to | q = place or date is debated
-export const LETTERS = lines(`
-1Th|50.8|c. AD 51|Corinth|Thessalonica|
-2Th|51.25|c. AD 51|Corinth|Thessalonica|
-Gal|51.7|c. AD 49–54|Corinth|Galatia|q
-1Co|55.4|c. AD 55|Ephesus|Corinth|
-2Co|56.3|c. AD 56|Macedonia|Corinth|
-Rom|57|c. AD 57|Corinth|Rome|
-Eph|60.6|c. AD 61|Rome|Ephesus|
-Col|60.9|c. AD 61|Rome|Colossae|
-Phm|61.2|c. AD 61|Rome|Colossae|
-Php|61.8|c. AD 62|Rome|Philippi|
-1Ti|63.4|c. AD 63–65|Macedonia|Ephesus|q
-Tit|64.4|c. AD 63–65|Nicopolis|Crete|q
-2Ti|67|c. AD 67|Rome|Ephesus|
-`).map(([b, y, d, from, to, q]) => ({ b, y: +y, d, from, to, q: q === 'q' }));
-
 // ---------- Journeys ----------
 // Stops: "Place | year | what happened | verses". "~lat,lon" lines only bend the road.
 const jr = (id, name, hue, group, src) => ({ id, name, hue, group, pts: lines(src).map((r) => (r[0][0] === '~'
@@ -654,6 +638,14 @@ Hebron|-1401.4|Hebron is taken|Jos 10:36-37
 Hazor|-1400.8|The northern campaign|Jos 11:1-11
 Shiloh|-1395|The tent of meeting set up|Jos 18:1-10
 Shechem|-1377|"We will serve Jehovah"|Jos 24:14-28`),
+  jr('ruth', 'Ruth', 330, 'OT', `
+Bethlehem|-1130|A famine; Elimelech's family leaves|Rut 1:1-2
+~31.76,35.42
+~31.75,35.62
+Moab|-1129.5|Ten years; three widows|Rut 1:3-14
+~31.75,35.64
+~31.77,35.42
+Bethlehem|-1119|"Your God will be my God"|Rut 1:16-22; Rut 4:13-17`),
   jr('ark', 'The Ark', 50, 'OT', `
 Shiloh|-1071|Carried out to battle|1Sa 4:3-5
 Aphek|-1070|Captured by the Philistines|1Sa 4:10-11
@@ -774,7 +766,22 @@ Bethany|30.05|"Lazarus, come out!"|Jhn 11:17-44
 Jericho|30.2|Bartimaeus and Zaccheus|Mrk 10:46-52; Luk 19:1-10
 Bethany|30.23|Mary's ointment|Jhn 12:1-8
 Jerusalem|30.32|Crucified and risen|Jhn 19:16-30; Jhn 20:1-18`),
-  jr('paul0', 'Paul: early years', 220, 'PAUL', `
+  jr('philip', 'Philip', 60, 'ACTS', `
+Jerusalem|33.4|One of the seven|Act 6:5; Act 8:1
+Samaria|33.6|Great joy in that city|Act 8:5-8
+~31.8,35.1
+Gaza|33.8|The Ethiopian eunuch, on the desert road|Act 8:26-39
+Ashdod|33.85|Found at Azotus, preaching|Act 8:40
+Caesarea|33.9|Preaches in every city on the way|Act 8:40; Act 21:8`),
+  jr('peter', 'Peter', 186, 'ACTS', `
+Jerusalem|33.65|Sent down with John|Act 8:14
+Samaria|33.7|They receive the Holy Spirit|Act 8:14-17
+Jerusalem|33.75|Gospel in the villages on the way|Act 8:25
+Lydda|39|Aeneas is healed|Act 9:32-35
+Joppa|39.3|Dorcas is raised; the great sheet|Act 9:36-43; Act 10:9-16
+Caesarea|40|Cornelius: the door opens to the nations|Act 10:24-48
+Jerusalem|40.2|Tells the brothers what God did|Act 11:1-18`),
+  jr('paul0', 'Paul’s early years', 220, 'PAUL', `
 Jerusalem|33.5|Saul ravages the church|Act 8:1-3
 ~32.7,35.55
 Damascus|34.2|A light from heaven|Act 9:1-19
@@ -790,7 +797,7 @@ Antioch|43|Barnabas brings him|Act 11:25-26
 Jerusalem|46|Relief for the famine|Act 11:27-30
 ~34.5,36.2
 Antioch|46.5|Back with Mark|Act 12:25`),
-  jr('paul1', 'First journey', 200, 'PAUL', `
+  jr('paul1', 'Paul’s first journey', 200, 'PAUL', `
 Antioch|47|Set apart by the Holy Spirit|Act 13:1-3
 Seleucia|47.05|Sail for Cyprus|Act 13:4
 Salamis|47.1|The word in the synagogues|Act 13:5
@@ -810,7 +817,7 @@ Attalia|48.55|Sail home|Act 14:25-26
 ~35.95,34.0
 Seleucia|48.62
 Antioch|48.7|A door of faith opened|Act 14:26-28`),
-  jr('paul2', 'Second journey', 150, 'PAUL', `
+  jr('paul2', 'Paul’s second journey', 150, 'PAUL', `
 Antioch|49.4|With Silas|Act 15:36-41
 Tarsus|49.5
 ~37.3,34.75
@@ -838,7 +845,7 @@ Caesarea|52.25|Lands at Caesarea|Act 18:22
 Jerusalem|52.3|Greets the church|Act 18:22
 ~34.0,36.1
 Antioch|52.5|Home again|Act 18:22`),
-  jr('paul3', 'Third journey', 28, 'PAUL', `
+  jr('paul3', 'Paul’s third journey', 28, 'PAUL', `
 Antioch|53|Sets out again|Act 18:23
 Tarsus|53.1
 ~37.3,34.75
@@ -872,7 +879,7 @@ Tyre|57.36|Prayer on the beach|Act 21:3-6
 Ptolemais|57.38
 Caesarea|57.4|Agabus and the belt|Act 21:8-14
 Jerusalem|57.45|Arrested in the temple|Act 21:17-36`),
-  jr('paul4', 'Voyage to Rome', 268, 'PAUL', `
+  jr('paul4', 'Paul’s voyage to Rome', 268, 'PAUL', `
 Jerusalem|57.5|"Take courage"|Act 23:11
 Caesarea|57.6|Two years in custody|Act 23:33; Act 24:27
 Sidon|59.55|Friends care for him|Act 27:3
@@ -893,6 +900,16 @@ Rhegium|60.08
 ~38.7,15.2
 Puteoli|60.1|Brothers there|Act 28:13-14
 Rome|60.2|Two years, preaching unhindered|Act 28:16-31`),
+  jr('seven', 'The seven churches', 240, 'ACTS', `
+Patmos|95|"What you see write in a scroll"|Rev 1:9-11
+~37.75,27.05
+Ephesus|95.1|The first love|Rev 2:1-7
+Smyrna|95.2|Faithful unto death|Rev 2:8-11
+Pergamos|95.3|The hidden manna|Rev 2:12-17
+Thyatira|95.4|The morning star|Rev 2:18-29
+Sardis|95.5|Be watchful|Rev 3:1-6
+Philadelphia|95.6|An open door|Rev 3:7-13
+Laodicea|95.7|He stands at the door|Rev 3:14-22`),
 ];
 
 // ---------- Kingdoms (soft shapes, only roughly to scale) ----------
@@ -908,31 +925,90 @@ greece|Alexander's Greece|205|-331|-200|42.6,20.0 42.8,27.8 41.4,29.6 40.4,33.0 
 rome|Rome|352|-63|100|48.0,6.0 46.6,14.0 45.4,19.0 44.0,23.0 44.2,28.8 42.0,28.2 41.4,31.0 42.0,35.0 41.0,38.6 38.8,39.2 37.2,38.0 35.6,38.4 33.4,37.0 31.4,36.2 30.8,34.6 28.0,34.0 24.0,35.6 23.6,32.6 27.0,30.0 29.6,28.0 30.6,24.0 29.6,19.0 32.0,13.0 32.6,10.5 34.0,6.0
 `).map(([id, n, hue, a, b, pts]) => ({ id, n, hue: +hue, a: +a, b: +b, pts: pts.split(' ').map((x) => x.split(',').map(Number)) }));
 
-// ---------- Lifelines: Genesis 5 and 11, counted in years from Adam ----------
-// name | born | died | verses. Every number is added up from the chapters themselves (Terah was 130 at Abraham's birth: Gen 11:32, 12:4, Acts 7:4).
-export const LIVES = lines(`
-Adam|0|930|Gen 5:3-5
-Seth|130|1042|Gen 5:6-8
-Enosh|235|1140|Gen 5:9-11
-Kenan|325|1235|Gen 5:12-14
-Mahalalel|395|1290|Gen 5:15-17
-Jared|460|1422|Gen 5:18-20
-Enoch|622|987|Gen 5:21-24|taken
-Methuselah|687|1656|Gen 5:25-27
-Lamech|874|1651|Gen 5:28-31
-Noah|1056|2006|Gen 5:32; Gen 9:28-29
-Shem|1558|2158|Gen 11:10-11
-Arpachshad|1658|2096|Gen 11:12-13
-Shelah|1693|2126|Gen 11:14-15
-Eber|1723|2187|Gen 11:16-17
-Peleg|1757|1996|Gen 11:18-19
-Reu|1787|2026|Gen 11:20-21
-Serug|1819|2049|Gen 11:22-23
-Nahor|1849|1997|Gen 11:24-25
-Terah|1878|2083|Gen 11:26-32
-Abraham|2008|2183|Gen 25:7
-Isaac|2108|2288|Gen 35:28-29
-Jacob|2168|2315|Gen 47:28
-Joseph|2259|2369|Gen 50:26
-`).map(([n, a, b, r, x]) => ({ n, a: +a, b: +b, refs: parseRefs(r), taken: x === 'taken' }));
-export const FLOOD = 1656;
+// ---------- Lifelines, Adam to Jesus ----------
+// Genesis 5 and 11 count the years from Adam; every number there is added up from the chapters themselves (Terah was
+// 130 at Abraham's birth: Gen 11:32, 12:4, Acts 7:4). From Abraham on, years are BC, on the same dates as the rest of the page.
+// name | from | to | how sure | verses | one line
+//   L = the text gives the ages   A = close   W = only the years of his work are known, not his birth or death
+const AM = 4174; // Abraham was born 2008 years from Adam and c. 2166 BC
+const early = lines(`
+Adam|0|930|L|Gen 5:3-5|The first man
+Seth|130|1042|L|Gen 5:6-8|Another seed in place of Abel
+Enosh|235|1140|L|Gen 4:26; Gen 5:9-11|Men began to call on the name of Jehovah
+Kenan|325|1235|L|Gen 5:12-14|
+Mahalalel|395|1290|L|Gen 5:15-17|
+Jared|460|1422|L|Gen 5:18-20|
+Enoch|622|987|L|Gen 5:21-24; Heb 11:5|Walked with God, and God took him
+Methuselah|687|1656|L|Gen 5:25-27|The longest life of all
+Lamech|874|1651|L|Gen 5:28-31|Father of Noah
+Noah|1056|2006|L|Gen 6:8-9; Gen 9:28-29|Built the ark
+Shem|1558|2158|L|Gen 9:26; Gen 11:10-11|Born before the flood, alive in Isaac's days
+Arpachshad|1658|2096|L|Gen 11:12-13|Born two years after the flood
+Shelah|1693|2126|L|Gen 11:14-15|
+Eber|1723|2187|L|Gen 11:16-17|The Hebrews are named after him
+Peleg|1757|1996|L|Gen 10:25; Gen 11:18-19|In his days the earth was divided
+Reu|1787|2026|L|Gen 11:20-21|
+Serug|1819|2049|L|Gen 11:22-23|
+Nahor|1849|1997|L|Gen 11:24-25|
+Terah|1878|2083|L|Gen 11:26-32|Left Ur, and stopped at Haran
+`).map((r) => [r[0], r[1] - AM, r[2] - AM, ...r.slice(3)]);
+const later = lines(`
+Abraham|-2166|-1991|L|Gen 12:1-4; Gen 25:7|Called out by the God of glory
+Sarah|-2156|-2029|L|Gen 17:17; Gen 23:1|Mother of Isaac at ninety
+Isaac|-2066|-1886|L|Gen 21:5; Gen 35:28-29|The promised son
+Jacob|-2006|-1859|L|Gen 25:26; Gen 47:28|Became Israel
+Joseph|-1915|-1805|L|Gen 41:46; Gen 50:26|From the pit to ruling Egypt
+Aaron|-1529|-1406.5|L|Exo 7:7; Num 33:39|The first high priest
+Moses|-1526|-1406|L|Exo 7:7; Deu 34:7|Led Israel out and saw the land
+Joshua|-1487|-1377|A|Jos 1:1-2; Jos 24:29|Brought Israel into the land
+Caleb|-1485|-1399|A|Jos 14:7-14|Followed fully; still strong at eighty-five
+Othniel|-1350|-1310|W|Jdg 3:9-11|The first judge
+Ehud|-1290|-1250|W|Jdg 3:15-30|The left-handed judge
+Deborah|-1220|-1180|W|Jdg 4:4-9; Jdg 5:7|A prophetess who judged Israel
+Gideon|-1179|-1140|W|Jdg 6:11-16; Jdg 8:28|Won with three hundred men
+Eli|-1168|-1070|A|1Sa 1:9; 1Sa 4:15-18|Priest at Shiloh, dead at ninety-eight
+Boaz|-1150|-1100|W|Rut 2:1-12; Rut 4:21-22|Redeemer of Ruth
+Ruth|-1130|-1090|W|Rut 1:16-17; Mat 1:5|From Moab into the line of Christ
+Hannah|-1115|-1090|W|1Sa 1:10-20; 1Sa 2:1-10|Prayed for a son and gave him back
+Samson|-1098|-1078|W|Jdg 13:24-25; Jdg 16:30-31|A Nazarite from birth
+Samuel|-1100|-1015|A|1Sa 3:19-21; 1Sa 25:1|The last judge
+Saul|-1080|-1010|A|1Sa 9:1-2; 1Sa 31:1-6|Israel's first king
+Jonathan|-1060|-1010|A|1Sa 18:1-4; 1Sa 31:2|Loved David as his own soul
+David|-1040|-970|L|2Sa 5:4; 1Ki 2:10-11|The shepherd king
+Nathan|-1002|-968|W|2Sa 7:2-17; 2Sa 12:1-7|"You are the man"
+Solomon|-990|-931|A|1Ki 3:5-12; 1Ki 11:42-43|Built the temple
+Rehoboam|-972|-913|L|1Ki 14:21|Lost ten tribes
+Asa|-911|-870|W|1Ki 15:9-15|Took away the idols
+Jehoshaphat|-907|-848|L|1Ki 22:42; 2Ch 20:3-12|Set himself to seek Jehovah
+Ahab|-874|-853|W|1Ki 16:29-33|Israel's most wicked king
+Elijah|-870|-852|W|1Ki 17:1; 2Ki 2:11|Taken up in a whirlwind
+Elisha|-855|-798|W|1Ki 19:19-21; 2Ki 13:20|Received a double portion
+Joash|-842|-796|L|2Ki 11:21; 2Ch 24:1-2|The hidden boy king
+Uzziah|-808|-740|L|2Ch 26:3-5; 2Ch 26:21|Sixteen when he became king
+Jonah|-782|-760|W|2Ki 14:25; Jon 1:1-3|Three days in the fish
+Amos|-765|-755|W|Amo 1:1; Amo 7:14-15|A herdsman sent to Israel
+Hosea|-755|-715|W|Hos 1:1-2|Married to show God's love
+Hezekiah|-740|-686|L|2Ki 18:2-5; 2Ki 20:5-6|Given fifteen more years
+Isaiah|-740|-681|W|Isa 6:1-8|"Here am I; send me"
+Micah|-735|-700|W|Mic 1:1; Mic 5:2|Named Bethlehem as His birthplace
+Manasseh|-709|-642|L|2Ki 21:1; 2Ch 33:10-13|Judah's longest reign
+Josiah|-648|-609|L|2Ki 22:1-2; 2Ki 23:25|Turned to Jehovah with all his heart
+Jeremiah|-627|-580|W|Jer 1:4-10; Lam 3:22-23|Wept over Jerusalem
+Habakkuk|-609|-603|W|Hab 1:1; Hab 2:4|Learned to live by faith
+Ezekiel|-623|-571|A|Ezk 1:1-3; Ezk 29:17|Saw the glory leave, and return
+Daniel|-620|-536|A|Dan 1:6-8; Dan 10:1|Faithful through two empires
+Zerubbabel|-538|-515|W|Ezr 3:8; Zec 4:6-10|Laid and finished the second temple
+Haggai|-520|-519|W|Hag 1:1-8|"Consider your ways"
+Zechariah|-520|-516|W|Zec 1:1; Zec 9:9|Saw the coming King
+Esther|-479|-473|W|Est 2:17; Est 4:14-16|For such a time as this
+Ezra|-458|-443|W|Ezr 7:6-10; Neh 8:1-2|Taught the law to the returned
+Nehemiah|-445|-432|W|Neh 1:1-4; Neh 6:15|Rebuilt the wall in fifty-two days
+Malachi|-440|-430|W|Mal 1:1; Mal 3:1|The last prophet before Christ
+Herod the Great|-37|-4|W|Mat 2:1-3; Mat 2:16-19|King when Jesus was born
+Mary|-6|33|W|Luk 1:26-38; Act 1:14|Mother of Jesus
+John the Baptist|-5.5|29|A|Luk 1:57-66; Mrk 6:27-29|Prepared the way of the Lord
+Jesus|-5|30.4|A|Luk 2:7; Mrk 15:37; Rev 1:18|Died, rose, and is living forever
+`).map((r) => [r[0], +r[1], +r[2], ...r.slice(3)]);
+export const LIVES = [...early, ...later].map(([n, a, b, k, r, line], i) => ({ i, n, a, b, k, refs: parseRefs(r), line, early: i < early.length, taken: n === 'Enoch' || n === 'Elijah', ever: n === 'Jesus' }));
+export const fromAdam = (y) => y + AM;
+export const FLOOD = 1656 - AM;
