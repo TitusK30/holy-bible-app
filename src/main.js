@@ -22,7 +22,7 @@ import {
 import { SECTIONS, sectionOf, verseOfTheDay } from './meta.js';
 import { autoSync, dataFetch } from './offline.js';
 import { linkRefs } from './reflink.js';
-import { getThemes, themeEdited, saveThemeEdit, resetTheme, themeToText, textToTheme, originalTheme } from './themes.js';
+import { getThemes, themeEdited, themeEditState, saveThemeEdit, resetTheme, useNewVersion, useMyEdit, originalTheme, themesUpdateAvailable, openThemeSheet } from './themes.js';
 import { lsMap, lsBook, lsForChapter, loadMessage, parseRef, parseMsg, refSpec, renderBlocks, spans, lsSec, secsOf, lsShort, forgetLs } from './ls.js';
 import { partLabel, getPlan, listenStops, appDayOf, addDays, dateOf, plansList, planStatus, unitDone } from './plans.js';
 import { whereIs } from './story/where.js';
@@ -3837,6 +3837,14 @@ function renderThemeRows(list) {
     list.append(b);
   });
   list.append(h('div', 'th-label', 'My topics'));
+  themesUpdateAvailable().then((yes) => {
+    if (!yes || !list.isConnected || list.querySelector('.th-upd')) return;
+    const c = h('div', 'th-upd', '<div><b>A clearer rewrite of your study themes is ready.</b><span>Same verses; the notes read more smoothly. A theme you edited keeps your copy until you choose to switch.</span></div>');
+    const bt = h('button', 'pill solid', 'Load it');
+    bt.onclick = () => openThemeSheet(toast, true);
+    c.append(bt);
+    list.querySelector('.th-label')?.after(c);
+  });
 }
 function renderThemeDetail(list, i) {
   const all = getThemes(), t = all[i];
@@ -3848,6 +3856,19 @@ function renderThemeDetail(list, i) {
   ebtn.onclick = () => renderThemeEditor(list, i);
   wrap.append(h('div', 'th-top', `<div class="th-num">Theme ${i + 1} of ${all.length}${themeEdited(i) ? ' · edited' : ''}</div>`), h('h2', 'th-title', esc(t.title)));
   $('.th-top', wrap).append(ebtn);
+  const es = themeEditState(i);
+  if (es === 'newer') {
+    const c = h('div', 'th-upd', '<div><b>A clearer rewrite of this theme is ready.</b><span>You are looking at your edited copy, which stays saved either way.</span></div>');
+    const a = h('button', 'pill solid', 'Use the new version'), k = h('button', 'pill ghost', 'Keep mine');
+    a.onclick = () => { useNewVersion(i); themeOpen = i; renderTopics(); toast('Showing the new version'); };
+    k.onclick = () => { useMyEdit(i); themeOpen = i; renderTopics(); };
+    c.append(a, k); wrap.append(c);
+  } else if (es === 'kept') {
+    const c = h('div', 'th-upd', '<div><b>Showing the new version.</b><span>Your earlier edit is still saved.</span></div>');
+    const a = h('button', 'pill ghost', 'Switch back to mine');
+    a.onclick = () => { useMyEdit(i); themeOpen = i; renderTopics(); };
+    c.append(a); wrap.append(c);
+  }
   for (const s of t.s) {
     if (s.h) wrap.append(h('h3', 'th-h', esc(s.h)));
     for (const b of s.b) {
@@ -3869,19 +3890,133 @@ function renderThemeDetail(list, i) {
   list.append(back, wrap);
 }
 function renderThemeEditor(list, i) {
-  const t = getThemes()[i];
+  let T = JSON.parse(JSON.stringify(getThemes()[i]));
+  let dirty = false, focus = null;
+  const mark = () => { dirty = true; };
+  const NAMES = { n: 'Note', v: 'Verse', q: 'Takeaway', s: 'Label', d: 'Diagram', t: 'Table' };
+  const autosize = (ta) => { ta.style.height = 'auto'; ta.style.height = ta.scrollHeight + 2 + 'px'; };
+  const undoable = (msg, fn) => { const prev = JSON.stringify(T); fn(); mark(); draw(); toast(msg, { label: 'Undo', fn: () => { T = JSON.parse(prev); draw(); } }); };
+  const move = (arr, a, b) => { if (b < 0 || b >= arr.length) return; const [x] = arr.splice(a, 1); arr.splice(b, 0, x); mark(); draw(); };
+  const field = (cls, val, ph, on) => {
+    const ta = h('textarea', cls); ta.rows = 1; ta.placeholder = ph; ta.value = val; ta.spellcheck = true;
+    ta.addEventListener('input', () => { on(ta.value); mark(); autosize(ta); });
+    return ta;
+  };
+  const ibtn = (txt, label, fn, dis) => { const b = h('button', 'th-ib', txt); b.setAttribute('aria-label', label); b.disabled = !!dis; b.onclick = fn; return b; };
   list.replaceChildren();
-  const ed = h('div', 'th th-ed');
-  ed.innerHTML = `<div class="th-num">Editing theme ${i + 1}</div><textarea class="th-ta" spellcheck="true"></textarea><p class="th-help"># title · ## section heading · - note · &gt; quote · @ label · Reference :: your note for a verse. Verses stay tappable.</p><div class="th-erow"><button class="pill ghost" data-x="c">Cancel</button>${themeEdited(i) ? '<button class="pill ghost" data-x="r">Reset to original</button>' : ''}<button class="pill solid" data-x="s">Save</button></div>`;
-  const ta = $('textarea', ed);
-  ta.value = themeToText(t);
-  const done = () => { renderTopics(); list.scrollTop = 0; };
-  $('[data-x="c"]', ed).onclick = done;
-  $('[data-x="s"]', ed).onclick = () => { saveThemeEdit(i, textToTheme(ta.value, originalTheme(i))); themeOpen = i; renderTopics(); toast('Saved'); };
-  const r = $('[data-x="r"]', ed);
-  if (r) r.onclick = () => { if (confirm('Put this theme back to the original? Your edits to it will be lost.')) { resetTheme(i); themeOpen = i; renderTopics(); toast('Back to the original'); } };
-  list.append(ed);
-  ta.style.height = Math.max(320, ta.scrollHeight + 20) + 'px';
+  const root = h('div', 'th th-ed2');
+  list.append(root);
+  function draw() {
+    const y = list.scrollTop;
+    root.replaceChildren();
+    root.append(h('div', 'th-num', `Editing theme ${i + 1}`));
+    root.append(field('th-e-title', T.title, 'Theme title', (v) => { T.title = v; }));
+    root.append(h('p', 'th-help', 'Tap any text to change it. Use the arrows to move things, and + to add something below. Diagrams and tables stay as they are.'));
+    T.s.forEach((s, si) => {
+      const sec = h('section', 'th-e-sec');
+      const sh = h('div', 'th-e-sh');
+      sh.append(field('th-e-h', s.h || '', 'Section heading (optional)', (v) => { if (v.trim()) s.h = v; else delete s.h; }));
+      const sb = h('div', 'th-e-btns');
+      sb.append(
+        ibtn('↑', 'Move section up', () => move(T.s, si, si - 1), si === 0),
+        ibtn('↓', 'Move section down', () => move(T.s, si, si + 1), si === T.s.length - 1),
+        ibtn('✕', 'Delete section', () => undoable('Section deleted', () => T.s.splice(si, 1))),
+      );
+      sh.append(sb);
+      sec.append(sh);
+      s.b.forEach((b, bi) => {
+        const card = h('div', `th-e-b k-${b.k}`);
+        const head = h('div', 'th-e-bh');
+        const tp = h('button', 'th-e-type', NAMES[b.k]);
+        if (b.k === 'd' || b.k === 't') tp.disabled = true;
+        else tp.onclick = () => {
+          const pick = h('div', 'th-e-pick');
+          for (const k of ['n', 'v', 'q', 's']) {
+            const c = h('button', k === b.k ? 'on' : '', NAMES[k]);
+            c.onclick = () => {
+              if (k !== b.k) {
+                if (b.k === 'v') b.t = (b.r ? b.r + ' — ' : '') + b.t, delete b.r;
+                if (k === 'v') b.r = '';
+                b.k = k; mark();
+              }
+              draw();
+            };
+            pick.append(c);
+          }
+          head.replaceWith(pick);
+        };
+        const bt = h('div', 'th-e-btns');
+        bt.append(
+          ibtn('＋', 'Add a note below', () => { s.b.splice(bi + 1, 0, { k: 'n', t: '' }); focus = [si, bi + 1]; mark(); draw(); }),
+          ibtn('↑', 'Move up', () => move(s.b, bi, bi - 1), bi === 0),
+          ibtn('↓', 'Move down', () => move(s.b, bi, bi + 1), bi === s.b.length - 1),
+          ibtn('✕', 'Delete', () => undoable(`${NAMES[b.k]} deleted`, () => s.b.splice(bi, 1))),
+        );
+        head.append(tp, bt);
+        card.append(head);
+        if (b.k === 'v') {
+          const ref = field('th-e-ref', b.r || '', 'Verse, e.g. John 3:16', (v) => { b.r = v; hint(); });
+          const hintEl = h('div', 'th-e-hint');
+          const hint = () => { const ok = /data-r=/.test(themeHtml(ref.value)); hintEl.textContent = !ref.value.trim() ? '' : ok ? '✓ Tappable verse' : 'Not recognized as a verse, so it will not link'; hintEl.className = 'th-e-hint ' + (ok ? 'ok' : ''); };
+          card.append(ref, hintEl, field('th-e-t', b.t || '', 'Your note on this verse', (v) => { b.t = v; }));
+          queueMicrotask(hint);
+        } else if (b.k === 'd') {
+          card.append(h('div', 'th-dia th-e-frozen', b.svg));
+        } else if (b.k === 't') {
+          card.append(h('table', 'th-tab th-e-frozen', b.rows.map((r, x) => `<tr>${r.map((c) => `<${x ? 'td' : 'th'}>${esc(c)}</${x ? 'td' : 'th'}>`).join('')}</tr>`).join('')));
+        } else card.append(field('th-e-t', b.t || '', b.k === 'q' ? 'A takeaway worth remembering' : b.k === 's' ? 'Small label' : 'Write a note', (v) => { b.t = v; }));
+        sec.append(card);
+      });
+      const add = h('div', 'th-e-add');
+      add.append(h('span', '', 'Add'));
+      for (const k of ['n', 'v', 'q', 's']) {
+        const c = h('button', '', '+ ' + NAMES[k]);
+        c.onclick = () => { s.b.push(k === 'v' ? { k, r: '', t: '' } : { k, t: '' }); focus = [si, s.b.length - 1]; mark(); draw(); };
+        add.append(c);
+      }
+      sec.append(add);
+      root.append(sec);
+    });
+    const as = h('button', 'th-e-addsec', '+ Add a section');
+    as.onclick = () => { T.s.push({ h: '', b: [{ k: 'n', t: '' }] }); focus = [T.s.length - 1, -1]; mark(); draw(); };
+    const bar = h('div', 'th-e-bar');
+    const cancel = h('button', 'pill ghost', 'Cancel');
+    const back = () => { renderTopics(); list.scrollTop = 0; };
+    cancel.onclick = () => { if (!dirty || confirm('Discard your changes?')) back(); };
+    bar.append(cancel);
+    if (themeEdited(i)) {
+      const rs = h('button', 'pill ghost', 'Reset to original');
+      rs.onclick = () => { if (confirm('Put this theme back to the original? Your edits to it will be lost.')) { resetTheme(i); themeOpen = i; renderTopics(); toast('Back to the original'); } };
+      bar.append(rs);
+    }
+    const save = h('button', 'pill solid', 'Save');
+    save.onclick = () => {
+      const out = { n: T.n, title: T.title.trim() || originalTheme(i).title, s: [] };
+      for (const s of T.s) {
+        const bl = [];
+        for (const b of s.b) {
+          if (b.k === 'd' || b.k === 't') bl.push(b);
+          else if (b.k === 'v') { if ((b.r || '').trim()) bl.push({ k: 'v', r: b.r.trim(), t: (b.t || '').trim() }); else if ((b.t || '').trim()) bl.push({ k: 'n', t: b.t.trim() }); }
+          else if ((b.t || '').trim()) bl.push({ k: b.k, t: b.t.trim() });
+        }
+        const hd = (s.h || '').trim();
+        if (hd || bl.length) out.s.push({ ...(hd ? { h: hd } : {}), b: bl });
+      }
+      if (!out.s.length) out.s.push({ b: [] });
+      saveThemeEdit(i, out); themeOpen = i; renderTopics(); toast('Saved');
+    };
+    bar.append(save);
+    root.append(as, bar);
+    root.querySelectorAll('textarea').forEach(autosize);
+    list.scrollTop = y;
+    if (focus) {
+      const [fs, fb] = focus; focus = null;
+      const sec = root.querySelectorAll('.th-e-sec')[fs];
+      const el = fb < 0 ? sec?.querySelector('.th-e-h') : sec?.querySelectorAll('.th-e-b')[fb]?.querySelector('textarea');
+      if (el) { el.focus({ preventScroll: true }); el.scrollIntoView({ block: 'center' }); }
+    }
+  }
+  draw();
 }
 async function renderTopics() {
   const list = $('#book-list');
