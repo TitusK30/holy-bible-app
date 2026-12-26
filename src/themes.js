@@ -23,7 +23,9 @@ export function getThemes() {
 export const themeEdited = (i) => !!edits()[i] && !edits()[i].x;
 // 'newer' = this edited copy was made from an older version of the text, so a rewrite is waiting
 // 'kept'  = the user switched to the new text; their earlier edit is still saved
-export const themeEditState = (i) => { const e = edits()[i]; return !e ? '' : e.x ? 'kept' : (e.bv || 1) < baseVersion() ? 'newer' : ''; };
+// A theme carries its own v (the data version in which its text last changed), so a theme whose text did not change never asks.
+const themeVer = (i) => baseThemes()?.[i]?.v || baseVersion();
+export const themeEditState = (i) => { const e = edits()[i]; return !e ? '' : e.x ? 'kept' : (e.bv || 1) < themeVer(i) ? 'newer' : ''; };
 export function saveThemeEdit(i, t) { getStore('themeedits')[i] = { ...t, bv: baseVersion() }; saveStore('themeedits'); changed(); }
 export function resetTheme(i) { delete getStore('themeedits')[i]; saveStore('themeedits'); changed(); }
 export function useNewVersion(i) { const e = edits()[i]; if (e) { e.x = 1; saveStore('themeedits'); changed(); } }
