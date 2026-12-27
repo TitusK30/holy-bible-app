@@ -29,6 +29,7 @@ import { whereIs } from './story/where.js';
 import { streakChips } from './streak.js';
 import { startTogether } from './together.js';
 import { startPush } from './notify.js';
+import { PHONE_LANG, isIOS, englishVoices, autoVoice, voiceGroups, voiceLabel } from './voices.js';
 import { swipeToDelete } from './swipe.js';
 import { renderSongs, resetSongs, findSong, queueSong } from './songs.js';
 import './songs.css';
@@ -2382,6 +2383,7 @@ onRestore(() => {
   applySettings();
   reloadChatCfg();
 });
+let chatU = null; // the Chat answer being spoken
 initChat({
   toast, share: shareText,
   audioPause: () => { if (pl.playing) { pl.playing = false; pl.token++; synth?.cancel(); plPaint(); } },
@@ -2389,16 +2391,25 @@ initChat({
     speak: (text, done) => {
       if (!synth) return done();
       synth.cancel();
-      const u = new SpeechSynthesisUtterance(speakable(text));
-      u.rate = settings.rate || 1;
-      const vc = voices().find((v) => v.voiceURI === settings.voice) || bestVoice();
-      if (vc) u.voice = vc;
-      u.lang = vc?.lang || 'en-US';
-      let fin = false; const end = () => { if (!fin) { fin = true; done(); } };
-      u.onend = end; u.onerror = end;
-      setTimeout(() => synth.speak(u), 90);
+      let fin = false, cur = null;
+      const end = () => { if (!fin) { fin = true; done(); } };
+      const say = (plain) => {
+        const u = cur = chatU = new SpeechSynthesisUtterance(speakable(text));
+        u.rate = settings.rate || 1;
+        const phone = setVoice(u, plain);
+        let began = false;
+        u.onstart = () => { began = true; if (phone) phoneMiss = 0; };
+        const over = () => { if (cur === u) end(); };
+        u.onend = over; u.onerror = over;
+        setTimeout(() => {
+          if (chatU !== u) return;
+          synth.speak(u);
+          if (phone) setTimeout(() => { if (chatU === u && !fin && !began && !document.hidden) { phoneMiss++; cur = null; synth.cancel(); say(true); } }, 4000);
+        }, 90);
+      };
+      say(false);
     },
-    cancel: () => synth?.cancel(),
+    cancel: () => { chatU = null; synth?.cancel(); },
   },
   act: {
     snapshot: () => ({ theme: settings.theme, textSize: settings.fs, font: settings.font, speed: settings.rate || 1 }),
@@ -2719,21 +2730,19 @@ const synth = window.speechSynthesis;
 const pl = { on: false, playing: false, mode: 'bible', book: null, ch: 0, v: 1, left: 1, token: 0, slug: null, n: 0, i: 0, title: '' };
 const PLAY_ICON = '<svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg>';
 const PAUSE_ICON = '<svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="3"/></svg>';
-const NOVELTY = /^(Albert|Bad News|Bahh|Bells|Boing|Bubbles|Cellos|Fred|Good News|Jester|Junior|Kathy|Organ|Superstar|Trinoids|Whisper|Wobble|Zarvox|Ralph|Eddy|Flo|Grandma|Grandpa|Reed|Rocko|Sandy|Shelley)\b/i;
-const vQual = (v) => { const t = v.name + ' ' + (v.voiceURI || ''); return /premium|siri/i.test(t) ? 3 : /enhanced/i.test(t) ? 2 : v.localService === false ? 0 : 1; };
-// Rebuilt from scratch on every call: no novelty voices, one entry per voice name (best copy wins)
-function voices() {
-  const pref = ['en-US', 'en-GB', 'en-AU'];
-  const best = new Map();
-  for (const v of synth?.getVoices() || []) {
-    if (!/^en/i.test(v.lang) || NOVELTY.test(v.name)) continue;
-    const k = v.name.replace(/\s*\((premium|enhanced|compact)\)/i, '').toLowerCase();
-    const o = best.get(k);
-    if (!o || vQual(v) > vQual(o)) best.set(k, v);
-  }
-  return [...best.values()].sort((a, b) => vQual(b) - vQual(a) || (pref.indexOf(a.lang.replace('_', '-')) + 9) % 9 - (pref.indexOf(b.lang.replace('_', '-')) + 9) % 9 || a.name.localeCompare(b.name));
+// Read fresh from the device on every call, never cached (see voices.js for what iOS shares with web apps)
+const voices = () => englishVoices(synth?.getVoices(), /^en-/i.test(navigator.language) ? navigator.language : 'en-US');
+// Sets the voice on an utterance and returns true when the choice was left to the iPhone's own setting.
+// phoneMiss counts utterances in a row that iOS did not speak that way; after two, plain en-US is used.
+let phoneMiss = 0;
+function setVoice(u, plain) {
+  const vs = voices();
+  const vc = vs.find((v) => v.voiceURI === settings.voice) || autoVoice(vs);
+  if (vc) u.voice = vc;
+  const phone = !vc && !plain && phoneMiss < 2 && isIOS();
+  u.lang = vc ? vc.lang : phone ? PHONE_LANG : 'en-US';
+  return phone;
 }
-const bestVoice = () => { const vs = voices(); return vs.length && vQual(vs[0]) > 1 ? vs[0] : null; };
 const isLs = () => pl.mode === 'ls';
 // The sentences of the message being read, when it is the one on screen
 function plSents() {
@@ -2818,29 +2827,35 @@ function sleepSet(v) {
 }
 function sleepFire() { sleepSet(null); pl.playing = false; pl.token++; synth?.cancel(); plPaint(); if (player.classList.contains('open')) renderPlMore(); }
 const sleepVol = () => (pl.sleep && pl.sleep !== 'end' ? Math.max(0.08, Math.min(1, (pl.sleep.at - Date.now()) / 40000)) : 1);
-function utter(text, token, onend) {
+function utter(text, token, onend, plain) {
   const u = new SpeechSynthesisUtterance(text);
   u.rate = settings.rate || 1;
   u.volume = sleepVol();
-  const vc = voices().find((v) => v.voiceURI === settings.voice) || bestVoice();
-  if (vc) u.voice = vc;
-  u.lang = vc?.lang || 'en-US';
+  const phone = setVoice(u, plain);
   // Only the utterance currently on air, still at the unit it started on, may advance the position
   // (a cancelled one can fire a late 'end' on iOS and would otherwise add a second +1 / undo a back step).
   const k0 = plKey();
   pl.u = u;
   let t0 = 0, retried = false;
+  const live = () => pl.u === u && token === pl.token && pl.playing;
+  // iOS did not speak with the phone's own voice: say this unit again the plain way instead of going silent
+  const missed = () => { phoneMiss++; pl.u = null; synth.cancel(); utter(text, token, onend, true); };
   u.onstart = () => { t0 = Date.now(); };
   u.onend = () => {
     if (!(pl.u === u && token === pl.token && pl.playing && plKey() === k0)) return;
     // iOS can report an instant 'end' for an utterance spoken right after cancel(): not real, say it again
     if (t0 && Date.now() - t0 < 300 && text.length > 30 && !retried) { retried = true; t0 = 0; setTimeout(() => { if (pl.u === u && token === pl.token && pl.playing) synth.speak(u); }, 150); return; }
+    if (phone) { if (t0 && Date.now() - t0 >= 300) phoneMiss = 0; else if (text.length > 30) return missed(); }
     pl.u = null; onend();
   };
   u.onerror = () => {};
   plPaint();
   // a short gap after cancel(): iOS mishandles speak() issued in the same tick
-  setTimeout(() => { if (pl.u === u && token === pl.token && pl.playing) synth.speak(u); }, 90);
+  setTimeout(() => {
+    if (!live()) return;
+    synth.speak(u);
+    if (phone) setTimeout(() => { if (live() && !t0 && !retried && !document.hidden) missed(); }, 4000);
+  }, 90);
 }
 async function speakCurrent() {
   pl.fin = null;
@@ -3227,6 +3242,11 @@ async function renderPlJump() {
 }
 function renderPlMore() {
   const vs = voices();
+  const auto = autoVoice(vs);
+  // A picked voice the device no longer offers goes back to Auto for good, so it can't quietly take over again later.
+  // Not right after opening the app: iOS fills the list late.
+  if (settings.voice && vs.length && performance.now() > 8000 && !vs.some((v) => v.voiceURI === settings.voice)) { settings.voice = ''; saveSettings(); }
+  const opt = (v) => `<option value="${esc(v.voiceURI)}"${v.voiceURI === settings.voice ? ' selected' : ''}>${esc(voiceLabel(v))} (${esc(v.lang)})</option>`;
   const rate = Math.min(2, Math.max(0.5, settings.rate || 1));
   const counts = [1, 2, 3, 5, 'book', 'inf'];
   const tOn = !!(pl.sleep && pl.sleep !== 'end');
@@ -3238,9 +3258,9 @@ function renderPlMore() {
     <div class="pm-row"><span>Speed <b class="pm-val" id="pm-rate-v">${rate.toFixed(2).replace(/0$/, '')}×</b></span><input type="range" class="pm-dial" id="pm-rate" min="0.5" max="2" step="0.05" value="${rate}" aria-label="Speed"></div>
     <div class="pm-row"><span>${isLs() ? 'Messages' : 'Chapters'}</span><div class="pm-chips">${counts.map((c) => `<button data-cnt="${c}" aria-label="${c === 'inf' ? 'Never stop' : ''}" class="${!rangeOn() && !lsRangeOn() && String(settings[key] || 1) === String(c) ? 'on' : ''}">${c === 'book' ? 'Whole book' : c === 'inf' ? '∞' : c}</button>`).join('')}<button data-range class="${lsRangeOn() || rangeOn() ? 'on' : ''}">Custom</button></div>${lsRangeOn() || rangeOn() ? '<div class="pm-range"></div>' : ''}</div>
     <div class="pm-row"><span>Timer</span><div class="pm-timer ${tOn ? '' : 'off'}"><button class="pm-sw ${tOn ? 'on' : ''}" id="pm-t-sw" role="switch" aria-checked="${tOn}">${tOn ? (pl.sleep.exact ? fmtClock(pl.sleep.at - Date.now()) + ' left' : fmtT(tMin)) : 'Off'}</button><input type="range" class="pm-dial" id="pm-t" min="0" max="120" step="5" value="${tOn ? tMin : 0}" aria-label="Timer minutes"></div></div>
-    <div class="pm-row"><span>Voice</span><select id="pm-voice"><option value="">Auto${bestVoice() ? ': ' + esc(bestVoice().name) : ' (best installed)'}</option>${vs.map((v) => `<option value="${esc(v.voiceURI)}"${v.voiceURI === settings.voice ? ' selected' : ''}>${esc(v.name)} (${esc(v.lang)})</option>`).join('')}</select></div>
+    <div class="pm-row"><span>Voice</span><select id="pm-voice"><option value="">Auto${auto ? ': ' + esc(voiceLabel(auto)) : isIOS() && phoneMiss < 2 ? ' (your iPhone’s voice)' : ' (best installed)'}</option>${voiceGroups(vs).map(([t, l]) => `<optgroup label="${t}">${l.map(opt).join('')}</optgroup>`).join('')}</select></div>
     <div class="pm-tip">${vs.length} voices</div>
-    ${vs.some((v) => vQual(v) > 1) ? '' : '<div class="pm-tip">Better voices: Settings › Accessibility › Read &amp; Speak › Voices</div>'}
+    ${isIOS() ? '<div class="pm-tip">Apple hides downloaded voices from web apps. To use one, choose it in Settings › Accessibility › Read &amp; Speak › Voices › English and keep Auto on here.</div>' : ''}
 `;
   const setP = (el) => el.style.setProperty('--p', ((el.value - el.min) / (el.max - el.min)) * 100 + '%');
   player.querySelectorAll('.pm-dial').forEach((el) => { setP(el); el.addEventListener('input', () => setP(el)); });
