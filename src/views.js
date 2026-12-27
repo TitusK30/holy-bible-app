@@ -597,7 +597,14 @@ async function renderEditor(list) {
   more.append(field('Reading days', cap1(weekText(d.week)), wk));
 
   const hasBoth = kind !== 'ls' && (d.books || []).some((id) => getBook(id)?.t === 'OT') && (d.books || []).some((id) => getBook(id)?.t === 'NT');
-  if (hasBoth) more.append(field('Order', d.order === 'parallel' ? 'Some Old and some New Testament each day' : 'From the first book to the last', seg([['canonical', 'In order'], ['parallel', 'OT & NT together']], d.order, (k) => { d.order = k; redraw(); })));
+  if (kind !== 'ls') {
+    const opts = [['canonical', 'Bible order']];
+    if (hasBoth) opts.push(['parallel', 'OT & NT together']);
+    opts.push(['chrono', 'Chronological']);
+    if (!opts.some(([k]) => k === d.order)) d.order = 'canonical';
+    const sub = { canonical: 'From the first book to the last', parallel: 'Some Old and some New Testament each day', chrono: 'In the order it happened and was written' };
+    more.append(field('Order', sub[d.order] || sub.canonical, seg(opts, d.order, (k) => { d.order = k; redraw(); })));
+  }
 
 
   const cp = h('div', 'set-row pf-toggle', `<div><b>Count earlier reading</b><span>Readings marked before this plan was made count as done</span></div><button class="toggle${d.countPrior ? ' on' : ''}" aria-label="Count earlier reading"></button>`);

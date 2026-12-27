@@ -7,6 +7,7 @@
 // or at any time if the plan counts earlier reading.
 import { getBooks, getBook } from './data.js';
 import { readDate, lsReadDate, lsSecDone, verseDone, getStore, saveStore } from './user.js';
+import { chronoChapters } from './chrono.js';
 import { lsMap, lsBook, lsSec, secsOf, lsShort } from './ls.js';
 
 // ---------- Dates (local calendar days as "YYYY-MM-DD") ----------
@@ -52,6 +53,7 @@ export const SCOPES = {
 export const NT_LS = ['matthew', 'mark', 'luke', 'john', 'acts', 'romans', '1-corinthians', '2-corinthians', 'galatians', 'ephesians', 'philippians', 'colossians', '1-thessalonians', '2-thessalonians', '1-timothy', '2-timothy', 'titus', 'philemon', 'hebrews', 'james', '1-peter', '2-peter', '1-john', '2-john', '3-john', 'jude', 'revelation'];
 export const PRESETS = [
   { key: 'year', group: 'Bible', name: 'Bible in a year', sub: 'Genesis to Revelation · about 3–4 chapters a day', plan: { scope: 'bible', pace: 'days', days: 365 } },
+  { key: 'chrono', group: 'Bible', name: 'Read the Bible chronologically', sub: 'In the order it happened and was written · a year', plan: { scope: 'bible', pace: 'days', days: 365, order: 'chrono' } },
   { key: 'year2', group: 'Bible', name: 'Old & New Testament together', sub: 'A year · some OT and some NT every day', plan: { scope: 'bible', pace: 'days', days: 365, order: 'parallel' } },
   { key: 'nt90', group: 'Bible', name: 'New Testament in 90 days', sub: 'About 3 chapters a day', plan: { scope: 'nt', pace: 'days', days: 90 } },
   { key: 'gospels', group: 'Bible', name: 'The four Gospels in 30 days', sub: 'Matthew, Mark, Luke, and John', plan: { scope: 'custom', books: ['Mat', 'Mrk', 'Luk', 'Jhn'], pace: 'days', days: 30 } },
@@ -212,31 +214,33 @@ export async function planGroups(p) {
       for (const n of b.nums) if (inRanges(p.lsRanges?.[b.slug], n)) pushMsg(msgUnit(b, n, fid), track);
     }
   } else {
-    const order = getBooks().map((b) => b.id);
-    const books = (p.books || []).slice().sort((a, b) => order.indexOf(a) - order.indexOf(b));
+    const all = getBooks();
+    const order = all.map((b) => b.id);
+    const mine = new Set(p.books || []);
+    // chapters in reading order: Bible order, or the chronological order (every chapter once, books and ranges filtered)
+    const seq = p.order === 'chrono'
+      ? chronoChapters(all).filter(([id, ch]) => mine.has(id) && inRanges(p.ranges?.[id], ch))
+      : (p.books || []).slice().sort((a, b) => order.indexOf(a) - order.indexOf(b)).flatMap((id) => {
+        const b = getBook(id), rs = p.ranges?.[id], o = [];
+        if (b) for (let ch = 1; ch <= b.chapters; ch++) if (inRanges(rs, ch)) o.push([id, ch]);
+        return o;
+      });
     const anchors = ls !== 'none' ? await lsAnchors() : null;
-    let nCh = 0;
-    for (const id of books) { const b = getBook(id); if (b) for (let ch = 1; ch <= b.chapters; ch++) if (inRanges(p.ranges?.[id], ch)) nCh++; }
-    const byVerse = readsByVerses(p, nCh);
-    for (const id of books) {
+    const byVerse = readsByVerses(p, seq.length);
+    for (const [id, ch] of seq) {
       const b = getBook(id);
-      if (!b) continue;
-      const rs = p.ranges?.[id];
-      for (let ch = 1; ch <= b.chapters; ch++) {
-        if (!inRanges(rs, ch)) continue;
-        const msgs = anchors?.[`${id}.${ch}`] || [];
-        const track = b.t;
-        const cu = { t: 'c', book: id, ch };
-        if (ls === 'only') msgs.forEach((u) => pushMsg(u, track));
-        else if (ls === 'paired' && p.split) { groups.push({ units: [cu], w: 1, track }); msgs.forEach((u) => pushMsg(u, track)); }
-        else if (ls === 'paired') {
-          const ms = msgs.map((u) => ({ ...u, len: lenOf(u) }));
-          groups.push({ units: [cu, ...ms], w: 1 + ms.reduce((a, u) => a + u.len / CH_LEN, 0), track });
-        } else if (byVerse) {
-          const of = versesIn(id, ch);
-          for (let v = 1; v <= of; v++) groups.push({ units: [{ t: 'w', book: id, ch, v, of }], w: 1, track });
-        } else groups.push({ units: [cu], w: 1, track });
-      }
+      const msgs = anchors?.[`${id}.${ch}`] || [];
+      const track = b.t;
+      const cu = { t: 'c', book: id, ch };
+      if (ls === 'only') msgs.forEach((u) => pushMsg(u, track));
+      else if (ls === 'paired' && p.split) { groups.push({ units: [cu], w: 1, track }); msgs.forEach((u) => pushMsg(u, track)); }
+      else if (ls === 'paired') {
+        const ms = msgs.map((u) => ({ ...u, len: lenOf(u) }));
+        groups.push({ units: [cu, ...ms], w: 1 + ms.reduce((a, u) => a + u.len / CH_LEN, 0), track });
+      } else if (byVerse) {
+        const of = versesIn(id, ch);
+        for (let v = 1; v <= of; v++) groups.push({ units: [{ t: 'w', book: id, ch, v, of }], w: 1, track });
+      } else groups.push({ units: [cu], w: 1, track });
     }
   }
   if (p.id) unitsCache.set(p.id, { sig, groups });
