@@ -3240,7 +3240,7 @@ function renderPlMore() {
     <div class="pm-row"><span>Timer</span><div class="pm-timer ${tOn ? '' : 'off'}"><button class="pm-sw ${tOn ? 'on' : ''}" id="pm-t-sw" role="switch" aria-checked="${tOn}">${tOn ? (pl.sleep.exact ? fmtClock(pl.sleep.at - Date.now()) + ' left' : fmtT(tMin)) : 'Off'}</button><input type="range" class="pm-dial" id="pm-t" min="0" max="120" step="5" value="${tOn ? tMin : 0}" aria-label="Timer minutes"></div></div>
     <div class="pm-row"><span>Voice</span><select id="pm-voice"><option value="">Auto${bestVoice() ? ': ' + esc(bestVoice().name) : ' (best installed)'}</option>${vs.map((v) => `<option value="${esc(v.voiceURI)}"${v.voiceURI === settings.voice ? ' selected' : ''}>${esc(v.name)} (${esc(v.lang)})</option>`).join('')}</select></div>
     <div class="pm-tip">${vs.length} voices</div>
-    ${vs.some((v) => vQual(v) > 1) ? '' : '<div class="pm-tip">Better voices: Settings › Accessibility › Spoken Content › Voices</div>'}
+    ${vs.some((v) => vQual(v) > 1) ? '' : '<div class="pm-tip">Better voices: Settings › Accessibility › Read &amp; Speak › Voices</div>'}
 `;
   const setP = (el) => el.style.setProperty('--p', ((el.value - el.min) / (el.max - el.min)) * 100 + '%');
   player.querySelectorAll('.pm-dial').forEach((el) => { setP(el); el.addEventListener('input', () => setP(el)); });
