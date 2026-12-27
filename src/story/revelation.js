@@ -9,12 +9,12 @@ export const glyph = (k) => `<svg viewBox="0 0 24 24"><path d="${G[k] || G.scrol
 const col = (x) => `--c:${hue(x)};--t:${hue(x, 1, P.dark ? 8 : -9)};--s:${hue(x, P.dark ? 0.2 : 0.13)}`;
 
 export function revelationView(host, ctx) {
-  host.innerHTML = `<div class="re-bar"></div><div class="re-order"><div class="re-steps"></div><div class="re-list panel-body"></div></div><div class="re-sev" hidden><div class="sv-list panel-body"></div><div class="lv-jump"></div></div>`;
-  const order = $('.re-order', host), steps = $('.re-steps', host), list = $('.re-list', host), sev = $('.re-sev', host);
+  host.innerHTML = `<div class="re-bar"></div><div class="re-order"><div class="re-steps"></div><div class="re-list panel-body"></div></div><div class="re-sev" hidden><div class="sv-list panel-body"></div><div class="lv-jump"></div></div><div class="re-anim" hidden></div>`;
+  const order = $('.re-order', host), steps = $('.re-steps', host), list = $('.re-list', host), sev = $('.re-sev', host), anim = $('.re-anim', host); let film = null, loading = null; // the Animation tab loads only when it is opened
   const svList = $('.sv-list', sev), sJump = $('.lv-jump', sev); let key = '', spy = 0, sSpy = 0;
   const soft = () => (calm() ? 'auto' : 'smooth'), light = (row, n) => [...row.children].forEach((b, i) => { b.classList.toggle('on', i === n); if (i === n) row.scrollTo({ left: b.offsetLeft - (row.clientWidth - b.offsetWidth) / 2, behavior: soft() }); });
-  const views = ['order', 'sevens'], saved = localStorage.getItem('storyRev');
-  const view = seg([['order', 'In order'], ['sevens', 'The sevens']], views.includes(saved) ? saved : 'order', (v) => { localStorage.setItem('storyRev', v); mode(); }, 'View'); $('.re-bar', host).append(view.el);
+  const views = ['order', 'sevens', 'anim'], saved = localStorage.getItem('storyRev');
+  const view = seg([['order', 'In order'], ['sevens', 'The sevens'], ['anim', 'Animation']], views.includes(saved) ? saved : 'order', (v) => { localStorage.setItem('storyRev', v); mode(); }, 'View'); $('.re-bar', host).append(view.el);
   function build() { buildOrder(); buildSevens(); }
   // ---------- in order ----------
   function buildOrder() {
@@ -42,7 +42,11 @@ export function revelationView(host, ctx) {
   const toSeven = (r) => svList.scrollTo({ top: svList.children[r].offsetTop, behavior: soft() });
   function syncSevens() { sSpy = 0; const y = svList.scrollTop + 80, end = svList.scrollTop + svList.clientHeight > svList.scrollHeight - 4; let n = 0; SEVENS.forEach((_, r) => { if (svList.children[r]?.offsetTop <= y) n = r; }); if (end && svList.scrollTop > 0) n = SEVENS.length - 1; if (!sJump.children[n]?.classList.contains('on')) light(sJump, n); }
   svList.addEventListener('scroll', () => { sSpy ||= requestAnimationFrame(syncSevens); }, { passive: true });
-  function mode() { const v = view.value; order.hidden = v !== 'order'; sev.hidden = v !== 'sevens'; if (v === 'order') sync(); else syncSevens(); }
-  function top() { (view.value === 'order' ? list : svList).scrollTo({ top: 0, behavior: soft() }); }
-  return { show(opt) { const k = P.bg + P.ink; if (k !== key) { key = k; build(); } if (opt?.id) { view.set('order'); mode(); requestAnimationFrame(() => { const e = $(`[data-id="${opt.id}"]`, list); if (e) { list.scrollTop = e.offsetTop - 90; e.classList.add('flash'); setTimeout(() => e.classList.remove('flash'), 1600); } }); } else mode(); requestAnimationFrame(() => view.set(view.value)); }, hide() {}, theme() { key = P.bg + P.ink; const t = list.scrollTop, u = svList.scrollTop; build(); list.scrollTop = t; svList.scrollTop = u; mode(); }, destroy() {}, top };
+  function mode() { const v = view.value; order.hidden = v !== 'order'; sev.hidden = v !== 'sevens'; anim.hidden = v !== 'anim'; if (v === 'anim') { animate(); return; } film?.hide(); if (v === 'order') sync(); else syncSevens(); }
+  function animate() {
+    if (film) { film.show(); return; }
+    loading ||= import('./revanim.js').then((m) => { film = m.animation(anim, ctx); if (view.value === 'anim' && ctx.visible()) film.show(); }).catch(() => { loading = null; anim.innerHTML = '<p class="re-end" style="padding:24px">The animation could not load. Check your connection, then open this tab again.</p>'; });
+  }
+  function top() { if (view.value === 'anim') { film?.top(); return; } (view.value === 'order' ? list : svList).scrollTo({ top: 0, behavior: soft() }); }
+  return { show(opt) { const k = P.bg + P.ink; if (k !== key) { key = k; build(); } if (opt?.id) { view.set('order'); mode(); requestAnimationFrame(() => { const e = $(`[data-id="${opt.id}"]`, list); if (e) { list.scrollTop = e.offsetTop - 90; e.classList.add('flash'); setTimeout(() => e.classList.remove('flash'), 1600); } }); } else mode(); requestAnimationFrame(() => view.set(view.value)); }, hide() { film?.hide(); }, theme() { key = P.bg + P.ink; const t = list.scrollTop, u = svList.scrollTop; build(); list.scrollTop = t; svList.scrollTop = u; mode(); film?.theme(); }, destroy() {}, top };
 }
