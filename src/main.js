@@ -3831,7 +3831,7 @@ function renderThemeRows(list) {
   list.append(h('div', 'th-label', 'Study themes'));
   th.forEach((t, i) => {
     const n = t.s.reduce((a, x) => a + x.b.filter((y) => y.k === 'v').length, 0);
-    const b = h('button', 'topic-row th-row', `<span class="tt">${i + 1}. ${esc(t.title)}</span><span class="tc">${t.s.length} section${t.s.length > 1 ? 's' : ''} · ${n} verses</span>`);
+    const b = h('button', 'topic-row th-row', `<span class="tt">${esc(t.title)}</span><span class="tc">${t.s.length} section${t.s.length > 1 ? 's' : ''} · ${n} verses</span>`);
     b.onclick = () => { themeOpen = i; renderTopics(); list.scrollTop = 0; };
     list.append(b);
   });
