@@ -1951,3 +1951,13 @@ body:has(#player.ls) #pl-scrim { z-index: 44; }
 .pe-bar .pe-save:active { transform: scale(0.97); }
 .pf-delete { margin: 10px auto 14px; }
 @media (prefers-reduced-motion: reduce) { .pe-in > *, .ps-track s, .pe-wrap > .pf-more[open] > :not(summary) { animation: none !important; } .pe-card *, .pe-bar * { transition: none !important; } }
+
+/* Plan editor smoothness (iPhone): scrolling stays on the compositor and never chains to the page. */
+.panel-body { overscroll-behavior-y: contain; scroll-behavior: auto; }
+.pe-bar { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--bg); transform: translateZ(0); will-change: transform; }
+.pe-hero { min-height: 118px; }
+.pe-card, .pe-wrap > .pf-more { box-shadow: none; contain: layout style; }
+.pe-wrap, .pe-card { -webkit-tap-highlight-color: transparent; }
+.pfc-grid { touch-action: pan-y; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.pfc-grid .trk-c { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.pe-card .chipbtn, .pe-card .pf-stepper button, .pe-card .seg button { touch-action: manipulation; }
