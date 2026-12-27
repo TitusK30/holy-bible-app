@@ -1865,3 +1865,89 @@ body:has(#player.ls) #pl-scrim { z-index: 44; }
 .tg-pbar small { font-size: 12px; color: var(--ink-3); margin-left: 1px; }
 @media (prefers-reduced-motion: reduce) { .tg-ring .fg, .tg-ring b, .tg-meds .m, .tg-pt i, .tg-pt i::after { animation: none !important; } }
 .th-old { color: var(--accent); font-weight: 600; }
+
+/* ======================================================================
+   Plan editor (build / edit a plan): a hero summary, numbered step cards,
+   big touch targets and a sticky bar with the live summary and the save button.
+   ====================================================================== */
+.pl-summary.pe-hero { position: static; margin: 10px 14px 0; padding: 16px 18px 16px; border-radius: 22px; border: 0.5px solid color-mix(in srgb, var(--accent) 28%, var(--line)); background: linear-gradient(160deg, color-mix(in srgb, var(--accent) 14%, var(--card)), color-mix(in srgb, var(--accent) 4%, var(--card))); -webkit-backdrop-filter: none; backdrop-filter: none; gap: 6px; box-shadow: 0 6px 22px color-mix(in srgb, var(--accent) 10%, transparent); transition: border-color 0.3s; }
+.pe-hero small { font: 700 11px var(--ui); letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-3); }
+.pe-hero b { font: 500 26px/1.15 var(--serif); color: var(--accent); }
+.pe-hero b em { font: 500 13px var(--ui); font-style: normal; color: var(--ink-2); white-space: nowrap; }
+.pe-hero > span { font: 13px/1.4 var(--ui); color: var(--ink-2); }
+.ps-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
+.ps-chips u { text-decoration: none; padding: 4px 10px; border-radius: 999px; background: color-mix(in srgb, var(--ink) 6%, transparent); font: 12.5px var(--ui); color: var(--ink-2); }
+.ps-track { position: relative; height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--ink) 9%, transparent); margin-top: 10px; overflow: hidden; }
+.ps-track s { position: absolute; inset: 0; border-radius: 3px; background: linear-gradient(90deg, var(--accent), color-mix(in srgb, var(--accent) 45%, transparent)); transform-origin: left; animation: psGrow 0.9s var(--ease) both; }
+.ps-dates { display: flex; justify-content: space-between; font: 12px var(--ui); color: var(--ink-3); }
+.ps-dates strong { color: var(--ink); font-weight: 600; }
+@keyframes psGrow { from { transform: scaleX(0); } }
+
+.pe-wrap { display: flex; flex-direction: column; gap: 14px; padding: 14px 14px 8px; }
+.pe-wrap > * { margin: 0 !important; }
+.pe-in > * { animation: peIn 0.5s var(--ease) both; }
+.pe-in > *:nth-child(2) { animation-delay: 0.06s; } .pe-in > *:nth-child(3) { animation-delay: 0.12s; } .pe-in > *:nth-child(4) { animation-delay: 0.18s; } .pe-in > *:nth-child(5) { animation-delay: 0.24s; }
+@keyframes peIn { from { opacity: 0; transform: translateY(14px); } }
+
+.pe-card, .pe-wrap > .pf-more { border-radius: 22px; background: var(--card); border: 0.5px solid var(--line); padding: 4px 16px 16px; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.04); }
+.pe-ch { display: flex; align-items: center; gap: 10px; padding: 12px 0 10px; }
+.pe-ch b, .pf-what > summary span { font: 600 17px var(--ui); color: var(--ink); }
+.pe-n { flex: none; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); font: 700 12.5px var(--ui); font-style: normal; }
+.pe-hint { margin: -4px 0 10px; font: 12.5px/1.4 var(--ui); color: var(--ink-3); }
+.pe-card .pf, .pe-wrap > .pf-more .pf { padding: 0 0 12px; }
+.pe-card .pf:last-child { padding-bottom: 0; }
+.pe-card .pf-l, .pf-what .pf-l { text-transform: none; letter-spacing: 0; font: 600 13px var(--ui); color: var(--ink-2); margin-bottom: 8px; }
+.pe-card .pf-l span, .pf-what .pf-l span { font-weight: 400; color: var(--ink-3); }
+.pe-card .seg.sub, .pe-wrap > .pf-more .seg.sub { margin: 0 0 10px; padding: 4px; border-radius: 15px; }
+.pe-card .seg.sub button, .pe-wrap > .pf-more .seg.sub button { padding: 11px 0; border-radius: 12px; font-size: calc(14.5px * var(--ts, 1)); }
+.pe-card .pf-input { padding: 14px 16px; border-radius: 16px; font-size: 20px; background: var(--bg); transition: border-color 0.2s, box-shadow 0.2s; }
+.pe-card .pf-input:focus { box-shadow: 0 0 0 4px var(--accent-soft); }
+.pe-card .pf-row { gap: 8px; }
+.pe-card .chipbtn { padding: 11px 16px; border-radius: 999px; background: var(--bg); font-size: calc(14.5px * var(--ts, 1)); transition: transform 0.15s, background 0.2s, color 0.2s; }
+.pe-card .chipbtn:active, .pfb-chips button:active, .pf-week button:active, .pf-stepper button:active { transform: scale(0.94); }
+.pe-card .pf-date { padding: 10px 12px; border-radius: 14px; background: var(--bg); }
+.pe-card .pf-num { background: var(--bg); padding: 6px 12px; }
+.pe-card .pf-stepper { gap: 14px; background: var(--bg); border-radius: 18px; padding: 10px 12px; }
+.pe-card .pf-stepper button { width: 48px; height: 48px; font-size: 26px; background: var(--card); transition: transform 0.15s, background 0.2s; }
+.pe-card .pf-stepper b { font-size: 32px; min-width: 44px; }
+.pe-card .pf-toggle.solo { margin: 14px 0 0 !important; border: 0; border-radius: 16px; background: var(--bg); padding: 14px; display: flex; align-items: center; gap: 12px; }
+.pe-card .pf-toggle.solo > div { flex: 1; }
+
+/* What to read / More options: collapsible cards */
+.pe-wrap > .pf-more { padding: 0 16px; overflow: hidden; }
+.pe-wrap > .pf-more > summary { padding: 16px 0; min-height: 24px; }
+.pe-wrap > .pf-more[open] > summary { padding-bottom: 10px; }
+.pe-wrap > .pf-more > summary i { font-weight: 500; }
+.pe-wrap > .pf-more[open] { padding-bottom: 16px; }
+.pe-wrap > .pf-more[open] > :not(summary) { animation: pfcIn 0.28s var(--ease); }
+.pf-what > .pf, .pf-what > .pf-ls, .pf-what > .pfr { border-top: 0; }
+.pf-what > .pf, .pf-what > .pf-ls { padding-left: 0; padding-right: 0; }
+.pf-what .pfr { padding-left: 0; padding-right: 0; }
+.pe-wrap > .pf-more .pf-toggle { border-top: 0.5px solid var(--line); padding: 14px 0 4px; margin-top: 4px; }
+.pe-wrap > .pf-more .chipbtn, .pe-wrap > .pf-more .pf-input { background: var(--bg); }
+.pf-week { gap: 6px; }
+.pf-week button { width: 42px; height: 42px; transition: transform 0.15s, background 0.2s, color 0.2s, border-color 0.2s; }
+
+/* Book chips, grouped by section */
+.pf-books, .pf-ls { gap: 12px; }
+.pfb-sec { border-radius: 16px; background: var(--bg); padding: 10px 10px 12px; border-left: 3px solid var(--sec); }
+.pfb-head { width: 100%; padding: 2px 2px 4px; font-size: 13px; color: var(--ink); }
+.pfb-head small { margin-left: auto; font: 500 12px var(--ui); color: var(--sec); }
+.pfb-chips { gap: 7px; margin-top: 6px; }
+.pfb-chips button { padding: 9px 13px; border-radius: 999px; font-size: calc(14px * var(--ts, 1)); background: var(--card); transition: transform 0.15s, background 0.2s, border-color 0.2s; }
+.pf-ls .pfr, .pf-what .pfr { background: var(--bg); border-radius: 16px; padding: 4px 14px 6px; border-top: 0; margin-top: 12px; }
+.pfc-head { padding: 14px 0; }
+.pfc-head b { font-size: 18px; }
+.pfc-chev { transition: transform 0.25s var(--ease); }
+.pfc-grid .trk-c { transition: transform 0.12s; }
+.pfc-grid .trk-c:active { transform: scale(0.92); }
+
+/* Sticky bar: live summary + save */
+.pe-bar { position: sticky; bottom: 0; z-index: 3; display: flex; align-items: center; gap: 12px; margin-top: 8px; padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px)); background: color-mix(in srgb, var(--bg) 88%, transparent); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); border-top: 0.5px solid var(--line); }
+.pe-bar-sum { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.pe-bar-sum b { font: 600 14.5px var(--ui); color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pe-bar-sum span { font: 12px var(--ui); color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pe-bar .pe-save { flex: none; width: auto; padding: 14px 24px; font-size: calc(16px * var(--ts, 1)); font-weight: 600; border-radius: 16px; }
+.pe-bar .pe-save:active { transform: scale(0.97); }
+.pf-delete { margin: 10px auto 14px; }
+@media (prefers-reduced-motion: reduce) { .pe-in > *, .ps-track s, .pe-wrap > .pf-more[open] > :not(summary) { animation: none !important; } .pe-card *, .pe-bar * { transition: none !important; } }

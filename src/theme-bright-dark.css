@@ -40,3 +40,6 @@
 .set-themes { grid-template-columns: repeat(4, 1fr); gap: 12px 4px; }
 .st-sw { width: 46px; height: 46px; }
 .st-theme > span:last-child { white-space: nowrap; }
+
+/* plan editor: the card shadow is too faint on dark */
+:root[data-theme='bright'][data-shade='dark'] .pe-card, :root[data-theme='bright'][data-shade='dark'] .pe-wrap > .pf-more { box-shadow: none; }

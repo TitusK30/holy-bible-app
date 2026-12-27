@@ -412,6 +412,14 @@ function field(label, hint, ...kids) {
   kids.forEach((k) => k && f.append(k));
   return f;
 }
+// A numbered card in the plan editor
+function stepCard(n, title, hint, ...kids) {
+  const c = h('section', 'pe-card');
+  c.append(h('div', 'pe-ch', `<em class="pe-n">${n}</em><b>${esc(title)}</b>`));
+  if (hint) c.append(h('p', 'pe-hint', esc(hint)));
+  kids.forEach((k) => k && c.append(k));
+  return c;
+}
 const weekText = (w) => (w.length === 7 ? 'every day' : w.length === 5 && !w.includes(0) && !w.includes(6) ? 'weekdays' : `${w.length} days a week`);
 function setKind(d, k, m) {
   if (k === 'ls') {
@@ -443,31 +451,51 @@ async function renderEditor(list) {
   top.append(backBtn(isNew ? 'Choose a plan' : 'Cancel', () => { pv = isNew ? { mode: 'pick', forGroup: pv.forGroup } : { mode: 'detail', id: pv.id }; ctx.rerenderPanel(); }));
   frag.append(top);
 
-  // live summary: "Genesis, Exodus · 84 messages · about 1½ a day · finishes Thu, Mar 4"
-  const sum = h('div', 'pl-summary', '<b>&nbsp;</b><span>&nbsp;</span>');
-  frag.append(sum);
+  // live summary: a hero card ("3–4 chapters a day"), with a start-to-finish track and the finish date
+  const sum = h('div', 'pl-summary pe-hero', '<b>&nbsp;</b><span>&nbsp;</span>');
+  const barSum = h('div', 'pe-bar-sum', '<b>&nbsp;</b><span>&nbsp;</span>');
+  const wrap = h('div', 'pe-wrap' + (pv.seen ? '' : ' pe-in'));
+  pv.seen = true;
+  frag.append(sum, wrap);
   let sumN = 0;
   const empty = () => (kind === 'ls' ? !d.lsBooks?.length : !d.books?.length);
   const paintSum = async () => {
     const my = ++sumN;
-    if (empty()) { sum.innerHTML = `<b>Choose what to read</b><span>${kind === 'ls' ? 'Pick one or more Life-study books below.' : 'Pick one or more books below.'}</span>`; return; }
+    if (empty()) {
+      const t = kind === 'ls' ? 'Pick one or more Life-study books below.' : 'Pick one or more books below.';
+      sum.innerHTML = `<small>Your plan</small><b>Choose what to read</b><span>${t}</span>`;
+      barSum.innerHTML = '<b>Choose what to read</b><span>Nothing picked yet</span>';
+      return;
+    }
     const pr = await previewPlan(d);
     if (my !== sumN) return;
-    if (!pr.chapters && !pr.messages) { sum.innerHTML = '<b>Nothing to read yet</b><span>Check the messages or chapters you chose.</span>'; return; }
+    if (!pr.chapters && !pr.messages) {
+      sum.innerHTML = '<small>Your plan</small><b>Nothing to read yet</b><span>Check the messages or chapters you chose.</span>';
+      barSum.innerHTML = '<b>Nothing to read yet</b><span>Check what you chose</span>';
+      return;
+    }
     const what = kind === 'ls' ? plural(pr.messages, 'message') : `${plural(pr.chapters, 'chapter')}${pr.messages ? ` + ${plural(pr.messages, 'message')}` : ''}`;
+    const dfmt = (x) => fmtDay(x, { month: 'short', day: 'numeric', ...(dateOf(x).getFullYear() !== new Date().getFullYear() ? { year: 'numeric' } : {}) });
     const fin = fmtDay(pr.end, { weekday: 'short', month: 'short', day: 'numeric', ...(dateOf(pr.end).getFullYear() !== new Date().getFullYear() ? { year: 'numeric' } : {}) });
     const pd = pr.perDay;
-    sum.innerHTML = `<b>${esc(cap1(paceText(d, pd)))}${pd.mins ? ` <small>· ${esc(fmtMins(pd.mins))}</small>` : ''}</b><span>${esc(scopeLabel(d))} · ${what} · ${plural(pr.days, 'reading day')} (${weekText(d.week)}) · finishes ${esc(fin)}</span>`;
+    const pace = cap1(paceText(d, pd));
+    sum.innerHTML = `<small>Your plan</small><b>${esc(pace)}${pd.mins ? ` <em>· ${esc(fmtMins(pd.mins))}</em>` : ''}</b>`
+      + `<div class="ps-chips"><u>${esc(scopeLabel(d))}</u><u>${esc(what)}</u><u>${esc(plural(pr.days, 'reading day'))} · ${esc(weekText(d.week))}</u></div>`
+      + `<div class="ps-track"><s></s></div><div class="ps-dates"><span>${esc(dfmt(d.start))}</span><span>Finishes <strong>${esc(fin)}</strong></span></div>`;
+    barSum.innerHTML = `<b>${esc(pace)}</b><span>Finishes ${esc(dfmt(pr.end))}</span>`;
   };
 
-  // kind
-  frag.append(field('Plan type', kind === 'both' ? 'Bible chapters with their Life-study' : null, seg([['bible', 'Bible'], ['ls', 'Life-study'], ['both', 'Both']], kind, (k) => { setKind(d, k, m); pv.what = true; redraw(); }, 'kind')));
+  // 1 · basics: name and kind
+  const name = h('input', 'pf-input');
+  name.value = d.name; name.maxLength = 60; name.placeholder = 'Plan name';
+  name.oninput = () => { d.name = name.value; };
+  wrap.append(stepCard(1, 'Basics', null, field('Name', null, name), field('Plan type', kind === 'both' ? 'Bible chapters with their Life-study' : null, seg([['bible', 'Bible'], ['ls', 'Life-study'], ['both', 'Both']], kind, (k) => { setKind(d, k, m); pv.what = true; redraw(); }, 'kind'))));
 
   // what to read (open when it needs a choice)
   const what = h('details', 'pf-more pf-what');
   what.open = !!pv.what || empty();
   what.addEventListener('toggle', () => { pv.what = what.open; });
-  const whatSum = () => `<span>What to read</span><i>${esc(empty() ? 'Nothing chosen yet' : scopeLabel(d))}</i>`;
+  const whatSum = () => `<em class="pe-n">2</em><span>What to read</span><i>${esc(empty() ? 'Nothing chosen yet' : scopeLabel(d))}</i>`;
   what.append(h('summary', null, whatSum()));
   const changed = (books) => { if (books) { redraw(); return; } $('summary', what).innerHTML = whatSum(); paintSum(); };
   if (kind === 'ls') what.append(lsChooser(d, m, changed));
@@ -481,9 +509,9 @@ async function renderEditor(list) {
     }), d.scope === 'custom' ? bookChooser(d, changed) : null));
     if (d.scope === 'custom' && d.books?.length) what.append(chapterRanges(d, changed));
   }
-  frag.append(what);
+  wrap.append(what);
 
-  // pace
+  // 3 · pace
   const unitWord = kind === 'ls' ? 'message' : 'chapter';
   const paceKids = [seg([['by', 'Finish by'], ['perDay', 'Per day'], ['perWeek', 'Per week'], ['days', 'Finish in']], d.pace, (k) => {
     if (k === 'by' && d.pace !== 'by') { const pr = d.end > d.start ? d.end : addDays(d.start, 89); d.end = pr; }
@@ -539,19 +567,15 @@ async function renderEditor(list) {
     r.append(ed);
     paceKids.push(r);
   }
-  frag.append(field('Pace', d.pace === 'perDay' ? 'Read ahead to finish sooner' : d.pace === 'perWeek' ? 'Shared across your reading days each week · read ahead to finish sooner' : 'Adjusts if you read ahead or miss a day', ...paceKids));
+  const paceField = (d.pace === 'perDay' ? 'Read ahead to finish sooner' : d.pace === 'perWeek' ? 'Shared across your reading days each week · read ahead to finish sooner' : 'Adjusts if you read ahead or miss a day');
+  const paceCard = stepCard(3, 'Pace', paceField, ...paceKids);
 
   if (kind !== 'bible') {
     const sp = h('div', 'set-row pf-toggle solo', `<div><b>Even daily portions</b><span>Split long messages at their own section headings, so each day is about the same length</span></div><button class="toggle${d.split ? ' on' : ''}" aria-label="Even daily portions"></button>`);
     $('.toggle', sp).onclick = () => { d.split = !d.split; redraw(); };
-    frag.append(sp);
+    paceCard.append(sp);
   }
-
-  // name
-  const name = h('input', 'pf-input');
-  name.value = d.name; name.maxLength = 60; name.placeholder = 'Plan name';
-  name.oninput = () => { d.name = name.value; };
-  frag.append(field('Name', null, name));
+  wrap.append(paceCard);
 
   // start
   const t = ymd();
@@ -571,7 +595,7 @@ async function renderEditor(list) {
     if (d.pace !== 'by') d.end = addDays(v, Math.max(0, (d.days || 1) - 1));
     else if (d.end < v) d.end = addDays(v, Math.max(0, len));
   }
-  frag.append(field('Start', null, startRow));
+  wrap.append(stepCard(4, 'Start', null, startRow));
 
   // more options
   const more = h('details', 'pf-more');
@@ -610,10 +634,10 @@ async function renderEditor(list) {
   const cp = h('div', 'set-row pf-toggle', `<div><b>Count earlier reading</b><span>Readings marked before this plan was made count as done</span></div><button class="toggle${d.countPrior ? ' on' : ''}" aria-label="Count earlier reading"></button>`);
   $('.toggle', cp).onclick = (e) => { d.countPrior = !d.countPrior; e.currentTarget.classList.toggle('on', d.countPrior); };
   more.append(cp);
-  frag.append(more);
+  wrap.append(more);
 
-  const acts = h('div', 'pf-actions');
-  const save = h('button', 'pill solid', isNew ? 'Start plan' : 'Save changes');
+  const acts = h('div', 'pe-bar');
+  const save = h('button', 'pill solid pe-save', isNew ? 'Start plan' : 'Save changes');
   save.onclick = async () => {
     if (editorBusy) return; // one tap (on this or the header Done) makes one plan
     editorBusy = true;
@@ -639,16 +663,16 @@ async function renderEditor(list) {
     ctx.toast(fg ? 'Plan made. Now create the group.' : isNew ? 'Plan started' : 'Plan saved');
     ctx.onPlansChanged?.();
   };
-  acts.append(save);
-  frag.append(acts);
+  acts.append(barSum, save);
   if (!isNew) {
     const del = h('button', 'pf-delete', 'Delete this plan');
     del.onclick = () => {
       if (!del.dataset.sure) { del.dataset.sure = 1; del.textContent = 'Tap again to delete (your reading stays in the tracker)'; del.classList.add('warn'); return; }
       const gp = getPlan(pv.id); if (gp?.group) leaveGroup(gp.group); deletePlan(pv.id); pv = { mode: 'list' }; ctx.rerenderPanel(); ctx.toast('Plan deleted'); ctx.onPlansChanged?.();
     };
-    frag.append(del);
+    wrap.append(del);
   }
+  frag.append(acts);
   list.replaceChildren(frag);
   list.scrollTop = keep;
   paintSum();
@@ -664,9 +688,9 @@ function bookChooser(d, changed) {
   for (const sec of SECTIONS) {
     const g = h('div', 'pfb-sec');
     g.style.setProperty('--sec', sec.color);
-    const head = h('button', 'pfb-head', `<i></i>${esc(sec.name)}`);
+    const head = h('button', 'pfb-head', `<i></i>${esc(sec.name)}<small></small>`);
     const chips = h('div', 'pfb-chips');
-    const paint = () => { head.classList.toggle('on', sec.books.every((b) => set.has(b))); };
+    const paint = () => { head.classList.toggle('on', sec.books.every((b) => set.has(b))); $('small', head).textContent = sec.books.every((b) => set.has(b)) ? 'Clear all' : `${sec.books.filter((b) => set.has(b)).length}/${sec.books.length} · Select all`; };
     for (const id of sec.books) {
       const b = h('button', set.has(id) ? 'on' : '', esc(getBook(id).name));
       b.onclick = () => { set.has(id) ? set.delete(id) : set.add(id); b.classList.toggle('on', set.has(id)); paint(); commit(); };
@@ -815,9 +839,9 @@ function lsChooser(d, m, changed) {
     const g = h('div', 'pfb-sec');
     g.style.setProperty('--sec', 'var(--gold)');
     const list = books.filter((b) => trackOf(b) === t);
-    const head = h('button', 'pfb-head', `<i></i>${t === 'OT' ? 'Old Testament' : 'New Testament'}`);
+    const head = h('button', 'pfb-head', `<i></i>${t === 'OT' ? 'Old Testament' : 'New Testament'}<small></small>`);
     const chips = h('div', 'pfb-chips');
-    const paint = () => head.classList.toggle('on', list.every((b) => set.has(b.slug)));
+    const paint = () => { head.classList.toggle('on', list.every((b) => set.has(b.slug))); $('small', head).textContent = list.every((b) => set.has(b.slug)) ? 'Clear all' : `${list.filter((b) => set.has(b.slug)).length}/${list.length} · Select all`; };
     for (const b of list) {
       const c = h('button', set.has(b.slug) ? 'on' : '', `${esc(lsShort(b.title))}<small>${b.nums.length}</small>`);
       c.onclick = () => { set.has(b.slug) ? set.delete(b.slug) : set.add(b.slug); c.classList.toggle('on', set.has(b.slug)); paint(); commit(); };
