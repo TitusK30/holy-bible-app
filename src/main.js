@@ -2733,7 +2733,11 @@ function voices() {
   }
   return [...best.values()].sort((a, b) => vQual(b) - vQual(a) || (pref.indexOf(a.lang.replace('_', '-')) + 9) % 9 - (pref.indexOf(b.lang.replace('_', '-')) + 9) % 9 || a.name.localeCompare(b.name));
 }
-const bestVoice = () => { const vs = voices(); return vs.length && vQual(vs[0]) > 1 ? vs[0] : null; };
+// iOS lists the Enhanced/Premium voice picked in Settings. When that pick changes while the app is open, iOS can drop
+// the old voice without listing the new one, and naming no voice then gives Samantha. So Auto keeps the last good
+// voice (it is still installed) until iOS lists another.
+let lastGood = null;
+const bestVoice = () => { const vs = voices(); if (vs.length && vQual(vs[0]) > 1) lastGood = vs[0]; return lastGood; };
 const isLs = () => pl.mode === 'ls';
 // The sentences of the message being read, when it is the one on screen
 function plSents() {
@@ -3264,9 +3268,9 @@ function renderPlMore() {
   else if (lsRangeOn()) renderLsRange($('.pm-range', player));
   $('#pm-voice').onchange = (e) => { settings.voice = e.target.value; saveSettings(); if (pl.playing) speakCurrent(); };
 }
-synth?.addEventListener?.('voiceschanged', () => { if (player.classList.contains('open')) renderPlMore(); });
+synth?.addEventListener?.('voiceschanged', () => { bestVoice(); if (player.classList.contains('open')) renderPlMore(); });
 // iOS fills the voice list late and after the app resumes; poke it so premium voices show up
-const refreshVoices = () => { synth?.getVoices(); setTimeout(() => { if (player.classList.contains('open')) renderPlMore(); }, 400); };
+const refreshVoices = () => { bestVoice(); setTimeout(() => { if (player.classList.contains('open')) renderPlMore(); }, 400); };
 document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshVoices(); });
 refreshVoices(); setTimeout(refreshVoices, 1500); setTimeout(refreshVoices, 4000);
 $('#btn-listen').onclick = () => (pl.on && !isLs() ? (player.classList.add('on')) : plStart());
