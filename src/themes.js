@@ -14,29 +14,35 @@ export const baseVersion = () => baseData()?.v || 1;
 // the original themes with the user's own edits laid over them (edits are in backups; the originals are not)
 // An edit marked x = "use the new version for now": the edit stays saved, but the new text is shown.
 const edits = () => getStore('themeedits') || {};
+// A saved edit only counts while it was made on this same theme (same n) at its current version. When a theme is
+// rebuilt, the new text simply replaces any older edited copy: no prompt and no switching back.
+const themeVer = (i) => baseThemes()?.[i]?.v || baseVersion();
+const liveEdit = (i, t) => { const e = edits()[i]; return e && !e.x && e.n === t.n && (e.bv || 1) >= (t.v || baseVersion()) ? e : null; };
 export function getThemes() {
   const b = baseThemes();
   if (!b) return null;
-  const ed = edits();
-  return b.map((t, i) => (ed[i] && !ed[i].x ? ed[i] : t));
+  return b.map((t, i) => liveEdit(i, t) || t);
 }
-export const themeEdited = (i) => !!edits()[i] && !edits()[i].x;
-// 'newer' = this edited copy was made from an older version of the text, so a rewrite is waiting
-// 'kept'  = the user switched to the new text; their earlier edit is still saved
-// A theme carries its own v (the data version in which its text last changed), so a theme whose text did not change never asks.
-const themeVer = (i) => baseThemes()?.[i]?.v || baseVersion();
-export const themeEditState = (i) => { const e = edits()[i]; return !e ? '' : e.x ? 'kept' : (e.bv || 1) < themeVer(i) ? 'newer' : ''; };
+export const themeEdited = (i) => { const b = baseThemes(); return !!(b && b[i] && liveEdit(i, b[i])); };
+export const themeEditState = () => '';
 export function saveThemeEdit(i, t) { getStore('themeedits')[i] = { ...t, bv: baseVersion() }; saveStore('themeedits'); changed(); }
 export function resetTheme(i) { delete getStore('themeedits')[i]; saveStore('themeedits'); changed(); }
-export function useNewVersion(i) { const e = edits()[i]; if (e) { e.x = 1; saveStore('themeedits'); changed(); } }
-export function useMyEdit(i) { const e = edits()[i]; if (e) { delete e.x; e.bv = baseVersion(); saveStore('themeedits'); changed(); } }
+export const useNewVersion = () => {};
+export const useMyEdit = () => {};
 export const originalTheme = (i) => baseThemes()?.[i];
 // Is a newer copy of the themes published? (st.ver holds only a number; the text stays encrypted.)
 let verP = null;
+export const savedPass = () => localStorage.getItem('p.themespw');
 export function themesUpdateAvailable() {
   if (!getThemes()) return Promise.resolve(false);
   verP = verP || fetch(import.meta.env.BASE_URL + 'st.ver', { cache: 'no-store' }).then((r) => (r.ok ? r.text() : '1')).then((t) => parseInt(t, 10) || 1).catch(() => 1);
   return verP.then((v) => v > baseVersion());
+}
+// One-time cleanup (2026-12-27): drop every saved edited copy of the study themes so the rebuilt themes are the only ones.
+if (localStorage.getItem('p.themesMig') !== '1') {
+  const e = getStore('themeedits');
+  if (e) { Object.keys(e).forEach((k) => delete e[k]); saveStore('themeedits'); }
+  localStorage.setItem('p.themesMig', '1');
 }
 const changed = () => window.dispatchEvent(new Event('themes-changed'));
 
@@ -52,10 +58,11 @@ export async function unlockThemes(pass) {
   const text = new TextDecoder().decode(plain);
   JSON.parse(text);
   localStorage.setItem(KEY, text);
+  localStorage.setItem('p.themespw', pass.trim().toLowerCase());
   verP = null;
   changed();
 }
-export function lockThemes() { localStorage.removeItem(KEY); changed(); } // your edits stay saved, ready if you unlock again
+export function lockThemes() { localStorage.removeItem(KEY); localStorage.removeItem('p.themespw'); changed(); } // your edits stay saved, ready if you unlock again
 
 // Small sheet opened by a long-press on the Version line in Settings.
 export function openThemeSheet(toast, update) {
@@ -65,7 +72,7 @@ export function openThemeSheet(toast, update) {
   m.className = 'th-modal';
   m.innerHTML = `<div class="th-card"><div class="th-mt">Study themes</div>${on
     ? '<p>Your study themes are on for this phone. They are in the Topics tab.</p><div class="th-mrow"><button class="pill ghost" data-x="rm">Remove from this phone</button><button class="pill solid" data-x="ok">Done</button></div>'
-    : `<p>${update ? 'Type the passphrase once to load the clearer rewrite. Themes you edited keep your copy, and you choose whether to switch.' : 'Type the passphrase to turn them on.'}</p><input type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="passphrase"><div class="th-err"></div><div class="th-mrow"><button class="pill ghost" data-x="no">Cancel</button><button class="pill solid" data-x="go">${update ? 'Load' : 'Unlock'}</button></div>`}</div>`;
+    : `<p>${update ? 'Type the passphrase once to load your rebuilt themes. After that they update by themselves.' : 'Type the passphrase to turn them on.'}</p><input type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="passphrase"><div class="th-err"></div><div class="th-mrow"><button class="pill ghost" data-x="no">Cancel</button><button class="pill solid" data-x="go">${update ? 'Load' : 'Unlock'}</button></div>`}</div>`;
   const close = () => m.remove();
   m.addEventListener('click', (e) => { if (e.target === m) close(); });
   const q = (x) => m.querySelector(`[data-x="${x}"]`);

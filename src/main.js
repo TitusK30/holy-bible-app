@@ -22,7 +22,7 @@ import {
 import { SECTIONS, sectionOf, verseOfTheDay } from './meta.js';
 import { autoSync, dataFetch } from './offline.js';
 import { linkRefs } from './reflink.js';
-import { getThemes, themeEdited, themeEditState, saveThemeEdit, resetTheme, useNewVersion, useMyEdit, originalTheme, themesUpdateAvailable, openThemeSheet } from './themes.js';
+import { getThemes, themeEdited, themeEditState, saveThemeEdit, resetTheme, useNewVersion, useMyEdit, originalTheme, themesUpdateAvailable, openThemeSheet, savedPass, unlockThemes } from './themes.js';
 import { lsMap, lsBook, lsForChapter, loadMessage, parseRef, parseMsg, refSpec, renderBlocks, spans, lsSec, secsOf, lsShort, forgetLs } from './ls.js';
 import { partLabel, getPlan, listenStops, appDayOf, addDays, dateOf, plansList, planStatus, unitDone } from './plans.js';
 import { whereIs } from './story/where.js';
@@ -3831,24 +3831,17 @@ function renderThemeRows(list) {
   list.append(h('div', 'th-label', 'Study themes'));
   th.forEach((t, i) => {
     const n = t.s.reduce((a, x) => a + x.b.filter((y) => y.k === 'v').length, 0);
-    const es = themeEditState(i);
-    const tag = es === 'newer' ? ' · <b class="th-old">your edited copy · newer version ready</b>' : themeEdited(i) ? ' · edited' : '';
+    const tag = themeEdited(i) ? ' · edited' : '';
     const b = h('button', 'topic-row th-row', `<span class="tt">${esc(t.title)}</span><span class="tc">${t.s.length} section${t.s.length > 1 ? 's' : ''} · ${n} verses${tag}</span>`);
     b.onclick = () => { themeOpen = i; renderTopics(); list.scrollTop = 0; };
     list.append(b);
   });
-  const stale = th.map((_, i) => i).filter((i) => themeEditState(i) === 'newer');
-  if (stale.length) {
-    const c = h('div', 'th-upd', `<div><b>${stale.length} theme${stale.length > 1 ? 's' : ''} still show${stale.length > 1 ? '' : 's'} your older edited copy.</b><span>A newer rebuilt version is ready. Switching keeps your copy saved, and each theme has a Switch back to mine button.</span></div>`);
-    const bt = h('button', 'pill solid', 'Show all the new versions');
-    bt.onclick = () => { stale.forEach((i) => useNewVersion(i)); renderTopics(); toast('Showing the new versions'); };
-    c.append(bt);
-    list.querySelector('.th-label')?.after(c);
-  }
   list.append(h('div', 'th-label', 'My topics'));
   themesUpdateAvailable().then((yes) => {
     if (!yes || !list.isConnected || list.querySelector('.th-upd')) return;
-    const c = h('div', 'th-upd', '<div><b>A clearer rewrite of your study themes is ready.</b><span>Same verses; the notes read more smoothly. A theme you edited keeps your copy until you choose to switch.</span></div>');
+    const pw = savedPass();
+    if (pw) { unlockThemes(pw).catch(() => {}); return; }
+    const c = h('div', 'th-upd', '<div><b>Your rebuilt study themes are ready.</b><span>Type the passphrase once. After this they update by themselves, and they replace the old versions.</span></div>');
     const bt = h('button', 'pill solid', 'Load it');
     bt.onclick = () => openThemeSheet(toast, true);
     c.append(bt);
@@ -3865,19 +3858,6 @@ function renderThemeDetail(list, i) {
   ebtn.onclick = () => renderThemeEditor(list, i);
   wrap.append(h('div', 'th-top', `<div class="th-num">Theme ${i + 1} of ${all.length}${themeEdited(i) ? ' · edited' : ''}</div>`), h('h2', 'th-title', esc(t.title)));
   $('.th-top', wrap).append(ebtn);
-  const es = themeEditState(i);
-  if (es === 'newer') {
-    const c = h('div', 'th-upd', '<div><b>A clearer rewrite of this theme is ready.</b><span>You are looking at your edited copy, which stays saved either way.</span></div>');
-    const a = h('button', 'pill solid', 'Use the new version'), k = h('button', 'pill ghost', 'Keep mine');
-    a.onclick = () => { useNewVersion(i); themeOpen = i; renderTopics(); toast('Showing the new version'); };
-    k.onclick = () => { useMyEdit(i); themeOpen = i; renderTopics(); };
-    c.append(a, k); wrap.append(c);
-  } else if (es === 'kept') {
-    const c = h('div', 'th-upd', '<div><b>Showing the new version.</b><span>Your earlier edit is still saved.</span></div>');
-    const a = h('button', 'pill ghost', 'Switch back to mine');
-    a.onclick = () => { useMyEdit(i); themeOpen = i; renderTopics(); };
-    c.append(a); wrap.append(c);
-  }
   for (const s of t.s) {
     if (s.h) wrap.append(h('h3', 'th-h', esc(s.h)));
     for (const b of s.b) {
