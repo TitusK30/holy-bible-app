@@ -602,7 +602,7 @@ async function renderEditor(list) {
     if (hasBoth) opts.push(['parallel', 'OT & NT together']);
     opts.push(['chrono', 'Chronological']);
     if (!opts.some(([k]) => k === d.order)) d.order = 'canonical';
-    const sub = { canonical: 'From the first book to the last', parallel: 'Some Old and some New Testament each day', chrono: 'In the order it happened and was written' };
+    const sub = { canonical: 'From the first book to the last', parallel: 'Some Old and some New Testament each day', chrono: 'Whole books, in the order each was written' };
     more.append(field('Order', sub[d.order] || sub.canonical, seg(opts, d.order, (k) => { d.order = k; redraw(); })));
   }
 

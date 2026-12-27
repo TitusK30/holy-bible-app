@@ -234,22 +234,22 @@ const out = await page.evaluate(async () => {
     const total = D.getBooks().reduce((a, b) => a + b.chapters, 0);
     ok('chrono: every chapter exactly once', cs.length === total && new Set(cs.map((x) => x.join('.'))).size === total, cs.length + '/' + total);
     const at2 = (id, ch) => cs.findIndex((x) => x[0] === id && x[1] === ch);
-    ok('chrono: Job before Genesis 12, Psalm 51 after 2 Samuel 12, Revelation last', at2('Job', 1) < at2('Gen', 12) && at2('Psa', 51) > at2('2Sa', 12) && cs[cs.length - 1][0] === 'Rev', 0);
+    ok('chrono: whole books: Job first, Job before Genesis, Psalms after 2 Samuel, Revelation last', cs[0][0] === 'Job' && at2('Job', 42) < at2('Gen', 1) && at2('Psa', 1) > at2('2Sa', 24) && cs[cs.length - 1][0] === 'Rev', 0);
     reset();
     const cp = plan({ scope: 'bible', books: D.getBooks().map((b) => b.id), pace: 'days', days: 365, end: '2027-12-31', order: 'chrono' });
     const cst = await P.planStatus(cp, '2027-01-01');
-    ok('chrono: day 1 starts at Genesis 1', cst.today.units[0].book === 'Gen' && cst.today.units[0].ch === 1, label(cst.today.units));
+    ok('chrono: day 1 starts at Job 1', cst.today.units[0].book === 'Job' && cst.today.units[0].ch === 1, label(cst.today.units));
     ok('chrono: 365 days, ends Dec 31', cst.end === '2027-12-31' && cst.schedule.length === 365, cst.end + ' ' + cst.schedule.length);
     const flat = cst.schedule.flatMap((d) => d.units).filter((u) => u.t === 'c');
     ok('chrono: plan covers all chapters in chrono order', flat.length === total && flat.every((u, i) => u.book === cs[i][0] && u.ch === cs[i][1]), flat.length);
-    // read ahead (Gen 1-11 + Job on day 1) -> day 2 continues at Genesis 12 and still ends Dec 31
-    mark('Gen', 1, 11, '2027-01-01'); mark('Job', 1, 42, '2027-01-01');
+    // read ahead (all of Job + Genesis 1-11 on day 1) -> day 2 continues at Genesis 12 and still ends Dec 31
+    mark('Job', 1, 42, '2027-01-01'); mark('Gen', 1, 11, '2027-01-01');
     const c2 = await P.planStatus(cp, '2027-01-02');
     ok('chrono: after reading ahead, next is Genesis 12', c2.today.units[0].book === 'Gen' && c2.today.units[0].ch === 12 && c2.end === '2027-12-31', label(c2.today.units) + c2.end);
     reset();
     const sub = plan({ scope: 'custom', books: ['Gen', 'Job', 'Exo'], pace: 'perDay', perDay: 5, order: 'chrono' });
     const ss = await P.planStatus(sub, '2027-01-01');
-    ok('chrono: custom books keep chrono order (Gen 1-11, Job, Gen 12+, Exo)', ss.schedule[0].units[0].book === 'Gen' && ss.schedule[3].units.some((u) => u.book === 'Job'), label(ss.schedule[0].units));
+    ok('chrono: custom books keep chrono order (Job, Gen, Exo)', ss.schedule[0].units[0].book === 'Job' && ss.schedule.flatMap((d) => d.units).map((u) => u.book).filter((b, i, a) => b !== a[i - 1]).join() === 'Job,Gen,Exo', label(ss.schedule[0].units));
   }
   return results;
 });
