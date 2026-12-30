@@ -25,10 +25,14 @@ export function getThemes() {
 }
 // Which blocks of a theme go with which step of the Timeline's End times page: kept inside the encrypted file with the text itself.
 export function themeWalk() {
-  const d = baseData(), i = d?.walk ? d.themes.findIndex((t) => t.n === d.walk.n) : -1;
-  if (i < 0) return null;
-  const base = d.themes[i], ed = getThemes()[i], same = ed.s?.length === base.s.length && ed.s.every((x, k) => x.b.length === base.s[k].b.length);
-  return { i, n: base.n, title: ed.title || base.title, s: (same ? ed : base).s, steps: d.walk.steps };
+  const d = baseData(); if (!d) return null;
+  const ws = d.walks || (d.walk ? [d.walk] : []), all = getThemes(), out = [];
+  for (const w of ws) {
+    const i = d.themes.findIndex((t) => t.n === w.n); if (i < 0) continue;
+    const base = d.themes[i], ed = all[i], same = ed.s?.length === base.s.length && ed.s.every((x, k) => x.b.length === base.s[k].b.length);
+    out.push({ i, n: base.n, title: ed.title || base.title, s: (same ? ed : base).s, steps: w.steps });
+  }
+  return out.length ? out : null;
 }
 export const themeEdited = (i) => { const b = baseThemes(); return !!(b && b[i] && liveEdit(i, b[i])); };
 export const themeEditState = () => '';

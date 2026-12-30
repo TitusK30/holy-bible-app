@@ -90,6 +90,13 @@ n|At the third fall man became flesh, full of lusts, fornication and violence.|G
 n|The ark is a type of Christ, the individual Christ and the corporate Christ, the church. Building the ark pictures building the church, by those who work together with God.|Gen 6:14.1
 n|To take part in the overcomers’ rapture and escape the great tribulation, we must overcome the stupefying effect of man’s living today.|Luk 17:26.2
 l|The flood brought judgment on the drugged people of Noah’s day. While the worldly are befuddled, some sober and watchful believers will be taken.|matthew/63
+# lot|And in the days of Lot|Before the Lord is revealed|They ate, drank, bought and built until the day Lot went out and fire fell. It will be the same when the Son of Man is revealed.|Luk 17:28-33; Gen 19:1; Gen 19:26|Luk 17:28-30
+v|They were eating, drinking, buying, selling, planting and building. On the day Lot went out of Sodom, fire and brimstone rained from heaven.|Luk 17:28-29
+v|It will be the same on the day the Son of Man is revealed.|Luk 17:30
+n|Eating, drinking and building are in themselves normal. The danger is lingering in earthly and material things, which can make us miss the overcomers’ rapture.|Luk 17:31.1; Luk 17:26.2
+n|Lot was a righteous man, but he drifted into Sodom, a city God had condemned.|Gen 19:1.1
+n|Lot’s wife looked back because she loved and treasured the evil world. She was rescued from Sodom but did not reach the safe place. She did not perish, but she was not fully saved either, a warning to world-loving believers.|Luk 17:32.1
+n|Preserving our soul-life goes with lingering in earthly things. The loss is the enjoyment of the soul in the coming kingdom age.|Luk 17:33.1
 # kgospel|The gospel of the kingdom|The last sign|The gospel of the kingdom is preached in the whole inhabited earth as a testimony to all the nations, and then the end comes.|Mat 24:14; Mat 24:15|Mat 24:14
 v|This gospel of the kingdom will be preached in the whole inhabited earth for a testimony to all the nations, and then the end will come.|Mat 24:14
 n|The gospel of the kingdom includes the gospel of grace, but stresses the heavenly ruling of God and the authority of the Lord. It brings people into God’s salvation and also into the kingdom of the heavens.|Mat 24:14.1

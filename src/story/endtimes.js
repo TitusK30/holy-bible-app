@@ -70,10 +70,14 @@ export function endtimesView(host, ctx) {
   function everyone(s) { const e = h('div', 'sy-sheet et-more'); e.style.cssText = tint(s.ch.hue); e.append(h('div', 'peek-kicker', esc(`${s.ch.name} · ${s.t}`)), h('div', 'sy-title', 'Where everyone is now')); const w = h('div', 'et-where'); for (const { g, w: t } of everyoneAt(s.i)) w.append(row(g, t, () => groupSheet(g))); e.append(w); ctx.openPeek(e)?.classList.add('peek-tall'); }
   const seven = (s, watchIt) => { const x = sevenOf(s.id); return x && rail(x, (q) => (watchIt ? (pause(), go(q.i)) : jump(q.i)), openSevens); };
   function own(s) {
-    const t = topic(), list = t?.steps[s.id]; if (!list?.length) return null;
-    const d = h('details', 'et-own', `<summary><span><b>From your topic</b><small>${esc(t.title)} · ${list.length} ${list.length === 1 ? 'note' : 'notes'}</small></span>${ICON.down}</summary>`), b = h('div', 'th'); d.open = localStorage.getItem(TOPIC) !== '0';
-    let sec = -1; for (const [i, j] of list) { const q = t.s[i]; if (i !== sec) { sec = i; b.append(h('div', 'et-sec', esc(q.h))); } if (q.b[j]) b.append(ctx.topicBlock(q.b[j])); }
-    const go = h('button', 'et-go', `Open the whole topic${ICON.go}`); go.onclick = () => ctx.openTopic(); b.append(go); d.append(b); d.addEventListener('toggle', () => localStorage.setItem(TOPIC, d.open ? '1' : '0')); return d;
+    const ts = (topic() || []).filter((t) => t.steps[s.id]?.length); if (!ts.length) return null;
+    const w = h('div', 'et-owns');
+    for (const t of ts) {
+      const list = t.steps[s.id], d = h('details', 'et-own', `<summary><span><b>From your topic</b><small>${esc(t.title)} · ${list.length} ${list.length === 1 ? 'note' : 'notes'}</small></span>${ICON.down}</summary>`), b = h('div', 'th'), key = `${TOPIC}${ts.length > 1 || t.n !== 6 ? t.n : ''}`; d.open = localStorage.getItem(key) !== '0';
+      let sec = -1; for (const [i, j] of list) { const q = t.s[i]; if (i !== sec) { sec = i; b.append(h('div', 'et-sec', esc(q.h))); } if (q.b[j]) b.append(ctx.topicBlock(q.b[j])); }
+      const go = h('button', 'et-go', `Open the whole topic${ICON.go}`); go.onclick = () => ctx.openTopic(t.n); b.append(go); d.append(b); d.addEventListener('toggle', () => localStorage.setItem(key, d.open ? '1' : '0')); w.append(d);
+    }
+    return w;
   }
   function versesIn(list, cls = 'et-verse') { const w = h('div', cls); for (const r of list) { const q = h('blockquote', '', `<button>${esc(ctx.label(r))}${ICON.go}</button><div></div>`); $('button', q).onclick = () => ctx.openChapter(r.book, r.c1, r.v1); ctx.passage(r).then((t) => { $('div', q).innerHTML = t; }).catch(() => q.remove()); w.append(q); } return w; }
   function more(s) {

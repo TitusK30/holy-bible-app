@@ -2581,8 +2581,8 @@ function storyGo(book, ch, v) {
 }
 
 // From the End times page to the private topic it belongs with, and back
-function storyTopic() {
-  const t = themeWalk(); if (!t) return;
+function storyTopic(n) {
+  const t = (themeWalk() || []).find((x) => x.n === n) || themeWalk()?.[0]; if (!t) return;
   closePeek(true); themeOpen = t.i; goPage('topics'); showBackPill('Timeline', () => openStory(), true);
 }
 // a newer copy of the themes loads by itself on a phone that remembers the passphrase
@@ -3882,7 +3882,7 @@ function renderThemeDetail(list, i) {
   ebtn.onclick = () => renderThemeEditor(list, i);
   wrap.append(h('div', 'th-top', `<div class="th-num">Theme ${i + 1} of ${all.length}${themeEdited(i) ? ' · edited' : ''}</div>`), h('h2', 'th-title', esc(t.title)));
   $('.th-top', wrap).append(ebtn);
-  if (themeWalk()?.i === i) { const w = h('button', 'th-watch', '<svg viewBox="0 0 24 24"><path d="M8 5.500v13l11-6.500z" fill="currentColor"/></svg><span><b>Watch it, step by step</b><small>On the Timeline, under Prophecy</small></span>'); w.onclick = () => openStory('endtimes'); wrap.append(w); }
+  if (themeWalk()?.some((x) => x.i === i)) { const w = h('button', 'th-watch', '<svg viewBox="0 0 24 24"><path d="M8 5.500v13l11-6.500z" fill="currentColor"/></svg><span><b>Watch it, step by step</b><small>On the Timeline, under Prophecy</small></span>'); w.onclick = () => openStory('endtimes'); wrap.append(w); }
   for (const s of t.s) {
     if (s.h) wrap.append(h('h3', 'th-h', esc(s.h)));
     wrap.append(...s.b.map(themeBlock));
