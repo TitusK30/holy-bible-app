@@ -489,7 +489,7 @@ n|That warning is for the believers still left on the earth.|Rev 16:15.1
 l|The harvest has already been taken. The believers still on the earth at this word are the gleanings, a small number who ripen after the harvest.|revelation/50; revelation/49
 o|The footnote calls them the remaining majority, which would put the harvest after this word. The Life-study calls them the gleanings, after the harvest. This page follows the Life-study. Both agree that some believers are still on the earth then.
 n|The footnote puts the seventh trumpet’s events on one last day: His coming, the wedding, Armageddon at the sixth bowl, and the bowls poured out at the same time.|Rev 19:20.1
-n|Each bowl is worse than the trumpet that goes with it.|Rev 16:12.1
+n|The bowls are God’s wrath at full strength. Bowls 2 to 4 are worse than their trumpets, 5 and 6 are tied to theirs, and 1 and 7 aren’t compared.|Rev 16:12.1
 l|The bowls are for judging the beast, his kingdom and his land.|revelation/50
 # bowl1|Sores on those with the mark|Bowl 1|An evil sore breaks out on everyone who took the mark of the beast and worshipped his image.|Rev 16:2; Exo 9:9-11|Rev 16:2
 n|They took the mark of the beast. So God puts a mark of His own on them.|Rev 16:2.1
