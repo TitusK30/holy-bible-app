@@ -99,7 +99,7 @@ l|The east may also reach up into Asia Minor.|revelation/41; revelation/40
 h|He invaded Egypt between 170 and 168 BC, until Rome made him leave.
 # stars|He throws down stars|Daniel 8:10|The horn grows up to the host of heaven, throws some of the stars to the earth and tramples them.|Dan 8:10; Dan 8:24|Dan 8:10|beasts:duel
 n|The stars are God’s people. Antiochus persecuted the saints and trampled them.|Dan 8:10.1
-l|It also looks ahead to Antichrist, who will reach for the heavens in the last days.|revelation/40
+l|It also looks ahead to Antichrist, who will also do terrible things to damage people in the last days.|revelation/40
 o|So there are two layers here. The first is a man in history. Behind him stands a greater enemy who is still to come.
 # temple1|He defiles the temple|167 BC|He stops the daily sacrifice, sets up an altar to Zeus, and sacrifices a sow in the house of God.|Dan 8:11-12; Dan 11:31|Dan 11:31|beasts:duel
 n|He put his own image in the temple, offered a sow on the altar, and brought in fornication. He threw the truth to the ground.|Dan 8:11.2; Dan 11:31.1
@@ -290,7 +290,7 @@ n|Firstfruits are what ripens first, so they are cut before the harvest.|Rev 14:
 n|The 144,000 is a real number, and it is also a picture of what is complete.|Rev 14:1.2
 n|The Lord promises to keep them out of the hour of trial, not only out of the trial.|Rev 3:10.2
 v|They stand with the Lamb on Mount Zion. This is the one in the heavens, not the hill in Jerusalem.|Rev 14:1; Heb 12:22
-l|Being taken is a matter of being ripe and watchful, not of being saved.|revelation/46
+l|The firstfruit are those who ripen early, and they are taken to the heavens.|revelation/46
 o|No one can date this. The Lord only says to watch and be ready.|Mat 24:36; Mat 24:42
 @ trump
 # shaken|Earth and sky are shaken|Seal 6, the opening of the 3½ years|The sun turns black, the moon like blood, and people hide in the rocks.|Rev 6:12-17; Jol 2:30-31; Luk 21:25-26|Rev 6:12-14
@@ -311,12 +311,12 @@ v|Seven angels stand before God, and seven trumpets are given to them.|Rev 8:2
 v|The prayers of the saints go up with incense, and then fire from the altar is thrown to the earth.|Rev 8:3-5
 n|The first four trumpets are one group. They strike a third of the land, the sea, the rivers and the lights.|Rev 8:12.1
 v|The last three are called woes, and they strike the people themselves.|Rev 8:13; Rev 9:4-6
-l|The trumpets come one after another, close together, near the beginning.|revelation/23
+l|The seven trumpets are the content of the seventh seal.|revelation/23
 # trumpet1|A third of the land burned|Trumpet 1|Hail and fire mixed with blood fall on the earth. A third of the trees and all the green grass burn up.|Rev 8:7; Exo 9:23-25|Rev 8:7
 v|The same thing once came on Egypt: hail, with fire flashing in it.|Exo 9:23-25
 n|This third is probably the most evil parts of the earth.|Rev 8:7.1
 n|The first four trumpets are one group, as the first four seals were.|Rev 8:12.1
-l|It strikes the places where people live, before it strikes the people.|revelation/23
+l|The first four trumpets are not yet the direct judgment on people.|revelation/23
 # trumpet2|A third of the sea turned to blood|Trumpet 2|Something like a burning mountain falls. Sea creatures and ships are lost.|Rev 8:8-9|Rev 8:8-9
 n|This is probably the sea beside the lands that do evil against God.|Rev 8:8.1
 v|A third of the creatures in the sea die, and a third of the ships are destroyed.|Rev 8:9
@@ -362,7 +362,7 @@ v|So Daniel could say: mighty, but not by his own power.|Dan 8:24
 # wound|He receives a death stroke|The middle of the seven years|One of his heads is slain to death. The seventh Caesar is killed, as the others were.|Rev 13:3; Rev 13:14; Rev 17:8|Rev 13:3|
 n|This head is the seventh Caesar, who is slain.|Rev 13:3.1
 v|Revelation 13:14 says it was the stroke of a sword.|Rev 13:14
-l|He is assassinated about the middle of the seven years.|revelation/43
+l|He will probably be slain near the middle of the last seven years.|revelation/43
 # spirit|A spirit comes up from the abyss|Revelation 17:8|The spirit of Nero, the fifth Caesar, comes up and enters the body of the seventh. He lives again, and the whole world is amazed.|Rev 17:8; Rev 13:3-4; Rev 11:7|Rev 17:8|beasts:heads
 n|The beast was, and is not, and will come up out of the abyss. This is Nero’s spirit, which has been kept there.|Rev 17:8.1; Rev 13:3.1
 v|People ask: Who is like the beast?|Rev 13:4
@@ -386,11 +386,16 @@ v|This is the sign the Lord gave: when you see it, flee.|Mat 24:15-18
 # prophet|A second beast helps him|Revelation 13:11-15|The false prophet looks like a lamb and speaks like a dragon. He makes fire come down, and he gives breath to the image.|Rev 13:11-15; Rev 16:13; Rev 19:20|Rev 13:11-12|beasts:land
 v|Dragon, beast and false prophet: three who work as one, against the Triune God.|Rev 16:13
 n|This second beast is the false prophet.|Rev 13:11.1
+n|He comes up out of the earth. The earth here means the nation of Israel, so he will come out of the Jews. The footnote says this may be Judas Iscariot.|Rev 13:11.2
+n|Satanic power gives him great signs, like calling down fire as Elijah did. It will be hard to tell the real prophets from him.|Rev 13:13.1
+n|The last idol is made to speak like a living image, a marvelous sign that makes people worship it.|Rev 13:15.2
 # mark|No mark, no buying or selling|Through the 42 months|Everyone, small and great, must take a mark on the right hand or the forehead. Without it no one can buy or sell.|Rev 13:11-18; Rev 14:9-12; Mat 24:15|Rev 13:16-17|
 v|The mark is the name of the beast or the number of his name.|Rev 13:17
 v|God warns everyone not to take it.|Rev 14:9-11
 v|Those who refuse the mark overcome him.|Rev 15:2; Rev 20:4
-l|No one can live a normal life without the mark.|revelation/44
+n|Believers are still on the earth during this time. They are the rest of the woman’s seed: the Jews who keep God’s commandments, and the believers who keep the testimony of Jesus. They are not yet raptured.|Rev 13:7.1; Rev 14:12.2
+n|The ones who overcome the beast and his worship are the late overcomers. They are martyred, raised and raptured to stand on the glassy sea, to reign with Christ in the millennium.|Rev 15:2.2; Rev 15:2.3
+l|Unless people are marked, they will not be able to buy or sell.|revelation/44
 # number|The number is 666|Revelation 13:18|In Hebrew every letter is also a number. Write Caesar Nero in Hebrew, add the letters, and you get 666.|Rev 13:18|Rev 13:18|beasts:land
 n|Nero is 50, 200, 6 and 50, which makes 306. Caesar is 100, 60 and 200, which makes 360. Together they are 666.|Rev 13:18.2
 # harlot|The woman on the beast|Revelation 17:1-6|A woman in purple and scarlet sits on a beast with seven heads and ten horns. She looks rich and holy, but her golden cup is full of evil.|Rev 17:1-6; Rev 17:15; Rev 17:18|Rev 17:3-4|beasts:harlot
@@ -409,6 +414,7 @@ l|She has holy things, but she has mixed unclean things into them.|revelation/51
 n|After the man-child is caught up, the woman is still on the earth. God has a place ready to feed her.|Rev 12:6.1
 n|The great eagle is God. He once carried Israel out of Egypt in the same way.|Rev 12:14.1
 v|The serpent sends a flood after her, but the earth opens its mouth and swallows it.|Rev 12:15-16
+n|The water is the armies Satan sends to destroy God’s people. The earth opens, as in Numbers 16, and swallows them.|Rev 12:15.1; Rev 12:16.1
 v|Then he fights the rest: those who keep God’s commandments and those who have the testimony of Jesus.|Rev 12:17
 n|The first are Israelites, and the second are believers who are still on the earth.|Rev 12:17.1
 l|The woman is all God’s people. Here it is the part still on the earth.|revelation/37
@@ -458,7 +464,7 @@ l|The seventh seal held the trumpets. The seventh trumpet holds the bowls.|revel
 n|Clothed with a cloud means He is coming secretly. On the cloud means He is coming openly.|Rev 10:1.2
 n|Now His coming is made public in the air.|Rev 14:14.1
 n|All the tribes of the land will see Him. This is the open side of His coming.|Mat 24:30.4
-l|His coming takes time. It begins when He leaves the throne, and ends when everyone sees Him.|revelation/26
+l|His coming is secret from the first seal to the sixth trumpet. Then every tribe of the earth sees Him.|revelation/26
 # harvest|The harvest is caught up|In a moment, at the last trumpet|The dead in Christ rise first. The living believers are changed, and together they meet Him in the air.|1Th 4:15-17; 1Co 15:51-52; Rev 14:14-16; Rev 11:15|1Th 4:16-17
 n|Caught up means snatched away quickly, with a power no one can resist.|1Th 4:17.1
 n|This is most of the believers. The hard years have helped them to ripen.|Rev 14:15.1
@@ -471,6 +477,7 @@ n|It is not about eternal salvation. It is about the reward in the coming kingdo
 v|Good work is gold, silver and precious stones. Poor work is wood, grass and stubble, and it burns. Yet the person is saved.|1Co 3:12-15
 n|This is not the great white throne. That one comes a thousand years later, for the dead who did not believe.|Rom 14:10.1
 n|Here the Lord decides who is rewarded and who still needs discipline.|Rev 11:18.3
+n|The judging of the dead in Revelation 11:18 is not the great white throne. At the close of this age, before the millennium, the dead are judged as to who shares in the resurrection of life now and who is left for the resurrection of condemnation after the millennium.|Rev 11:18.2
 n|It takes place after the believers have been caught up.|Rev 22:12.2
 v|The faithful hear: Enter into the joy of your master.|Mat 25:21
 n|He judges the believers at His judgment seat in the air. Only after that does He judge the living nations on the earth.|Mat 25:32.1
@@ -489,7 +496,7 @@ o|The footnotes place the dinner before He comes down to fight. The Life-study a
 n|It is the darkness outside the bright glory of the kingdom.|Mat 8:12.2
 n|To be cast out here is not to perish. It is to be kept from the joy of the kingdom.|Mat 22:13.2
 v|He himself will be saved, yet so as through fire.|1Co 3:15
-l|It is not the lake of fire, and it is not forever. It is discipline, so that every believer will be ripe before eternity.|matthew/58
+l|To be cast into outer darkness is not eternal perdition. It is the discipline of the defeated ones.|matthew/58
 o|The Bible gives no exact length for each person.
 @ bowl
 # bowls|Seven bowls are poured out|A short time, at the very end|Seven angels come out of the temple with the seven last plagues. This is the third woe, and it finishes God’s anger.|Rev 15:1; Rev 15:5-8; Rev 16:1|Rev 15:1; Rev 16:1
@@ -559,6 +566,9 @@ n|It is done: everything needed for God’s judgment is finished.|Rev 16:17.2
 n|This is the same earthquake as the one at the seventh trumpet.|Rev 16:18.1
 v|Islands flee, mountains are not found, and hailstones fall, as heavy as a talent.|Rev 16:20-21
 v|Great Babylon is remembered before God.|Rev 16:19
+n|The great city split in three is Jerusalem.|Rev 16:19.1
+n|Babylon the Great here is the material Babylon, the city of Rome. The religious Babylon was destroyed at the start of the great tribulation, and this one falls right after Armageddon.|Rev 16:19.2
+n|Even under the hail, people only blaspheme. They have no intention of repenting.|Rev 16:21.2
 l|After these words come lightnings, voices, thunders and the earthquake.|revelation/50
 # shake|God fights against them|Ezekiel 38:18-22|The earth shakes, and each man’s sword is against his brother. God rains down hail, fire and brimstone. The same things come with the seventh bowl.|Ezk 38:18-23; Rev 16:17-21; Zec 14:12-13|Ezk 38:19-22|
 v|Ezekiel has a great quake, swords against brothers, hail, fire and brimstone.|Ezk 38:19-22
@@ -571,6 +581,7 @@ l|Those who had just been married to Him come with Him to fight, and Israel is s
 # press|The winepress is trodden|182 miles|Blood flows for 1,600 stadia, from Bozrah in the south to Armageddon in the north.|Rev 14:18-20; Isa 63:1-6; Jol 3:9-14; Rev 19:15|Rev 14:20|map
 n|1,600 stadia is about 182 miles, the distance from Bozrah to Armageddon.|Rev 14:20.3
 n|The winepress is the place of the battle, the valley of Jehoshaphat.|Rev 14:19.1; Jol 3:2.1
+n|The Jews are likened to the fig tree, the believers to wheat, and the wicked Gentiles to the grapevine. The grapes are ripe when they are full to the brim with sin, and their judgment has come.|Rev 14:18.2
 v|He comes from Bozrah in red garments. He has trodden the winepress alone.|Isa 63:1-3
 # birds|The supper for the birds|Ezekiel 39 and Revelation 19|God calls the birds to eat what is left of the armies. Israel burns the weapons for seven years and buries the dead for seven months.|Rev 19:17-21; Ezk 39:4-6; Ezk 39:9-16; Ezk 39:17-20|Ezk 39:17-18|
 v|Both chapters call the birds to the same kind of feast.|Ezk 39:17-20; Rev 19:17-18
@@ -601,7 +612,7 @@ v|The sheep fed and clothed the Lord’s brothers and visited them in prison.|Ma
 n|The brothers are the Christians and Jews who suffered under Antichrist.|Rev 14:7.2
 n|The sheep become the people of the kingdom, under Christ and the overcomers.|Mat 25:34.1
 n|The goats go into the lake of fire at this point, before the thousand years.|Mat 25:41.1
-l|The sheep are not born again. They are restored to how man was made in the beginning.|matthew/67
+l|The sheep are not born again. They are restored to how man was made in the beginning.|matthew/67; revelation/58
 @ king
 # bound|Satan is locked in the abyss|1,000 years|An angel comes with a key and a great chain. For a thousand years Satan can deceive no one.|Rev 20:1-3|Rev 20:1-3
 n|He is bound so that the earth can be cleared and the kingdom of Christ can come.|Rev 20:2.1
@@ -640,7 +651,6 @@ n|The goats go into the lake of fire before the thousand years begin.|Mat 25:41.
 n|They sit on thrones, because the kingdom has been given to them.|Rev 20:4.1
 n|The heavenly part of the kingdom is for the overcomers. The earthly part is for Israel and the nations.|Mat 13:43.2; Mat 25:34.1
 n|Satan is locked up, and the sheep are the nations on the earth.|Rev 20:2.1; Rev 21:24.1
-l|One Lord rules over every place in this picture.|revelation/56
 @ judge
 # letout|Satan is let out|A little while|He is released for a little while, to test the nations who only knew the kingdom.|Rev 20:7-8; Rev 20:3|Rev 20:7-8
 n|The abyss was only a jail for a time. God uses him to test mankind one last time.|Rev 20:7.1
@@ -706,9 +716,9 @@ n|After the thousand years part of the nations followed Satan and were burned by
 n|They have kings of their own. God’s sons are kings over these kings, and Christ is the King of kings.|Rev 21:24.3
 n|Believers eat the fruit, which is life inside. The nations are healed by the leaves, which guide them from outside.|Rev 22:2.5
 n|There are the sons of God in the city, and the peoples of God around it.|Rev 21:7.2
-l|Before, there were three groups: the Jews, the church and the nations. Now there are two: the sons of God in the city, and the nations around it.|revelation/58
+l|The nations around the city are restored and purged, but not regenerated. They live outside New Jerusalem and enjoy the common blessings.|revelation/58
 l|The city reigns over the nations, and they walk in its light.|revelation/65
-l|These blessings go on without end.|revelation/66
+l|The saints in the city have the tree of life as their eternal portion. The nations enjoy the common blessings.|revelation/66; revelation/58
 # forever|Forever|Forever and ever|God lives with man, His sons reign, and the nations walk in the light of the city. All evil is outside, in the lake of fire.|Rev 21:3; Rev 22:5; Rev 21:8; Rev 22:14-15|Rev 21:3; Rev 22:5
 n|The city is the tabernacle of God with men. God lives in man, and man lives in God.|Rev 21:3.1
 n|To reign forever and ever is the last word about God’s people.|Rev 22:5.4
