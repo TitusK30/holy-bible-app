@@ -7,7 +7,7 @@ export const FROM = {
   v: ['The verse', 205], n: ['Footnote', 28], l: ['Life-study', 150], h: ['History', 265], c: ['A common view', 320], o: ['Not told', 12],
 };
 export const CHAPTERS = [
-  { id: 'signs', name: 'Signs', full: 'The signs of the times', r: 'Matthew 24, Genesis 5–7 and Daniel 9', hue: 160, era: 'The signs' },
+  { id: 'signs', name: 'Signs', full: 'The signs of the times', r: 'Matthew 24, 2 Timothy 3 and Daniel 9', hue: 160, era: 'The signs' },
   { id: 'image', name: 'Great image', full: 'The great image and the four beasts', r: 'Daniel 2 and 7', hue: 42, era: 'Long ago' },
   { id: 'ram', name: 'Ram and goat', full: 'The ram and the goat', r: 'Daniel 8:1–8', hue: 28 },
   { id: 'horn', name: 'Little horn', full: 'The little horn of Daniel 8', r: 'Daniel 8:9–27 and 11', hue: 12 },
@@ -113,77 +113,6 @@ n|The gospel of the kingdom includes the gospel of grace, but stresses the heave
 n|This testimony must spread to the whole earth before the end of this age, the time of the great tribulation.|Mat 24:14.2
 n|The preaching and the tribulations of verses 6 to 9 and 14 happen generally from Christ’s ascension to the end. Verse 15 follows immediately and speaks of the beginning of the great tribulation.|Mat 24:6.2
 l|The preaching of the gospel of the kingdom to all the inhabited earth is the most important sign of the end of the age. Right after it come the events of verse 15.|matthew/61; matthew/62
-# enoch|Enoch: a name that is a warning|Sixty-five years old|Enoch named his son Methuselah, “when he is dead, it will be sent.” He walked with God three hundred years and was taken.|Gen 5:21-24; Heb 11:5-6; Jud 1:14-15|Gen 5:22
-v|Enoch walked with God after he had begotten Methuselah three hundred years.|Gen 5:22
-n|Methuselah means “when he is dead, it will be sent.” By this name Enoch prophesied that the flood would come. It came in the year Methuselah died, which was Noah’s six hundredth year.|Gen 5:21.1
-n|Enoch had received a revelation that God would judge the whole ungodly generation. That moved him not to follow the current of the age but to walk with God and live a holy life.|Gen 5:21.1
-l|He was sixty-five. From then on, day and night, he was expecting the fulfillment of that prophecy, and that expectation caused him to walk with God for three hundred years.|genesis/26
-n|To walk with God is to take Him as our center and do everything with Him, not by our own concept but by His revelation and leading.|Gen 5:22.1
-v|By faith Enoch was translated so that he should not see death.|Heb 11:5
-n|Enoch was the first person raptured. This sets the principle of rapture: our being raptured depends on our being mature in the divine life by walking with God.|Gen 5:24.1
-l|If Enoch had stayed until the flood he would have waited nine hundred sixty-nine years. He waited three hundred, and God took him. People looked for him and could not find him.|genesis/26
-v|Enoch, the seventh from Adam, prophesied also of these, saying, Behold, the Lord came with myriads of His saints.|Jud 1:14
-l|Enoch’s prophecy has a double fulfillment. The flood was a prefigure of the Lord’s second coming that Jude mentions.|genesis/26
-# methuselah|Methuselah: 969 years|The waiting before the flood|Judgment came in the year Methuselah died, 969 years after he was born. His long life was the time of waiting.|Gen 5:25-29; Gen 7:6; 2Pe 3:8|Gen 5:27
-v|All the days of Methuselah were nine hundred sixty-nine years, and he died.|Gen 5:27
-v|Noah was six hundred years old when the flood of waters came upon the earth.|Gen 7:6
-l|Methuselah begat Lamech at 187, and Lamech begat Noah at 182. Noah was 600 when the flood came. Add them and you get 969, the year Methuselah died.|genesis/26
-n|The name looked ahead to this: the flood came in the year Methuselah died, Noah’s six hundredth year.|Gen 5:21.1
-l|The flood came 969 years after the prophecy, in the year Methuselah died, just as it was prophesied.|genesis/26
-l|Methuselah lived the longest life recorded in the Bible. Waiting for the Lord in natural patience ends in disappointment. Forget the time and walk with God, for with Him a thousand years are as one day.|genesis/26
-v|With the Lord one day is like a thousand years and a thousand years like one day.|2Pe 3:8
-n|For God’s word, the crucial matter is not the time but the fact. Whatever He has promised will become a fact, so we should not be troubled by the sense of delay.|2Pe 3:8.2
-c|One way to apply this: the signs of the times are like Methuselah’s last years, a span believers can watch while the ark is being built. This is an application. The footnotes and the Life-study give the fact, not this reading.
-# ark|Noah builds the ark|While the days run out|Noah was told of things not yet seen. By faith he built the ark and was a herald of righteousness.|Gen 6:13-22; Heb 11:7; 2Pe 2:5|Heb 11:7
-v|By faith Noah, having been divinely instructed concerning things not yet seen and being moved by pious fear, prepared an ark for the salvation of his house.|Heb 11:7
-v|Make yourself an ark of gopher wood.|Gen 6:14
-v|God guarded Noah, a herald of righteousness, with seven others, when He brought a flood upon the world of the ungodly.|2Pe 2:5
-n|Like Enoch, Noah walked with God by faith. He became a herald of righteousness, a protest against the evil generation.|Gen 6:9.1
-n|Noah built the ark not by his own imagination but absolutely by God’s revelation.|Gen 6:15.1
-n|The ark is a type of Christ, the individual Christ and the corporate Christ, the church. Building the ark pictures building the church, with Christ’s riches, by those who work together with God.|Gen 6:14.1
-n|There was one door, which is Christ, and one window toward heaven, one revelation and one vision in the church.|Gen 6:16.2; Gen 6:16.1
-n|The pitch covered the ark inside and out, the redeeming blood of Christ. It saves only those who are in the ark, in union with it.|Gen 6:14.3
-l|About one hundred twenty years went by while Noah told people what God had shown him and built the ark. He must have been mocked a great deal.|genesis/29
-l|While Noah preached righteousness he built the ark. In principle we do the same: we preach, we protest against the evil age, and we build a corporate ark.|genesis/29
-l|The church, the corporate Christ, is in a sense today’s ark. What we preach is what we build.|genesis/30
-# noah|As in the days of Noah|Before the Lord’s presence|Noah built the ark while people ate, drank and married, not knowing, until the flood. The Lord says His coming will be like that.|Mat 24:37-39; Luk 17:26-30; Gen 6:11-14|Mat 24:37-39
-v|As the days of Noah were, so will the coming of the Son of Man be.|Mat 24:37
-v|They were eating, drinking, marrying and giving in marriage, until the day Noah entered the ark. They did not know until the flood came and took them all away.|Mat 24:38-39
-n|Before His presence the situation will be like the days of Noah. People will be befuddled by the necessities of life and will not know that God’s judgment is coming.|Mat 24:37.1; Mat 24:38.1
-n|Eating, drinking and marriage were ordained by God, but because of lust Satan uses them to occupy man and keep him from God’s interest. At the end of this age it will be intensified.|Mat 24:38.2
-v|The earth was filled with violence.|Gen 6:11
-n|At the third fall man became flesh, full of lusts, fornication and violence.|Gen 6:3.2
-n|The ark is a type of Christ, the individual Christ and the corporate Christ, the church. Building the ark pictures building the church, by those who work together with God.|Gen 6:14.1
-n|To take part in the overcomers’ rapture and escape the great tribulation, we must overcome the stupefying effect of man’s living today.|Luk 17:26.2
-l|The flood brought judgment on the drugged people of Noah’s day. While the worldly are befuddled, some sober and watchful believers will be taken.|matthew/63
-# flood|The door is shut|The flood and the great tribulation|Jehovah shut the door. The flood took them all, and Noah was carried out of that age into a new one.|Gen 7:1-23; Mat 24:39; 1Pe 3:20-21; 2Pe 3:6|Gen 7:16
-v|And Jehovah shut the door behind him.|Gen 7:16
-v|They did not know that judgment was coming until the flood came and took all away, so also will the coming of the Son of Man be.|Mat 24:39
-v|Only Noah was left, and those who were with him in the ark.|Gen 7:23
-n|God shut Noah in. Once we have believed into Christ, God shuts us in and there is no way out of Him.|Gen 7:16.1
-n|The ark saved Noah from God’s judgment, and the water saved him from that corrupt generation and set him in a new age.|1Pe 3:20.3
-n|By building the church and entering the church life we will be saved from God’s judgment on today’s evil generation through the great tribulation, separated from that generation, and ushered into the millennium.|Gen 6:14.1
-n|The flood was the first judgment on the world. It implies that this age of apostasy will also be judged on the day of the Lord’s appearing, as in the day of Noah.|2Pe 3:6.2
-n|To be taken before the great tribulation is to be kept out of the hour of trial that is about to come on the whole inhabited earth.|Luk 21:36.2
-l|The ark ended the old generation and ushered in a new one. Noah’s salvation was not only from perdition but from that crooked and perverse generation.|genesis/30
-# lot|And in the days of Lot|Before the Lord is revealed|They ate, drank, bought and built until the day Lot went out and fire fell. It will be the same when the Son of Man is revealed.|Luk 17:28-33; Gen 19:1; Gen 19:26|Luk 17:28-30
-v|They were eating, drinking, buying, selling, planting and building. On the day Lot went out of Sodom, fire and brimstone rained from heaven.|Luk 17:28-29
-v|It will be the same on the day the Son of Man is revealed.|Luk 17:30
-n|Eating, drinking and building are in themselves normal. The danger is lingering in earthly and material things, which can make us miss the overcomers’ rapture.|Luk 17:31.1; Luk 17:26.2
-n|Lot was a righteous man, but he drifted into Sodom, a city God had condemned.|Gen 19:1.1
-n|Lot’s wife looked back because she loved and treasured the evil world. She was rescued from Sodom but did not reach the safe place. She did not perish, but she was not fully saved either, a warning to world-loving believers.|Luk 17:32.1
-n|Preserving our soul-life goes with lingering in earthly things. The loss is the enjoyment of the soul in the coming kingdom age.|Luk 17:33.1
-# watch|Watch and be ready|Before the great tribulation|The Lord tells His people to watch and pray, so they can escape all these things and stand before Him. The ark must be ready.|Luk 21:34-36; Mat 24:42-44; 2Pe 3:11-12|Luk 21:34-36
-v|Watch at every time, praying that you may prevail to escape all these things and stand before the Son of Man.|Luk 21:36
-v|Do not let your hearts be weighed down with debauchery, drunkenness and the anxieties of life.|Luk 21:34
-n|The strength and ability to escape the great tribulation come from watchfulness and beseeching.|Luk 21:36.1
-n|To escape is to be taken, raptured, before the great tribulation. They will stand before the Savior on Mount Zion in the heavens.|Luk 21:36.2; Luk 21:36.4
-n|We live a holy life while expecting, awaiting and hastening the coming of the day of God.|2Pe 3:12.1
-n|The Lord will come secretly, as a thief, to those who love Him and take them away as His treasures. That is why we should watch.|Mat 24:43.2; Mat 24:44.1
-l|Watchfulness is for the early rapture, and faithfulness is for reward.|matthew/63
-v|Expecting and hastening the coming of the day of God.|2Pe 3:12
-n|Be sober and watchful, not weighed down by drink and the cares of life. The believers are to be de-drugged and know soberly that Christ is coming.|Luk 21:34.1; Mat 24:38.1
-c|One way to put it: expect the day like Enoch, watch the signs, and keep building the ark like Noah. This is an application, not a footnote.
 # awaiting|Still awaited|Before the open coming|Still awaited: a firm covenant with the many for one week, and the temple rebuilt in Jerusalem.|Dan 9:25-27; Mat 24:15; 2Th 2:3-4; Rev 11:1-2|Dan 9:27
 v|From the issuing of the decree to restore and rebuild Jerusalem until Messiah the Prince will be seven weeks and sixty-two weeks.|Dan 9:25
 v|He will make a firm covenant with the many for one week. In the middle of the week he will cause the sacrifice and the oblation to cease.|Dan 9:27
