@@ -32,23 +32,31 @@ const SRC = `
 # image|A king dreams of a great image|Daniel 2|Gold, silver, bronze, iron, and feet of iron and clay. One statue shows all human government, from Babylon until Christ comes.|Dan 2:31-35; Dan 2:36-45|Dan 2:31-33|beasts:babylon
 v|Nebuchadnezzar saw one image made of different metals, and Daniel told him what each part meant.|Dan 2:26-28; Dan 2:36
 n|The image is a picture of human government from beginning to end.|Dan 2:31.1
+n|The whole image is Babylon in God’s eyes, and it ends with Babylon the Great under Antichrist.|Dan 2:32.1
 v|Later Daniel saw the same kingdoms himself, this time as four beasts coming up out of the Great Sea.|Dan 7:1-3; Dan 7:17
 n|The Great Sea is the Mediterranean. The four winds stirred it up to bring the four kingdoms.|Dan 7:2.1; Dan 7:2.2; Dan 7:3.1
 # gold|Babylon: the gold and the lion|606 to 538 BC|The head of gold is Nebuchadnezzar and his kingdom. Daniel sees it again as a lion with eagle’s wings.|Dan 2:37-38; Dan 7:4|Dan 2:38|beasts:babylon
+n|The lion is the fiercest of beasts, and the eagle’s wings mean it was in the air, which is Satan’s, and swift. Its wings were plucked, so its power to move was taken, and it became like a man with a man’s heart, as in Daniel 4.|Dan 7:4.1
 l|The dates here are close, not exact. The Life-study counts Babylon from 605 to 539 BC and Medo-Persia from 549 to 330, and puts the start of the captivity at 606. The Recovery Version also gives 606 for the start of Daniel, and about 333 for Persia’s defeat.|daniel/9; revelation/40
-# silver|Medo-Persia: the silver and the bear|538 to 333 BC|Two arms, one empire: the Medes and the Persians. The bear is raised up on one side, because Persia became the stronger.|Dan 2:39; Dan 7:5; Dan 5:28-31|Dan 7:5|beasts:persia
+# silver|Medo-Persia: the silver and the bear|538 to 333 BC|Two arms, one empire: the Medes and the Persians. The bear is raised up on one side, because Media and Persia became one dominion.|Dan 2:39; Dan 7:5; Dan 5:28-31|Dan 7:5|beasts:persia
+n|Three ribs in its mouth are three kingdoms it devoured: Babylon, Asia Minor and Egypt. Being told to devour much flesh means it would take still more nations.|Dan 7:5.1
 v|Babylon fell in one night. Belshazzar was killed and Darius the Mede received the kingdom.|Dan 5:30-31
 # bronze|Greece: the bronze and the leopard|From about 333 BC|Alexander the Great is the leopard, swift with four wings. Its four heads are the four kingdoms that came after him.|Dan 2:39; Dan 7:6|Dan 7:6|beasts:greece
 v|Daniel 8 tells this part again more closely, with a ram and a goat. That is the next chapter here.|Dan 8:20-22
 # iron|Rome: the iron and the fourth beast|27 BC to AD 476, and again at the end|The legs are iron, two legs for east and west. The fourth beast is so dreadful that Daniel names no animal for it.|Dan 2:40; Dan 7:7; Dan 7:19; Dan 7:23|Dan 7:7|beasts:rome
+n|The two iron legs are the eastern and the western Roman Empire.|Dan 2:33.1
 n|The fourth beast is the Roman Empire, and its ten horns are ten kings. They will be raised up in the revived Roman Empire before the great tribulation.|Dan 7:7.1; Rev 17:12.1
 n|The rule of Babylon, Persia and Greece was taken away, but their culture was passed on. Today’s world culture is Roman, and it holds theirs inside it.|Dan 7:12.1
 h|Rome took Jerusalem in 63 BC, so some count its rule from there.
 l|Augustus became the first emperor in 27 BC, and the western empire fell about AD 476.|daniel/9; revelation/40
 # toes|Ten toes and ten horns|After Rome, until Christ comes|The feet are iron mixed with clay. The ten toes of the statue and the ten horns of the beast are the same ten kings.|Dan 2:41-43; Dan 7:7-8; Dan 7:24|Dan 7:24|beasts:toes
+n|The feet and toes stand for the nations after Rome fell and before Christ comes. They are partly autocratic and partly democratic. The ten toes are the ten kings of the revived Roman Empire under Antichrist.|Dan 2:33.1
 v|Toes in Daniel 2, horns in Daniel 7, horns with crowns in Revelation 13. Revelation 17 says it plainly: ten horns are ten kings.|Dan 2:42; Dan 7:24; Rev 13:1; Rev 17:12
 v|It is ten horns on seven heads, not ten heads. The horns are ten kings who rule together. The heads are seven Caesars, one after another.|Rev 13:1; Rev 17:9-10; Rev 17:12
 # stone|A stone strikes the feet|When Christ comes|A stone cut without hands hits the toes, and the whole statue is crushed. The stone grows into a mountain that fills the earth.|Dan 2:34-35; Dan 2:44-45|Dan 2:34-35|beasts:stone
+n|The stone is Christ. He was cut out by God in His death and resurrection, and He will crush the totality of human government.|Dan 2:34.1
+n|He will not come alone. Christ with His overcomers, the corporate Christ, will strike the ten kings with Antichrist and crush the image from the toes to the head.|Dan 2:34.2
+n|The great mountain is the eternal kingdom of God filling the whole earth. The stone growing into a mountain is the increase of Christ.|Dan 2:35.3
 @ ram
 # shushan|Daniel stands by a river|About 552 BC|Babylon still rules. In a vision Daniel is in Shushan, by the river Ulai, in the land that will conquer Babylon.|Dan 8:1-2|Dan 8:1-2|map
 v|This is the third year of Belshazzar, the last ruler in Babylon.|Dan 8:1
@@ -264,6 +272,7 @@ n|The ten kings belong to the Roman Empire, brought back again.|Rev 17:12.1
 l|This is the last of Daniel’s seventy weeks, a week of seven years.|daniel/16
 # dragon|A great red dragon|Revelation 12:3-4|Before the beast comes up, John sees who stands behind him. The dragon is Satan, and he waits to devour a child.|Rev 12:1-6; Rev 12:9|Rev 12:3-4|beasts:dragon
 v|John tells us plainly who he is: the ancient serpent, called the Devil and Satan.|Rev 12:9
+n|The woman is all of God’s people on earth. The sun is God’s people in the New Testament age, the moon is God’s people in the Old Testament, and the twelve stars are the patriarchs, who lived before the law.|Rev 12:1.1
 n|The child is the stronger part of God’s people, the overcomers, who will shepherd the nations with an iron rod.|Rev 12:2.1; Rev 12:5.2
 n|The seven crowns are the glory of the seven Caesars, who claimed to be God.|Rev 12:3.3
 # manchild|First rapture: the man-child|Before the last 3½ years. No one knows the day.|Overcomers who have died are raised and caught up to the throne of God. The world does not see it.|Rev 12:5; Rev 12:10-11; Rev 2:26-27|Rev 12:5
