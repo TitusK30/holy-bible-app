@@ -1,6 +1,6 @@
 // The End times page: Daniel, Ezekiel 38 and Revelation in one walk. "Watch" plays it one moving picture at a time; "Read" lays out
 // the same steps with nothing moving: verses, explanations and where each line comes from. Both always stand at the same step.
-// "Sevens" shows the seals, trumpets and bowls together, and leads back into the walk.
+// The Sevens page (the seals, trumpets and bowls together) opens as a window over the walk, from links on the steps in Watch and Read.
 import './endtimes.css';
 import { CHAPTERS, STEPS, FROM, ASK } from './endtimes-data.js';
 import { SCENES } from './endtimes-scenes.js';
@@ -21,11 +21,11 @@ export function endtimesView(host, ctx) {
   defs(); host.innerHTML = `<div class="et"><div class="et-bar"></div><div class="et-tabs" role="tablist" aria-label="Parts of the story"></div>
     <div class="et-watch"><div class="et-stage"><canvas role="img"></canvas><button class="et-again" aria-label="Play this picture again">${AGAIN}</button></div><div class="et-prog" aria-hidden="true"></div><div class="et-card" aria-live="polite"></div>
     <div class="et-ctl"><button class="et-back" aria-label="Previous step">${ICON.left}</button><button class="et-play"></button><button class="et-next"><span>Next</span>${ICON.right}</button></div></div>
-    <div class="et-read panel-body" hidden></div><div class="et-sevens panel-body" hidden></div></div>`;
-  const root = $('.et', host), tabs = $('.et-tabs', root), watch = $('.et-watch', root), read = $('.et-read', root), sevB = $('.et-sevens', root), pic = $('.et-stage', root), canvas = $('canvas', pic), card = $('.et-card', root), prog = $('.et-prog', root), play = $('.et-play', root), nextB = $('.et-next', root), backB = $('.et-back', root);
+    <div class="et-read panel-body" hidden></div></div>`;
+  const root = $('.et', host), tabs = $('.et-tabs', root), watch = $('.et-watch', root), read = $('.et-read', root), sevB = h('div', 'et-sevens panel-body'), pic = $('.et-stage', root), canvas = $('canvas', pic), card = $('.et-card', root), prog = $('.et-prog', root), play = $('.et-play', root), nextB = $('.et-next', root), backB = $('.et-back', root);
   const stage = new Stage(canvas);
   let at = clamp(STEPS.findIndex((s) => s.id === localStorage.getItem(KEY)), 0, STEPS.length - 1), off = null, playing = false, spent = 0, over = null, overTab = 'steps', built = '', readCh = null, stills = [], spy = 0, hold = 0;
-  const mode = seg([['watch', 'Watch'], ['read', 'Read'], ['sevens', 'Sevens']], ['read', 'sevens'].includes(localStorage.getItem(MODE)) ? localStorage.getItem(MODE) : 'watch', (v) => { localStorage.setItem(MODE, v); setMode(); }, 'How to follow'), allB = h('button', 'et-all', `${ICON.list}<span>All</span>`);
+  const mode = seg([['watch', 'Watch'], ['read', 'Read']], localStorage.getItem(MODE) === 'read' ? 'read' : 'watch', (v) => { localStorage.setItem(MODE, v); setMode(); }, 'How to follow'), allB = h('button', 'et-all', `${ICON.list}<span>All</span>`);
   $('.et-bar', root).append(mode.el, allB); allB.setAttribute('aria-label', 'Everything at a glance'); allB.onclick = () => openOver('steps');
   const soft = () => (calm() ? 'auto' : 'smooth');
 
@@ -143,22 +143,26 @@ export function endtimesView(host, ctx) {
   read.addEventListener('scroll', () => { spy ||= requestAnimationFrame(() => { spy = 0; if (performance.now() < hold || read.hidden) return; const y = read.scrollTop + read.clientHeight * 0.35; let n = at; for (const e of read.querySelectorAll('.et-art')) if (e.offsetTop <= y) n = +e.dataset.i; if (read.scrollTop < 40) n = readCh.steps[0].i; if (n !== at) { at = n; localStorage.setItem(KEY, STEPS[at].id); } }); }, { passive: true });
   // ---------- the three sets of seven ----------
   let sevP = null, sevStill = null;
-  const setTo = (m) => { mode.set(m); localStorage.setItem(MODE, m); setMode(); }, watchStep = (s) => { at = s.i; setTo('watch'); };
-  function openSevens(x) { pause(); ctx.closePeek(); mode.set('sevens'); localStorage.setItem(MODE, 'sevens'); setMode(x); }
+  let sevO = null;
+  const setTo = (m) => { mode.set(m); localStorage.setItem(MODE, m); setMode(); }, watchStep = (s) => { closeSevens(); jump(s.i); };
+  function openSevens(x) {
+    pause(); ctx.closePeek(); closeOver(); if (sevO) { showSevens(x); return; }
+    sevO = h('div', 'et-over et-sevO', '<div class="et-obar"><b class="et-otitle">The three sevens</b></div>'); const c = h('button', 'et-x', ICON.close); c.setAttribute('aria-label', 'Close'); c.onclick = closeSevens; $('.et-obar', sevO).append(c); sevO.append(sevB); sevO.style.cssText = tint(STEPS[at].ch.hue); root.append(sevO); sevO.offsetWidth; showSevens(x); requestAnimationFrame(() => sevO?.classList.add('on'));
+  }
+  function closeSevens() { if (!sevO) return; const e = sevO; sevO = null; sevStill?.destroy(); sevStill = null; e.classList.remove('on'); setTimeout(() => e.remove(), calm() ? 0 : 280); stage.touch(); }
   function showSevens(x) {
     if (x) { at = x.step.i; localStorage.setItem(KEY, x.step.id); } sevStill?.destroy(); sevStill = null; const was = x || sevenOf(STEPS[at].id) || sevP?.cur;
     sevP = sevensPage(sevB, { ctx, tint, watch: watchStep, open: { verses: versesIn, more, soft }, still(c, id) { sevStill?.destroy(); const st = (sevStill = new Stage(c, true)); at = STEPS.find((s) => s.id === id).i; localStorage.setItem(KEY, id); st.go(SCENES[id], true); requestAnimationFrame(() => { st.st.size(); st.draw(); }); } }); sevP.pick(was || sevenOf('seal1')); sevB.scrollTop = 0;
   }
   function setMode(x) {
-    const w = mode.value === 'watch', sv = mode.value === 'sevens'; watch.hidden = !w; read.hidden = w || sv; sevB.hidden = !sv; tabs.hidden = sv; mode.set(mode.value);
-    if (sv) { stop(); root.style.cssText = tint(STEPS[at].ch.hue); showSevens(x); return; }
+    const w = mode.value === 'watch'; closeSevens(); watch.hidden = !w; read.hidden = w; mode.set(mode.value);
     if (w) { measure(); prog.dataset.c = ''; stage.st.size(); start(); go(at, 0); } else { stop(); root.style.cssText = tint(STEPS[at].ch.hue); lightTabs(); fillRead(); toStep(); requestAnimationFrame(toStep); }
   }
 
   // ---------- the tabs, and everything at a glance ----------
   const tabBs = CHAPTERS.map((c) => { const b = h('button', '', `<i></i>${esc(c.name)}`); b.setAttribute('role', 'tab'); b.onclick = () => { pause(); jump(c.steps[0].i); }; return b; });
   tabBs.forEach((b, i) => { if (CHAPTERS[i].era) tabs.append(h('span', 'et-era', esc(CHAPTERS[i].era))); tabs.append(b); });
-  function jump(i) { closeOver(); if (mode.value === 'sevens') watchStep(STEPS[i]); else if (mode.value === 'watch') go(i); else { const c = readCh; at = i; localStorage.setItem(KEY, STEPS[at].id); if (STEPS[at].ch !== c) fillRead(); toStep(); lightTabs(); } }
+  function jump(i) { closeOver(); closeSevens(); if (mode.value === 'watch') go(i); else { const c = readCh; at = i; localStorage.setItem(KEY, STEPS[at].id); if (STEPS[at].ch !== c) fillRead(); toStep(); lightTabs(); } }
   function pills(list, on) { const el = h('div', 'et-pills'), bs = list.map(([k, t]) => { const b = h('button', '', t); b.onclick = () => { set(k); on(k); }; el.append(b); return [k, b]; }), set = (v) => bs.forEach(([k, b]) => { b.classList.toggle('on', k === v); b.setAttribute('aria-pressed', k === v); if (k === v) el.scrollTo({ left: b.offsetLeft - 60, behavior: soft() }); }); return { el, set }; }
   function openOver(tab) {
     pause(); overTab = tab || overTab; if (!over) { over = h('div', 'et-over', '<div class="et-obar"></div><div class="et-obody panel-body"></div>'); const s = pills([['steps', 'All steps'], ['who', 'Who'], ['places', 'Places'], ['long', 'How long'], ['ask', 'Questions']], (v) => { overTab = v; fill(); }), x = h('button', 'et-x', ICON.close); x.setAttribute('aria-label', 'Close'); x.onclick = closeOver; $('.et-obar', over).append(s.el, x); over.seg = s; root.append(over); over.offsetWidth; }
@@ -179,7 +183,7 @@ export function endtimesView(host, ctx) {
   return {
     show(opt) { ctx.topicFresh?.(); if (opt?.id) { const i = STEPS.findIndex((s) => s.id === opt.id); if (i >= 0) at = i; closeOver(); } const k = P.bg + P.ink; if (built === k && !opt?.id) { mode.set(mode.value); if (mode.value === 'watch') { start(); stage.touch(); } return; } built = k; setMode(); requestAnimationFrame(() => mode.set(mode.value)); },
     hide: stop, theme() { if (!built) return; built = P.bg + P.ink; wide = 0; setMode(); if (over) fill(); },
-    top() { if (over) $('.et-obody', over).scrollTo({ top: 0, behavior: soft() }); else if (mode.value !== 'watch') (mode.value === 'read' ? read : sevB).scrollTo({ top: 0, behavior: soft() }); else { pause(); go(STEPS[at] === STEPS[at].ch.steps[0] ? 0 : STEPS[at].ch.steps[0].i, -1); } }, destroy() {},
+    top() { if (over) $('.et-obody', over).scrollTo({ top: 0, behavior: soft() }); else if (sevO) sevB.scrollTo({ top: 0, behavior: soft() }); else if (mode.value !== 'watch') read.scrollTo({ top: 0, behavior: soft() }); else { pause(); go(STEPS[at] === STEPS[at].ch.steps[0] ? 0 : STEPS[at].ch.steps[0].i, -1); } }, destroy() {},
   };
 }
 // the first step that belongs with a page elsewhere on the Timeline, e.g. ('beasts', 'duel')

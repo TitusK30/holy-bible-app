@@ -7,7 +7,7 @@ export const FROM = {
   v: ['The verse', 205], n: ['Footnote', 28], l: ['Life-study', 150], h: ['History', 265], c: ['A common view', 320], o: ['Not told', 12],
 };
 export const CHAPTERS = [
-  { id: 'signs', name: 'Signs', full: 'The signs of the times', r: 'Matthew 24, 2 Timothy 3 and Genesis 5–6', hue: 160, era: 'The signs' },
+  { id: 'signs', name: 'Signs', full: 'The signs of the times', r: 'Matthew 24, Genesis 5–7 and Daniel 9', hue: 160, era: 'The signs' },
   { id: 'image', name: 'Great image', full: 'The great image and the four beasts', r: 'Daniel 2 and 7', hue: 42, era: 'Long ago' },
   { id: 'ram', name: 'Ram and goat', full: 'The ram and the goat', r: 'Daniel 8:1–8', hue: 28 },
   { id: 'horn', name: 'Little horn', full: 'The little horn of Daniel 8', r: 'Daniel 8:9–27 and 11', hue: 12 },
@@ -60,6 +60,16 @@ n|Whatever a person loves, his whole being is set on and possessed by. Paul name
 n|The decline of the church will become worse. Evil men and impostors grow worse and worse.|2Ti 3:13.1
 n|Scoffers will also say, Where is the promise of His coming? Their mocking is part of the apostasy.|2Pe 3:3.2
 l|The Life-study lists these among the signs: false prophets, multiplied lawlessness, and love growing cold.|matthew/61
+# apostasy|The falling away|Before the Lord comes|Before the day there is a falling away from the straight way of God’s economy. Ears itch for what pleases them.|2Th 2:3; 1Ti 4:1-3; 2Ti 4:3-4|2Th 2:3
+v|It will not come unless the apostasy comes first and the man of lawlessness is revealed, the son of perdition.|2Th 2:3
+v|In later times some will depart from the faith, giving heed to deceiving spirits and teachings of demons.|1Ti 4:1
+v|They will not tolerate the healthy teaching, but will heap up teachers for themselves, having itching ears, and will be turned aside to myths.|2Ti 4:3-4
+n|The apostasy is a falling away from the straight way of God’s economy as revealed in the Scriptures.|2Th 2:3.2
+n|The man of lawlessness is Antichrist. The lawlessness that marks him is already working in this age, as a mystery.|2Th 2:3.3; 2Th 2:7.1
+n|The deceiving spirits are the fallen angels who followed Satan. To be kept from them we need to exercise our spirit so that it is keen and clear.|1Ti 4:1.5; 1Ti 4:1.2
+n|Satan makes men abuse eating and marriage in lust, and he also overstresses asceticism, forbidding marriage and certain foods. That is a demonic teaching.|1Ti 4:3.1
+n|The itching ear, turned away from the truth, is the main factor in the worsening decline of the churches.|2Ti 4:3.1; 2Ti 4:4.1
+l|There is a strong prophecy that before the Lord’s coming there will be a great apostasy among His people, a falling away from the path of God’s economy.|2-thessalonians/2
 # fig|The fig tree|Israel restored|The fig tree is Israel. After a long winter, until 1948, its branch grew tender and put out leaves. It is a sign to believers.|Mat 24:32-34; Luk 21:29-31; Mat 21:19|Mat 24:32-33
 v|When its branch becomes tender and puts out leaves, you know that summer is near.|Mat 24:32
 v|Jerusalem will be trodden down by the nations until the times of the nations are fulfilled.|Luk 21:24
@@ -69,34 +79,73 @@ n|The tender branch is life coming back. The leaves are outward activity.|Mat 24
 n|Winter is the time of being dried up and of tribulation. Summer is the age of the restored kingdom, which begins at His second coming.|Mat 24:32.5
 n|This generation is not a generation of years. It is a generation defined by its moral condition, as in Matthew 11:16 and 12:39.|Mat 24:34.1
 l|Israel as a fig tree is a sign to us concerning the Lord’s coming, just as the preaching of the gospel of the kingdom is a sign to the Jews.|matthew/63
-# hosea|Two days, then the third|Hosea 6:1-3|He will enliven Israel after two days and raise them on the third. With the Lord a day is like a thousand years.|Hos 6:1-3; Hos 5:15; 2Pe 3:8; Hos 3:5|Hos 6:2
+# hosea|Two days, then the third|Hosea 6:1-3|Israel is torn, left for two days, then raised on the third. With the Lord a day is like a thousand years.|Hos 6:1-3; Hos 5:15; Hos 3:4-5; 2Pe 3:8|Hos 6:2
+n|The story so far: Israel left God, so Jehovah goes away until they acknowledge their offense. In their affliction they will seek Him earnestly, and so His chastisement will work.|Hos 5:15.1; hosea/4
 v|Come and let us return to Jehovah; for He has torn us, but He will heal us, and He has stricken us, but He will bind us up.|Hos 6:1
+l|Verse 1 is Israel coming and returning to Jehovah. The people who tore themselves away are the ones who say: let us return.|hosea/4
 v|He will enliven us after two days; on the third day He will raise us up, and we will live in His presence.|Hos 6:2
-v|Let us pursue knowing Jehovah: His going forth is as sure as the dawn, and He will come to us as the rain, as the late rain which waters the earth.|Hos 6:3
+l|What are the two days, and what is the third day? There is a principle in the Bible: with the Lord one day is like a thousand years.|hosea/4
 v|With the Lord one day is like a thousand years and a thousand years like one day.|2Pe 3:8
-n|Before this, Jehovah goes away to His place until they acknowledge their offense and seek His face. In their affliction they will seek Him earnestly, so His chastisement of Israel will be effective.|Hos 5:15.1; hosea/4
-n|The two days may signify two periods of a thousand years each, counted from A.D. 70, when Titus destroyed Jerusalem and the temple and scattered the Jews. Since then they have been without king, prince, sacrifice or temple, as Hosea 3:4 said. God has left Israel in a dead condition for two thousand years.|Hos 6:2.1; hosea/4
+n|For God the sense of time is compressed a thousandfold. What matters is the fact, not the time, and we should not be troubled by a sense of delay.|2Pe 3:8.2
+n|So the two days may signify two periods of a thousand years each, counted from A.D. 70, when Titus destroyed Jerusalem and the temple and scattered the Jews among the nations.|Hos 6:2.1; hosea/4
+v|The children of Israel will abide for many days without king and without prince and without sacrifice and without pillar and without ephod and teraphim.|Hos 3:4
+n|Since A.D. 70 the Jews have been without king, prince, sacrifice and temple, as Hosea 3:4 said. For two thousand years God has left Israel in a dead condition.|Hos 6:2.1; hosea/4
+c|Some start the two days at A.D. 33, the cross and resurrection, instead of A.D. 70. Two thousand years from A.D. 33 would reach about 2033, and from A.D. 70 about 2070. This is a common view. The footnote and the Life-study count from A.D. 70 only.
 n|The third day may signify a third thousand years, the millennium, the age of restoration, in the reality of Christ’s resurrection. Then Israel will be raised up, that is, restored.|Hos 6:2.1; hosea/4
+v|Afterward the children of Israel will return and seek Jehovah their God and David their King, in the last days.|Hos 3:5
+n|David is Christ in the millennium. The last days here are the age of restoration.|Hos 3:5.1; Hos 3:5.2
 n|Christ rose on the third day and is the reality of the third day. Whenever we contact Him, we are brought from the desolation of the two days into resurrection.|Hos 6:2.1; Hab 3:2.1
-n|In the age of restoration the children of Israel return, seek Jehovah and David their king, who is Christ in the millennium.|Hos 3:5.1; Hos 3:5.2
+v|Let us pursue knowing Jehovah: His going forth is as sure as the dawn, and He will come to us as the rain, as the late rain which waters the earth.|Hos 6:3
+l|Verse 3 says let us pursue knowing Jehovah. Then it says Christ’s going forth is as sure as the dawn, and He will come as the rain, the latter rain, in the restoration of the millennium.|hosea/4
 n|At His second coming Christ goes forth as the dawn and comes to Israel as the late rain, and Israel becomes the earth watered by Him. In the Scriptures rain signifies the Spirit sent from heaven to water God’s people.|Hos 6:3.1; Jol 2:23.1
 n|Christ will gain the earth not mainly by judging but by coming like showers on the thirsty, and all the nations will be rained on by Him.|Psa 72:6.1
 l|Christ’s going forth has not stopped. He is still going forth as the dawn, and He will come as the rain and the latter rain. He is the dawn, the rain and the latter rain to us.|hosea/1
 l|Hosea 6:1-3 is one of the places that picture Israel in the restoration, with 2:15-23, 3:5 and 10:12, ending in Hosea 14:4-8, where Jehovah is like the dew to Israel.|hosea/8; Hos 14:4.1
-c|Some start the two days at A.D. 33, the cross and resurrection, instead of A.D. 70. Two thousand years from A.D. 33 would reach about 2033, and from A.D. 70 about 2070. This is a common view. The footnote and the Life-study count from A.D. 70 only.
-o|The notes say the two days "may" signify two thousand years from A.D. 70. Neither start gives a date for the Lord’s coming, and no source does. The page does not join this count to the fig tree’s leaves, which the notes do not line up (Matthew 24:36).|Mat 24:36
+o|The notes say the two days “may” signify two thousand years. Neither start gives a date for the Lord’s coming, and no source does. The page does not join this count to the fig tree’s leaves, which the notes do not line up (Matthew 24:36).|Mat 24:36
 # run|Knowledge increases|Daniel 12|The words of Daniel were sealed until the time of the end. Many go here and there, and knowledge increases.|Dan 12:4; Dan 12:9; Mat 24:6|Dan 12:4
 v|Shut up the words and seal the book until the time of the end. Many will go here and there, and knowledge will be increased.|Dan 12:4
 n|The time of the end is the consummation of this age, the last three and a half years.|Mat 24:6.2
 n|The vision in Daniel 12 covers the last three and a half years of this age, then the kingdom age and eternity.|Dan 12:1.1
 c|Today people travel the world by train, car and plane, and knowledge grows faster than ever with computers, the internet and AI. Many Christians see Daniel 12:4 in this: many go here and there, and knowledge is increased. This is a present-day observation. The footnotes and the Life-study do not link the verse to these things, so it is not a teaching of the three sources.
-# enoch|Enoch saw it coming|Before the flood|Enoch named his son Methuselah, which means when he is dead, it will be sent. After that he walked with God, and was raptured.|Gen 5:21-24; Heb 11:5; Jud 1:14-15|Gen 5:21-24
-v|After Enoch begot Methuselah he walked with God three hundred years, and God took him.|Gen 5:21-24
-n|The name Methuselah is a prophecy. The flood came in the year Methuselah died, which was Noah’s six hundredth year. Enoch had been shown that God would judge the whole ungodly generation.|Gen 5:21.1
-n|That revelation moved Enoch not to follow the current of the age but to walk with God and live a godly and holy life.|Gen 5:21.1
-n|To walk with God is to take Him as our center and do everything with Him.|Gen 5:22.1
-n|Enoch was the first person raptured. This sets the principle of rapture: it depends on maturity in the divine life by walking with God.|Gen 5:24.1
-l|Enoch walked with God about three hundred years, from the age of sixty-five.|genesis/15
+# kgospel|The gospel of the kingdom|The last sign|The gospel of the kingdom is preached in the whole inhabited earth as a testimony to all the nations, and then the end comes.|Mat 24:14; Mat 24:15|Mat 24:14
+v|This gospel of the kingdom will be preached in the whole inhabited earth for a testimony to all the nations, and then the end will come.|Mat 24:14
+n|The gospel of the kingdom includes the gospel of grace, but stresses the heavenly ruling of God and the authority of the Lord. It brings people into God’s salvation and also into the kingdom of the heavens.|Mat 24:14.1
+n|This testimony must spread to the whole earth before the end of this age, the time of the great tribulation.|Mat 24:14.2
+n|The preaching and the tribulations of verses 6 to 9 and 14 happen generally from Christ’s ascension to the end. Verse 15 follows immediately and speaks of the beginning of the great tribulation.|Mat 24:6.2
+l|The preaching of the gospel of the kingdom to all the inhabited earth is the most important sign of the end of the age. Right after it come the events of verse 15.|matthew/61; matthew/62
+# enoch|Enoch: a name that is a warning|Sixty-five years old|Enoch named his son Methuselah, “when he is dead, it will be sent.” He walked with God three hundred years and was taken.|Gen 5:21-24; Heb 11:5-6; Jud 1:14-15|Gen 5:22
+v|Enoch walked with God after he had begotten Methuselah three hundred years.|Gen 5:22
+n|Methuselah means “when he is dead, it will be sent.” By this name Enoch prophesied that the flood would come. It came in the year Methuselah died, which was Noah’s six hundredth year.|Gen 5:21.1
+n|Enoch had received a revelation that God would judge the whole ungodly generation. That moved him not to follow the current of the age but to walk with God and live a holy life.|Gen 5:21.1
+l|He was sixty-five. From then on, day and night, he was expecting the fulfillment of that prophecy, and that expectation caused him to walk with God for three hundred years.|genesis/26
+n|To walk with God is to take Him as our center and do everything with Him, not by our own concept but by His revelation and leading.|Gen 5:22.1
+v|By faith Enoch was translated so that he should not see death.|Heb 11:5
+n|Enoch was the first person raptured. This sets the principle of rapture: our being raptured depends on our being mature in the divine life by walking with God.|Gen 5:24.1
+l|If Enoch had stayed until the flood he would have waited nine hundred sixty-nine years. He waited three hundred, and God took him. People looked for him and could not find him.|genesis/26
+v|Enoch, the seventh from Adam, prophesied also of these, saying, Behold, the Lord came with myriads of His saints.|Jud 1:14
+l|Enoch’s prophecy has a double fulfillment. The flood was a prefigure of the Lord’s second coming that Jude mentions.|genesis/26
+# methuselah|Methuselah: 969 years|The waiting before the flood|Judgment came in the year Methuselah died, 969 years after he was born. His long life was the time of waiting.|Gen 5:25-29; Gen 7:6; 2Pe 3:8|Gen 5:27
+v|All the days of Methuselah were nine hundred sixty-nine years, and he died.|Gen 5:27
+v|Noah was six hundred years old when the flood of waters came upon the earth.|Gen 7:6
+l|Methuselah begat Lamech at 187, and Lamech begat Noah at 182. Noah was 600 when the flood came. Add them and you get 969, the year Methuselah died.|genesis/26
+n|The name looked ahead to this: the flood came in the year Methuselah died, Noah’s six hundredth year.|Gen 5:21.1
+l|The flood came 969 years after the prophecy, in the year Methuselah died, just as it was prophesied.|genesis/26
+l|Methuselah lived the longest life recorded in the Bible. Waiting for the Lord in natural patience ends in disappointment. Forget the time and walk with God, for with Him a thousand years are as one day.|genesis/26
+v|With the Lord one day is like a thousand years and a thousand years like one day.|2Pe 3:8
+n|For God’s word, the crucial matter is not the time but the fact. Whatever He has promised will become a fact, so we should not be troubled by the sense of delay.|2Pe 3:8.2
+c|One way to apply this: the signs of the times are like Methuselah’s last years, a span believers can watch while the ark is being built. This is an application. The footnotes and the Life-study give the fact, not this reading.
+# ark|Noah builds the ark|While the days run out|Noah was told of things not yet seen. By faith he built the ark and was a herald of righteousness.|Gen 6:13-22; Heb 11:7; 2Pe 2:5|Heb 11:7
+v|By faith Noah, having been divinely instructed concerning things not yet seen and being moved by pious fear, prepared an ark for the salvation of his house.|Heb 11:7
+v|Make yourself an ark of gopher wood.|Gen 6:14
+v|God guarded Noah, a herald of righteousness, with seven others, when He brought a flood upon the world of the ungodly.|2Pe 2:5
+n|Like Enoch, Noah walked with God by faith. He became a herald of righteousness, a protest against the evil generation.|Gen 6:9.1
+n|Noah built the ark not by his own imagination but absolutely by God’s revelation.|Gen 6:15.1
+n|The ark is a type of Christ, the individual Christ and the corporate Christ, the church. Building the ark pictures building the church, with Christ’s riches, by those who work together with God.|Gen 6:14.1
+n|There was one door, which is Christ, and one window toward heaven, one revelation and one vision in the church.|Gen 6:16.2; Gen 6:16.1
+n|The pitch covered the ark inside and out, the redeeming blood of Christ. It saves only those who are in the ark, in union with it.|Gen 6:14.3
+l|About one hundred twenty years went by while Noah told people what God had shown him and built the ark. He must have been mocked a great deal.|genesis/29
+l|While Noah preached righteousness he built the ark. In principle we do the same: we preach, we protest against the evil age, and we build a corporate ark.|genesis/29
+l|The church, the corporate Christ, is in a sense today’s ark. What we preach is what we build.|genesis/30
 # noah|As in the days of Noah|Before the Lord’s presence|Noah built the ark while people ate, drank and married, not knowing, until the flood. The Lord says His coming will be like that.|Mat 24:37-39; Luk 17:26-30; Gen 6:11-14|Mat 24:37-39
 v|As the days of Noah were, so will the coming of the Son of Man be.|Mat 24:37
 v|They were eating, drinking, marrying and giving in marriage, until the day Noah entered the ark. They did not know until the flood came and took them all away.|Mat 24:38-39
@@ -107,6 +156,16 @@ n|At the third fall man became flesh, full of lusts, fornication and violence.|G
 n|The ark is a type of Christ, the individual Christ and the corporate Christ, the church. Building the ark pictures building the church, by those who work together with God.|Gen 6:14.1
 n|To take part in the overcomers’ rapture and escape the great tribulation, we must overcome the stupefying effect of man’s living today.|Luk 17:26.2
 l|The flood brought judgment on the drugged people of Noah’s day. While the worldly are befuddled, some sober and watchful believers will be taken.|matthew/63
+# flood|The door is shut|The flood and the great tribulation|Jehovah shut the door. The flood took them all, and Noah was carried out of that age into a new one.|Gen 7:1-23; Mat 24:39; 1Pe 3:20-21; 2Pe 3:6|Gen 7:16
+v|And Jehovah shut the door behind him.|Gen 7:16
+v|They did not know that judgment was coming until the flood came and took all away, so also will the coming of the Son of Man be.|Mat 24:39
+v|Only Noah was left, and those who were with him in the ark.|Gen 7:23
+n|God shut Noah in. Once we have believed into Christ, God shuts us in and there is no way out of Him.|Gen 7:16.1
+n|The ark saved Noah from God’s judgment, and the water saved him from that corrupt generation and set him in a new age.|1Pe 3:20.3
+n|By building the church and entering the church life we will be saved from God’s judgment on today’s evil generation through the great tribulation, separated from that generation, and ushered into the millennium.|Gen 6:14.1
+n|The flood was the first judgment on the world. It implies that this age of apostasy will also be judged on the day of the Lord’s appearing, as in the day of Noah.|2Pe 3:6.2
+n|To be taken before the great tribulation is to be kept out of the hour of trial that is about to come on the whole inhabited earth.|Luk 21:36.2
+l|The ark ended the old generation and ushered in a new one. Noah’s salvation was not only from perdition but from that crooked and perverse generation.|genesis/30
 # lot|And in the days of Lot|Before the Lord is revealed|They ate, drank, bought and built until the day Lot went out and fire fell. It will be the same when the Son of Man is revealed.|Luk 17:28-33; Gen 19:1; Gen 19:26|Luk 17:28-30
 v|They were eating, drinking, buying, selling, planting and building. On the day Lot went out of Sodom, fire and brimstone rained from heaven.|Luk 17:28-29
 v|It will be the same on the day the Son of Man is revealed.|Luk 17:30
@@ -114,12 +173,6 @@ n|Eating, drinking and building are in themselves normal. The danger is lingerin
 n|Lot was a righteous man, but he drifted into Sodom, a city God had condemned.|Gen 19:1.1
 n|Lot’s wife looked back because she loved and treasured the evil world. She was rescued from Sodom but did not reach the safe place. She did not perish, but she was not fully saved either, a warning to world-loving believers.|Luk 17:32.1
 n|Preserving our soul-life goes with lingering in earthly things. The loss is the enjoyment of the soul in the coming kingdom age.|Luk 17:33.1
-# kgospel|The gospel of the kingdom|The last sign|The gospel of the kingdom is preached in the whole inhabited earth as a testimony to all the nations, and then the end comes.|Mat 24:14; Mat 24:15|Mat 24:14
-v|This gospel of the kingdom will be preached in the whole inhabited earth for a testimony to all the nations, and then the end will come.|Mat 24:14
-n|The gospel of the kingdom includes the gospel of grace, but stresses the heavenly ruling of God and the authority of the Lord. It brings people into God’s salvation and also into the kingdom of the heavens.|Mat 24:14.1
-n|This testimony must spread to the whole earth before the end of this age, the time of the great tribulation.|Mat 24:14.2
-n|The preaching and the tribulations of verses 6 to 9 and 14 happen generally from Christ’s ascension to the end. Verse 15 follows immediately and speaks of the beginning of the great tribulation.|Mat 24:6.2
-l|The preaching of the gospel of the kingdom to all the inhabited earth is the most important sign of the end of the age. Right after it come the events of verse 15.|matthew/61; matthew/62
 # watch|Watch and be ready|Before the great tribulation|The Lord tells His people to watch and pray, so they can escape all these things and stand before Him. The ark must be ready.|Luk 21:34-36; Mat 24:42-44; 2Pe 3:11-12|Luk 21:34-36
 v|Watch at every time, praying that you may prevail to escape all these things and stand before the Son of Man.|Luk 21:36
 v|Do not let your hearts be weighed down with debauchery, drunkenness and the anxieties of life.|Luk 21:34
@@ -128,6 +181,24 @@ n|To escape is to be taken, raptured, before the great tribulation. They will st
 n|We live a holy life while expecting, awaiting and hastening the coming of the day of God.|2Pe 3:12.1
 n|The Lord will come secretly, as a thief, to those who love Him and take them away as His treasures. That is why we should watch.|Mat 24:43.2; Mat 24:44.1
 l|Watchfulness is for the early rapture, and faithfulness is for reward.|matthew/63
+v|Expecting and hastening the coming of the day of God.|2Pe 3:12
+n|Be sober and watchful, not weighed down by drink and the cares of life. The believers are to be de-drugged and know soberly that Christ is coming.|Luk 21:34.1; Mat 24:38.1
+c|One way to put it: expect the day like Enoch, watch the signs, and keep building the ark like Noah. This is an application, not a footnote.
+
+# awaiting|Still awaited|Before the open coming|Still awaited: a firm covenant with the many for one week, and the temple rebuilt in Jerusalem.|Dan 9:25-27; Mat 24:15; 2Th 2:3-4; Rev 11:1-2|Dan 9:27
+v|From the issuing of the decree to restore and rebuild Jerusalem until Messiah the Prince will be seven weeks and sixty-two weeks.|Dan 9:25
+v|He will make a firm covenant with the many for one week. In the middle of the week he will cause the sacrifice and the oblation to cease.|Dan 9:27
+n|The decree was the one in Nehemiah 2:1-8. Sixty-nine weeks have run to the cutting off of the Messiah. Between them and the last week is a gap of unknown duration, the age of the church.|Dan 9:25.1
+n|At the beginning of the last week Antichrist will make a firm covenant of peace with Israel. In the middle he breaks it and stops the sacrifice and oblation. That begins the great tribulation.|Dan 9:27.1
+n|The temple has not been rebuilt since Titus destroyed it in A.D. 70. Because Antichrist will defile it, it will be rebuilt by the Jews before the seventy weeks are done. This will be one of the final signs before Christ’s return.|Dan 9:27.1
+n|The temple of God where he sits is the holy place of Matthew 24:15. The temple will be rebuilt before the Lord comes back.|2Th 2:4.2
+c|A sacrifice can be made to cease only if it is being offered, so the verse implies sacrifices in the rebuilt temple. This is a reading of the verse. The notes do not say how the sacrifices will return.
+l|Antichrist will promise the Jews that he will not persecute their religion. Because he is so powerful, they will be compelled to make the covenant.|2-thessalonians/3
+l|Until the temple is rebuilt the Lord cannot come back openly, and His open coming does not precede the great tribulation. But we are not waiting for the open coming. We are waiting for His secret coming.|revelation/5
+l|The Life-study says the temple site was held by a mosque and that some Jews wanted to rebuild. It expected the temple to be rebuilt in time.|revelation/55
+n|The ten kings are raised up in the revived Roman Empire before the great tribulation.|Rev 17:12.1
+n|The Lord will come secretly, as a thief, at an hour you do not expect, to those who love Him.|Mat 24:43.2; Mat 24:44.1
+o|This page says “still awaited,” not “only.” The notes also name the ten kings and Antichrist’s rise. No source gives a date, and no one knows the day or hour (Matthew 24:36).|Mat 24:36
 @ image
 # image|A king dreams of a great image|Daniel 2|Gold, silver, bronze, iron, and feet of iron and clay. One statue shows all human government, from Babylon until Christ comes.|Dan 2:31-35; Dan 2:36-45|Dan 2:31-33|beasts:babylon
 v|Nebuchadnezzar saw one image made of different metals, and Daniel told him what each part meant.|Dan 2:26-28; Dan 2:36
