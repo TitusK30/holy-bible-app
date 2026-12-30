@@ -83,6 +83,19 @@ Deno.serve(async (req) => {
         await nd('together_nudges', 'together_members', w.g);
         await nd('together_friend_nudges', 'together_friend_members', w.f);
         for (const [key, name] of fresh) jobs.push(['nudge', '', `${name} nudged you`, 'Tap to open and read together.', [key]]);
+        // congratulations (table from supabase/cheer.sql; skipped quietly until it exists)
+        const cheered: Array<[string, string]> = [];
+        for (const [scope, memTable, codes] of [['group', 'together_members', w.g], ['friend', 'together_friend_members', w.f]] as Array<[string, string, string[]]>) {
+          if (!codes?.length) continue;
+          const { data } = await db.from('together_cheers').select('code, from_id').eq('scope', scope).in('code', codes).eq('to_id', s.member_id).eq('day', now.day);
+          for (const n of data || []) {
+            const key = `c:${n.code}:${n.from_id}`;
+            if (seen.includes(key)) continue;
+            const { data: m } = await db.from(memTable).select('name').eq('code', n.code).eq('id', n.from_id).maybeSingle();
+            cheered.push([key, m?.name || 'Someone']);
+          }
+        }
+        for (const [key, name] of cheered) jobs.push(['nudge', '', `${name} congratulated you`, 'Well done on reading today. Tap to open.', [key]]);
       }
       if (s.last_on && !read) {
         // everyone else in a group or circle has read today, and I haven't

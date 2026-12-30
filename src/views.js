@@ -1009,7 +1009,7 @@ function notifySettings(body) {
     toggle('Streak alert', 'A heads-up if your streak is at risk', !!P.risk, async (v) => { const m = await flag('risk')(v); if (!m) riskRow.classList.toggle('off', !v); return m; }),
     riskRow,
     toggle('Verse of the day', 'The verse, with “tap to open”, at 3 AM', !!P.votd, flag('votd')),
-    toggle('Nudges', 'When a friend or group member nudges you', !!P.nudges, flag('nudges')),
+    toggle('Nudges and congratulations', 'When a friend or group member nudges or congratulates you', !!P.nudges, flag('nudges')),
     toggle('Last one to read', 'When everyone in your group has read but you', !!P.last, flag('last')),
     toggle('When others read', 'Friends and group members who read today', !!P.friends, flag('friends')));
   sub.classList.toggle('off', !P.on);

@@ -18,7 +18,7 @@
 import { TOGETHER } from './together-config.js';
 import { getStore, saveStore, onReadChange } from './user.js';
 import { getPlan, savePlan, plansList, planLayout, planStatus, scopeLabel, unitDone, unitDay, ymd, addDays, dayDiff } from './plans.js';
-import { computeStreak, streakToday, streakDayOf } from './streak.js';
+import { computeStreak, streakToday, streakDayOf, REPAIR, REVIVE_MAX } from './streak.js';
 import { getBook, getBooks } from './data.js';
 import { lsMap, lsBook, lsShort } from './ls.js';
 
@@ -211,6 +211,13 @@ function mockAdapter() {
       if (emoji) r.push({ scope, code, from: m.id, to, day, emoji });
       put(d); changed(code);
     },
+    async cheer(scope, code, m, to, day) {
+      guard();
+      const d = db(); const c = (d.__ch ||= []);
+      if (!c.some((x) => x.scope === scope && x.code === code && x.from === m.id && x.to === to && x.day === day)) c.push({ scope, code, from: m.id, to, day });
+      put(d); changed(code);
+    },
+    async cheersGet(scope, code) { guard(); return (db().__ch || []).filter((x) => x.scope === scope && x.code === code).map(({ from, to, day }) => ({ from, to, day })); },
     async reactionsGet(scope, code) { guard(); return (db().__r || []).filter((x) => x.scope === scope && x.code === code).map(({ from, to, day, emoji }) => ({ from, to, day, emoji })); },
     listen(code, cb) {
       const f = (c) => { if (c === code) cb(); };
@@ -300,6 +307,8 @@ function supabaseAdapter(url, key) {
     friendInvites: (code, m, invites) => rpc('together_friend_invites', { p_code: code, ...mem(m), p_invites: invites }),
     friendReads: (code, m, reads) => rpc('together_friend_reads', { p_code: code, ...mem(m), p_reads: reads }),
     react: (scope, code, m, to, day, emoji) => rpc('together_react', { p_scope: scope, p_code: code, ...mem(m), p_to: to, p_day: day, p_emoji: emoji || null }),
+    cheer: (scope, code, m, to, day) => rpc('together_cheer', { p_scope: scope, p_code: code, ...mem(m), p_to: to, p_day: day }),
+    cheersGet: (scope, code, m) => rpc('together_cheers_get', { p_scope: scope, p_code: code, ...mem(m) }),
     reactionsGet: (scope, code, m) => rpc('together_reactions_get', { p_scope: scope, p_code: code, ...mem(m) }),
     friendNudge: (code, m, to, day) => rpc('together_friend_nudge', { p_code: code, ...mem(m), p_to: to, p_day: day }),
     friendLeave: (code, m) => rpc('together_friend_leave', { p_code: code, ...mem(m) }),
@@ -457,6 +466,33 @@ export async function sendNudge(code, toId) {
   server().ping(code);
   await refresh(code);
 }
+// ----- Congratulate: like a nudge, but a "well done" for someone who read today. Needs supabase/cheer.sql. -----
+let noCheers = false; // set when the server doesn't have supabase/cheer.sql yet (resets on reload)
+const cheerBox = (scope) => (scope === 'group' ? S().groups : S().friends);
+async function pullCheers(scope, code, m) {
+  const sv = server(); const box = cheerBox(scope)[code];
+  if (!sv?.cheersGet || !box || noCheers) return;
+  try { box.cheers = await sv.cheersGet(scope, code, m); save(); }
+  catch (e) { if (e.offline) throw e; if (e.status === 404) noCheers = true; }
+}
+export async function sendCheer(scope, code, toId) {
+  if (noCheers) { const e = new Error('needs sql'); e.needsSql = true; throw e; }
+  try { await server().cheer(scope, code, await mine(), toId, ymd()); }
+  catch (e) { if (e.status === 404) { noCheers = true; e.needsSql = true; } throw e; }
+  const box = cheerBox(scope)[code];
+  if (box) { (box.cheers ||= []).push({ from: me().id, to: toId, day: ymd() }); save(); }
+  server().ping(code);
+  changedLocal();
+}
+export const cheerSent = (scope, code, toId) => (cheerBox(scope)[code]?.cheers || []).some((c) => c.from === me()?.id && c.to === toId && c.day === ymd());
+const cheerOff = (code) => (S().cheerOff || {})[code] === streakToday();
+export function dismissCheer(code) { (S().cheerOff ||= {})[code] = streakToday(); save(); changedLocal(); }
+export function cheersForMe(scope, code) {
+  const id = me()?.id, today = streakToday();
+  if (cheerOff(code)) return [];
+  return (cheerBox(scope)[code]?.cheers || []).filter((c) => c.to === id && c.day === today);
+}
+
 // A nudge only lives on the day it was sent, and goes away once dismissed (or, for friends, once I've read).
 const nudgeOff = (code) => (S().nudgeOff || {})[code] === streakToday();
 export function dismissNudge(code) { (S().nudgeOff ||= {})[code] = streakToday(); save(); changedLocal(); }
@@ -511,6 +547,7 @@ async function syncGroup(code) {
   const st = await sv.get(code);
   if (!st || !st.members.some((x) => x.id === s.me.id)) { g.gone = true; save(); return; }
   remember(st);
+  await pullCheers('group', code, m);
 }
 export async function refresh(code) {
   try { await syncGroup(code); syncState.offline = false; }
@@ -658,7 +695,9 @@ async function mine() {
   const m = me();
   if (!m) throw new Error('Choose a name first.');
   const s = await computeStreak().catch(() => null);
-  const v = { ...m, days: (s?.doneDays || []).slice(-400), plans: await publicPlans(), reads: sharingReads() ? readsByDay() : null };
+  // days read, plus "YYYY-MM-DD+N" marks for days I read N (2-4) chapters/portions: friends use them to revive a streak together
+  const lv = Object.entries(s?.levels || {}).map(([d, n]) => `${d}+${n}`);
+  const v = { ...m, days: [...(s?.doneDays || []), ...lv].slice(-400), plans: await publicPlans(), reads: sharingReads() ? readsByDay() : null };
   mineMemo = { t: Date.now(), v };
   return v;
 }
@@ -737,6 +776,7 @@ async function syncFriend(code) {
   }
   if (!st || !st.members.some((x) => x.id === me().id)) { f.gone = true; save(); return; }
   rememberFriend(st);
+  await pullCheers('friend', code, m);
 }
 export async function refreshFriend(code) {
   try { await syncFriend(code); syncState.offline = false; }
@@ -758,28 +798,45 @@ export function watchFriend(code, onUpdate) {
 // today: 'done' (both read) | 'due' (waiting on someone) | 'risk' (missing today would break it)
 export function friendStreak(f, today = streakToday()) {
   const a = friendMe(f), o = friendOther(f);
-  const res = jointStreak([a?.days || [], ...(o ? [o.days || []] : [])], today);
+  const rep = a && o && REPAIR.pairs[[a.id, o.id].sort().join('|')];
+  const res = jointStreak([a?.days || [], ...(o ? [o.days || []] : [])], today, rep || null);
   return { ...res, today: o ? res.today : 'due', mine: new Set(a?.days || []).has(today), theirs: new Set(o?.days || []).has(today), pending: !o };
 }
 
 // One streak for any number of people: a day counts only when EVERY member read (strict; no gentle option).
 // A person who leaves simply stops being asked. One missed day is forgiven; two in a row break it.
-export function jointStreak(lists, today = streakToday()) {
+export function jointStreak(lists, today = streakToday(), rep = null) {
   const sets = lists.map((l) => new Set(l));
-  const res = { count: 0, longest: 0, today: 'due', day: today };
+  const res = { count: 0, longest: 0, today: 'due', day: today, revive: null };
   if (!sets.length) return res;
   const all = (d) => sets.every((x) => x.has(d));
-  const both = [...sets[0]].filter(all).sort();
-  if (!both.length) return res;
-  let cur = 0, miss = 0;
-  for (let d = both[0]; d <= today; d = addDays(d, 1)) {
-    if (all(d)) { cur++; miss = 0; res.longest = Math.max(res.longest, cur); }
-    else if (d < today) {
-      if (++miss >= 2) cur = 0;
+  // how much each person read that day: 0 none, 1 read, 2-4 read that many chapters/portions
+  const lvl = (x, d) => { if (!x.has(d)) return 0; for (let n = REVIVE_MAX; n >= 2; n--) if (x.has(`${d}+${n}`)) return n; return 1; };
+  const both = [...sets[0]].filter((d) => /^\d{4}-\d\d-\d\d$/.test(d) && all(d)).sort();
+  if (!both.length && !rep) return res;
+  let cur = 0, miss = 0, saved = 0;
+  let from = both[0];
+  if (rep) { cur = rep.count; res.longest = cur; from = addDays(rep.through, 1); }
+  let todayLv = 0;
+  for (let d = from; d <= today; d = addDays(d, 1)) {
+    if (all(d)) {
+      const lv = Math.min(...sets.map((x) => lvl(x, d)));
+      if (d === today) todayLv = lv;
+      if (miss >= 2 && miss <= REVIVE_MAX && saved > 0 && lv >= miss) { cur = saved + 1; miss = 0; }
+      else if (d === today && miss >= 2 && miss <= REVIVE_MAX && saved > 0) { /* everyone read, not enough yet */ }
+      else { cur = (miss >= 2 ? 0 : cur) + 1; miss = 0; }
+      res.longest = Math.max(res.longest, cur);
+    } else if (d < today) {
+      if (++miss === 2) saved = cur;
+      if (miss >= 2) cur = 0;
     }
   }
   res.count = cur;
-  res.today = all(today) ? 'done' : cur > 0 && miss === 1 ? 'risk' : 'due';
+  res.today = all(today) && !(miss >= 2 && miss <= REVIVE_MAX && saved > 0) ? 'done' : cur > 0 && miss === 1 ? 'risk' : 'due';
+  if (miss >= 2 && miss <= REVIVE_MAX && saved > 0) {
+    res.revive = { need: miss, have: todayLv, was: saved };
+    res.today = 'revive';
+  }
   return res;
 }
 
@@ -969,7 +1026,7 @@ export async function sendReaction(scope, code, to, day, emoji) {
 export const MILESTONES = [7, 30, 50, 75, 100, 365];
 export function togetherDays(lists) {
   if (!lists.length || lists.some((l) => !(l || []).length)) return 0;
-  const sets = lists.map((l) => new Set(l));
+  const sets = lists.map((l) => new Set((l || []).filter((d) => !d.includes('+'))));
   return [...sets[0]].filter((d) => sets.every((x) => x.has(d))).length;
 }
 export function milestones(lists) {

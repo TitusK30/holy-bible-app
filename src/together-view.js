@@ -1,6 +1,6 @@
 // The Together page: reading groups that follow one shared plan. See together.js for what is shared.
 import {
-  connected, me, setMe, groupsList, getGroup, createGroup, previewGroup, joinGroup, leaveGroup, sendNudge,
+  connected, me, setMe, groupsList, getGroup, createGroup, previewGroup, joinGroup, leaveGroup, sendNudge, sendCheer, cheerSent, cheersForMe, dismissCheer,
   nudgesForMe, dismissNudge, refresh, watch, onTogether, syncState, myMarks, cleanCode, validCode, fmtCode, COLORS, kick,
   friendsList, getFriend, friendOther, friendMe, friendStreak, friendNudgesForMe, inviteFriend, previewFriend, acceptFriend,
   removeFriend, sendFriendNudge, refreshFriend, watchFriend, sharingReads, setSharingReads, readsByDay, readLabels,
@@ -43,6 +43,26 @@ export const togetherEditing = () => tv.mode === 'create' || tv.mode === 'join' 
 export function stopTogether() { stopWatch?.(); stopWatch = null; }
 
 const HEART = '<svg class="tg-heart" viewBox="0 0 24 24"><path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2z"/></svg>';
+function cheerBanner(html, scope, code) {
+  const b = h('button', 'tg-nudged big', `${HEART}<span>${html}</span><i aria-label="Dismiss">×</i>`);
+  b.onclick = () => { b.classList.add('out'); setTimeout(() => { dismissCheer(code); ctx.rerender(); }, 260); };
+  return b;
+}
+// "Nudge them" before they've read, "Congratulate" once they have. Both notify them.
+function reachButton(scope, code, other, read, nudgeFn, nudgedAlready) {
+  const cheer = read;
+  const done = cheer ? cheerSent(scope, code, other.id) : nudgedAlready;
+  const label = cheer ? 'Congratulate' : 'Nudge them';
+  const sentLabel = cheer ? 'Congratulated today' : 'Nudge sent today';
+  const b = h('button', 'pill wide tg-nudge', done ? sentLabel : label);
+  b.disabled = done;
+  b.onclick = async () => {
+    b.disabled = true;
+    try { await (cheer ? sendCheer(scope, code, other.id) : nudgeFn()); b.textContent = sentLabel; }
+    catch (e) { b.disabled = false; ctx.toast(e.needsSql ? 'Needs the latest SQL (cheer.sql)' : e.offline ? 'You’re offline' : 'Couldn’t send'); }
+  };
+  return b;
+}
 function nudgeBanner(html, code) {
   const b = h('button', 'tg-nudged big', `${HEART}<span>${html}</span><i aria-label="Dismiss">×</i>`);
   b.onclick = () => { b.classList.add('out'); setTimeout(() => { dismissNudge(code); ctx.rerender(); }, 260); };
@@ -219,7 +239,7 @@ async function groupCard(g) {
 function nudgeText(g) {
   const from = [...new Set(nudgesForMe(g).map((n) => n.from))].map((id) => g.members.find((x) => x.id === id)?.name).filter(Boolean);
   if (!from.length) return '';
-  return `${from.join(' and ')} ${from.length > 1 ? 'are' : 'is'} cheering you on`;
+  return `${from.join(' and ')} ${from.length > 1 ? 'are' : 'is'} thinking of you`;
 }
 
 // The group's reading days up to today, newest first, with each member's status
@@ -253,6 +273,7 @@ async function renderGroup(list, g) {
   const { days, all, total, marks, p } = await groupDays(g);
   frag.append(h('div', 'tg-head', `<div class="pl-name big">${esc(g.group.name)}</div><div class="pl-meta"><span>${esc(p ? scopeLabel(p) : '')}${p ? ` · ${esc(fmtDay(p.start, { month: 'short', day: 'numeric' }))} to ${esc(fmtDay(all[all.length - 1]?.date || p.end, { month: 'short', day: 'numeric', year: 'numeric' }))}` : ''}</span></div>`));
   const nt = nudgeText(g); if (nt) frag.append(nudgeBanner(esc(nt), code));
+  { const cf = cheersForMe('group', code).map((c) => g.members.find((x) => x.id === c.from)?.name).filter(Boolean); if (cf.length) frag.append(cheerBanner(`${esc([...new Set(cf)].join(' and '))} congratulated you. Well done!`, 'group', code)); }
   if (g.gone) frag.append(h('div', 'tg-err', 'This group no longer exists on the server.'));
   const sl = syncLine(); if (sl) frag.append(sl);
 
@@ -321,13 +342,9 @@ function memberSheet(g, m, { all, total, marks }) {
     ${m.seen ? `<p class="tg-note">Last synced ${esc(fmtDay(m.seen.slice(0, 10)))}</p>` : ''}`;
   if (my && m.id !== my.id) {
     const sent = (g.nudges || []).some((n) => n.from === my.id && n.to === m.id && n.day === t);
-    const b = h('button', 'pill wide tg-nudge', sent ? 'Nudge sent today' : 'Send a quiet nudge');
-    b.disabled = sent;
-    b.onclick = async () => {
-      b.disabled = true;
-      try { await sendNudge(g.group.code, m.id); b.textContent = 'Nudge sent today'; } catch (e) { b.disabled = false; ctx.toast(e.offline ? 'You’re offline' : 'Couldn’t send'); }
-    };
-    box.append(b, h('p', 'tg-note', `${esc(m.name)} will see a small note on their Together page. No notifications.`));
+    const td = all.find((d) => d.date === t);
+    const readToday = !!(td && td.atoms.length && td.atoms.every((x) => mk[x.key]));
+    box.append(reachButton('group', g.group.code, m, readToday, () => sendNudge(g.group.code, m.id), sent), h('p', 'tg-note', `${esc(m.name)} will get a notification.`));
     const af = addFriendBtn('group', g.group.code, m, true);
     if (af) box.append(af);
   }
@@ -612,7 +629,7 @@ function circleCard(c) {
   const st = circleStreak(c), others = circleOthers(c);
   const card = h('button', 'pl-card tg-card tg-fcard');
   card.innerHTML = `<div class="tg-ch"><div class="tg-fl"><span class="tg-avs">${(c.members || []).slice(0, 4).map((x) => avatar(x, 'sm')).join('')}</span><div><div class="pl-name">${esc(c.name || (others.length ? nameList(others) : 'Circle'))}</div><div class="pl-meta"><span>${esc(c.name && others.length ? nameList(others) + ' · ' : '')}${esc(cWord(st, c))}</span></div></div></div>
-    <span class="tg-flame">${flameSvg(st.count, st.today)}</span></div>${c.gone ? '<div class="tg-err">You are no longer in this circle.</div>' : ''}`;
+    <span class="tg-flame">${flameSvg(st.revive ? st.revive.was : st.count, st.today)}</span></div>${c.gone ? '<div class="tg-err">You are no longer in this circle.</div>' : ''}`;
   card.onclick = () => go({ mode: 'circle', code: c.code });
   return card;
 }
@@ -638,7 +655,7 @@ function renderCircle(list, c) {
   frag.append(top);
   const sl = syncLine(); if (sl) frag.append(sl);
   if (c.gone) frag.append(h('div', 'tg-err', 'You are no longer in this circle.'));
-  const hero = h('div', 'tg-fhero', `<button class="tg-fflame" aria-label="See what was read">${flameSvg(st.count, st.today)}</button>
+  const hero = h('div', 'tg-fhero', `<button class="tg-fflame" aria-label="See what was read">${flameSvg(st.revive ? st.revive.was : st.count, st.today)}</button>
     <div class="pl-name big">${esc(c.name || (st.pending ? 'Streak circle' : `You${circleOthers(c).length ? ' and ' + nameList(circleOthers(c)) : ''}`))}</div>
     <div class="pl-meta"><span>${esc(cWord(st, c))}</span></div>${st.longest > st.count ? `<div class="pl-meta"><span>Longest: ${st.longest} ${st.longest === 1 ? 'day' : 'days'}</span></div>` : ''}`);
   frag.append(hero);
@@ -744,6 +761,7 @@ async function shareFriendLink(code) {
   try { await navigator.clipboard.writeText(fmtCode(code)); ctx.toast('Code copied'); return true; } catch { ctx.toast(fmtCode(code)); return false; }
 }
 const fWord = (st, o) => st.pending ? 'Waiting for them to enter the code'
+  : st.revive ? `Revive it: you each read ${st.revive.need} today (${st.revive.have} of ${st.revive.need} so far)`
   : st.today === 'done' ? 'Both read today'
   : st.mine ? `Waiting on ${o.name}`
   : st.theirs ? `${o.name} has read · your turn`
@@ -752,7 +770,7 @@ function friendCard(f) {
   const o = friendOther(f), st = friendStreak(f);
   const card = h('button', 'pl-card tg-card tg-fcard');
   card.innerHTML = `<div class="tg-ch"><div class="tg-fl">${o ? avatar(o) : '<span class="tg-av pend">?</span>'}<div><div class="pl-name">${esc(o ? o.name : 'Invite sent')}</div><div class="pl-meta"><span>${esc(fWord(st, o))}</span></div></div></div>
-    <span class="tg-flame">${flameSvg(st.count, st.today)}</span></div>
+    <span class="tg-flame">${flameSvg(st.revive ? st.revive.was : st.count, st.today)}</span></div>
     ${friendNudgesForMe(f).length ? `<div class="tg-nudged">${HEART}<span>${esc(o?.name || 'A friend')} is thinking of you. Read today?</span></div>` : ''}${f.gone ? '<div class="tg-err">This friendship was removed.</div>' : ''}`;
   card.onclick = () => go({ mode: 'friend', code: f.code });
   return card;
@@ -774,26 +792,19 @@ async function renderFriend(list, f) {
   if (f.gone) frag.append(h('div', 'tg-err', 'This friendship was removed.'));
   const nudged = friendNudgesForMe(f).length && o;
   frag.append(h('div', 'tg-fhero', `<div class="tg-fav">${my ? avatar(my, 'lg') : ''}${o ? avatar(o, 'lg') : '<span class="tg-av lg pend">?</span>'}</div>
-    <button class="tg-fflame" aria-label="See what was read">${flameSvg(st.count, st.today)}</button>
+    <button class="tg-fflame" aria-label="See what was read">${flameSvg(st.revive ? st.revive.was : st.count, st.today)}</button>
     <div class="pl-name big">${esc(o ? `You and ${o.name}` : 'Waiting for a friend')}</div>
     <div class="pl-meta"><span>${esc(fWord(st, o))}</span></div>${st.longest > st.count ? `<div class="pl-meta"><span>Longest: ${st.longest} ${st.longest === 1 ? 'day' : 'days'}</span></div>` : ''}`));
   $('.tg-fflame', frag).onclick = () => openDaySheet([my && { ...my, mine: true }, o].filter(Boolean), 'friend', code);
   if (nudged) frag.append(nudgeBanner(`${esc(o.name)} is thinking of you. Read today?`, code));
+  if (o && cheersForMe('friend', code).length) frag.append(cheerBanner(`${esc(o.name)} congratulated you. Well done!`, 'friend', code));
   if (!o) {
     const b = h('button', 'pill solid wide', `${I.share} Copy the code again`);
     b.onclick = () => shareFriendLink(code);
     frag.append(b);
   } else {
     const myT = (f.nudges || []).some((n) => n.from === my?.id && n.to === o.id && n.day === ymd());
-    if (!st.theirs) {
-      const b = h('button', 'pill wide tg-nudge', myT ? 'Nudge sent today' : 'Send a quiet nudge');
-      b.disabled = myT;
-      b.onclick = async () => {
-        b.disabled = true;
-        try { await sendFriendNudge(code, o.id); b.textContent = 'Nudge sent today'; } catch (e) { b.disabled = false; ctx.toast(e.offline ? 'You’re offline' : 'Couldn’t send'); }
-      };
-      frag.append(b);
-    }
+    frag.append(reachButton('friend', code, o, st.theirs, () => sendFriendNudge(code, o.id), myT));
     frag.append(recapCard([my, o].filter(Boolean), my?.id));
     const bd = badgesRow([my?.days || [], o.days || []]); if (bd) frag.append(bd);
     const dayHost = h('div', 'tg-dinline');
@@ -843,7 +854,7 @@ function renderFriendPlan(list, f, id) {
   if (d.week) rows.push(['Reading days', d.week >= 7 ? 'Every day' : `${d.week} days a week`]);
   if (d.ahead) rows.push(['Pace', `${d.ahead} ${d.ahead === 1 ? 'day' : 'days'} ahead`]);
   else if (d.behind) rows.push(['Pace', `${d.behind} ${d.behind === 1 ? 'day' : 'days'} behind`]);
-  const days = new Set(o.days || []);
+  const days = new Set((o.days || []).filter((x) => !x.includes('+')));
   if (d.start) { const n = [...days].filter((x) => x >= d.start).length; rows.push(['Days read since start', String(n)]); }
   if (rows.length) frag.append(h('div', 'pl-card tg-fdetail', rows.map(([k, v]) => `<div class="tg-fd"><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join('')));
   if (!p.d) frag.append(h('p', 'tg-note pad', `More details will show once ${esc(o.name)} opens the app again.`));

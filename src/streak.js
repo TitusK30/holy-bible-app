@@ -54,6 +54,34 @@ function readDays() {
   return out;
 }
 
+// ---------- Revive ----------
+// Miss two days in a row and the streak would break, but for a few days it can be earned back: the day you
+// return, read as many chapters / Life-study messages / plan portions as days you missed (2 for 2 days, 3 for 3,
+// 4 for 4). Past 4 missed days it is gone. Reviving restores the streak to where it was (plus today).
+export const REVIVE_MAX = 4;
+// ONE-TIME REPAIR (2026-12-30, user's request): Lauren's and Titus's shared streak and Lauren's own streak were
+// restored by hand. Only days up to `through` are affected; from the next day on the normal rules apply.
+// `personal`: member id -> own streak restored to `count` as of the end of `through`.
+// `pairs`: sorted "idA|idB" -> shared streak restored to `count` as of the end of `through`.
+export const REPAIR = {
+  personal: { jvrsbsdztq97: { through: '2026-12-29', count: 12 } },
+  pairs: { 'jvrsbsdztq97|mf9enrbvseg6': { through: '2026-12-29', count: 12 } },
+};
+const reviveOk = (miss, saved, level) => miss >= 2 && miss <= REVIVE_MAX && saved > 0 && level >= miss;
+// chapters + whole Life-study messages marked read, per streak day
+function unitsByDay() {
+  const out = new Map();
+  for (const k of ['read', 'lsread']) for (const iso of Object.values(getStore(k) || {})) { const d = streakDayOf(iso); if (d) out.set(d, (out.get(d) || 0) + 1); }
+  return out;
+}
+// how many daily portions of one plan were read on day d (catch-up counts)
+function portionsOn(x, d) {
+  const atoms = x.byDate.get(d);
+  if (!atoms || !atoms.length) return 0;
+  const need = atoms.reduce((a, b) => a + b.w, 0);
+  return need > 0 ? Math.floor((x.readW.get(d) || 0) / need + 0.1) : 0;
+}
+
 // 'done' | 'ahead' (already read) | 'rest' (nothing due) | 'miss'
 function classify(infos, anyRead, d) {
   if (anyRead.has(d)) return 'done';
@@ -79,20 +107,39 @@ export async function computeStreak(today = streakToday()) {
   for (const x of infos) if (x.first < start) start = x.first;
   for (const d of anyRead) if (d < start) start = d;
   if (dayDiff(start, today) > 3000) start = addDays(today, -3000);
-  let cur = 0, longest = 0, miss = 0, ts = 'rest';
-  const doneDays = [];
+  let cur = 0, longest = 0, miss = 0, saved = 0, ts = 'rest', todayLevel = 0;
+  const doneDays = [], levels = {};
+  const units = unitsByDay();
+  const levelOn = (d) => Math.max(units.get(d) || 0, infos.reduce((a, x) => a + portionsOn(x, d), 0));
+  // One-time repair (2026-12-30): see REPAIR below. Days up to the repair day are replaced by a restored count.
+  const rep = REPAIR.personal[getStore('together')?.me?.id];
+  if (rep) { cur = rep.count; longest = Math.max(longest, cur); }
   for (let d = start; d <= today; d = addDays(d, 1)) {
+    if (rep && d <= rep.through) continue;
     let s = classify(infos, anyRead, d);
     if (isPaused(d) && s !== 'done') s = 'pause';
-    if (s === 'done') { cur++; miss = 0; longest = Math.max(longest, cur); doneDays.push(d); }
-    else if (s === 'miss' && d < today) {
-      if (++miss >= 2) cur = 0; // two missed days in a row break it
+    if (s === 'done') {
+      const lv = levelOn(d);
+      if (lv >= 2) levels[d] = Math.min(lv, REVIVE_MAX);
+      if (d === today) todayLevel = lv;
+      if (reviveOk(miss, saved, lv)) { cur = saved + 1; miss = 0; }
+      else if (d === today && miss >= 2 && miss <= REVIVE_MAX && saved > 0) { /* read, but not enough yet: stay in the revive window */ }
+      else { cur = (miss >= 2 ? 0 : cur) + 1; miss = 0; }
+      longest = Math.max(longest, cur); doneDays.push(d);
+    } else if (s === 'miss' && d < today) {
+      if (++miss === 2) saved = cur;
+      if (miss >= 2) cur = 0; // two missed days in a row break it (it can be revived for a few days)
     }
     if (d === today) ts = s;
   }
   // Would leaving today unread break the streak? Only when there is one and yesterday was already missed.
-  const state = ts === 'done' ? 'done' : ts === 'pause' ? 'pause' : ts === 'miss' ? (cur > 0 && miss === 1 ? 'risk' : 'due') : 'rest';
-  return { count: cur, longest, today: state, day: today, doneDays };
+  let state = ts === 'done' ? 'done' : ts === 'pause' ? 'pause' : ts === 'miss' ? (cur > 0 && miss === 1 ? 'risk' : 'due') : 'rest';
+  let revive = null;
+  if (miss >= 2 && miss <= REVIVE_MAX && saved > 0 && ts !== 'pause') {
+    revive = { need: miss, have: todayLevel, was: saved };
+    state = 'revive';
+  }
+  return { count: cur, longest, today: state, day: today, doneDays, levels, revive };
 }
 
 // ---------- One plan's own streak ----------
@@ -127,20 +174,29 @@ function classifyPlan(x, d) {
 }
 export async function computePlanStreak(p, today = streakToday()) {
   const x = await planInfo(p, today);
-  let cur = 0, longest = 0, miss = 0, ts = 'rest';
+  let cur = 0, longest = 0, miss = 0, saved = 0, ts = 'rest', todayLevel = 0;
   let start = x.first;
   if (dayDiff(start, today) > 3000) start = addDays(today, -3000);
   for (let d = start; d <= today; d = addDays(d, 1)) {
     let s = classifyPlan(x, d);
     if (isPlanPaused(p, d) && s !== 'done') s = 'pause';
-    if (s === 'done') { cur++; miss = 0; longest = Math.max(longest, cur); }
-    else if (s === 'miss' && d < today) {
-      if (++miss >= 2) cur = 0; // two missed days in a row break it
+    if (s === 'done') {
+      const lv = portionsOn(x, d);
+      if (d === today) todayLevel = lv;
+      if (reviveOk(miss, saved, lv)) { cur = saved + 1; miss = 0; }
+      else if (d === today && miss >= 2 && miss <= REVIVE_MAX && saved > 0) { /* not enough yet */ }
+      else { cur = (miss >= 2 ? 0 : cur) + 1; miss = 0; }
+      longest = Math.max(longest, cur);
+    } else if (s === 'miss' && d < today) {
+      if (++miss === 2) saved = cur;
+      if (miss >= 2) cur = 0; // two missed days in a row break it (it can be revived for a few days)
     }
     if (d === today) ts = s;
   }
-  const state = ts === 'done' ? 'done' : ts === 'pause' ? 'pause' : ts === 'miss' ? (cur > 0 && miss === 1 ? 'risk' : 'due') : 'rest';
-  return { count: cur, longest, today: state, day: today };
+  let state = ts === 'done' ? 'done' : ts === 'pause' ? 'pause' : ts === 'miss' ? (cur > 0 && miss === 1 ? 'risk' : 'due') : 'rest';
+  let revive = null;
+  if (miss >= 2 && miss <= REVIVE_MAX && saved > 0 && ts !== 'pause') { revive = { need: miss, have: todayLevel, was: saved }; state = 'revive'; }
+  return { count: cur, longest, today: state, day: today, revive };
 }
 
 // ---------- UI: one small flame with the number inside (reading page, Plans and Tracker top bars) ----------
@@ -155,7 +211,7 @@ export function flameSvg(count, state, cls = '') {
   const id = 'fl' + ++uid;
   const n = String(count);
   const fs = n.length >= 4 ? 7.2 : n.length === 3 ? 8.8 : 11;
-  const look = state === 'done' ? 'lit' : state === 'risk' ? 'ice' : state === 'pause' ? 'paused' : 'wait';
+  const look = state === 'done' ? 'lit' : (state === 'risk' || state === 'revive') ? 'ice' : state === 'pause' ? 'paused' : 'wait';
   const inner = look === 'lit'
     ? `<g clip-path="url(#${id})"><rect class="fl-fill" x="0" y="0" width="32" height="37"/><path class="fl-core" d="${CORE}"/></g>`
     : look === 'ice'
@@ -169,8 +225,9 @@ export function flameSvg(count, state, cls = '') {
     <path class="fl-edge" d="${BODY}"/><text x="16" y="${27.2 + (11 - fs) * 0.32}" font-size="${fs}" text-anchor="middle" dominant-baseline="middle">${n}</text></svg>`;
 }
 
+const reviveLine = (r, what) => `Revive it: read ${r.need} ${what} today (${Math.min(r.have, r.need)} of ${r.need})`;
 const dayWord = (n) => (n === 1 ? 'day' : 'days');
-const LABEL = { done: 'read today', due: 'not read yet today', rest: 'nothing due today', risk: 'read today to keep it', pause: 'paused' };
+const LABEL = { done: 'read today', due: 'not read yet today', rest: 'nothing due today', risk: 'read today to keep it', pause: 'paused', revive: 'read more today to revive it' };
 
 // one flame button per sheet opener given; all share one computed state (so the fill-in plays on each)
 export async function streakChips(...openers) {
@@ -180,7 +237,7 @@ export async function streakChips(...openers) {
   const fill = s.today === 'done' && seen && seen.day === s.day && seen.s !== 'done';
   try { localStorage.setItem('streak-seen', JSON.stringify({ day: s.day, s: s.today })); } catch {}
   return openers.map((openSheet) => {
-    const b = h('button', 'streak-chip', flameSvg(s.count, s.today, fill ? 'fill-in' : ''));
+    const b = h('button', 'streak-chip', flameSvg(s.revive ? s.revive.was : s.count, s.today, fill ? 'fill-in' : ''));
     b.setAttribute('aria-label', `Reading streak: ${s.count} ${dayWord(s.count)}, ${LABEL[s.today]}`);
     b.onclick = () => openSheet(streakSheet(s), 'half');
     return b;
@@ -199,11 +256,11 @@ function badgesFor(longest) {
 function streakSheet(s) {
   const box = h('div', 'streak-sheet');
   const paused = isPaused();
-  const line = paused ? 'Paused' : { done: 'Read today', due: 'Not read yet today', rest: 'Nothing due today', risk: 'Read today to keep it' }[s.today];
+  const line = paused ? 'Paused' : s.revive ? reviveLine(s.revive, 'chapters, messages or plan portions') : { done: 'Read today', due: 'Not read yet today', rest: 'Nothing due today', risk: 'Read today to keep it' }[s.today];
   box.innerHTML = `
-    <div class="sk-hero">${flameSvg(s.count, paused ? 'pause' : s.today)}<div><b>${s.count}</b><span>${dayWord(s.count)} in a row</span><em>${line}</em></div></div>
-    ${s.longest > s.count ? `<p class="sk-best">Longest: ${s.longest} ${dayWord(s.longest)}</p>` : ''}
-    <div class="sk-how">Finish a plan’s reading or mark any chapter or Life-study message read. Days start at 3 AM. One missed day is forgiven; two in a row break it.</div>`;
+    <div class="sk-hero">${flameSvg(s.revive ? s.revive.was : s.count, paused ? 'pause' : s.today)}<div><b>${s.revive ? s.revive.was : s.count}</b><span>${dayWord(s.revive ? s.revive.was : s.count)} in a row</span><em>${line}</em></div></div>
+    ${s.longest > s.count && !s.revive ? `<p class="sk-best">Longest: ${s.longest} ${dayWord(s.longest)}</p>` : ''}
+    <div class="sk-how">Finish a plan’s reading or mark any chapter or Life-study message read. Days start at 3 AM. One missed day is forgiven. Miss two in a row and you can still revive it: read as much as the days you missed (2 for 2 days, up to 4) on the day you return. After 4 missed days it can’t be revived.</div>`;
   const row = h('div', 'sk-pause', `<span><b>Pause my streak</b><small>For travel or a hard week.</small></span><button class="toggle${paused ? ' on' : ''}" aria-label="Pause my streak"></button>`);
   row.querySelector('.toggle').onclick = () => { setPaused(!isPaused()); computeStreak().then((n) => box.replaceWith(streakSheet(n))); };
   box.append(row);
@@ -216,7 +273,7 @@ export async function planStreakChip(p, openSheet) {
   const s = await computePlanStreak(p);
   const paused = isPlanPaused(p);
   // a span, not a button: on plan cards it sits inside the card's header button
-  const b = h('span', 'streak-chip plan-streak', flameSvg(s.count, paused ? 'pause' : s.today));
+  const b = h('span', 'streak-chip plan-streak', flameSvg(s.revive ? s.revive.was : s.count, paused ? 'pause' : s.today));
   b.setAttribute('role', 'button'); b.tabIndex = 0;
   b.setAttribute('aria-label', `${p.name} streak: ${s.count} ${dayWord(s.count)}, ${paused ? 'paused' : LABEL[s.today]}`);
   b.onclick = (e) => { e.stopPropagation(); openSheet(planStreakSheet(p, s), 'half'); };
@@ -225,12 +282,12 @@ export async function planStreakChip(p, openSheet) {
 function planStreakSheet(p, s) {
   const box = h('div', 'streak-sheet');
   const paused = isPlanPaused(p);
-  const line = paused ? 'Paused' : { done: 'Today’s portion is read', due: 'Today’s portion isn’t read yet', rest: 'Nothing due today', risk: 'Read today’s portion to keep it' }[s.today];
+  const line = paused ? 'Paused' : s.revive ? reviveLine(s.revive, 'portions of this plan') : { done: 'Today’s portion is read', due: 'Today’s portion isn’t read yet', rest: 'Nothing due today', risk: 'Read today’s portion to keep it' }[s.today];
   box.innerHTML = `
     <div class="sk-plan"></div>
-    <div class="sk-hero">${flameSvg(s.count, paused ? 'pause' : s.today)}<div><b>${s.count}</b><span>${dayWord(s.count)} in a row</span><em>${line}</em></div></div>
-    ${s.longest > s.count ? `<p class="sk-best">Longest: ${s.longest} ${dayWord(s.longest)}</p>` : ''}
-    <div class="sk-how">Finish this plan’s portion each day to keep it going. Catching up counts. Days start at 3 AM. Days with nothing scheduled don’t count against you, and one missed day is forgiven, but two in a row break it.</div>`;
+    <div class="sk-hero">${flameSvg(s.revive ? s.revive.was : s.count, paused ? 'pause' : s.today)}<div><b>${s.revive ? s.revive.was : s.count}</b><span>${dayWord(s.revive ? s.revive.was : s.count)} in a row</span><em>${line}</em></div></div>
+    ${s.longest > s.count && !s.revive ? `<p class="sk-best">Longest: ${s.longest} ${dayWord(s.longest)}</p>` : ''}
+    <div class="sk-how">Finish this plan’s portion each day to keep it going. Catching up counts. Days start at 3 AM. Days with nothing scheduled don’t count against you, and one missed day is forgiven, but two in a row break it, unless you revive it by reading 2 portions (up to 4 missed days, 4 portions).</div>`;
   box.querySelector('.sk-plan').textContent = p.name;
   { const bd = badgesFor(s.longest); if (bd) box.insertBefore(bd, box.querySelector('.sk-how')); }
   const row = h('div', 'sk-pause', `<span><b>Pause this plan’s streak</b><small>Your other streaks keep going.</small></span><button class="toggle${paused ? ' on' : ''}" aria-label="Pause this plan’s streak"></button>`);
