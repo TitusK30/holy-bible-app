@@ -7,7 +7,7 @@ export const FROM = {
   v: ['The verse', 205], n: ['Footnote', 28], l: ['Life-study', 150], h: ['History', 265], c: ['A common view', 320], o: ['Not told', 12],
 };
 export const CHAPTERS = [
-  { id: 'image', name: 'Four beasts', full: 'Four kingdoms, twice', r: 'Daniel 2 and 7', hue: 42 },
+  { id: 'image', name: 'Great image', full: 'The great image and the four beasts', r: 'Daniel 2 and 7', hue: 42 },
   { id: 'ram', name: 'Ram and goat', full: 'The ram and the goat', r: 'Daniel 8:1–8', hue: 28 },
   { id: 'horn', name: 'Little horn', full: 'The little horn of Daniel 8', r: 'Daniel 8:9–27 and 11', hue: 12 },
   { id: 'weeks', name: '70 weeks', full: 'The seventy weeks', r: 'Daniel 9 and 10', hue: 205 },
@@ -27,50 +27,39 @@ n|The image is a picture of human government from beginning to end.|Dan 2:31.1
 v|Later Daniel saw the same kingdoms himself, this time as four beasts coming up out of the Great Sea.|Dan 7:1-3; Dan 7:17
 n|The Great Sea is the Mediterranean. The four winds stirred it up to bring the four kingdoms.|Dan 7:2.1; Dan 7:2.2; Dan 7:3.1
 # gold|Babylon: the gold and the lion|606 to 538 BC|The head of gold is Nebuchadnezzar and his kingdom. Daniel sees it again as a lion with eagle’s wings.|Dan 2:37-38; Dan 7:4|Dan 2:38|beasts:babylon
-v|Daniel told the king: you are the head of gold.|Dan 2:38
-n|The lion is Babylon. The wings show how swift it was, and the man’s heart shows how God humbled the king.|Dan 2:32.1; Dan 7:4.1
 l|The years 606 to 538 follow the Recovery Version. Another way of counting gives 605 to 539.|daniel/9; revelation/40
 # silver|Medo-Persia: the silver and the bear|538 to 333 BC|Two arms, one empire: the Medes and the Persians. The bear is raised up on one side, because Persia became the stronger.|Dan 2:39; Dan 7:5; Dan 5:28-31|Dan 7:5|beasts:persia
-n|The bear is Medo-Persia. The three ribs in its teeth are Babylon, Asia Minor and Egypt.|Dan 7:5.1
 v|Babylon fell in one night. Belshazzar was killed and Darius the Mede received the kingdom.|Dan 5:30-31
 # bronze|Greece: the bronze and the leopard|From about 333 BC|Alexander the Great is the leopard, swift with four wings. Its four heads are the four kingdoms that came after him.|Dan 2:39; Dan 7:6|Dan 7:6|beasts:greece
-n|The leopard is Greece with Alexander. The four wings and four heads are his four generals.|Dan 7:6.1
 v|Daniel 8 tells this part again more closely, with a ram and a goat. That is the next chapter here.|Dan 8:20-22
 # iron|Rome: the iron and the fourth beast|27 BC to AD 476, and again at the end|The legs are iron, two legs for east and west. The fourth beast is so dreadful that Daniel names no animal for it.|Dan 2:40; Dan 7:7; Dan 7:19; Dan 7:23|Dan 7:7|beasts:rome
-n|The two legs are the eastern and the western Roman Empire.|Dan 2:33.1
 n|The form of the empire is gone, but it is not finished. It comes back at the end, with ten horns.|Dan 7:7.1; Dan 7:12.1
+h|Rome took Jerusalem in 63 BC, so some count its rule from there.
 l|Augustus became the first emperor in 27 BC, and the western empire fell about AD 476.|daniel/9; revelation/40
 # toes|Ten toes and ten horns|After Rome, until Christ comes|The feet are iron mixed with clay. The ten toes of the statue and the ten horns of the beast are the same ten kings.|Dan 2:41-43; Dan 7:7-8; Dan 7:24|Dan 7:24|beasts:toes
-n|The feet are the nations from the fall of Rome until Christ returns: partly the rule of one strong man, partly the rule of the people.|Dan 2:33.1
-n|The ten toes are the ten kings at the very end. They have not come yet.|Dan 7:7.1; Rev 17:12.1
 v|Toes in Daniel 2, horns in Daniel 7, horns with crowns in Revelation 13. Revelation 17 says it plainly: ten horns are ten kings.|Dan 2:42; Dan 7:24; Rev 13:1; Rev 17:12
 v|It is ten horns on seven heads, not ten heads. The horns are ten kings who rule together. The heads are seven Caesars, one after another.|Rev 13:1; Rev 17:9-10; Rev 17:12
 # stone|A stone strikes the feet|When Christ comes|A stone cut without hands hits the toes, and the whole statue is crushed. The stone grows into a mountain that fills the earth.|Dan 2:34-35; Dan 2:44-45|Dan 2:34-35|beasts:stone
-n|The stone is Christ, and His overcomers come with Him. He strikes the ten kings and Antichrist, and with them all human government.|Dan 2:34.1; Dan 2:35.1
-n|The mountain is the eternal kingdom of God.|Dan 2:35.3
 @ ram
 # shushan|Daniel stands by a river|About 552 BC|Babylon still rules. In a vision Daniel is in Shushan, by the river Ulai, in the land that will conquer Babylon.|Dan 8:1-2|Dan 8:1-2|map
 v|This is the third year of Belshazzar, the last ruler in Babylon.|Dan 8:1
 l|The vision came about 552 BC, some fourteen years before Babylon fell.|daniel/11
 # ramhorns|A ram with two horns|Medo-Persia|Both horns are high, but one is higher, and the higher one comes up last. They are Media and Persia, and Persia is the higher.|Dan 8:3; Dan 8:20|Dan 8:20|beasts:duel
 v|Gabriel gives the meaning himself: the ram with two horns is the kings of Media and Persia.|Dan 8:16; Dan 8:20
-n|Media was first. Then Persia under Cyrus rose higher.|Dan 8:3.1
 l|The ram was a sign of Persia, and the goat was a sign of Greece.|revelation/40
 # rampush|The ram pushes three ways|538 BC, Babylon falls|West, north and south. Nothing can stand before it. Babylon is taken in one night, and Medo-Persia rules.|Dan 8:4; Dan 5:25-31; Isa 45:1|Dan 8:4|map
-n|West is Babylon, north is Assyria, and south is Egypt.|Dan 8:4.1
 v|The writing on the wall told Belshazzar his kingdom was given to the Medes and Persians. That night he was slain.|Dan 5:25-28; Dan 5:30-31
 v|God had named Cyrus long before.|Isa 44:28; Isa 45:1
 n|The ram did as it pleased and made itself great. That is how pride works in every one of these kingdoms.|Dan 8:4.2
 # goat|A goat runs from the west|334 BC|It crosses the whole earth without touching the ground. It is Greece, and the horn between its eyes is Alexander the Great.|Dan 8:5; Dan 8:21|Dan 8:21|beasts:duel
 v|The shaggy goat is the king of Javan, which is Greece. The great horn is its first king.|Dan 8:21
-n|The west is Europe. Not touching the ground shows how fast he moved.|Dan 8:5.1; Dan 8:5.2
+n|The west is Europe.|Dan 8:5.1; Dan 8:5.2
 h|Alexander became king in 336 BC and crossed into Asia in 334 BC.
 # strike|The goat breaks the ram|333 to 330 BC|It runs at the ram in fury, breaks both horns, throws it down and tramples it. No one can rescue the ram.|Dan 8:6-7|Dan 8:7|map
 n|Alexander conquered Medo-Persia.|Dan 8:7.1; Dan 11:3.1
 h|He won at Granicus in 334, at Issus in 333, and at Gaugamela in 331 BC.
 h|That is why some date the end of Persia to 333 BC, when its king first lost, and others to 330, when that king died.
 # broken|The great horn is broken|323 BC|At the height of his strength, Alexander suddenly dies. He is 32 years old.|Dan 8:8; Dan 11:3-4|Dan 8:8|beasts:greece
-n|He died as soon as he became strong.|Dan 8:8.1
 h|He died in Babylon in June, 323 BC.
 v|His kingdom did not go to his own children.|Dan 11:4
 # four|Four horns come up in its place|After 323 BC|Four generals divide his empire toward the four winds: Macedonia, Asia Minor, Syria and Egypt.|Dan 8:8; Dan 8:22; Dan 11:4|Dan 8:22|map
@@ -82,7 +71,6 @@ l|These four kingdoms lasted until Rome took them, about 31 BC.|revelation/40
 n|The four kingdoms later became two: Egypt in the south and Syria in the north.|Dan 8:8.2
 v|Daniel 11 follows their wars. Israel is the Beautiful Land that they keep marching through.|Dan 11:16
 # little|A small horn comes out of one|175 to 164 BC|Out of Syria, one of the four, comes Antiochus IV. He calls himself Epiphanes. The Bible calls him a despicable man.|Dan 8:9; Dan 11:21|Dan 8:9|beasts:duel
-n|The small horn in Daniel 8 is Antiochus Epiphanes from Syria, 175 to 164 BC.|Dan 8:9.1
 n|His father was Antiochus the Great, who was killed in 187 BC.|Dan 11:15.1
 v|The kingdom was not given to him. He came in a time of peace and took it with smooth and cunning words.|Dan 11:21
 n|He is a full type of Antichrist, and that is why Daniel 11 says so much about him.|Dan 11:21.1
@@ -119,7 +107,6 @@ n|Antiochus is that small horn first. In all that is said of him, he is a pictur
 v|Daniel saw the leopard as Greece. John sees Antichrist like a leopard, with a bear’s feet and a lion’s mouth.|Dan 7:6; Rev 13:2
 h|Antiochus was a Greek king. His family came from Macedonia, from Alexander’s general Seleucus, even though he ruled in Syria.
 n|Zechariah calls him and his men the sons of Greece.|Zec 9:13.1
-l|Put together, Antichrist is probably a Greek himself, from Greece or Macedonia.|revelation/41; revelation/42
 o|No verse names the place where he is born. Greek kings once ruled from Macedonia to Syria and Egypt, so a Greek line does not have to mean the country of Greece today.
 # city|Rome, the city on seven hills|Revelation 17:9 and 17:18|Villages on the hills by the Tiber grew into one city. When John wrote of seven mountains, his readers knew the place.|Rev 17:9; Rev 17:18|Rev 17:9; Rev 17:18|beasts:heads
 v|The angel gives two clues. The woman sits on seven mountains, and she is the great city that rules over the kings of the earth.|Rev 17:9; Rev 17:18
@@ -174,19 +161,20 @@ l|Rome held Gaul, Spain, Britain and Italy in the west. In the east it held Mace
 l|Antichrist’s rule covers Europe, Asia Minor, Palestine and North Africa. Greece will be one of the ten. Russia, China, India and the United States are not under him.|revelation/48; revelation/41
 o|The Bible gives no list of ten countries. Any list you hear is a guess.
 # eleventh|A small horn comes up among them|Daniel 7:8|An eleventh king rises after the ten. He starts small. He has eyes like a man’s eyes and a mouth that speaks great things.|Dan 7:8; Dan 7:20; Dan 7:24|Dan 7:8|beasts:toes
-n|The small horn is Antichrist. His eyes show insight, and his mouth speaks against God.|Dan 7:8.1; Dan 7:8.2
 l|He buds out of one of the ten horns.|revelation/40
 v|So he is not one of the first ten. He comes up among them, after them.|Dan 7:8; Dan 7:24
 # three|Three kings go down|Daniel 7:8, 24|Three of the first horns are pulled out by the roots in front of him. He becomes greater than all the others.|Dan 7:8; Dan 7:20; Dan 7:24|Dan 7:20|beasts:toes
-v|He will bring down three kings.|Dan 7:24
 o|The Bible does not say which three they are, or exactly when. Later Revelation still speaks of ten kings, and it does not explain how the three are replaced.
 o|Seven kings staying does not make him the eighth. The eighth in Revelation 17 is about the seven Caesars, not about these horns.
 # mind|The ten have one mind|Revelation 17:13, 17|They agree together and hand their power and authority to the beast. God puts it into their hearts, until His words are fulfilled.|Rev 17:12-13; Rev 17:17|Rev 17:13|beasts:toes
 v|One mind, one purpose, and one man over them all.|Rev 17:13; Rev 17:17
 n|It is of God that they destroy the apostate church. God uses them to judge her.|Rev 17:17.1
 l|It may be only after he is killed and lives again that all ten give him everything.|revelation/43
+# harlot|The woman on the beast|Revelation 17:1-6|A woman in purple and scarlet sits on a beast with seven heads and ten horns. She looks rich and holy, but her golden cup is full of evil.|Rev 17:1-6; Rev 17:15; Rev 17:18|Rev 17:3-4|beasts:harlot
+v|She is drunk with the blood of the saints and of the witnesses of Jesus.|Rev 17:6
+n|Purple stands for dignity, and scarlet is the color of the dragon and the beast.|Rev 17:4.1; Rev 17:3.3
+n|She is called a mystery, because she is truly hard to see through.|Rev 17:5.1
 # burn|They burn the harlot|Early in the 3½ years|Antichrist wants all worship for himself. He and the ten kings hate the false church and burn her with fire.|Rev 17:1-6; Rev 17:16|Rev 17:16|beasts:harlot
-n|The harlot is the apostate Roman Church. She is destroyed when the great tribulation begins.|Rev 17:16.1
 v|The same ten kings then make war with the Lamb, and the Lamb overcomes them.|Rev 17:14
 @ heads
 # hills|Seven heads are seven mountains|Revelation 17:9|The angel gives the meaning. The heads are seven mountains, the hills of Rome. They are also seven kings.|Rev 17:7-10|Rev 17:9-10|beasts:heads
@@ -208,16 +196,18 @@ l|Rome had twelve Caesars, but only six of them are counted here.|revelation/52
 # seventh|One has not yet come|The first 3½ years|The seventh Caesar is Antichrist. When he comes he remains only a little while, and then he is killed.|Rev 17:10; Dan 9:27|Rev 17:10|beasts:heads
 n|He is the seventh. He stays a short while and is then slain.|Rev 17:10.1; Rev 17:11.1
 l|As the seventh he makes the covenant and seems to be a friend of Israel. As the eighth he breaks it.|revelation/43
+# dragon|A great red dragon|Revelation 12:3-4|Before the beast comes up, John sees who stands behind him. The dragon is Satan, and he waits to devour a child.|Rev 12:1-6; Rev 12:9|Rev 12:3-4|beasts:dragon
+v|John tells us plainly who he is: the ancient serpent, called the Devil and Satan.|Rev 12:9
+n|The child is the stronger part of God’s people, the overcomers, who will shepherd the nations with an iron rod.|Rev 12:2.1; Rev 12:5.2
+n|The seven crowns are the glory of the seven Caesars, who claimed to be God.|Rev 12:3.3
 # cast|Satan is thrown down|The middle of the seven years|The man-child is caught up to God. Michael fights the dragon, and Satan is thrown to the earth. He is angry, because his time is short.|Rev 12:5; Rev 12:7-12|Rev 12:9|revanim:war
 n|The overcomers who are caught up bring on this war. Satan loses his place in heaven.|Rev 12:5.3; Rev 12:7.1; Rev 12:9.1
-n|What he has left is the last three and a half years.|Rev 12:12.3
 # key|He is given a key|The fifth trumpet|A star has fallen to the earth. It is Satan. He is given the key to the pit of the abyss, and he opens it.|Rev 9:1-3; Rev 9:11|Rev 9:1-2|revanim:abyss
 n|The fallen star is Satan, cast down from heaven.|Rev 9:1.1
 n|Smoke and locusts come out. The locusts are possessed by demons.|Rev 9:3.1
 n|The angel of the abyss, their king, is Antichrist. His name means destroyer.|Rev 9:11.1
 v|The key is given to him. God is still the One who allows it.|Rev 9:1; Rev 20:1
 # sand|The dragon stands by the sea|Revelation 12:18 and 13:1|He stands on the sand of the sea and waits for his man. The beast comes up out of the sea.|Rev 12:18; Rev 13:1; Dan 7:3; Luk 8:31|Rev 13:1|beasts:sea
-n|The sea is the Mediterranean. Antichrist’s body comes from a Gentile nation around it.|Rev 12:18.2; Rev 13:1.2
 n|His spirit comes up from the abyss. That is why Revelation says both: out of the sea, and out of the abyss.|Rev 13:1.2; Rev 17:8.1
 n|The sea and the abyss are not the same place, but they are linked. The sea may be the mouth of the abyss.|Rev 13:1.2
 v|The abyss is where the demons were afraid to be sent.|Luk 8:31; Rom 10:7
@@ -227,10 +217,8 @@ v|Revelation 13:14 says it was the stroke of a sword.|Rev 13:14
 l|He is assassinated about the middle of the seven years.|revelation/43
 # spirit|A spirit comes up from the abyss|Revelation 17:8|The spirit of Nero, the fifth Caesar, comes up and enters the body of the seventh. He lives again, and the whole world is amazed.|Rev 17:8; Rev 13:3-4; Rev 11:7|Rev 17:8|beasts:heads
 n|The beast was, and is not, and will come up out of the abyss. This is Nero’s spirit, which has been kept there.|Rev 17:8.1; Rev 13:3.1
-l|It is a copy of the Lord’s death and resurrection, made to deceive the world.|revelation/43
 v|People ask: Who is like the beast?|Rev 13:4
 # eighth|He is the eighth, out of the seven|The last 3½ years|The body is the seventh. The spirit is the fifth, Nero. Together he is the eighth, and he is still out of the seven.|Rev 17:11; Rev 13:5|Rev 17:11|beasts:heads
-n|The eighth is one person with the body of the seventh Caesar and the spirit of the fifth.|Rev 17:11.1; Rev 17:8.1
 v|He goes to destruction.|Rev 17:11
 # number|The number is 666|Revelation 13:18|In Hebrew every letter is also a number. Write Caesar Nero in Hebrew, add the letters, and you get 666.|Rev 13:18|Rev 13:18|beasts:land
 n|Nero is 50, 200, 6 and 50, which makes 306. Caesar is 100, 60 and 200, which makes 360. Together they are 666.|Rev 13:18.2
@@ -240,7 +228,6 @@ n|All the beasts of Daniel 7 are summed up in this one.|Rev 13:2.1
 v|Daniel saw them in order: lion, bear, leopard. John looks back, and sees leopard, bear, lion.|Dan 7:4-6; Rev 13:2
 v|Seven heads, ten horns, and ten crowns on the horns.|Rev 13:1
 # deal|He takes what Jesus refused|Revelation 13:2|Satan once offered the Lord all the kingdoms of the world. He said no. Antichrist says yes, and receives power, a throne and great authority.|Rev 13:2; Mat 4:8-10; Luk 4:5-8|Mat 4:8-10|beasts:dragon
-v|The dragon gave him his power and his throne and great authority.|Rev 13:2
 l|What the Lord refused in the wilderness, Antichrist will accept.|revelation/43
 v|So Daniel could say: mighty, but not by his own power.|Dan 8:24
 # character|What kind of man he is|Seven traits|Smart, well spoken and impressive. He can please every side, but he is deceitful, he magnifies himself, and he honors only force.|Dan 7:8; Dan 7:20; Dan 7:25; Dan 8:23-25; Dan 11:36-39; 2Th 2:3-4|Dan 11:36-37|beasts:toes
@@ -262,10 +249,7 @@ n|He opposes God and exalts himself above everything that is worshipped.|2Th 2:4
 n|The temple is the one built again in Jerusalem.|2Th 2:4.2
 v|This is the sign the Lord gave: when you see it, flee.|Mat 24:15-18
 # prophet|A second beast helps him|Revelation 13:11-15|The false prophet looks like a lamb and speaks like a dragon. He makes fire come down, and he gives breath to the image.|Rev 13:11-15; Rev 16:13; Rev 19:20|Rev 13:11-12|beasts:land
-n|The beast out of the earth is the false prophet. The earth here is the land of Israel, so he comes from among the Jews.|Rev 13:11.1; Rev 13:11.2
-n|He looks like a lamb, but his words give him away.|Rev 13:11.3
 v|Dragon, beast and false prophet: three who work as one, against the Triune God.|Rev 16:13
-n|He gives breath to the image, so that it can speak.|Rev 13:15.2
 # mark|No mark, no buying or selling|Revelation 13:16-17|Everyone, small and great, must take a mark on the right hand or the forehead. Without it no one can buy or sell.|Rev 13:16-17; Rev 14:9-12|Rev 13:16-17|revanim:mark
 v|The mark is the name of the beast or the number of his name.|Rev 13:17
 v|God warns everyone not to take it.|Rev 14:9-11
@@ -315,7 +299,6 @@ v|Revelation has the greatest earthquake ever, and hailstones as heavy as a tale
 # rider|Heaven opens|Revelation 19:11-16|The Lord Jesus comes on a white horse, with His army in clean white linen. He is the Word of God, King of kings and Lord of lords.|Rev 19:11-16; Rev 17:14; Zec 14:3|Rev 19:11-14|revanim:armageddon
 n|He comes to fight with Antichrist and his armies.|Rev 19:11.1
 n|His army is the overcomers, who have just been at His wedding feast.|Rev 19:14.1
-v|Those with Him are called, chosen and faithful.|Rev 17:14
 # press|The winepress is trodden|182 miles|Blood flows for 1,600 stadia, from Bozrah in the south to Armageddon in the north.|Rev 14:18-20; Isa 63:1-6; Jol 3:9-14; Rev 19:15|Rev 14:20|map
 n|1,600 stadia is about 182 miles, the distance from Bozrah to Armageddon.|Rev 14:20.3
 n|The winepress is the place of the battle, the valley of Jehoshaphat.|Rev 14:19.1; Jol 3:2.1
@@ -331,7 +314,6 @@ v|He is broken without hands.|Dan 8:25
 v|The Lord slays him by the breath of His mouth.|2Th 2:8
 n|They are the first two in the lake of fire.|Rev 19:20.1
 # mountain|The stone fills the whole earth|Daniel 2 and 7|The statue is gone like chaff. The Son of Man receives the kingdom, and the saints possess it with Him.|Dan 2:35; Dan 2:44; Dan 7:13-14; Dan 7:18; Dan 7:22; Dan 7:27; Rev 11:15|Dan 7:13-14|beasts:stone
-n|The Son of Man is Christ. He ascended, and God gave Him the kingdom. When He comes back, He rules the whole world.|Dan 7:13.1; Dan 7:14.1
 v|The kingdom of the world has become the kingdom of our Lord and of His Christ.|Rev 11:15
 # olives|His feet on the Mount of Olives|Zechariah 14|The mountain splits in two. Israel looks on the One whom they have pierced, and mourns, and is saved.|Zec 14:3-5; Zec 12:10; Rom 11:26; Act 1:11-12|Zec 14:4|revanim:olives
 n|He comes back to the same mountain from which He went up.|Zec 14:4.1
@@ -341,7 +323,6 @@ v|The overcomers live and reign with Christ for a thousand years.|Rev 20:4; Rev 
 n|Believers who were not faithful are in the outer darkness. They are saved, but disciplined for a time.|Mat 22:13.2; Mat 25:30.2
 v|Israel serves God and leads the nations.|Isa 60:10-12; Zec 8:23
 v|The nations who were like sheep inherit the kingdom on the earth.|Mat 25:34
-v|Satan is bound in the abyss, and the beast and the false prophet are in the lake of fire.|Rev 20:1-3; Rev 19:20
 v|The rest of the dead do not live again until the thousand years are finished.|Rev 20:5
 n|The goats go into the lake of fire before the thousand years begin.|Mat 25:41.1
 # loosed|Gog and Magog, one last time|After the thousand years|Satan is let out and deceives the nations again. Fire comes down, and he is thrown into the lake of fire for good.|Rev 20:7-10|Rev 20:7-9|revanim:loosed

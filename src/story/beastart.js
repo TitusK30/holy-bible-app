@@ -35,3 +35,5 @@ export const beastArt = (k) => { const [m, f] = ART[k]; return `<svg viewBox="0 
 // just the animal, for a small round coin
 const COIN = { babylon: ['lion', 'gold'], persia: ['bear', 'silver', [44, 53, 84]], greece: ['cat', 'bronze', [46, 53, 80]], rome: ['iron', 'iron'], caesar: ['caesar', 'white'], dragon: ['dragon', 'red', [47, 56, 80]] };
 export const coin = (k) => `<svg viewBox="0 0 100 100" class="bx-coin" aria-hidden="true"><circle cx="50" cy="50" r="49" fill="url(#bn-${COIN[k][1]})"/><circle cx="50" cy="50" r="46.500" fill="none" stroke="url(#bm-${COIN[k][1]})" stroke-width="2.500"/><g clip-path="url(#bx-clip)">${put(COIN[k][0], ...(COIN[k][2] || [50, 50, 68]), COIN[k][1])}</g></svg>`;
+// the metals live once on the page itself: inside a hidden tab they would not paint
+export const defs = () => { if (!document.getElementById('bx-defs')) { const d = document.createElement('div'); d.id = 'bx-defs'; d.innerHTML = DEFS; document.body.append(d); } };

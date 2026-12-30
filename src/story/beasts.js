@@ -1,8 +1,8 @@
 // The beasts of Daniel and of Revelation: the statue first, then one picture after another with what each part means.
 import { parseRefs, lines } from './data.js';
 import { P, $, h, esc, hue, seg, calm, ICON } from './fx.js';
-import { DEFS, beastArt, coin } from './beastart.js';
-import { stepFor } from './endtimes.js';
+import { defs, beastArt, coin } from './beastart.js';
+import { homeOf } from './endtimes-beasts.js';
 
 const STATUE = `<svg viewBox="7 6 106 316" preserveAspectRatio="xMidYMax meet" class="stat"><g class="pt p4"><path d="M36 294h20v18c0 5-5 6-12 6H28c-6 0-6-6-2-9zM64 294h20l10 15c4 3 4 9-2 9H76c-7 0-12-1-12-6z" fill="url(#bm-iron)"/><path d="M40 300l8 3-3 7-9-2zM30 311l7 1-1 6h-7zM72 299l9 2 1 8-9-1zM83 311l8 0 1 6-8 1zM48 311h6l-1 6h-5z" fill="url(#bm-clay)"/>${[24, 29.500, 35, 40.500, 46].map((x) => `<path d="M${x} 313.500v4.500" stroke="#4e555d" stroke-width="1.200"/>`).join('')}${[74, 79.500, 85, 90.500, 96].map((x) => `<path d="M${x - 2} 313.500v4.500" stroke="#4e555d" stroke-width="1.200"/>`).join('')}</g>
   <g class="pt p3"><path d="M36 212h21l-1 82H37c2-22-4-52-1-82zM63 212h21c3 30-3 60-1 82H64z" fill="url(#bm-iron)"/><path d="M42 216c0 24 2 50 1 74M70 216c0 24-1 50 0 74" stroke="#a8b1bb" stroke-width="2.500" fill="none" opacity=".6"/><path d="M37 236q10 5 19 0M64 236q10 5 19 0" stroke="#4e555d" stroke-width="1.500" fill="none"/></g>
@@ -63,7 +63,7 @@ Ready to devour the child|He has fought against God's people ever since Genesis 
 Thrown down|He is cast out of heaven to the earth, and knows his time is short.|Rev 12:9-12
 # sea|R|The beast|The beast out of the sea|Revelation 13|12|-1|Antichrist, the last Caesar: everything the four empires were, gathered into one man.|Rev 13:1.1; Rev 13:1.2; Rev 13:2.1; Rev 13:3.1; Rev 13:5.1|revelation/40|Rev 13:1-2
 Out of the sea|He comes from one of the nations around the Mediterranean. His spirit comes from the abyss.|Rev 13:1; Rev 17:8
-Where he is from|Probably Greece or old Macedonia. The Life-study sees this in the little horn, which comes out of one of Greece's four kingdoms.|Dan 8:8-9; Dan 8:21-23
+Where he is from|Probably Greece or old Macedonia, because the little horn comes out of one of Greece's four kingdoms.|Dan 8:8-9; Dan 8:21-23
 Ten horns with crowns|Ten kings who give him their power. They are the ten toes of the statue.|Rev 17:12-13
 Names of blasphemy|The Caesars called themselves gods, and so will he.|Rev 13:1; 2Th 2:4
 The dragon's throne|Satan gives him his own power and authority.|Rev 13:2
@@ -102,29 +102,39 @@ The dragon bound|He is locked in the abyss for a thousand years, and afterward t
 const CAESARS = [['Julius Caesar', 'Fallen'], ['Tiberius', 'Fallen'], ['Caligula', 'Fallen'], ['Claudius', 'Fallen'], ['Nero', 'Fallen'], ['Domitian', 'Ruling when John wrote'], ['Antichrist', 'Not yet come']];
 const col = (x) => `--c:${hue(x)};--t:${hue(x, 1, P.dark ? 8 : -9)};--s:${hue(x, P.dark ? 0.2 : 0.12)}`;
 
+// pieces that the End times page shows too
+export const findBeast = (id) => BEASTS.find((x) => x.id === id), beastTint = col;
+export const caesars = () => h('ol', 'bx-cz', CAESARS.map(([n, st], i) => `<li class="${i < 5 ? 'f' : i === 5 ? 'is' : 'no'}">${coin(i < 6 ? 'caesar' : 'dragon')}<b>${n}</b><small>${st}</small></li>`).join(''));
+export function trio(go) { const w = h('div', 'bx-trio'); for (const [k, part, a] of [['babylon', 'Mouth', 'of a lion'], ['greece', 'Body', 'like a leopard'], ['persia', 'Feet', 'like a bear’s']]) { const q = findBeast(k), b = h('button', '', `${coin(k)}<b>${part}</b><small>${a}</small><em>${esc(q.chip)}</em>`); b.style.cssText = col(q.hue); b.onclick = () => go(k); w.append(b); } return w; }
+export function beastRows(rows, ctx) { const l = h('div', 'bx-rows'); for (const q of rows) { const b = h('button', '', `<b>${esc(q.t)}</b><span>${esc(q.line)}</span><small>${esc(q.refs.map((r) => ctx.label(r)).join('; '))}</small>`); b.onclick = () => ctx.peek(q.refs); l.append(b); } return l; }
+export function statueBox(go) { // tap a part, or let the stone strike
+  const one = h('div', 'bs-one', '<div class="bs-st"></div><div class="bs-rows"></div><div class="bs-mt"></div>'); let fallen = false, timer = 0;
+  const st = $('.bs-st', one), rows = $('.bs-rows', one), mt = $('.bs-mt', one), E = BEASTS.filter((x) => x.part >= 0);
+  one.reset = () => { fallen = false; clearTimeout(timer); one.classList.remove('hit', 'fall'); };
+  const strike = () => { if (fallen) return; fallen = true; one.classList.add('hit'); clearTimeout(timer); timer = setTimeout(() => one.classList.add('fall'), calm() ? 0 : 620); };
+  st.innerHTML = STATUE + '<i class="bs-rock"></i>'; st.querySelectorAll('.pt').forEach((g) => { g.onclick = () => go(E[+g.classList[1][1]].id); });
+  rows.replaceChildren(...E.map((e) => { const b = h('button', 'bs-r', `${beastArt(e.id)}<span><b>${esc(e.id === 'toes' ? 'Feet and ten toes' : e.t)}</b><small>${esc(e.id === 'toes' ? 'After Rome' : e.d)}</small></span>`); b.style.cssText = col(e.hue); b.onclick = () => go(e.id); return b; }));
+  const k = h('button', 'bs-stone', '<b>And then the stone</b><small>Tap to see what it does</small>'); k.style.cssText = col(150); k.onclick = strike; rows.append(k);
+  mt.innerHTML = '<svg viewBox="0 0 100 70" preserveAspectRatio="none"><path d="M-70 72C-30 56 -4 42 16 27C24 21 28 23 34 17C42 8 50 4 55 3C62 5 68 12 76 20C80 24 84 23 90 28C110 44 140 58 170 72z"/></svg><div><b>A kingdom that will never be destroyed</b><span>The stone became a great mountain and filled the whole earth.</span><button class="peek-go solid">What the stone is</button><button class="bs-again">Stand it up again</button></div>'; $('.peek-go', mt).onclick = () => go('stone'); $('.bs-again', mt).onclick = one.reset; return one;
+}
+
 export function beastView(host, ctx) {
-  host.innerHTML = `${DEFS}<div class="re-bar"></div>${['D', 'R'].map((s) => `<div class="bx" data-s="${s}" hidden><div class="bx-list panel-body"></div><div class="lv-jump"></div></div>`).join('')}`;
+  defs(); host.innerHTML = `<div class="re-bar"></div>${['D', 'R'].map((s) => `<div class="bx" data-s="${s}" hidden><div class="bx-list panel-body"></div><div class="lv-jump"></div></div>`).join('')}`;
   const soft = () => (calm() ? 'auto' : 'smooth'), box = Object.fromEntries(['D', 'R'].map((s) => { const el = $(`[data-s="${s}"]`, host); return [s, { el, list: $('.bx-list', el), jump: $('.lv-jump', el), secs: [], cur: -1, spy: 0 }]; }));
-  let key = '', one = null, fallen = false, timer = 0;
+  let key = '', one = null;
   const view = seg([['D', 'In Daniel'], ['R', 'In Revelation']], 'D', () => mode(), 'View'); $('.re-bar', host).append(view.el);
-  const find = (id) => BEASTS.find((x) => x.id === id);
+  const find = findBeast;
   function section(x) {
     const s = h('section', 'bx-sec', `<div class="bx-pic">${beastArt(x.id === 'heads' ? 'sea' : x.id)}</div><small class="bx-d">${esc(x.d)}</small><h3>${esc(x.t)}</h3><p>${esc(x.line)}</p>`); s.style.cssText = col(x.hue); s.dataset.id = x.id;
-    if (x.id === 'heads') { $('.bx-pic', s).remove(); s.append(h('ol', 'bx-cz', CAESARS.map(([n, st], i) => `<li class="${i < 5 ? 'f' : i === 5 ? 'is' : 'no'}">${coin(i < 6 ? 'caesar' : 'dragon')}<b>${n}</b><small>${st}</small></li>`).join(''))); }
-    if (x.id === 'sea') { const w = h('div', 'bx-trio'); for (const [k, part, a] of [['babylon', 'Mouth', 'of a lion'], ['greece', 'Body', 'like a leopard'], ['persia', 'Feet', 'like a bear’s']]) { const q = find(k), b = h('button', '', `${coin(k)}<b>${part}</b><small>${a}</small><em>${esc(q.chip)}</em>`); b.style.cssText = col(q.hue); b.onclick = () => go(k); w.append(b); } s.append(w); }
-    const l = h('div', 'bx-rows'); for (const q of x.rows) { const b = h('button', '', `<b>${esc(q.t)}</b><span>${esc(q.line)}</span><small>${esc(q.refs.map((r) => ctx.label(r)).join('; '))}</small>`); b.onclick = () => ctx.peek(q.refs); l.append(b); } s.append(l);
-    const f = h('div', 'bx-foot'), rd = h('button', 'bx-read', `Read ${esc(ctx.label(x.ref[0]))}${ICON.go}`); rd.onclick = () => ctx.openChapter(x.ref[0].book, x.ref[0].c1, x.ref[0].v1); f.append(rd, ctx.sheets.deep(x.notes, x.ls)); const et = stepFor('beasts', x.id); if (et) { const w = h('button', 'et-link', `Watch it in End times${ICON.go}`); w.onclick = () => ctx.openStory('endtimes', { id: et.id }); f.append(w); } s.append(f); return s;
+    if (x.id === 'heads') { $('.bx-pic', s).remove(); s.append(caesars()); }
+    if (x.id === 'sea') s.append(trio(go)); s.append(beastRows(x.rows, ctx));
+    const f = h('div', 'bx-foot'), rd = h('button', 'bx-read', `Read ${esc(ctx.label(x.ref[0]))}${ICON.go}`); rd.onclick = () => ctx.openChapter(x.ref[0].book, x.ref[0].c1, x.ref[0].v1); f.append(rd, ctx.sheets.deep(x.notes, x.ls)); const et = homeOf(x.id); if (et) { const w = h('button', 'et-link', `Watch it in End times${ICON.go}`); w.onclick = () => ctx.openStory('endtimes', { id: et }); f.append(w); } s.append(f); return s;
   }
   function statue() {
-    const s = h('section', 'bx-sec bx-first', '<h3>One statue, four empires</h3><p>The king saw a statue. Daniel saw the same empires as beasts. Tap one.</p><div class="bs-one"><div class="bs-st"></div><div class="bs-rows"></div><div class="bs-mt"></div></div>'); s.style.cssText = col(42); s.dataset.id = 'statue';
-    one = $('.bs-one', s); const st = $('.bs-st', s), rows = $('.bs-rows', s), mt = $('.bs-mt', s), E = BEASTS.filter((x) => x.part >= 0);
-    st.innerHTML = STATUE + '<i class="bs-rock"></i>'; st.querySelectorAll('.pt').forEach((g) => { g.onclick = () => go(E[+g.classList[1][1]].id); });
-    rows.replaceChildren(...E.map((e) => { const b = h('button', 'bs-r', `${beastArt(e.id)}<span><b>${esc(e.id === 'toes' ? 'Feet and ten toes' : e.t)}</b><small>${esc(e.id === 'toes' ? 'After Rome' : e.d)}</small></span>`); b.style.cssText = col(e.hue); b.onclick = () => go(e.id); return b; }));
-    const k = h('button', 'bs-stone', '<b>And then the stone</b><small>Tap to see what it does</small>'); k.style.cssText = col(150); k.onclick = strike; rows.append(k);
-    mt.innerHTML = '<svg viewBox="0 0 100 70" preserveAspectRatio="none"><path d="M-70 72C-30 56 -4 42 16 27C24 21 28 23 34 17C42 8 50 4 55 3C62 5 68 12 76 20C80 24 84 23 90 28C110 44 140 58 170 72z"/></svg><div><b>A kingdom that will never be destroyed</b><span>The stone became a great mountain and filled the whole earth.</span><button class="peek-go solid">What the stone is</button><button class="bs-again">Stand it up again</button></div>'; $('.peek-go', mt).onclick = () => go('stone'); $('.bs-again', mt).onclick = reset; return s;
+    const s = h('section', 'bx-sec bx-first', '<h3>One statue, four empires</h3><p>The king saw a statue. Daniel saw the same empires as beasts. Tap one.</p>'); s.style.cssText = col(42); s.dataset.id = 'statue'; one = statueBox(go); s.append(one); return s;
   }
   function build() {
-    key = P.bg + P.ink; fallen = false;
+    key = P.bg + P.ink;
     for (const [s, b] of Object.entries(box)) {
       const y = b.list.scrollTop, items = BEASTS.filter((x) => x.side === s); b.secs = [...(s === 'D' ? [statue()] : []), ...items.map(section)];
       b.list.replaceChildren(...b.secs, h('p', 're-end', 'The meanings follow the footnotes and the Life-studies of Daniel and Revelation. Animal shapes by Lorc and Delapouite, game-icons.net, CC BY 3.0.'));
@@ -135,8 +145,6 @@ export function beastView(host, ctx) {
   function go(id, how) { const x = find(id); if (!x) return; if (view.value !== x.side) { view.set(x.side); mode(); how = 'auto'; } const b = box[x.side]; to(b, b.secs.find((e) => e.dataset.id === id), how); }
   function sync(b) { b.spy = 0; if (!b.secs.length || b.el.hidden) return; const l = b.list, y = l.scrollTop + l.clientHeight * 0.3; let c = 0; b.secs.forEach((e, i) => { if (e.offsetTop <= y) c = i; }); if (l.scrollTop > 0 && l.scrollTop + l.clientHeight > l.scrollHeight - 4) c = b.secs.length - 1; if (c === b.cur) return; b.cur = c; [...b.jump.children].forEach((q, i) => { q.classList.toggle('on', i === c); if (i === c) b.jump.scrollTo({ left: q.offsetLeft - (b.jump.clientWidth - q.offsetWidth) / 2, behavior: soft() }); }); }
   for (const b of Object.values(box)) b.list.addEventListener('scroll', () => { b.spy ||= requestAnimationFrame(() => sync(b)); }, { passive: true });
-  function strike() { if (fallen) return; fallen = true; one.classList.add('hit'); clearTimeout(timer); timer = setTimeout(() => one.classList.add('fall'), calm() ? 0 : 620); }
-  function reset() { fallen = false; clearTimeout(timer); one?.classList.remove('hit', 'fall'); }
   function mode() { for (const [s, b] of Object.entries(box)) { b.el.hidden = s !== view.value; sync(b); } }
-  return { show(opt) { if (!key) build(); mode(); requestAnimationFrame(() => { view.set(view.value); mode(); if (opt?.id) go(opt.id, 'auto'); }); }, top() { const b = box[view.value]; b.list.scrollTo({ top: 0, behavior: soft() }); }, hide() { reset(); }, theme() { if (key) { build(); mode(); } }, destroy() {} };
+  return { show(opt) { if (!key) build(); mode(); requestAnimationFrame(() => { view.set(view.value); mode(); if (opt?.id) go(opt.id, 'auto'); }); }, top() { const b = box[view.value]; b.list.scrollTo({ top: 0, behavior: soft() }); }, hide() { one?.reset(); }, theme() { if (key) { build(); mode(); } }, destroy() {} };
 }

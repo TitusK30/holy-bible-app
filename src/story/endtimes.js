@@ -4,15 +4,18 @@ import './endtimes.css';
 import { CHAPTERS, STEPS, FROM, ASK } from './endtimes-data.js';
 import { SCENES } from './endtimes-scenes.js';
 import { Stage } from './endtimes-stage.js';
+import { partsOf, homeOf } from './endtimes-beasts.js';
+import { defs, beastArt } from './beastart.js';
+import { findBeast, beastTint, beastRows, statueBox, trio, caesars } from './beasts.js';
 import { P, $, h, esc, hue, calm, clamp, onTick, poke, seg, swipe, gestures, ICON } from './fx.js';
 
 const KEY = 'storyEnd', MODE = 'storyEndMode', TOPIC = 'storyEndTopic';
 const tint = (x) => `--c:${hue(x)};--t:${hue(x, 1, P.dark ? 8 : -9)};--s:${hue(x, P.dark ? 0.2 : 0.13)}`;
 const AGAIN = '<svg viewBox="0 0 24 24"><path d="M5 12a7 7 0 1 0 2.200-5.100M5 4.500V9h4.500"/></svg>';
-const PLACE = { beasts: 'Beasts page', revanim: 'Revelation, animated', prophecies: 'Fulfilled prophecies' };
+const PLACE = { revanim: 'Revelation, animated', prophecies: 'Fulfilled prophecies' };
 
 export function endtimesView(host, ctx) {
-  host.innerHTML = `<div class="et"><div class="et-bar"></div><div class="et-tabs" role="tablist" aria-label="Parts of the story"></div>
+  defs(); host.innerHTML = `<div class="et"><div class="et-bar"></div><div class="et-tabs" role="tablist" aria-label="Parts of the story"></div>
     <div class="et-watch"><div class="et-stage"><canvas role="img"></canvas><button class="et-again" aria-label="Play this picture again">${AGAIN}</button></div><div class="et-prog" aria-hidden="true"></div><div class="et-card" aria-live="polite"></div>
     <div class="et-ctl"><button class="et-back" aria-label="Previous step">${ICON.left}</button><button class="et-play"></button><button class="et-next"><span>Next</span>${ICON.right}</button></div></div>
     <div class="et-read panel-body" hidden></div></div>`;
@@ -38,6 +41,18 @@ export function endtimesView(host, ctx) {
       } w.append(d);
     } return w;
   }
+  // the picture of each beast and what every part of it means, at the step where it belongs
+  const toBeast = (id) => { ctx.closePeek(); const k = homeOf(id); if (k) jump(STEPS.find((s) => s.id === k).i); };
+  function parts(s) {
+    if (s.id === 'image') { const w = h('div', 'et-parts', '<p class="et-lead">The king saw a statue. Daniel saw the same empires as beasts. Tap one, or let the stone strike.</p>'); w.append(statueBox(toBeast)); return w; }
+    const a = partsOf(s.id); if (!a) return null; const w = h('div', 'et-parts'), notes = [...a.notes]; let ls = a.ls;
+    for (const { beast, rows, main } of a.list) {
+      const x = findBeast(beast), b = h('div', 'et-part'); b.style.cssText = beastTint(x.hue);
+      if (main) { b.append(beast === 'heads' ? caesars() : h('div', 'bx-pic', beastArt(beast)), h('p', 'et-lead', esc(x.line))); if (beast === 'sea') b.append(trio(toBeast)); for (const n of x.notes) if (!notes.includes(n)) notes.push(n); ls ||= x.ls; }
+      if (rows.length) b.append(beastRows(rows.map((i) => x.rows[i]), ctx)); w.append(b);
+    }
+    if (notes.length || ls) w.append(ctx.sheets.deep(notes, ls)); return w;
+  }
   function own(s) {
     const t = topic(), list = t?.steps[s.id]; if (!list?.length) return null;
     const d = h('details', 'et-own', `<summary><span><b>From your topic</b><small>${esc(t.title)} · ${list.length} ${list.length === 1 ? 'note' : 'notes'}</small></span>${ICON.down}</summary>`), b = h('div', 'th'); d.open = localStorage.getItem(TOPIC) !== '0';
@@ -46,7 +61,7 @@ export function endtimesView(host, ctx) {
   }
   function versesIn(list, cls = 'et-verse') { const w = h('div', cls); for (const r of list) { const q = h('blockquote', '', `<button>${esc(ctx.label(r))}${ICON.go}</button><div></div>`); $('button', q).onclick = () => ctx.openChapter(r.book, r.c1, r.v1); ctx.passage(r).then((t) => { $('div', q).innerHTML = t; }).catch(() => q.remove()); w.append(q); } return w; }
   function more(s) {
-    const e = h('div', 'sy-sheet et-more'); e.style.cssText = tint(s.ch.hue); e.append(h('div', 'peek-kicker', esc(`${s.ch.name} · ${s.when}`)), h('div', 'sy-title', esc(s.t)), h('div', 'sy-line', esc(s.say)), lines(s)); const o = own(s); if (o) e.append(o);
+    const e = h('div', 'sy-sheet et-more'); e.style.cssText = tint(s.ch.hue); e.append(h('div', 'peek-kicker', esc(`${s.ch.name} · ${s.when}`)), h('div', 'sy-title', esc(s.t)), h('div', 'sy-line', esc(s.say))); const q = parts(s); if (q) e.append(q); e.append(lines(s)); const o = own(s); if (o) e.append(o);
     e.append(h('div', 'sy-lab', 'Every verse for this step')); const w = h('div', 'sy-refs'); for (const r of s.refs) { const b = h('button', 'sy-ref', `<b>${esc(ctx.label(r))}</b><span></span>`); b.onclick = () => ctx.peek([r]); w.append(b); ctx.snippet(r).then((t) => { $('span', b).textContent = t || ''; }); } e.append(w, chips(s));
     ctx.openPeek(e)?.classList.add('peek-tall');
   }
@@ -89,7 +104,7 @@ export function endtimesView(host, ctx) {
   function article(s, i) {
     const e = h('article', 'et-art'); e.dataset.i = s.i; e.style.cssText = tint(s.ch.hue); e.append(h('div', 'et-num', `<i>${i + 1}</i><small>${esc(s.when)}</small>`), h('h3', '', esc(s.t)), h('p', 'et-say', esc(s.say)));
     const c = h('canvas', 'et-still'); c.dataset.id = s.id; c.setAttribute('role', 'img'); c.setAttribute('aria-label', `A still picture: ${s.t}`); e.append(c); eye ? eye.observe(c) : draw(c);
-    e.append(versesIn(s.key), lines(s)); const o = own(s); if (o) e.append(o);
+    e.append(versesIn(s.key)); const q = parts(s); if (q) e.append(q); e.append(lines(s)); const o = own(s); if (o) e.append(o);
     const all = h('div', 'et-src et-allv'); all.append(h('small', '', 'Verses to read')); for (const r of s.refs) { const b = h('button', '', esc(ctx.label(r))); b.onclick = () => ctx.peek([r]); all.append(b); } e.append(all);
     const f = chips(s), w = h('button', 'et-go solid', `${ICON.play}Watch this`); w.onclick = () => { at = s.i; mode.set('watch'); localStorage.setItem(MODE, 'watch'); setMode(); }; f.prepend(w); e.append(f); return e;
   }
