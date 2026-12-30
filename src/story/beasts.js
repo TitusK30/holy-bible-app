@@ -2,6 +2,7 @@
 import { parseRefs, lines } from './data.js';
 import { P, $, h, esc, hue, seg, calm, ICON } from './fx.js';
 import { DEFS, beastArt, coin } from './beastart.js';
+import { stepFor } from './endtimes.js';
 
 const STATUE = `<svg viewBox="7 6 106 316" preserveAspectRatio="xMidYMax meet" class="stat"><g class="pt p4"><path d="M36 294h20v18c0 5-5 6-12 6H28c-6 0-6-6-2-9zM64 294h20l10 15c4 3 4 9-2 9H76c-7 0-12-1-12-6z" fill="url(#bm-iron)"/><path d="M40 300l8 3-3 7-9-2zM30 311l7 1-1 6h-7zM72 299l9 2 1 8-9-1zM83 311l8 0 1 6-8 1zM48 311h6l-1 6h-5z" fill="url(#bm-clay)"/>${[24, 29.500, 35, 40.500, 46].map((x) => `<path d="M${x} 313.500v4.500" stroke="#4e555d" stroke-width="1.200"/>`).join('')}${[74, 79.500, 85, 90.500, 96].map((x) => `<path d="M${x - 2} 313.500v4.500" stroke="#4e555d" stroke-width="1.200"/>`).join('')}</g>
   <g class="pt p3"><path d="M36 212h21l-1 82H37c2-22-4-52-1-82zM63 212h21c3 30-3 60-1 82H64z" fill="url(#bm-iron)"/><path d="M42 216c0 24 2 50 1 74M70 216c0 24-1 50 0 74" stroke="#a8b1bb" stroke-width="2.500" fill="none" opacity=".6"/><path d="M37 236q10 5 19 0M64 236q10 5 19 0" stroke="#4e555d" stroke-width="1.500" fill="none"/></g>
@@ -112,7 +113,7 @@ export function beastView(host, ctx) {
     if (x.id === 'heads') { $('.bx-pic', s).remove(); s.append(h('ol', 'bx-cz', CAESARS.map(([n, st], i) => `<li class="${i < 5 ? 'f' : i === 5 ? 'is' : 'no'}">${coin(i < 6 ? 'caesar' : 'dragon')}<b>${n}</b><small>${st}</small></li>`).join(''))); }
     if (x.id === 'sea') { const w = h('div', 'bx-trio'); for (const [k, part, a] of [['babylon', 'Mouth', 'of a lion'], ['greece', 'Body', 'like a leopard'], ['persia', 'Feet', 'like a bear’s']]) { const q = find(k), b = h('button', '', `${coin(k)}<b>${part}</b><small>${a}</small><em>${esc(q.chip)}</em>`); b.style.cssText = col(q.hue); b.onclick = () => go(k); w.append(b); } s.append(w); }
     const l = h('div', 'bx-rows'); for (const q of x.rows) { const b = h('button', '', `<b>${esc(q.t)}</b><span>${esc(q.line)}</span><small>${esc(q.refs.map((r) => ctx.label(r)).join('; '))}</small>`); b.onclick = () => ctx.peek(q.refs); l.append(b); } s.append(l);
-    const f = h('div', 'bx-foot'), rd = h('button', 'bx-read', `Read ${esc(ctx.label(x.ref[0]))}${ICON.go}`); rd.onclick = () => ctx.openChapter(x.ref[0].book, x.ref[0].c1, x.ref[0].v1); f.append(rd, ctx.sheets.deep(x.notes, x.ls)); s.append(f); return s;
+    const f = h('div', 'bx-foot'), rd = h('button', 'bx-read', `Read ${esc(ctx.label(x.ref[0]))}${ICON.go}`); rd.onclick = () => ctx.openChapter(x.ref[0].book, x.ref[0].c1, x.ref[0].v1); f.append(rd, ctx.sheets.deep(x.notes, x.ls)); const et = stepFor('beasts', x.id); if (et) { const w = h('button', 'et-link', `Watch it in End times${ICON.go}`); w.onclick = () => ctx.openStory('endtimes', { id: et.id }); f.append(w); } s.append(f); return s;
   }
   function statue() {
     const s = h('section', 'bx-sec bx-first', '<h3>One statue, four empires</h3><p>The king saw a statue. Daniel saw the same empires as beasts. Tap one.</p><div class="bs-one"><div class="bs-st"></div><div class="bs-rows"></div><div class="bs-mt"></div></div>'); s.style.cssText = col(42); s.dataset.id = 'statue';

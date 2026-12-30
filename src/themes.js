@@ -23,6 +23,13 @@ export function getThemes() {
   if (!b) return null;
   return b.map((t, i) => liveEdit(i, t) || t);
 }
+// Which blocks of a theme go with which step of the Timeline's End times page: kept inside the encrypted file with the text itself.
+export function themeWalk() {
+  const d = baseData(), i = d?.walk ? d.themes.findIndex((t) => t.n === d.walk.n) : -1;
+  if (i < 0) return null;
+  const base = d.themes[i], ed = getThemes()[i], same = ed.s?.length === base.s.length && ed.s.every((x, k) => x.b.length === base.s[k].b.length);
+  return { i, n: base.n, title: ed.title || base.title, s: (same ? ed : base).s, steps: d.walk.steps };
+}
 export const themeEdited = (i) => { const b = baseThemes(); return !!(b && b[i] && liveEdit(i, b[i])); };
 export const themeEditState = () => '';
 export function saveThemeEdit(i, t) { getStore('themeedits')[i] = { ...t, bv: baseVersion() }; saveStore('themeedits'); changed(); }

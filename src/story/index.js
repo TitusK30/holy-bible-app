@@ -19,6 +19,7 @@ import { signsView, PARTS } from './signs.js';
 import { namesView } from './names.js';
 import { typesView, TYPES, typeHue } from './types.js';
 import { beastView } from './beasts.js';
+import { endtimesView } from './endtimes.js';
 import { glyph } from './glyphs.js';
 import { finder } from './find.js';
 
@@ -28,7 +29,7 @@ const GROUPS = [
   ['places', 'Places', '<path d="M9 4.5 3.5 6.500v13L9 17.500l6 2 5.5-2v-13l-5.5 2zM9 4.500v13M15 6.500v13"/>', [['map', 'Map', mapView]]],
   ['people', 'People', '<circle cx="12" cy="6" r="2.6"/><circle cx="6" cy="18" r="2.600"/><circle cx="18" cy="18" r="2.600"/><path d="M12 8.600V12M6 15.400V12h12v3.400"/>', [['lives', 'Lives', livesView], ['family', 'Family tree', familyView], ['kings', 'Kings', kingsView]]],
   ['christ', 'Christ', '<path d="M12 3.500v17M6.500 9h11"/>', [['gospels', 'Gospels', gospelsView], ['signs', 'Miracles', signsView], ['names', 'Names', namesView], ['types', 'Types', typesView]]],
-  ['prophecy', 'Prophecy', '<path d="M3.500 17.500h17M6 17.500a6 6 0 0 1 12 0M12 4v3.500M4.5 9l2.3 2.300M19.5 9l-2.300 2.300M8 21h8"/>', [['prophecies', 'Fulfilled', prophecyView], ['beasts', 'Beasts', beastView], ['churches', 'Churches', churchView], ['revelation', 'Revelation', revelationView]]],
+  ['prophecy', 'Prophecy', '<path d="M3.500 17.500h17M6 17.500a6 6 0 0 1 12 0M12 4v3.500M4.5 9l2.3 2.300M19.5 9l-2.300 2.300M8 21h8"/>', [['endtimes', 'End times', endtimesView], ['prophecies', 'Fulfilled', prophecyView], ['beasts', 'Beasts', beastView], ['churches', 'Churches', churchView], ['revelation', 'Revelation', revelationView]]],
 ];
 const TABS = GROUPS.flatMap((g) => g[3].map(([id, t, view]) => ({ id, t, view, g })));
 let api = null;

@@ -22,7 +22,7 @@ import {
 import { SECTIONS, sectionOf, verseOfTheDay } from './meta.js';
 import { autoSync, dataFetch } from './offline.js';
 import { linkRefs } from './reflink.js';
-import { getThemes, themeEdited, themeEditState, saveThemeEdit, resetTheme, useNewVersion, useMyEdit, originalTheme, themesUpdateAvailable, openThemeSheet, savedPass, unlockThemes } from './themes.js';
+import { getThemes, themeEdited, themeEditState, saveThemeEdit, resetTheme, useNewVersion, useMyEdit, originalTheme, themesUpdateAvailable, openThemeSheet, savedPass, unlockThemes, themeWalk } from './themes.js';
 import { lsMap, lsBook, lsForChapter, loadMessage, parseRef, parseMsg, refSpec, renderBlocks, spans, lsSec, secsOf, lsShort, forgetLs } from './ls.js';
 import { partLabel, getPlan, listenStops, appDayOf, addDays, dateOf, plansList, planStatus, unitDone } from './plans.js';
 import { whereIs } from './story/where.js';
@@ -2533,6 +2533,7 @@ function story() {
     span: (a, b) => { const f = (y) => `${Math.round(Math.abs(y))}`; return a < 0 && b < 0 ? `c. ${f(a)}–${f(b)} BC` : a < 0 ? `c. ${f(a)} BC – AD ${f(b)}` : `c. AD ${f(a)}–${f(b)}`; },
     info: async (b) => (await loadText(settings.source, b)).info, // the book's own introduction lines
     note: (b, c, v, mark) => peekNote(b, c, v, mark), message: (slug, n) => peekMessage(slug, n),
+    topic: themeWalk, topicBlock: (b) => { const e = themeBlock(b); e.addEventListener('click', (v) => { if (v.target.closest('a[data-r]')) fnLinkClick(v); }); return e; }, openTopic: storyTopic, topicFresh: freshThemes,
     planSpots: storyPlanSpots, visible: () => storyPanel.classList.contains('on'),
   })).catch((e) => { storyP = null; throw e; }));
 }
@@ -2578,6 +2579,14 @@ function storyGo(book, ch, v) {
   show(book, ch, v);
   showBackPill('Timeline', () => openStory());
 }
+
+// From the End times page to the private topic it belongs with, and back
+function storyTopic() {
+  const t = themeWalk(); if (!t) return;
+  closePeek(true); themeOpen = t.i; goPage('topics'); showBackPill('Timeline', () => openStory(), true);
+}
+// a newer copy of the themes loads by itself on a phone that remembers the passphrase
+function freshThemes() { themesUpdateAvailable().then((yes) => { const pw = savedPass(); if (yes && pw) unlockThemes(pw).catch(() => {}); }); }
 
 function openGroupView(code) {
   openJoin(code); // finds the group (already joined) and shows it
@@ -3852,6 +3861,17 @@ function renderThemeRows(list) {
     list.querySelector('.th-label')?.after(c);
   });
 }
+function themeBlock(b) {
+  if (b.k === 'v') {
+    const rh = themeHtml(b.r), bk = /data-r="([^".]+)/.exec(rh)?.[1];
+    return h('div', 'th-v', `<div class="th-ref">${rh}</div><div class="th-note">${themeHtml(b.t, bk)}</div>`);
+  }
+  if (b.k === 'q') return h('div', 'th-q', themeHtml(b.t));
+  if (b.k === 's') return h('div', 'th-s', esc(b.t));
+  if (b.k === 'd') return h('div', 'th-dia', b.svg);
+  if (b.k === 't') return h('table', 'th-tab', b.rows.map((r, x) => `<tr>${r.map((c) => `<${x ? 'td' : 'th'}>${esc(c)}</${x ? 'td' : 'th'}>`).join('')}</tr>`).join(''));
+  return h('div', 'th-n', themeHtml(b.t || ''));
+}
 function renderThemeDetail(list, i) {
   const all = getThemes(), t = all[i];
   const go = (k) => { themeOpen = k; renderTopics(); list.scrollTop = 0; };
@@ -3862,18 +3882,10 @@ function renderThemeDetail(list, i) {
   ebtn.onclick = () => renderThemeEditor(list, i);
   wrap.append(h('div', 'th-top', `<div class="th-num">Theme ${i + 1} of ${all.length}${themeEdited(i) ? ' · edited' : ''}</div>`), h('h2', 'th-title', esc(t.title)));
   $('.th-top', wrap).append(ebtn);
+  if (themeWalk()?.i === i) { const w = h('button', 'th-watch', '<svg viewBox="0 0 24 24"><path d="M8 5.500v13l11-6.500z" fill="currentColor"/></svg><span><b>Watch it, step by step</b><small>On the Timeline, under Prophecy</small></span>'); w.onclick = () => openStory('endtimes'); wrap.append(w); }
   for (const s of t.s) {
     if (s.h) wrap.append(h('h3', 'th-h', esc(s.h)));
-    for (const b of s.b) {
-      if (b.k === 'v') {
-        const rh = themeHtml(b.r), bk = /data-r="([^".]+)/.exec(rh)?.[1];
-        wrap.append(h('div', 'th-v', `<div class="th-ref">${rh}</div><div class="th-note">${themeHtml(b.t, bk)}</div>`));
-      } else if (b.k === 'n') wrap.append(h('div', 'th-n', themeHtml(b.t)));
-      else if (b.k === 'q') wrap.append(h('div', 'th-q', themeHtml(b.t)));
-      else if (b.k === 's') wrap.append(h('div', 'th-s', esc(b.t)));
-      else if (b.k === 'd') wrap.append(h('div', 'th-dia', b.svg));
-      else if (b.k === 't') wrap.append(h('table', 'th-tab', b.rows.map((r, x) => `<tr>${r.map((c) => `<${x ? 'td' : 'th'}>${esc(c)}</${x ? 'td' : 'th'}>`).join('')}</tr>`).join('')));
-    }
+    wrap.append(...s.b.map(themeBlock));
   }
   const nav = h('div', 'th-nav');
   if (i > 0) { const p = h('button', '', `<small>Previous</small>${i}. ${esc(all[i - 1].title)}`); p.onclick = () => go(i - 1); nav.append(p); } else nav.append(h('span'));

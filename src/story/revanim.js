@@ -5,6 +5,7 @@ import { PARTS, STEPS, WHO, PLACES, ROADS, TIMES } from './revanim-data.js';
 import { SCENES } from './revanim-scenes.js';
 import { World } from './revanim-world.js';
 import { glyph } from './revelation.js';
+import { stepFor } from './endtimes.js';
 import { P, $, h, esc, hue, calm, clamp, onTick, poke, gestures, seg, swipe, ICON } from './fx.js';
 
 const KEY = 'storyRevStep';
@@ -82,8 +83,8 @@ export function animation(host, ctx) {
   function stepSheet(s) {
     const e = sheet(s.ph.hue); e.append(kick(`${s.ph.full} · ${s.when}`), title(s.t), h('div', 'sy-line', esc(s.line)), h('div', 'sy-more', esc(s.more)));
     if (s.open) e.append(h('div', 'ra-open', `<b>Not fully told</b><span>${esc(s.open)}</span>`));
-    e.append(ctx.sheets.deep(s.notes, s.ls), verses(s.refs)); const see = SEE[s.id];
-    ctx.openPeek(e, see ? foot([see[1], () => { ctx.closePeek(); leave(); ctx.openStory('beasts', { id: see[0] }); }]) : null);
+    e.append(ctx.sheets.deep(s.notes, s.ls), verses(s.refs)); const see = SEE[s.id], et = stepFor('revanim', s.id), to = (page, id) => () => { ctx.closePeek(); leave(); ctx.openStory(page, { id }); };
+    const bs = [see && [see[1], to('beasts', see[0])], et && ['In End times', to('endtimes', et.id), true]].filter(Boolean); ctx.openPeek(e, bs.length ? foot(...bs) : null);
   }
   function whoSheet(g) {
     const e = sheet(g.hue), road = ROADS[g.id], now = [...road].reverse().find((x) => x.s.i <= at); e.append(kick('Who this is'), title(g.n), h('div', 'sy-line', esc(g.line)));
@@ -136,6 +137,7 @@ export function animation(host, ctx) {
   paintFull(); paintPlay();
   return {
     show() { const k = P.bg + P.ink; if (built !== k) { const first = !built; built = k; colours(); measure(); if (first) { world.go(at, -2); } paint(0); } start(); world.dirty = true; poke(); },
+    jump(id) { const i = STEPS.findIndex((s) => s.id === id); if (i >= 0) { closeOver(); go(i, 0); } },
     hide: leave, theme() { built = P.bg + P.ink + P.ts; colours(); paint(0); wide = 0; measure(); if (over) fill(); world.dirty = true; touch(); },
     top() { if (over) $('.ra-obody', over).scrollTo({ top: 0, behavior: calm() ? 'auto' : 'smooth' }); else { pause(); go(0, -1); } },
   };
