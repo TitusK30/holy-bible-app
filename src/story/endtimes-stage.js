@@ -5,6 +5,7 @@ import { REGIONS, HILLS } from './endtimes-scenes.js';
 import { SHAPE } from './beastshapes.js';
 import { SHAPES } from './revanim-shapes.js';
 import { MORE } from './endtimes-shapes.js';
+import { PAINT } from './endtimes-paint.js';
 import { P, calm, clamp, lerp, ease, easeOut, fit, roundRect } from './fx.js';
 
 const METAL = { gold: ['#ffe9a8', '#dda63a', '#7d5212', '#3a2a10'], silver: ['#ffffff', '#b4bec9', '#5a6673', '#232c36'], bronze: ['#ffd3a1', '#c57f3f', '#6b3a15', '#35200f'], iron: ['#d6dde6', '#79848f', '#333b44', '#1c2128'], clay: ['#efc2a4', '#b46c46', '#5f3520', '#2c1c17'], red: ['#ffb59c', '#c93d2e', '#5e120f', '#30100f'], white: ['#ffffff', '#e2dccb', '#9b927c', '#2b2a26'], green: ['#e4f5cf', '#7fae72', '#2f5a3a', '#13261b'], blue: ['#d3ecff', '#5b9bd0', '#23496b', '#13263a'], dark: ['#5b4a52', '#33262c', '#160f13', '#0c080a'], violet: ['#ecd6ff', '#9a6bc9', '#432566', '#1d1130'] };
@@ -40,12 +41,13 @@ const STATUE = [
   ['iron', 'M36 294h20v18c0 5-5 6-12 6H28c-6 0-6-6-2-9zM64 294h20l10 15c4 3 4 9-2 9H76c-7 0-12-1-12-6z', 'M24 313v5M29.500 313v5M35 313v5M40.500 313v5M46 313v5M72 313v5M77.500 313v5M83 313v5M88.500 313v5M94 313v5', 306, 'M40 300l8 3-3 7-9-2zM30 311l7 1-1 6h-7zM72 299l9 2 1 8-9-1zM83 311l8 0 1 6-8 1zM48 311h6l-1 6h-5z'],
 ].map(([c, d, l, cy, clay]) => ({ c, d: new Path2D(d), l: new Path2D(l), cy, clay: clay && new Path2D(clay) }));
 
-const BASE = { x: 0, y: 0, x2: 0, y2: 0, lo: 0, la: 0, lo2: 0, la2: 0, s: 40, a: 1, r: 0, p: 1, g: 1, w: 0, h: 0, b: 0, grey: 0, face: 0, crown: 0, fall: 0, n: 0, lk: 1, z: 0 };
+const BASE = { x: 0, y: 0, x2: 0, y2: 0, lo: 0, la: 0, lo2: 0, la2: 0, s: 40, a: 1, r: 0, p: 1, g: 1, w: 0, h: 0, b: 0, grey: 0, face: 0, crown: 0, fall: 0, n: 0, lk: 1, z: 0, seal: 0, mk: 0, gl: 0, cl: 0, ry: 0, ride: 0, veil: 0, py: 0, pp: 0 };
+const ENV = { lid: 1, mouth: 0, red: 0, idol: 0, lamp: 1, dark: 0, thr: 1, town: 0, bolt: 0, gloom: 0, blood: 0, burn: 0, dry: 0, riv: 0, lite: 0, heat: 0, lush: 1, cap: 0 };
 const NUM = Object.keys(BASE), ORDER = HILLS.map((h) => h[3]);
 
 export class Stage {
   constructor(canvas, still) {
-    this.items = new Map(); this.cam = { lo: 35, la: 34, span: 60 }; this.tw = []; this.bg = { map: 0, night: 1, sea: 0, deep: 0, holy: 0, dawn: 0 }; this.env = { lid: 1, mouth: 0, red: 0, idol: 0, lamp: 1, dark: 0 };
+    this.items = new Map(); this.cam = { lo: 35, la: 34, span: 60 }; this.tw = []; this.bg = { map: 0, night: 1, sea: 0, deep: 0, holy: 0, dawn: 0, heaven: 0, air: 0, storm: 0, under: 0, coast: 0, fire: 0, king: 0, fresh: 0, void: 0 }; this.env = { ...ENV };
     this.t = 0; this.shake = 0; this.beats = []; this.still = still; this.T = 0; this.touched = 0;
     if (canvas) this.st = fit(canvas, () => { this.dirty = true; if (this.still && this.scene) this.draw(); });
   }
@@ -67,7 +69,7 @@ export class Stage {
         this.items.set(k, it);
       } else {
         if (first) for (const q of NUM) if (!(q in v) && q !== 'z') this.num(it, q, BASE[q], d, dl);
-        if (first) for (const q of ['l', 'sub', 'lp', 'c', 'flip', 'dash', 'nohead', 'k', 'bob', 'o', 'icon']) if (!(q in v)) it[q] = undefined;
+        if (first) for (const q of ['l', 'sub', 'lp', 'c', 'flip', 'dash', 'nohead', 'k', 'bob', 'o', 'icon', 'look', 'pose', 'mix', 'hold', 'pour', 'air', 'wood', 'white', 'life', 'rows', 'halo', 'lc', 'dark', 'harp', 'veiled']) if (!(q in v)) it[q] = undefined;
         for (const [q, x] of Object.entries(v)) { if (NUM.includes(q)) this.num(it, q, x, d, dl); else if (q !== 'from') it[q] = x; }
       }
       it.gone = false; if (first) it.z = v.z ?? i; else if (v.z != null) it.z = v.z; else if (fresh) it.z = 50 + (this.zn = (this.zn || 0) + 1) % 900; i++;
@@ -76,7 +78,7 @@ export class Stage {
   apply(sc, snap, first) {
     if (sc.cam) { const [lo, la, span] = sc.cam; for (const [k, v] of [['lo', lo], ['la', la], ['span', span]]) this.num(this.cam, k, v, snap ? 0 : sc.camD || 2, 0); }
     if (sc.bg) for (const k of Object.keys(this.bg)) this.num(this.bg, k, k === sc.bg ? 1 : 0, snap ? 0 : 0.8, 0);
-    const env = first ? { lid: 1, mouth: 0, red: 0, idol: 0, lamp: 1, dark: 0, ...sc.env } : sc.env; if (env) for (const [k, v] of Object.entries(env)) this.num(this.env, k, v, snap ? 0 : 1.2, 0);
+    const env = first ? { ...ENV, ...sc.env } : sc.env; if (env) for (const [k, v] of Object.entries(env)) this.num(this.env, k, v, snap ? 0 : 1.2, 0);
     if (first) for (const [k, it] of this.items) if (!(k in sc.items)) { it.gone = true; it.l = it.t === 'ic' || it.t === 'coin' ? undefined : it.l; this.num(it, 'a', 0, snap ? 0 : 0.45, 0); if (snap) this.items.delete(k); }
     if (sc.items) this.put(sc.items, snap, first); if (sc.shake && !snap) this.shake = sc.shake;
   }
@@ -146,9 +148,9 @@ export class Stage {
     c.setTransform(st.d, 0, 0, st.d, 0, 0); c.globalAlpha = 1; c.fillStyle = '#10131f'; c.fillRect(0, 0, W, Ht);
     c.save(); c.scale(u, u); c.translate(-this.L + sx, -this.U + sy);
     const list = [...this.items.values()].sort((a, b) => a.z - b.z), bg = this.bg;
-    for (const [k, f] of [['night', this.night], ['dawn', this.dawn], ['sea', this.sea], ['holy', this.holy], ['deep', this.deep], ['map', this.map]]) if (bg[k] > 0.01) { c.save(); c.globalAlpha = bg[k]; f.call(this, T, list); c.restore(); }
+    for (const [k, f] of [['night', this.night], ['dawn', this.dawn], ['sea', this.sea], ['holy', this.holy], ['deep', this.deep], ['map', this.map], ['heaven', this.heaven], ['air', this.air], ['storm', this.storm], ['under', this.under], ['coast', this.coast], ['fire', this.fire], ['king', this.king], ['fresh', this.fresh], ['void', this.void]]) if (bg[k] > 0.01) { c.save(); c.globalAlpha = bg[k]; f.call(this, T, list); c.restore(); }
     this.labels = []; let front = bg.sea > 0.01; if (front) list.sort((a, b) => (b.t === 'beast') - (a.t === 'beast') || a.z - b.z); // a beast rises behind the nearest waves
-    for (const it of list) { if (front && it.t !== 'beast') { front = false; this.front(T); } if (it.a > 0.004 && this[`d_${it.t}`]) { c.save(); c.globalAlpha = clamp(it.a, 0, 1); this[`d_${it.t}`](it, T); c.restore(); } } if (front) this.front(T);
+    for (const it of list) { if (front && it.t !== 'beast') { front = false; this.front(T); } if (it.a > 0.004 && this[`d_${it.t}`]) { c.save(); c.globalAlpha = clamp(it.a, 0, 1); this[`d_${it.t}`](it, T); c.restore(); } } if (front) this.front(T); if (bg.fire > 0.01) this.lakeFront(T);
     if (this.env.red > 0.01) { c.globalAlpha = this.env.red * 0.4; c.fillStyle = '#b01e10'; c.globalCompositeOperation = 'multiply'; c.fillRect(this.L - 9, this.U - 9, this.R - this.L + 18, this.B - this.U + 18); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; }
     c.restore(); this.tags();
   }
@@ -200,7 +202,7 @@ export class Stage {
   }
   d_pin(it, T) { const [x, y] = this.at(it), c = this.c, s = it.s === 40 ? 5 : it.s; if (it.halo) { const q = (T * 0.7) % 1; c.strokeStyle = `rgba(${it.halo},${1 - q})`; c.lineWidth = 2; c.beginPath(); c.arc(x, y, s + q * 16, 0, TAU); c.stroke(); } c.fillStyle = it.c || '#b3261e'; c.strokeStyle = '#fff'; c.lineWidth = 1.8; c.beginPath(); c.arc(x, y, s, 0, TAU); c.fill(); c.stroke(); this.tag(it, x, y, s + 1); }
   d_at(it) { const [x, y] = this.at(it); this.tag({ ...it, lp: it.lp || 'm' }, x, y, 0); } // only a label
-  d_txt(it) { const c = this.c, [x, y] = this.at(it); c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = `${it.wt || 800} ${it.s}px ${P.ui || 'sans-serif'}`; c.lineJoin = 'round'; c.lineWidth = it.s * 0.16; c.strokeStyle = 'rgba(10,12,20,.55)'; String(it.l).split('\n').forEach((s, i) => { c.strokeText(s, x, y + i * it.s * 1.15); c.fillStyle = it.c || '#fff'; c.fillText(s, x, y + i * it.s * 1.15); }); }
+  d_txt(it) { const c = this.c, [x, y0] = this.at(it), y = Math.min(y0, this.B - it.s * (0.85 + 1.15 * (String(it.l).split('\n').length - 1))); c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = `${it.wt || 800} ${it.s}px ${P.ui || 'sans-serif'}`; c.lineJoin = 'round'; c.lineWidth = it.s * 0.16; c.strokeStyle = 'rgba(10,12,20,.55)'; String(it.l).split('\n').forEach((s, i) => { c.strokeText(s, x, y + i * it.s * 1.15); c.fillStyle = it.c || '#fff'; c.fillText(s, x, y + i * it.s * 1.15); }); }
   d_bar(it) { const c = this.c, w = it.w * clamp(it.g, 0, 1), h = it.h || 14; if (w < 1) return; roundRect(c, it.x, it.y, w, h, it.rd ?? h / 2.6); c.fillStyle = it.c; c.fill(); if (it.edge) { c.strokeStyle = it.edge; c.lineWidth = 2; c.stroke(); } if (it.txt && it.g > 0.85) { c.fillStyle = it.ink || '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = `800 ${it.s === 40 ? 13 : it.s}px ${P.ui}`; c.fillText(it.txt, it.x + it.w / 2, it.y + h / 2 + 0.5); } if (it.l) this.tag(it, it.x + it.w / 2, it.y + h / 2, h / 2); }
   d_glow(it, T) { const [x, y] = this.at(it); this.glow(x, y, it.s * (1 + 0.05 * Math.sin(T * 2)), it.c, 0.8); }
   d_ring(it, T) { const [x, y] = this.at(it), c = this.c; for (let i = 0; i < 2; i++) { const q = calm() ? 0.5 : (T * 0.45 + i / 2) % 1; c.globalAlpha = it.a * (1 - q); c.strokeStyle = it.c || '#fff'; c.lineWidth = 2.4; c.beginPath(); c.arc(x, y, it.s * (0.45 + q * 0.6), 0, TAU); c.stroke(); } }
@@ -275,3 +277,4 @@ export class Stage {
     c.globalAlpha = 1; this.placed = done;
   }
 }
+Object.assign(Stage.prototype, PAINT);
