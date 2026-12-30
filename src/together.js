@@ -814,27 +814,29 @@ export function jointStreak(lists, today = streakToday(), rep = null) {
   const lvl = (x, d) => { if (!x.has(d)) return 0; for (let n = REVIVE_MAX; n >= 2; n--) if (x.has(`${d}+${n}`)) return n; return 1; };
   const both = [...sets[0]].filter((d) => /^\d{4}-\d\d-\d\d$/.test(d) && all(d)).sort();
   if (!both.length && !rep) return res;
-  let cur = 0, miss = 0, saved = 0;
+  let cur = 0, miss = 0, saved = 0, gap = [];
   let from = both[0];
   if (rep) { cur = rep.count; res.longest = cur; from = addDays(rep.through, 1); }
-  let todayLv = 0;
+  // Revive: each person only reads as many as THEY missed in the gap (someone who kept reading needs just today's)
+  const needOf = (x) => Math.max(1, gap.filter((g) => !x.has(g)).length);
+  const reviveOk = (d) => miss >= 2 && miss <= REVIVE_MAX && saved > 0 && sets.every((x) => lvl(x, d) >= needOf(x));
+  const inWindow = () => miss >= 2 && miss <= REVIVE_MAX && saved > 0;
   for (let d = from; d <= today; d = addDays(d, 1)) {
     if (all(d)) {
-      const lv = Math.min(...sets.map((x) => lvl(x, d)));
-      if (d === today) todayLv = lv;
-      if (miss >= 2 && miss <= REVIVE_MAX && saved > 0 && lv >= miss) { cur = saved + 1; miss = 0; }
-      else if (d === today && miss >= 2 && miss <= REVIVE_MAX && saved > 0) { /* everyone read, not enough yet */ }
-      else { cur = (miss >= 2 ? 0 : cur) + 1; miss = 0; }
+      if (reviveOk(d)) { cur = saved + 1; miss = 0; gap = []; }
+      else if (d === today && inWindow()) { /* everyone read, not enough yet */ }
+      else { cur = (miss >= 2 ? 0 : cur) + 1; miss = 0; gap = []; }
       res.longest = Math.max(res.longest, cur);
     } else if (d < today) {
+      gap.push(d);
       if (++miss === 2) saved = cur;
       if (miss >= 2) cur = 0;
     }
   }
   res.count = cur;
-  res.today = all(today) && !(miss >= 2 && miss <= REVIVE_MAX && saved > 0) ? 'done' : cur > 0 && miss === 1 ? 'risk' : 'due';
-  if (miss >= 2 && miss <= REVIVE_MAX && saved > 0) {
-    res.revive = { need: miss, have: todayLv, was: saved };
+  res.today = all(today) && !inWindow() ? 'done' : cur > 0 && miss === 1 ? 'risk' : 'due';
+  if (inWindow()) {
+    res.revive = { was: saved, per: sets.map((x) => ({ need: needOf(x), have: lvl(x, today) })) };
     res.today = 'revive';
   }
   return res;

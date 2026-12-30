@@ -760,8 +760,13 @@ function renderCircleJoin(list) {
 async function shareFriendLink(code) {
   try { await navigator.clipboard.writeText(fmtCode(code)); ctx.toast('Code copied'); return true; } catch { ctx.toast(fmtCode(code)); return false; }
 }
+const reviveWord = (st, o) => {
+  const [a, b] = st.revive.per;
+  const part = (who, x) => (x.have >= x.need ? `${who} read` : x.need === 1 ? `${who} read today` : `${who} read ${x.need} today (${x.have} so far)`);
+  return `Revive it: ${part('you', a)}${b ? `, ${part(o.name, b)}` : ''}`;
+};
 const fWord = (st, o) => st.pending ? 'Waiting for them to enter the code'
-  : st.revive ? `Revive it: you each read ${st.revive.need} today (${st.revive.have} of ${st.revive.need} so far)`
+  : st.revive ? reviveWord(st, o)
   : st.today === 'done' ? 'Both read today'
   : st.mine ? `Waiting on ${o.name}`
   : st.theirs ? `${o.name} has read · your turn`
