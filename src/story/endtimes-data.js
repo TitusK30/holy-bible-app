@@ -200,6 +200,10 @@ v|He was three days and three nights in the heart of the earth.|Mat 12:40; Act 2
 n|Hades is where the souls of the dead are kept. The Old Testament calls it Sheol.|Mat 11:23.1
 n|Hades is like a jail for a time. The lake of fire is the prison forever.|Rev 6:8.2
 v|Tartarus is a different place: gloomy pits where angels who sinned are kept.|2Pe 2:4; Jud 1:6
+n|After His death in the flesh, and before He rose, the Lord went in His Spirit to the angels who fell in Noah’s day and are held in Tartarus.|1Pe 3:18.3; 1Pe 3:19.3
+v|He went and proclaimed to the spirits in prison.|1Pe 3:19
+n|It was not the good news. He proclaimed God’s victory: through His death God destroyed Satan and his power of darkness.|1Pe 3:19.2
+n|The footnote says He went probably to the abyss, and the abyss here points to Hades, the lower parts of the earth. The fallen angels wait there for the judgment of the great day, probably the great white throne.|1Pe 3:19.3; Rom 10:7.1; 2Pe 2:4.4
 l|The rich man and Lazarus is not only a story. It shows how things are.|luke/37
 # souls|The martyrs cry out|Seal 5, near the end of the age|They ask how long it will be, and are told to rest a little while.|Rev 6:9-11|Rev 6:9-11
 n|These are the martyrs from the first century until near the end of the age.|Rev 6:9.1
