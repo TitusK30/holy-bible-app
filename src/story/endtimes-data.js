@@ -35,13 +35,14 @@ n|The image is a picture of human government from beginning to end.|Dan 2:31.1
 v|Later Daniel saw the same kingdoms himself, this time as four beasts coming up out of the Great Sea.|Dan 7:1-3; Dan 7:17
 n|The Great Sea is the Mediterranean. The four winds stirred it up to bring the four kingdoms.|Dan 7:2.1; Dan 7:2.2; Dan 7:3.1
 # gold|Babylon: the gold and the lion|606 to 538 BC|The head of gold is Nebuchadnezzar and his kingdom. Daniel sees it again as a lion with eagle’s wings.|Dan 2:37-38; Dan 7:4|Dan 2:38|beasts:babylon
-l|The years 606 to 538 follow the Recovery Version. Another way of counting gives 605 to 539.|daniel/9; revelation/40
+l|The dates here are close, not exact. The Life-study counts Babylon from 605 to 539 BC and Medo-Persia from 549 to 330, and puts the start of the captivity at 606. The Recovery Version also gives 606 for the start of Daniel, and about 333 for Persia’s defeat.|daniel/9; revelation/40
 # silver|Medo-Persia: the silver and the bear|538 to 333 BC|Two arms, one empire: the Medes and the Persians. The bear is raised up on one side, because Persia became the stronger.|Dan 2:39; Dan 7:5; Dan 5:28-31|Dan 7:5|beasts:persia
 v|Babylon fell in one night. Belshazzar was killed and Darius the Mede received the kingdom.|Dan 5:30-31
 # bronze|Greece: the bronze and the leopard|From about 333 BC|Alexander the Great is the leopard, swift with four wings. Its four heads are the four kingdoms that came after him.|Dan 2:39; Dan 7:6|Dan 7:6|beasts:greece
 v|Daniel 8 tells this part again more closely, with a ram and a goat. That is the next chapter here.|Dan 8:20-22
 # iron|Rome: the iron and the fourth beast|27 BC to AD 476, and again at the end|The legs are iron, two legs for east and west. The fourth beast is so dreadful that Daniel names no animal for it.|Dan 2:40; Dan 7:7; Dan 7:19; Dan 7:23|Dan 7:7|beasts:rome
-n|The form of the empire is gone, but it is not finished. It comes back at the end, with ten horns.|Dan 7:7.1; Dan 7:12.1
+n|The fourth beast is the Roman Empire, and its ten horns are ten kings. They will be raised up in the revived Roman Empire before the great tribulation.|Dan 7:7.1; Rev 17:12.1
+n|The rule of Babylon, Persia and Greece was taken away, but their culture was passed on. Today’s world culture is Roman, and it holds theirs inside it.|Dan 7:12.1
 h|Rome took Jerusalem in 63 BC, so some count its rule from there.
 l|Augustus became the first emperor in 27 BC, and the western empire fell about AD 476.|daniel/9; revelation/40
 # toes|Ten toes and ten horns|After Rome, until Christ comes|The feet are iron mixed with clay. The ten toes of the statue and the ten horns of the beast are the same ten kings.|Dan 2:41-43; Dan 7:7-8; Dan 7:24|Dan 7:24|beasts:toes
@@ -322,7 +323,8 @@ o|The footnotes tie this war to the man-child’s arrival, and Satan’s fall to
 # key|Locusts from the abyss|Trumpet 5, the first woe · 5 months|Satan has fallen to the earth. He is given the key and opens the abyss.|Rev 9:1-12|Rev 9:1-2|
 n|The fallen star is Satan, cast down from heaven.|Rev 9:1.1
 n|Smoke and locusts come out. The locusts are possessed by demons.|Rev 9:3.1
-n|The angel of the abyss, their king, is Antichrist. His name means destroyer.|Rev 9:11.1
+n|The angel of the abyss, their king, is the beast, Antichrist.|Rev 9:11.1
+v|His name is Abaddon in Hebrew and Apollyon in Greek.|Rev 9:11
 v|The key is given to him. God is still the One who allows it.|Rev 9:1; Rev 20:1
 v|They torment people for five months, but they may not kill, and they may not touch anyone with the seal of God.|Rev 9:4-6
 n|The abyss is where the demons are kept.|Rev 9:1.2
