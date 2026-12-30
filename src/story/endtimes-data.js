@@ -7,6 +7,7 @@ export const FROM = {
   v: ['The verse', 205], n: ['Footnote', 28], l: ['Life-study', 150], h: ['History', 265], c: ['A common view', 320], o: ['Not told', 12],
 };
 export const CHAPTERS = [
+  { id: 'signs', name: 'Signs', full: 'The signs of the times', r: 'Matthew 24, 2 Timothy 3 and Genesis 5–6', hue: 160, era: 'The signs' },
   { id: 'image', name: 'Great image', full: 'The great image and the four beasts', r: 'Daniel 2 and 7', hue: 42, era: 'Long ago' },
   { id: 'ram', name: 'Ram and goat', full: 'The ram and the goat', r: 'Daniel 8:1–8', hue: 28 },
   { id: 'horn', name: 'Little horn', full: 'The little horn of Daniel 8', r: 'Daniel 8:9–27 and 11', hue: 12 },
@@ -28,6 +29,80 @@ export const CHAPTERS = [
 
 // "@ chapter"   "# id|title|when|what you see, in a line or two|verses|verse printed in the reading mode|page it links to"   then "kind|text|sources"
 const SRC = `
+@ signs
+# sgask|What are the signs?|The disciples’ question|They ask when, and what is the sign of His coming and of the end of the age. The Lord’s answer fills Matthew 24 and 25.|Mat 24:3; Mat 24:4; Rev 19:7|Mat 24:3
+v|The disciples asked: when will these things be, and what is the sign of Your coming and of the consummation of the age?|Mat 24:3
+n|They asked about three things: when these things will be, the sign of His coming, and the sign of the end of the age. The Lord answers all three in Matthew 24 and 25.|Mat 24:3.2
+n|His coming is His presence. It begins with the rapture of the man-child and the firstfruits, and it ends when He appears on the earth with His saints. The great tribulation happens during it.|Mat 24:3.3
+n|The answer has three parts: the Jews in 24:4-31, the church in 24:32 to 25:30, and the nations in 25:31-46.|Mat 24:4.1
+v|He is coming for His wife, who has made herself ready.|Rev 19:7
+n|The wife is the church, and here it means the overcoming believers. Her readiness depends on their maturity in life, and the overcomers are one corporate bride.|Rev 19:7.2
+l|Matthew 24 and 25 answer three things: when, the sign of His coming, and the sign of the end of the age.|matthew/61
+# pains|Wars, famines and earthquakes|The beginning of birth pangs|False christs, wars, famines and earthquakes run through the whole age. The Lord calls them only the beginning of birth pangs.|Mat 24:4-8; Luk 21:10-11|Mat 24:6-8
+v|Many will come in His name and say, I am the Christ, and will lead many astray.|Mat 24:4-5
+v|Wars and rumors of wars: do not be alarmed, the end is not yet. Nation will rise against nation, with famines and earthquakes in various places.|Mat 24:6-7
+v|All these things are the beginning of birth pangs.|Mat 24:8
+n|The wars are all the wars from the first century to the present, the red horse of the second seal.|Mat 24:6.1
+n|Famines come mostly out of war. They are the black horse of the third seal.|Mat 24:7.2
+n|Earthquakes have come through all the centuries, and will be intensified at the end of this age.|Mat 24:7.3
+n|The birth pangs are all the tribulations of the New Testament age: wars, famines, earthquakes, afflictions and persecutions. God is bringing forth many sons to express Him.|Mat 24:8.1
+n|Some of what is said in verses 4 to 14 has been fulfilled, some is being fulfilled, and all of it will be complete at the great tribulation.|Mat 24:4.2
+l|Verses 4 to 7 are the beginning of birth pangs, not the great tribulation.|matthew/61
+l|Earthquakes have been increasing through the centuries and will be intensified at the end of this age.|matthew/61
+o|The Lord gives no number and no date for these things. He says only that they come, and that the end is not yet.
+# lawless|Lawlessness and cold love|The age grows worse|Many false prophets rise, lawlessness multiplies, and the love of many grows cold. Paul says the last days are difficult.|Mat 24:11-12; 2Ti 3:1-5; 2Ti 3:13; 2Pe 3:3-4|2Ti 3:1-5
+v|Many false prophets will arise and lead many astray.|Mat 24:11
+v|Because lawlessness is multiplied, the love of the many will grow cold.|Mat 24:12
+v|In the last days difficult times will come. Men will be lovers of self and lovers of money, with an outward form of godliness, denying its power.|2Ti 3:1-5
+n|The last days are the present age, from Christ’s first coming until His second appearing. The apostles did not know it would be long.|2Ti 3:1.2
+n|Verses 2 to 5 do not describe the non-Christian world. They describe the great house of Christianity in decline, because only there is an outward form of godliness.|2Ti 3:2.1
+n|Whatever a person loves, his whole being is set on and possessed by. Paul names three lovers, of self, of money and of pleasure, and two non-lovers, of good and of God.|2Ti 3:2.2; 2Ti 3:4.4
+n|The decline of the church will become worse. Evil men and impostors grow worse and worse.|2Ti 3:13.1
+n|Scoffers will also say, Where is the promise of His coming? Their mocking is part of the apostasy.|2Pe 3:3.2
+l|The Life-study lists these among the signs: false prophets, multiplied lawlessness, and love growing cold.|matthew/61
+# fig|The fig tree|Israel restored|The fig tree is Israel. After a long winter, until 1948, its branch grew tender and put out leaves. It is a sign to believers.|Mat 24:32-34; Luk 21:29-31; Mat 21:19|Mat 24:32-33
+v|When its branch becomes tender and puts out leaves, you know that summer is near.|Mat 24:32
+v|Jerusalem will be trodden down by the nations until the times of the nations are fulfilled.|Luk 21:24
+n|The fig tree is the nation of Israel, cursed in Matthew 21. It passed through a long winter from the first century to 1948, when Israel was restored as a nation. To believers it is a sign of the end of this age.|Mat 24:32.2
+n|The tender branch is life coming back. The leaves are outward activity.|Mat 24:32.3; Mat 24:32.4
+n|Winter is the time of being dried up and of tribulation. Summer is the age of the restored kingdom, which begins at His second coming.|Mat 24:32.5
+n|This generation is not a generation of years. It is a generation defined by its moral condition, as in Matthew 11:16 and 12:39.|Mat 24:34.1
+l|Israel as a fig tree is a sign to us concerning the Lord’s coming, just as the preaching of the gospel of the kingdom is a sign to the Jews.|matthew/63
+# run|Knowledge increases|Daniel 12|The words of Daniel were sealed until the time of the end. Many go here and there, and knowledge increases.|Dan 12:4; Dan 12:9; Mat 24:6|Dan 12:4
+v|Shut up the words and seal the book until the time of the end. Many will go here and there, and knowledge will be increased.|Dan 12:4
+n|The time of the end is the consummation of this age, the last three and a half years.|Mat 24:6.2
+n|The vision in Daniel 12 covers the last three and a half years of this age, then the kingdom age and eternity.|Dan 12:1.1
+c|Many connect this verse with fast travel and the growth of knowledge today. No footnote or Life-study message makes that link, so it is a common view and not a teaching of these sources.
+# enoch|Enoch saw it coming|Before the flood|Enoch named his son Methuselah, which means when he is dead, it will be sent. After that he walked with God, and was raptured.|Gen 5:21-24; Heb 11:5; Jud 1:14-15|Gen 5:21-24
+v|After Enoch begot Methuselah he walked with God three hundred years, and God took him.|Gen 5:21-24
+n|The name Methuselah is a prophecy. The flood came in the year Methuselah died, which was Noah’s six hundredth year. Enoch had been shown that God would judge the whole ungodly generation.|Gen 5:21.1
+n|That revelation moved Enoch not to follow the current of the age but to walk with God and live a godly and holy life.|Gen 5:21.1
+n|To walk with God is to take Him as our center and do everything with Him.|Gen 5:22.1
+n|Enoch was the first person raptured. This sets the principle of rapture: it depends on maturity in the divine life by walking with God.|Gen 5:24.1
+l|Enoch walked with God about three hundred years, from the age of sixty-five.|genesis/15
+# noah|As in the days of Noah|Before the Lord’s presence|Noah built the ark while people ate, drank and married, not knowing, until the flood. The Lord says His coming will be like that.|Mat 24:37-39; Luk 17:26-30; Gen 6:11-14|Mat 24:37-39
+v|As the days of Noah were, so will the coming of the Son of Man be.|Mat 24:37
+v|They were eating, drinking, marrying and giving in marriage, until the day Noah entered the ark. They did not know until the flood came and took them all away.|Mat 24:38-39
+n|Before His presence the situation will be like the days of Noah. People will be befuddled by the necessities of life and will not know that God’s judgment is coming.|Mat 24:37.1; Mat 24:38.1
+n|Eating, drinking and marriage were ordained by God, but because of lust Satan uses them to occupy man and keep him from God’s interest. At the end of this age it will be intensified.|Mat 24:38.2
+v|The earth was filled with violence.|Gen 6:11
+n|At the third fall man became flesh, full of lusts, fornication and violence.|Gen 6:3.2
+n|The ark is a type of Christ, the individual Christ and the corporate Christ, the church. Building the ark pictures building the church, by those who work together with God.|Gen 6:14.1
+n|To take part in the overcomers’ rapture and escape the great tribulation, we must overcome the stupefying effect of man’s living today.|Luk 17:26.2
+l|The flood brought judgment on the drugged people of Noah’s day. While the worldly are befuddled, some sober and watchful believers will be taken.|matthew/63
+# kgospel|The gospel of the kingdom|The last sign|The gospel of the kingdom is preached in the whole inhabited earth as a testimony to all the nations, and then the end comes.|Mat 24:14; Mat 24:15|Mat 24:14
+v|This gospel of the kingdom will be preached in the whole inhabited earth for a testimony to all the nations, and then the end will come.|Mat 24:14
+n|The gospel of the kingdom includes the gospel of grace, but stresses the heavenly ruling of God and the authority of the Lord. It brings people into God’s salvation and also into the kingdom of the heavens.|Mat 24:14.1
+n|This testimony must spread to the whole earth before the end of this age, the time of the great tribulation.|Mat 24:14.2
+n|The preaching and the tribulations of verses 6 to 9 and 14 happen generally from Christ’s ascension to the end. Verse 15 follows immediately and speaks of the beginning of the great tribulation.|Mat 24:6.2
+l|The preaching of the gospel of the kingdom to all the inhabited earth is the most important sign of the end of the age. Right after it come the events of verse 15.|matthew/61; matthew/62
+# watch|Watch and be ready|Before the great tribulation|The Lord tells His people to watch and pray, so they can escape all these things and stand before Him. The ark must be ready.|Luk 21:34-36; Mat 24:42-44; 2Pe 3:11-12|Luk 21:34-36
+v|Watch at every time, praying that you may prevail to escape all these things and stand before the Son of Man.|Luk 21:36
+v|Do not let your hearts be weighed down with debauchery, drunkenness and the anxieties of life.|Luk 21:34
+n|The strength and ability to escape the great tribulation come from watchfulness and beseeching.|Luk 21:36.1
+n|To escape is to be taken, raptured, before the great tribulation. They will stand before the Savior on Mount Zion in the heavens.|Luk 21:36.2; Luk 21:36.4
+n|We live a holy life while expecting, awaiting and hastening the coming of the day of God.|2Pe 3:12.1
+l|Watchfulness is for the early rapture, and faithfulness is for reward.|matthew/63
 @ image
 # image|A king dreams of a great image|Daniel 2|Gold, silver, bronze, iron, and feet of iron and clay. One statue shows all human government, from Babylon until Christ comes.|Dan 2:31-35; Dan 2:36-45|Dan 2:31-33|beasts:babylon
 v|Nebuchadnezzar saw one image made of different metals, and Daniel told him what each part meant.|Dan 2:26-28; Dan 2:36
@@ -747,6 +822,8 @@ for (const c of CHAPTERS) c.steps = STEPS.filter((s) => s.ch === c);
 
 // The questions people ask first, with the step that answers each
 export const ASK = `
+Are wars and earthquakes proof that the end is here?|No. The Lord calls them only the beginning of birth pangs, and they have run through the whole age. The end is not yet.|pains
+What is the greatest sign?|The preaching of the gospel of the kingdom to all the inhabited earth, then the end comes. Israel as the fig tree is also a sign to believers.|kgospel
 Is it ten heads, or ten horns?|Ten horns on seven heads. The horns are ten kings together. The heads are seven Caesars in a row.|toes
 Is Antichrist from Greece or from Rome?|Probably both. He comes from a Gentile nation around the Mediterranean, probably Greece. Daniel 7 and Revelation 17 put him on the throne of Rome.|both
 Why does the Bible say seven mountains?|It is Rome, the city on seven hills. Everyone in John’s day knew it by that name.|city
