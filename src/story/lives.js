@@ -38,7 +38,7 @@ export function livesView(host, ctx) {
     jump.replaceChildren(...JUMPS.map((n) => { const b = h('button', '', n); b._i = ROWS.findIndex((r) => r.n === n); b.onclick = () => to(b._i); return b; })); dirty = true;
   }
   const halt = () => { stop?.(); stop = null; };
-  const to = (i, ms = 900) => { halt(); g.stop(); const a = pos, b = i * RH; if (calm()) { pos = b; dirty = true; poke(); return; } stop = tween(clamp(Math.abs(b - a) * 1.1, 400, ms * 1.6), (t) => { pos = lerp(a, b, t); dirty = true; }, () => { stop = null; }); };
+  const to = (i, ms = 900) => { halt(); g.stop(); const a = pos, b = i * RH; if (calm()) { pos = b; dirty = true; poke(); return; } stop = tween(clamp(Math.sqrt(Math.abs(b - a)) * 42, 380, ms * 1.7), (t) => { pos = lerp(a, b, t); dirty = true; }, () => { stop = null; }); };
   const rowAt = (y) => Math.round((y - LINE + pos) / RH);
   const g = gestures(cv, {
     glideK: 0.9979, down: () => { halt(); axis = null; }, start: () => { press = -1; },
@@ -63,7 +63,7 @@ export function livesView(host, ctx) {
         if (s.a < 0.99) { roundRect(c, x0, top, x1 - x0, bh, rad); c.globalAlpha = (1 - s.a) * fade * 0.9; c.fillStyle = s.c; c.save(); c.globalAlpha *= 0.14; c.fill(); c.restore(); c.lineWidth = 1.2; c.strokeStyle = s.c; c.globalAlpha = (1 - s.a) * fade * 0.42; c.stroke(); }
         if (s.a > 0.01) {
           const gr = l.taken ? c.createLinearGradient(a, 0, a + w, 0) : c.createLinearGradient(0, top, 0, top + bh); if (l.taken) { gr.addColorStop(0, s.c); gr.addColorStop(0.6, s.c); gr.addColorStop(1, s.c.replace(/, 1\)$/, ', 0)')); } else { gr.addColorStop(0, hue(l.ever ? 46 : hueOf(l), 1, P.dark ? 6 : -2)); gr.addColorStop(1, s.c); }
-          c.globalAlpha = s.a * fade * (l.k === 'A' ? 0.92 : 1); c.fillStyle = gr; c.shadowColor = s.c; c.shadowBlur = l.ever ? 18 : 12 * s.a; c.shadowOffsetY = 2; roundRect(c, x0, top, x1 - x0, bh, rad); c.fill(); c.shadowColor = 'transparent'; c.shadowBlur = 0; c.shadowOffsetY = 0;
+          c.globalAlpha = s.a * fade * (l.k === 'A' ? 0.92 : 1); c.fillStyle = gr; { c.save(); c.globalAlpha = s.a * fade * 0.16; c.fillStyle = s.c; roundRect(c, x0 - 3, top - 2, x1 - x0 + 6, bh + 6, rad + 3); c.fill(); c.restore(); } roundRect(c, x0, top, x1 - x0, bh, rad); c.fill(); // a cheap glow instead of a blur shadow: much lighter on a phone
           c.save(); roundRect(c, x0, top, x1 - x0, bh, rad); c.clip(); c.globalAlpha = s.a * fade * 0.22; c.fillStyle = '#fff'; c.fillRect(x0, top, x1 - x0, bh * 0.42); c.restore(); // soft sheen
         }
         if (l.k === 'W') { c.save(); roundRect(c, x0, top, x1 - x0, bh, rad); c.clip(); c.beginPath(); for (let q = a - bh + Math.floor((x0 - a) / 14) * 14; q < x1; q += 14) { c.moveTo(q, py + bh / 2); c.lineTo(q + bh * 0.47, py - bh / 2); } c.strokeStyle = P.bg; c.globalAlpha = 0.24 * fade; c.lineWidth = 6; c.stroke(); c.restore(); }
