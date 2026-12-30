@@ -54,10 +54,10 @@ export function tween(ms, step, done) {
 }
 
 // ---------- Canvas that follows its box ----------
-export function fit(canvas, onsize) {
+export function fit(canvas, onsize, cap = 3) {
   const st = { w: 0, h: 0, ctx: canvas.getContext('2d') };
   const size = () => {
-    const w = canvas.clientWidth, ht = canvas.clientHeight, d = Math.min(3, devicePixelRatio || 1);
+    const w = canvas.clientWidth, ht = canvas.clientHeight, d = Math.min(cap, devicePixelRatio || 1);
     if (!w || !ht) return;
     if (canvas.width !== Math.round(w * d) || canvas.height !== Math.round(ht * d)) { canvas.width = Math.round(w * d); canvas.height = Math.round(ht * d); }
     st.w = w; st.h = ht; st.d = d; st.ctx.setTransform(d, 0, 0, d, 0, 0); onsize?.(st); poke();
