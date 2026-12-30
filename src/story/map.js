@@ -105,11 +105,12 @@ export class StoryMap {
   destroy() { this.off(); this.v.off(); }
   set(scene) { Object.assign(this.scene, scene); this.dirty = true; poke(); }
   minZ() { return this.opt.mini ? 0.2 : Math.max(0.5, (this.v.w / 1000) * 1.3, (this.v.h - this.pad.b) / (H - 40)); }
-  bound() { const c = this.cam; c.z = clamp(c.z, this.minZ(), 34); const mx = Math.min(480, this.v.w / 2 / c.z), top = this.v.h / 2 / c.z; c.x = clamp(c.x, mx, 1000 - mx); c.y = clamp(c.y, top, Math.max(top, H - top + (this.opt.mini ? 0 : (this.pad.b - 40) / c.z))); }
-  zoomAt(k, x, y) { const [wx, wy] = this.toWorld(x, y), c = this.cam; c.z = clamp(c.z * k, this.minZ(), 34); c.x = wx - (x - this.v.w / 2) / c.z; c.y = wy - (y - this.v.h / 2) / c.z; this.bound(); this.dirty = true; poke(); }
+  bound() { const c = this.cam; c.z = clamp(c.z, this.minZ(), 44); const mx = Math.min(480, this.v.w / 2 / c.z), top = this.v.h / 2 / c.z; c.x = clamp(c.x, mx, 1000 - mx); c.y = clamp(c.y, top, Math.max(top, H - top + (this.opt.mini ? 0 : (this.pad.b - 40) / c.z))); }
+  zoomAt(k, x, y) { const [wx, wy] = this.toWorld(x, y), c = this.cam; c.z = clamp(c.z * k, this.minZ(), 44); c.x = wx - (x - this.v.w / 2) / c.z; c.y = wy - (y - this.v.h / 2) / c.z; this.bound(); this.dirty = true; poke(); }
   toWorld(x, y) { const c = this.cam; return [c.x + (x - this.v.w / 2) / c.z, c.y + (y - this.v.h / 2) / c.z]; }
   toScreen(x, y) { const c = this.cam; return [(x - c.x) * c.z + this.v.w / 2, (y - c.y) * c.z + this.v.h / 2]; }
   boxCam([x0, y0, x1, y1], maxZ = 9) {
+    if (Math.max(x1 - x0, y1 - y0) < 6) maxZ = Math.max(maxZ, 40); // a road inside one city: come in close
     const p = this.pad, w = Math.max(60, this.v.w - p.l - p.r), ht = Math.max(60, this.v.h - p.t - p.b), z = clamp(Math.min(w / Math.max(4, x1 - x0), ht / Math.max(4, y1 - y0)), this.minZ(), maxZ);
     return { x: (x0 + x1) / 2 + (p.r - p.l) / 2 / z, y: (y0 + y1) / 2 + (p.b - p.t) / 2 / z, z };
   }

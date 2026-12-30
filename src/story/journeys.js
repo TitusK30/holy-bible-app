@@ -102,7 +102,7 @@ export function mapView(host, ctx) {
     if (!host.classList.contains('on') || !ctx.visible()) return false; let more = false;
     if (playing && mode === 'trip') { const n = u + (dt * speed) / r.T; setU(n, true); if (n >= 1) { stop(); setTimeout(() => { if (!playing && !free && mode === 'trip') map.flyTo(map.boxCam(r.box), 1100); }, 500); } more = true; }
     if (playing && mode === 'time') { setTime(tp + dt / 2600); if (tp >= TOTAL - 0.01) stop(); more = true; }
-    if (steering > 0 && !free) { steering -= dt; if (mode === 'trip' && r) { const q = routeAt(r, u), [x, y] = pointAt(r, q.l), full = map.boxCam(r.box).z; map.follow(x, y, clamp(full * 1.75, 1, 11), dt); } else if (mode === 'time' && aim) map.follow(aim.x, aim.y, aim.z, dt); more = true; }
+    if (steering > 0 && !free) { steering -= dt; if (mode === 'trip' && r) { const q = routeAt(r, u), [x, y] = pointAt(r, q.l), full = map.boxCam(r.box).z; map.follow(x, y, clamp(full * 1.75, 1, full > 12 ? full : 11), dt); } else if (mode === 'time' && aim) map.follow(aim.x, aim.y, aim.z, dt); more = true; }
     return more;
   });
   let first = true; playB.innerHTML = ICON.play;

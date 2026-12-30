@@ -176,6 +176,16 @@ Rome|41.893|12.483|1|Act 28:14-31; Rom 1:7; Php 4:22
 Nicopolis|39.01|20.73|4|Tit 3:12
 Galatia|39.4|32.7|3|Gal 1:2; Act 16:6
 Arabia|32.3|37.0|4|Gal 1:17|?
+Mount of Olives|31.7785|35.2455|4|2Sa 15:30-32; Mat 21:1; Mat 24:3; Luk 24:50-51; Act 1:12
+Gethsemane|31.7795|35.2395|5|Mat 26:36-46; Jhn 18:1-2|?
+Golgotha|31.7785|35.2300|5|Mat 27:33-50; Jhn 19:17-18|?
+Galilee|32.85|35.45|4|Mat 28:7; Mat 28:16-20; Mrk 16:7|?
+Abel-meholah|32.42|35.52|5|1Ki 19:16-21|?
+Timnah|31.78|34.92|5|Jdg 14:1-10|?
+Valley of Sorek|31.77|34.95|5|Jdg 16:4-20|?
+Bahurim|31.795|35.265|5|2Sa 16:5-14; 2Sa 17:18|?
+Valley of Eshcol|31.57|35.10|5|Num 13:23-24; Deu 1:24-25|?
+Entrance of Hamath|34.18|36.35|5|Num 13:21; 1Ki 8:65|?
 `).map(([n, la, lo, s, r, q]) => [n, { n, la: +la, lo: +lo, s: +s, refs: parseRefs(r), q: q === '?' }]));
 
 // ---------- The life of Jesus ----------
@@ -465,6 +475,21 @@ Dothan|-1728.2|Thrown in a pit, sold|Gen 37:18-28
 ~31.3,34.2
 ~31.0,33.0
 Egypt|-1728|From slave to ruler|Gen 39:1-6; Gen 41:37-46`),
+  jr('moses', 'Moses in Midian', 25, 'OT', `
+Egypt|-1531|Moses flees from Pharaoh|Exo 2:11-15; Act 7:23-29
+~30.0,32.5
+~29.6,34.3
+~29.6,35.0
+Midian|-1530.9|A well, and Zipporah|Exo 2:15-22
+~28.45,34.7
+Mount Sinai|-1491.1|The bush that burns and is not consumed|Exo 3:1-12; Act 7:30-34
+~28.45,34.7
+Midian|-1491.08|Takes leave of Jethro|Exo 4:18-20
+~28.45,34.7
+Mount Sinai|-1491.06|Meets Aaron at the mountain of God|Exo 4:27-28
+~29.6,34.3
+~30.0,32.5
+Egypt|-1491.04|"Let My people go"|Exo 4:29-31; Exo 5:1`),
   jr('exodus', 'The Exodus', 12, 'OT', `
 Rameses|-1491.03|Passover night|Exo 12:29-37
 Succoth|-1491|First camp|Exo 13:20
@@ -492,6 +517,18 @@ Arnon|-1452.342|Into the land of the Amorites|Num 21:13-15
 Heshbon|-1452.315|Sihon is defeated|Num 21:21-26
 Plains of Moab|-1452.181|Deuteronomy|Deu 1:1-5
 Mount Nebo|-1452.01|Moses sees the land and dies|Deu 34:1-6`),
+  jr('spies', 'The twelve spies', 62, 'OT', `
+Kadesh-barnea|-1489.72|Twelve men are sent to search the land|Num 13:1-20; Deu 1:22-23
+~31.1,34.9
+Hebron|-1489.7|The sons of Anak|Num 13:21-22
+Valley of Eshcol|-1489.69|One cluster of grapes, carried on a pole|Num 13:23-24
+~32.2,35.35
+~33.0,35.6
+Entrance of Hamath|-1489.65|The far north of the land|Num 13:21
+~33.0,35.5
+~32.0,35.3
+~31.2,35.0
+Kadesh-barnea|-1489.6|Ten fear; Caleb and Joshua say go up|Num 13:25-33; Num 14:6-10`),
   jr('conquest', 'Joshua', 96, 'OT', `
 Plains of Moab|-1452|"Rise up, go across this Jordan"|Jos 1:1-9
 Gilgal|-1451.9|Twelve stones; the manna stops|Jos 4:19-24; Jos 5:10-12
@@ -525,6 +562,14 @@ Ekron|-1140.7|"Send it back"|1Sa 5:10-12
 Beth-shemesh|-1140.5|Two cows bring it home|1Sa 6:10-15
 Kiriath-jearim|-1140|In Abinadab's house|1Sa 7:1-2
 Jerusalem|-1048|David dances before it|2Sa 6:12-19`),
+  jr('samson', 'Samson', 85, 'OT', `
+Zorah|-1140|A Nazarite; the Spirit begins to move him|Jdg 13:24-25
+Timnah|-1139.5|A Philistine woman; the riddle|Jdg 14:1-18
+Ashkelon|-1139.4|Thirty men struck down|Jdg 14:19
+Gaza|-1130|Carries off the city gates|Jdg 16:1-3
+Hebron|-1129.99|Up to the hill that faces Hebron|Jdg 16:3
+Valley of Sorek|-1122|Delilah, and his hair|Jdg 16:4-20
+Gaza|-1120|Dagon's house falls|Jdg 16:21-31`),
   jr('david', 'David', 210, 'OT', `
 Bethlehem|-1065|Anointed among his brothers|1Sa 16:1-13
 Valley of Elah|-1064|Goliath falls|1Sa 17:40-51
@@ -538,6 +583,16 @@ En-gedi|-1060.5|Spares Saul in the cave|1Sa 24:1-15
 Ziklag|-1058|Among the Philistines|1Sa 27:1-7
 Hebron|-1056|King of Judah|2Sa 2:1-4
 Jerusalem|-1048|King of all Israel|2Sa 5:1-10`),
+  jr('absalom', 'David and Absalom', 230, 'OT', `
+Jerusalem|-1023|David leaves the city|2Sa 15:13-18
+Mount of Olives|-1022.99|Weeping, barefoot, with his head covered|2Sa 15:23-37
+Bahurim|-1022.98|Shimei curses him|2Sa 16:5-14
+~31.85,35.5
+~32.0,35.6
+Mahanaim|-1022.95|Safe across the Jordan; Absalom falls in the forest|2Sa 17:24-29; 2Sa 18:6-33
+~32.0,35.6
+Gilgal|-1022.8|Judah brings him back over the Jordan|2Sa 19:11-15
+Jerusalem|-1022.75|The king returns|2Sa 19:39-43; 2Sa 20:1-3`),
   jr('elijah', 'Elijah', 18, 'OT', `
 Brook Cherith|-910|Fed by ravens|1Ki 17:2-7
 ~32.9,35.55
@@ -553,6 +608,22 @@ Mount Sinai|-905.6|A gentle, quiet voice|1Ki 19:8-18
 ~31.5,35.9
 ~32.2,35.65
 Jericho|-896|Taken up in a whirlwind|2Ki 2:4-12`),
+  jr('elisha', 'Elisha', 40, 'OT', `
+Abel-meholah|-905.5|Elijah throws his mantle on him|1Ki 19:16-21
+~32.0,35.4
+Bethel|-896.05|"As Jehovah lives, I will not leave you"|2Ki 2:1-3
+Jericho|-896.03|Fifty sons of the prophets watch from afar|2Ki 2:4-7
+~31.86,35.6
+~31.87,35.55
+Jericho|-896|Elijah is taken up; a double portion|2Ki 2:8-22
+Bethel|-895.95|Mocked on the road|2Ki 2:23-24
+Mount Carmel|-895.9|Passes by on his way|2Ki 2:25
+Shunem|-895|The Shunammite's son is raised|2Ki 4:8-37
+Samaria|-893|Naaman is sent to him|2Ki 5:1-19
+Dothan|-890|Horses and chariots of fire|2Ki 6:8-17
+Samaria|-889|The siege is lifted|2Ki 6:24-7:20
+Damascus|-885|Hazael is told he will be king|2Ki 8:7-15
+Ramoth-gilead|-884|Sends a young prophet to anoint Jehu|2Ki 9:1-10`),
   jr('jonah', 'Jonah', 190, 'OT', `
 Joppa|-862.4|Boards a ship for Tarshish|Jon 1:1-3
 ~32.7,33.6
@@ -635,6 +706,29 @@ Bethany|33.05|"Lazarus, come out!"|Jhn 11:17-44
 Jericho|33.2|Bartimaeus and Zaccheus|Mrk 10:46-52; Luk 19:1-10
 Bethany|33.23|Mary's ointment|Jhn 12:1-8
 Jerusalem|33.32|Crucified and risen|Jhn 19:16-30; Jhn 20:1-18`),
+  jr('lastweek', 'The Lord’s last week', 5, 'NT', `
+Bethany|33.2|Sat: Mary pours out the ointment|Jhn 12:1-8; Mat 26:6-13
+Bethphage|33.215|Sun: the colt is brought|Mat 21:1-7; Mrk 11:1-7
+Mount of Olives|33.218|Sun: "Hosanna!" on the way down|Luk 19:37-40
+Jerusalem|33.22|Sun: He enters, weeps, looks around|Mat 21:8-11; Luk 19:41-44; Mrk 11:11
+Bethany|33.23|Sun night: He stays here|Mat 21:17; Mrk 11:11
+Jerusalem|33.24|Mon: the temple is cleansed|Mat 21:12-17; Mrk 11:12-19
+Bethany|33.245|Mon night: out of the city again|Mrk 11:19-21
+Jerusalem|33.25|Tue: all day teaching in the temple|Mat 21:23-23:39; Mrk 12:41-44
+Mount of Olives|33.27|Tue evening: "Watch!"|Mat 24:1-3; Mrk 13:1-3; Luk 21:37
+Jerusalem|33.285|Thu evening: Passover, feet, the table|Mrk 14:12-26; Jhn 13:1-17:26
+Gethsemane|33.3|Thu night: "Not what I will"|Mrk 14:32-42; Jhn 18:1-12
+Jerusalem|33.315|Fri dawn: council, denial, Pilate|Mat 26:57-27:31; Jhn 18:13-19:16
+Golgotha|33.33|Fri 9 AM to 3 PM: the cross|Mrk 15:22-37; Jhn 19:17-30
+Jerusalem|33.345|Fri evening: the new tomb, sealed|Jhn 19:38-42; Mat 27:57-66`),
+  jr('risen', 'After the resurrection', 140, 'NT', `
+Jerusalem|33.35|Sun dawn: the empty tomb|Jhn 20:1-18; Mat 28:1-10
+Emmaus|33.352|Sun afternoon: the road to Emmaus|Luk 24:13-35
+Jerusalem|33.355|Sun evening; a week later, Thomas|Luk 24:36-49; Jhn 20:19-29
+Sea of Galilee|33.37|Breakfast by the sea; "Do you love Me?"|Jhn 21:1-23
+Galilee|33.38|On the mountain: "Disciple the nations"|Mat 28:16-20; Mrk 16:7
+Jerusalem|33.395|"Wait for the promise of the Father"|Luk 24:49; Act 1:3-8
+Bethany|33.4|Taken up while He blesses them|Luk 24:50-53; Act 1:9-12`),
   jr('philip', 'Philip', 60, 'ACTS', `
 Jerusalem|34.7|One of the seven|Act 6:5; Act 8:1
 Samaria|34.9|Great joy in that city|Act 8:5-8
@@ -650,6 +744,10 @@ Lydda|39|Aeneas is healed|Act 9:32-35
 Joppa|39.3|Dorcas is raised; the great sheet|Act 9:36-43; Act 10:9-16
 Caesarea|40|Cornelius: the door opens to the nations|Act 10:24-48
 Jerusalem|40.2|Tells the brothers what God did|Act 11:1-18`),
+  jr('barnabasmark', 'Barnabas and Mark', 108, 'ACTS', `
+Antioch|51.6|A sharp contention; they part|Act 15:36-40
+Seleucia|51.65|Sail for Cyprus|Act 15:39
+Salamis|51.7|Barnabas's own island, with Mark|Act 4:36; Act 15:39`),
   jr('paul0', 'Paul’s early years', 220, 'PAUL', `
 Jerusalem|34.8|Saul ravages the church|Act 8:1-3
 ~32.7,35.55
