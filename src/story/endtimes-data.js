@@ -73,7 +73,7 @@ l|Israel as a fig tree is a sign to us concerning the Lord’s coming, just as t
 v|Shut up the words and seal the book until the time of the end. Many will go here and there, and knowledge will be increased.|Dan 12:4
 n|The time of the end is the consummation of this age, the last three and a half years.|Mat 24:6.2
 n|The vision in Daniel 12 covers the last three and a half years of this age, then the kingdom age and eternity.|Dan 12:1.1
-c|Many connect this verse with fast travel and the growth of knowledge today. No footnote or Life-study message makes that link, so it is a common view and not a teaching of these sources.
+c|Today people travel the world by train, car and plane, and knowledge grows faster than ever with computers, the internet and AI. Many Christians see Daniel 12:4 in this: many go here and there, and knowledge is increased. This is a present-day observation. The footnotes and the Life-study do not link the verse to these things, so it is not a teaching of the three sources.
 # enoch|Enoch saw it coming|Before the flood|Enoch named his son Methuselah, which means when he is dead, it will be sent. After that he walked with God, and was raptured.|Gen 5:21-24; Heb 11:5; Jud 1:14-15|Gen 5:21-24
 v|After Enoch begot Methuselah he walked with God three hundred years, and God took him.|Gen 5:21-24
 n|The name Methuselah is a prophecy. The flood came in the year Methuselah died, which was Noah’s six hundredth year. Enoch had been shown that God would judge the whole ungodly generation.|Gen 5:21.1
