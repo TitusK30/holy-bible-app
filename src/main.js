@@ -2533,6 +2533,7 @@ function story() {
     span: (a, b) => { const f = (y) => `${Math.round(Math.abs(y))}`; return a < 0 && b < 0 ? `c. ${f(a)}–${f(b)} BC` : a < 0 ? `c. ${f(a)} BC – AD ${f(b)}` : `c. AD ${f(a)}–${f(b)}`; },
     info: async (b) => (await loadText(settings.source, b)).info, // the book's own introduction lines
     note: (b, c, v, mark) => peekNote(b, c, v, mark), message: (slug, n) => peekMessage(slug, n),
+    linkRefs, refClick: fnLinkClick,
     topic: themeWalk, topicBlock: (b) => { const e = themeBlock(b); e.addEventListener('click', (v) => { if (v.target.closest('a[data-r]')) fnLinkClick(v); }); return e; }, openTopic: storyTopic, topicFresh: freshThemes,
     planSpots: storyPlanSpots, visible: () => storyPanel.classList.contains('on'),
   })).catch((e) => { storyP = null; throw e; }));

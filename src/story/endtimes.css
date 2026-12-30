@@ -58,3 +58,4 @@
 .et-list .et-era { margin: 14px 8px 2px; font: 600 13.5px var(--ui); color: var(--ink-3); }
 .et.small .et-face .et-rcap { display: none; } .et.small .et-face .et-seven .et-md { width: 34px; height: 34px; } .et.small .et-face .et-seven::before { top: 18px; } .et.small .et-face .et-rail button:not(.on, .done)::before { width: 28px; height: 28px; left: calc(50% - 14px); } .et.small .et-face .et-rail { margin-bottom: 5px; }
 .et-sevO { z-index: 6; } .et-otitle { padding-left: 8px; font: 600 calc(20px * var(--ts, 1))/1.15 var(--tt); color: var(--t, var(--ink)); }
+.et-art a.xref, .et-l a.xref { color: var(--t, var(--ink)); text-decoration: underline; text-decoration-style: dotted; text-underline-offset: 3px; }

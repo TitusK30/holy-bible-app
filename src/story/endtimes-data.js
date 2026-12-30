@@ -184,7 +184,6 @@ l|Watchfulness is for the early rapture, and faithfulness is for reward.|matthew
 v|Expecting and hastening the coming of the day of God.|2Pe 3:12
 n|Be sober and watchful, not weighed down by drink and the cares of life. The believers are to be de-drugged and know soberly that Christ is coming.|Luk 21:34.1; Mat 24:38.1
 c|One way to put it: expect the day like Enoch, watch the signs, and keep building the ark like Noah. This is an application, not a footnote.
-
 # awaiting|Still awaited|Before the open coming|Still awaited: a firm covenant with the many for one week, and the temple rebuilt in Jerusalem.|Dan 9:25-27; Mat 24:15; 2Th 2:3-4; Rev 11:1-2|Dan 9:27
 v|From the issuing of the decree to restore and rebuild Jerusalem until Messiah the Prince will be seven weeks and sixty-two weeks.|Dan 9:25
 v|He will make a firm covenant with the many for one week. In the middle of the week he will cause the sacrifice and the oblation to cease.|Dan 9:27
@@ -931,7 +930,7 @@ for (const l of SRC.trim().split('\n')) {
     STEPS.push(cur = { i: STEPS.length, id, ch, t, when, say, refs: parseRefs(refs), key: parseRefs(key), see: see ? see.split(':') : null, lines: [] });
   } else {
     const [k, text, src] = l.split('|'), list = (src || '').split(';').map((x) => x.trim()).filter(Boolean);
-    cur.lines.push({ k, text, refs: k === 'n' || k === 'l' ? [] : parseRefs(src || ''), notes: k === 'n' ? list : [], ls: k === 'l' ? list : [] });
+    cur.lines.push({ k, text, refs: k === 'n' || k === 'l' ? [] : parseRefs(src || ''), notes: k === 'n' || k === 'l' ? list.filter((x) => !x.includes('/')) : [], ls: k === 'n' || k === 'l' ? list.filter((x) => x.includes('/')) : [] });
   }
 }
 for (const c of CHAPTERS) c.steps = STEPS.filter((s) => s.ch === c);

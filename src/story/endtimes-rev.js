@@ -3,7 +3,7 @@ import { WHO, ROADS, PLACES, TIMES } from './revanim-data.js';
 import { STEPS } from './endtimes-data.js';
 
 // where each event of the Revelation animation now stands in this walk; the rest kept their names
-const MAP = { trumpets: 'silence', war: 'cast', abyss: ['key', 'hades'], beast: 'middle', army: 'east', gather: 'armies', armageddon: 'rider', rome: 'romefall', where: 'thousand', loosed: 'letout', gog: 'loosed', city: 'golden' };
+const MAP = { trumpets: 'silence', war: 'cast', abyss: 'key', beast: 'middle', army: 'east', gather: 'armies', armageddon: 'rider', rome: 'romefall', where: 'thousand', loosed: 'letout', gog: 'loosed', city: 'golden' };
 const num = Object.fromEntries(STEPS.map((s) => [s.id, s.i])), at = (id) => num[MAP[id] || id];
 export const revStep = (id) => STEPS[at(id)];
 const PIN = { heaven: 'throne', zion: 'thief', air: 'cloud', outer: 'outer', jerus: 'witness', rome: 'romefall', wild: 'woman', hades: 'hades', paradise: 'hades', chasm: 'hades', torment: 'hades', tart: 'hades', abyss: ['key', 'hades'], lake: 'lake', city: 'descend' };

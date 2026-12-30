@@ -34,10 +34,12 @@ export function endtimesView(host, ctx) {
   function chips(s) { // the pages this step belongs with
     const w = h('div', 'et-links'); if (s.see && PLACE[s.see[0]]) { const [k, id] = s.see, b = h('button', 'et-go', `${esc(PLACE[k])}${ICON.go}`); b.onclick = () => { ctx.closePeek(); ctx.openStory(k, id ? { id } : undefined); }; w.append(b); } return w;
   }
+  // a reference written in a sentence (Hosea 3:4, Matthew 24:36) opens the passage when tapped, in Read
+  const ref = (t, s) => { try { return ctx.linkRefs(esc(t), s.refs[0]?.book || 'Rev'); } catch { return esc(t); } };
   function lines(s) {
     const w = h('div', 'et-lines');
     for (const l of s.lines) {
-      const [name, x] = FROM[l.k], d = h('div', `et-l k-${l.k}`, `<small><i></i>${name}</small><p>${esc(l.text)}</p>`); d.style.cssText = tint(x);
+      const [name, x] = FROM[l.k], d = h('div', `et-l k-${l.k}`, `<small><i></i>${name}</small><p>${l.k === 'v' ? esc(l.text) : ref(l.text, s)}</p>`); d.style.cssText = tint(x);
       if (l.refs.length || l.notes.length || l.ls.length) {
         const c = h('div', 'et-src'); for (const r of l.refs) { const b = h('button', '', esc(ctx.label(r))); b.onclick = () => ctx.peek([r]); c.append(b); }
         const add = (e) => { for (const b of [...e.children]) c.append(b); }; if (l.notes.length) add(ctx.sheets.deep(l.notes)); for (const n of l.ls) add(ctx.sheets.deep([], n)); d.append(c);
@@ -127,7 +129,7 @@ export function endtimesView(host, ctx) {
   const eye = 'IntersectionObserver' in window ? new IntersectionObserver((l) => { for (const e of l) if (e.isIntersecting) { eye.unobserve(e.target); draw(e.target); } }, { root: read, rootMargin: '500px 0px' }) : null;
   function draw(c) { const st = new Stage(c, true); st.go(SCENES[c.dataset.id], true); stills.push(st); requestAnimationFrame(() => { st.st.size(); st.draw(); }); }
   function article(s, i) {
-    const e = h('article', 'et-art'); e.dataset.i = s.i; e.style.cssText = tint(s.ch.hue); e.append(h('div', 'et-num', `<i>${i + 1}</i><small>${esc(s.when)}</small>`), h('h3', '', esc(s.t)), h('p', 'et-say', esc(s.say))); const sv = seven(s); if (sv) e.append(sv);
+    const e = h('article', 'et-art'); e.dataset.i = s.i; e.style.cssText = tint(s.ch.hue); e.append(h('div', 'et-num', `<i>${i + 1}</i><small>${esc(s.when)}</small>`), h('h3', '', esc(s.t)), h('p', 'et-say', ref(s.say, s))); const sv = seven(s); if (sv) e.append(sv);
     const c = h('canvas', 'et-still'); c.dataset.id = s.id; c.setAttribute('role', 'img'); c.setAttribute('aria-label', `A still picture: ${s.t}`); e.append(c); eye ? eye.observe(c) : draw(c);
     e.append(versesIn(s.key)); const q = parts(s); if (q) e.append(q); e.append(lines(s)); const wh = where(s); if (wh) e.append(wh); const o = own(s); if (o) e.append(o);
     const all = h('div', 'et-src et-allv'); all.append(h('small', '', 'Verses to read')); for (const r of s.refs) { const b = h('button', '', esc(ctx.label(r))); b.onclick = () => ctx.peek([r]); all.append(b); } e.append(all);
@@ -140,6 +142,7 @@ export function endtimesView(host, ctx) {
   const keyRow = () => h('div', 'et-key', `<b>Where each line comes from</b>${Object.values(FROM).map(([n, x]) => `<span style="${tint(x)}"><i></i>${n}</span>`).join('')}`);
   const credit = () => h('p', 're-end', 'The meanings follow the Recovery Version footnotes and the Life-studies. History and common views are marked as such. Map: Natural Earth. Shapes by Lorc, Delapouite, Skoll and others, game-icons.net, CC BY 3.0.');
   function toStep() { const e = $(`[data-i="${at}"]`, read); hold = performance.now() + 400; read.scrollTop = !e || STEPS[at] === STEPS[at].ch.steps[0] ? 0 : e.offsetTop - 8; }
+  read.addEventListener('click', (v) => { if (v.target.closest('a[data-r]')) { pause(); ctx.refClick(v); } });
   read.addEventListener('scroll', () => { spy ||= requestAnimationFrame(() => { spy = 0; if (performance.now() < hold || read.hidden) return; const y = read.scrollTop + read.clientHeight * 0.35; let n = at; for (const e of read.querySelectorAll('.et-art')) if (e.offsetTop <= y) n = +e.dataset.i; if (read.scrollTop < 40) n = readCh.steps[0].i; if (n !== at) { at = n; localStorage.setItem(KEY, STEPS[at].id); } }); }, { passive: true });
   // ---------- the three sets of seven ----------
   let sevP = null, sevStill = null;
