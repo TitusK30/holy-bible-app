@@ -11,15 +11,14 @@ import { gospelsView, GOSPELS } from './gospels.js';
 import { livesView, lifeYears } from './lives.js';
 import { prophecyView, promised, yearsBefore } from './prophecies.js';
 import { churchView } from './churches.js';
-import { revelationView } from './revelation.js';
+import { STEPS as ENDSTEPS_ } from './endtimes-data.js';
 import { booksView } from './books.js';
 import { historyView, STEPS } from './history.js';
 import { familyView, FAMILY, WOMEN, kin, lifeOf, kingOf } from './family.js';
 import { signsView, PARTS } from './signs.js';
 import { namesView } from './names.js';
 import { typesView, TYPES, typeHue } from './types.js';
-import { beastView } from './beasts.js';
-import { endtimesView } from './endtimes.js';
+import { endtimesView, stepFor } from './endtimes.js';
 import { glyph } from './glyphs.js';
 import { finder } from './find.js';
 
@@ -29,15 +28,18 @@ const GROUPS = [
   ['places', 'Places', '<path d="M9 4.5 3.5 6.500v13L9 17.500l6 2 5.5-2v-13l-5.5 2zM9 4.500v13M15 6.500v13"/>', [['map', 'Map', mapView]]],
   ['people', 'People', '<circle cx="12" cy="6" r="2.6"/><circle cx="6" cy="18" r="2.600"/><circle cx="18" cy="18" r="2.600"/><path d="M12 8.600V12M6 15.400V12h12v3.400"/>', [['lives', 'Lives', livesView], ['family', 'Family tree', familyView], ['kings', 'Kings', kingsView]]],
   ['christ', 'Christ', '<path d="M12 3.500v17M6.500 9h11"/>', [['gospels', 'Gospels', gospelsView], ['signs', 'Miracles', signsView], ['names', 'Names', namesView], ['types', 'Types', typesView]]],
-  ['prophecy', 'Prophecy', '<path d="M3.500 17.500h17M6 17.500a6 6 0 0 1 12 0M12 4v3.500M4.5 9l2.3 2.300M19.5 9l-2.300 2.300M8 21h8"/>', [['endtimes', 'End times', endtimesView], ['prophecies', 'Fulfilled', prophecyView], ['beasts', 'Beasts', beastView], ['churches', 'Churches', churchView], ['revelation', 'Revelation', revelationView]]],
+  ['prophecy', 'Prophecy', '<path d="M3.500 17.500h17M6 17.500a6 6 0 0 1 12 0M12 4v3.500M4.5 9l2.3 2.300M19.5 9l-2.300 2.300M8 21h8"/>', [['endtimes', 'End times', endtimesView], ['prophecies', 'Fulfilled', prophecyView], ['churches', 'Churches', churchView]]],
 ];
 const TABS = GROUPS.flatMap((g) => g[3].map(([id, t, view]) => ({ id, t, view, g })));
 let api = null;
+// the End times step for each old Revelation entry
+const OLD_END = { throne: 'throne', s14: 'seal1', s5: 'souls', s6: 'shaken', covenant: 'covenant', manchild: 'manchild', firstfruit: 'thief', sealed: 'sealed', t14: 'trumpet1', t5: 'key', t6: 'army', war: 'cast', beast: 'sand', prophet: 'prophet', harlot: 'harlot', witness: 'witness', woman: 'woman', gospel: 'gospel', late: 'late', harvest: 'harvest', bema: 'bema', bowls: 'bowls', marriage: 'wedding', armageddon: 'rider', israel: 'olives', babylon: 'romefall', nations: 'nations', bound: 'bound', reign: 'thousand', restored: 'earth', gog: 'loosed', white: 'white', heaven: 'renew', city: 'descend', river: 'river' };
+const endStepOf = (x) => ENDSTEPS_.find((s) => s.id === OLD_END[x.id]);
 export function initStory(body, main) {
   if (api) return api;
   readTheme(); const views = {}; let cur = null, themeKey = '';
   const nav = h('div', 'sy-tabs', `<i class="sy-ind"></i>${GROUPS.map(([id, t, ic]) => `<button data-t="${id}" role="tab"><svg viewBox="0 0 24 24">${ic}</svg><span>${t}</span></button>`).join('')}`), subs = h('div', 'sy-subs'), stage = h('div', 'sy-stage'); nav.setAttribute('role', 'tablist'); subs.setAttribute('role', 'tablist');
-  let last = {}; try { last = JSON.parse(localStorage.getItem('storyLast')) || {}; } catch {} // the page each group was left on
+  let last = {}; try { last = JSON.parse(localStorage.getItem('storyLast')) || {}; } catch {} if (Object.values(last).some((v) => v === 'beasts' || v === 'revelation')) last = Object.fromEntries(Object.entries(last).map(([k, v]) => [k, v === 'beasts' || v === 'revelation' ? 'endtimes' : v])); // the page each group was left on
   const bar = h('div', 'sy-bar'), findB = h('button', 'sy-findb', ICON.search); findB.setAttribute('aria-label', 'Find on the Timeline'); bar.append(nav, findB);
   body.replaceChildren(bar, subs, stage);
   const ctx = { ...main, sheets: null, go: (...a) => go(...a) }; ctx.sheets = sheets(ctx, (...a) => go(...a));
@@ -70,7 +72,7 @@ export function initStory(body, main) {
   function theme() { const s = getComputedStyle(document.documentElement), k = ['--bg', '--accent', '--ts', '--ui'].map((n) => s.getPropertyValue(n)).join(); if (k === themeKey) return; const first = !themeKey; themeKey = k; readTheme(); if (!first) for (const v of Object.values(views)) v.theme?.(); }
   new ResizeObserver(() => { const b = $('button.on', nav); if (b) ind(b); }).observe(nav);
   api = {
-    open(tab, opt) { theme(); closeFind(); go(tab || cur || localStorage.getItem('storyTab') || 'story', opt); }, hide() { views[cur]?.hide?.(); }, refresh() { views.story?.refreshDots(); poke(); },
+    open(tab, opt) { theme(); closeFind(); go(tab || cur || (localStorage.getItem('storyTab') || 'story').replace('beasts', 'endtimes').replace('revelation', 'endtimes'), opt); }, hide() { views[cur]?.hide?.(); }, refresh() { views.story?.refreshDots(); poke(); },
     top, views, sheets: ctx.sheets, theme,
   };
   return api;
@@ -115,7 +117,7 @@ function sheets(ctx, go) {
       if (p.wife) e.append(chips([[`${p.wife}`, () => S.woman(p.wife), hue(350)]])); if (p.notes) e.append(deep(p.notes)); e.append(refs(p.refs)); const bs = []; if (l) bs.push(['His life', () => S.life(l)]); if (l && l.woman) bs[0][0] = 'Her life'; if (p.n === 'Mary') bs.splice(0, 1, ['Her life', () => S.life(l)]); if (k) bs.push(['His reign', () => S.king(k)]); open(e, bs.length ? foot(...bs) : null);
     },
     woman(n) { const [r, t, note] = WOMEN[n]; card({ k: 'In Matthew’s list', t: n, line: t, x: 350, notes: [note], r: parseRefs(r) }); },
-    beast(x) { jump('beasts', { id: x.id }); },
+    beast(x) { const t = stepFor('beasts', x.id); jump('endtimes', t ? { id: t.id } : undefined); },
     bookOf(b) {
       const e = tint(h('div', 'sy-sheet'), b.k.hue); e.append(kick(`${b.k.n} · ${b.spoke ? 'prophesied' : 'written'} ${b.when.replace(/^[A-Z](?!D)/, (x) => x.toLowerCase())}`), title(ctx.name(b.id)), h('div', 'sy-line', esc(b.theme)), h('div', 'bk-who', `<small>Written by</small><b>${esc(b.who)}</b>`)); const inf = h('details', 'bk-info', '<summary>From the introduction in your Bible</summary>'); inf.hidden = true; e.append(inf); ctx.info(b.id).then((l) => { if (l?.length) { inf.hidden = false; for (const t of l) { const i = t.indexOf(':'); inf.append(h('p', '', i > 0 && i < 40 ? `<small>${esc(t.slice(0, i))}</small>${esc(t.slice(i + 1).trim())}` : esc(t))); } } }).catch(() => {});
       e.append(chapters([{ book: b.id, c1: 1, c2: ctx.chapters(b.id) }])); open(e, foot([`Read ${ctx.name(b.id)} 1`, () => ctx.openChapter(b.id, 1), true]));
@@ -124,7 +126,7 @@ function sheets(ctx, go) {
     step(x) { const mid = x.back ? h('div', 'hy-back', `<small>What came back</small><b>${esc(x.back)}</b>`) : null; card({ k: x.when, t: x.t, line: x.line, more: x.more, x: x.ch.hue, mid: [mid, x.y > 90 ? chips([[`${x.ch.n}: ${x.ch.kind.toLowerCase()}`, () => jump('churches', { n: x.c }), hue(x.ch.hue)]]) : null], r: x.refs, bs: steps(STEPS, x.i, (z) => S.step(z)) }); },
     event(e) {
       const box = h('div', 'sy-sheet'); box.style.setProperty('--c', hue(e.era.hue, 1, P.dark ? 8 : -8)); box.append(kick([eventDate(e), e.ph?.name || e.era.name].filter(Boolean).join(' · ')), title(e.t)); const p = e.pl && PLACES[e.pl]; if (p) { const m = minimap(p, zFor(p)); m.onclick = () => jump('map', { place: p.n, p: e.p }); box.append(m); }
-      if (e.refs.length) box.append(refs(e.refs)); const r = e.refs[0], bs = []; if (e.y > 100) { const x = END.find((q) => q.refs.some((z) => e.refs.some((y) => y.book === z.book && y.c1 === z.c1))); if (x) bs.push(['In Revelation', () => jump('revelation', { id: x.id })]); } if (e.ph && e.g.filter(Boolean).length > 1) bs.push(['Compare', () => { ctx.closePeek(); S.harmony(e); }]); if (p) bs.push(['Map', () => jump('map', { place: p.n, p: e.p })]); if (r) bs.push([`Read ${ctx.name(r.book)} ${r.c1}`, () => ctx.openChapter(r.book, r.c1, r.v1), true]); open(box, bs.length ? foot(...bs) : null);
+      if (e.refs.length) box.append(refs(e.refs)); const r = e.refs[0], bs = []; if (e.y > 100) { const x = END.find((q) => q.refs.some((z) => e.refs.some((y) => y.book === z.book && y.c1 === z.c1))); if (x) bs.push(['In End times', () => jump('endtimes', { id: endStepOf(x)?.id })]); } if (e.ph && e.g.filter(Boolean).length > 1) bs.push(['Compare', () => { ctx.closePeek(); S.harmony(e); }]); if (p) bs.push(['Map', () => jump('map', { place: p.n, p: e.p })]); if (r) bs.push([`Read ${ctx.name(r.book)} ${r.c1}`, () => ctx.openChapter(r.book, r.c1, r.v1), true]); open(box, bs.length ? foot(...bs) : null);
     },
     place(p, onclose) {
       const box = h('div', 'sy-sheet'); box.append(kick(p.q ? 'Exact spot not certain' : 'Place'), title(p.n)); const js = Object.values(ROUTES).filter((r) => r.stops.some((s) => s.pl === p.n && s.t));

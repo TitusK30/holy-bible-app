@@ -343,6 +343,7 @@ n|He is the last of the seven Caesars, and the city of Rome will be the center o
 h|The two worlds had already grown together. Rome took over Greece in 146 BC, but the east went on speaking Greek. Even the New Testament was written in Greek.
 h|Antiochus himself lived in both. He was a Greek king who had spent years in Rome as a hostage before he took the throne in 175 BC.
 n|The small horn is the man himself, not a separate country.|Dan 7:8.1; Dan 7:8.2
+n|The beast of Revelation 13:1 is the fourth beast of Daniel 7:7, and he is Antichrist. In Revelation 9:11 he is the king of the locusts.|Rev 13:1.1
 n|He comes up out of the sea, from one of the nations around the Mediterranean. Greece and Rome both lie on it.|Rev 13:1.2
 o|The verses do not say how a man of Greek blood comes to rule from Rome.
 # character|What kind of man he is|Seven traits|Smart, well spoken and impressive. He can please every side, but he is deceitful, he magnifies himself, and he honors only force.|Dan 7:8; Dan 7:20; Dan 7:25; Dan 8:23-25; Dan 11:36-39; 2Th 2:3-4|Dan 11:36-37|beasts:toes
@@ -402,6 +403,7 @@ o|The sources differ on where the great tribulation starts. The footnote on Matt
 # sealed|Israelites are sealed|Before the trumpets sound|God puts His mark on 144,000 from the tribes of Israel, to keep them through what is coming.|Rev 7:1-8; Rev 9:4|Rev 7:3-4
 n|Before the earth, the sea and the trees are hurt, God seals the Israelites He will keep.|Rev 7:1.3
 n|They keep the commandments of God during the great tribulation.|Rev 7:4.1
+n|Joseph and Manasseh count as two tribes, so Joseph keeps the double portion of the birthright. Dan is left out here because of idolatry, yet Dan is still counted in the millennium (Ezekiel 48:1).|Rev 7:6.1
 v|Later the locusts may not touch anyone who has the seal of God.|Rev 9:4
 v|These come from the tribes of Israel on the earth. The 144,000 on Mount Zion were purchased from among men. They are two groups.|Rev 7:4; Rev 14:3-4
 l|The four winds are held back. God takes care of His people before He judges the earth.|revelation/21
@@ -528,6 +530,7 @@ v|They are the two olive trees and the two lampstands.|Rev 11:4; Zec 4:11-14
 v|They shut the sky so that it does not rain, and they turn water into blood.|Rev 11:6
 v|The beast from the abyss kills them. Their bodies lie in the street, and the world sends gifts to celebrate.|Rev 11:7-10
 n|The 3½ days are still inside the 1,260 days.|Rev 11:11.1
+n|That they stood on their feet shows they were resurrected. Their resurrection is separate from the one in 1 Thessalonians 4:16.|Rev 11:11.3
 n|They are caught up on the last day, which is also the last day of the great tribulation.|Rev 11:12.1
 l|Their time is the same as the time of the great tribulation.|revelation/27
 # gospel|An angel preaches to all|During the 3½ years|The eternal gospel is for every nation: fear God and worship Him. The nations will be judged by it.|Rev 14:6-7; Mat 24:14|Rev 14:6-7
@@ -747,7 +750,9 @@ v|The overcomers live and reign with Christ for a thousand years.|Rev 20:4; Rev 
 n|Believers who were not faithful are in the outer darkness. They are saved, but disciplined for a time.|Mat 22:13.2; Mat 25:30.2
 v|Israel serves God and leads the nations.|Isa 60:10-12; Zec 8:23
 v|The nations who were like sheep inherit the kingdom on the earth.|Mat 25:34
+n|Those who fear God’s name are the sheep of Matthew 25:33-40. They heed the eternal gospel and do not worship Antichrist. In the great tribulation they care for the Lord’s needy little brothers, and they are transferred into the kingdom to be the nations on the earth.|Rev 11:18.4
 v|The rest of the dead do not live again until the thousand years are finished.|Rev 20:5
+n|The first resurrection is the best one: the resurrection of reward, the out-resurrection Paul sought, which lets the overcomers reign as co-kings with Christ.|Rev 20:5.2
 n|The goats go into the lake of fire before the thousand years begin.|Mat 25:41.1
 n|They sit on thrones, because the kingdom has been given to them.|Rev 20:4.1
 n|The heavenly part of the kingdom is for the overcomers. The earthly part is for Israel and the nations.|Mat 13:43.2; Mat 25:34.1
