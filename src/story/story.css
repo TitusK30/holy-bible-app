@@ -225,3 +225,10 @@
 .nm-row em { flex: none; max-width: 38%; display: flex; flex-direction: column; align-items: flex-end; gap: 3px; font-style: normal; text-align: right; } .nm-row u { text-decoration: none; font: 500 calc(21px * var(--ts, 1))/1.2 'SBL Hebrew', 'New Peninim MT', 'Times New Roman', serif; color: var(--ink); } .nm-row s { text-decoration: none; font: 600 calc(12.5px * var(--ts, 1)) var(--ui); color: var(--ink-3); }
 .nm-row.z3 { background: var(--s); min-height: 78px; } .nm-row.z3 b { font-size: calc(24px * var(--ts, 1)); } .nm-row.z1 b { font-size: calc(17.5px * var(--ts, 1)); }
 .sy-seg button small { font: inherit; opacity: .6; margin-left: 2px; }
+
+/* Lives: calmer header, soft chips, a little breathing room */
+.lv-top { padding: 8px 22px 6px; } .lv-top b { letter-spacing: -.01em; } .lv-top small { letter-spacing: .02em; }
+.lv-with { height: 52px; gap: 8px; padding: 0 18px; } .lv-with button { height: 38px; padding: 0 15px 0 12px; border-radius: 19px; font-size: 14.5px; gap: 8px; border: 1px solid color-mix(in srgb, var(--c) 35%, transparent); background: color-mix(in srgb, var(--c) 14%, transparent); transition: transform .15s, background .2s; } .lv-with button:active { transform: scale(.95); background: color-mix(in srgb, var(--c) 26%, transparent); } .lv-with i { width: 10px; height: 10px; box-shadow: 0 0 8px var(--c); }
+.lv-stage::before { content: ""; position: absolute; left: 0; right: 0; top: 24px; height: 22px; z-index: 1; pointer-events: none; background: linear-gradient(var(--bg), transparent); }
+.lv-stage::after { content: ''; position: absolute; left: 0; right: 0; bottom: 20px; height: 40px; z-index: 1; pointer-events: none; background: linear-gradient(transparent, var(--bg)); }
+.lv-jump button { min-height: 42px; padding: 0 15px; border-radius: 21px; }
