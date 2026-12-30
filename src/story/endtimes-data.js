@@ -19,7 +19,7 @@ export const CHAPTERS = [
   { id: 'trump', name: 'Trumpets', full: 'The great tribulation begins', r: 'Revelation 6–9 and 12', hue: 28 },
   { id: 'man', name: 'Antichrist', full: 'Antichrist shows who he is', r: 'Revelation 13 and 17', hue: 335 },
   { id: 'half', name: '42 months', full: 'The last 3½ years', r: 'Revelation 9, 11–15 and Daniel 11', hue: 12 },
-  { id: 'day', name: 'He comes', full: 'The last trumpet, and He comes', r: 'Revelation 10–14 and 19', hue: 205, era: 'He comes' },
+  { id: 'day', name: 'He comes', full: 'The last trumpet, and He comes', r: 'Revelation 10–14 and 19, Matthew 24–25', hue: 205, era: 'He comes' },
   { id: 'bowl', name: 'Bowls', full: 'The seven bowls', r: 'Revelation 15–16', hue: 350 },
   { id: 'war', name: 'Armageddon', full: 'Ezekiel 38 and Armageddon', r: 'Ezekiel 38–39 and Revelation 16–19', hue: 20 },
   { id: 'king', name: '1,000 years', full: 'The kingdom', r: 'Revelation 20 and Isaiah 2, 11', hue: 42, era: 'After that' },
@@ -601,6 +601,78 @@ v|The crown of righteousness, with which the Lord, the righteous Judge, will rec
 n|This crown is a prize in addition to salvation. It is not of grace but of righteousness through works, so the Judge is the Lord as the righteous Judge. The Lord’s appearing is a warning, an encouragement and an incentive, and we should love it.|2Ti 4:8.2; 2Ti 4:8.5
 n|The prize of the upward calling is the uttermost enjoyment of Christ in the millennial kingdom, a reward to the victorious runners.|Php 3:14.3
 v|For whom the Lord loves He disciplines, and He scourges every son whom He receives.|Heb 12:6
+# slave|The faithful and evil slaves|Parable 1 of 3 · Matthew 24:45-51|One gives the household its food. The other says, My master delays, and beats his fellow slaves. Then the master comes.|Mat 24:45-51; Luk 12:42-48; 1Co 4:1-2|Mat 24:45-51
+l|On the Mount of Olives the Lord told the church two things. In life, watch and be ready. In service, be faithful and prudent. Three parables carry these two things.|matthew/64
+n|The slaves and the virgins live now, in the church age. Their stories end here, at the judgment seat and at the wedding feast.|Mat 25:19.1; Mat 25:19.3; Mat 25:10.5
+v|Who is the faithful and prudent slave, whom the master has set over his household to give them food at the proper time?|Mat 24:45
+n|The household is the believers, who are the church. The food is the word of God, and Christ as the life supply.|Mat 24:45.2; Mat 24:45.3
+n|Faithfulness is toward the Lord, and prudence is toward the believers. Watchfulness is for being raptured, and faithfulness is for reigning in the kingdom.|Mat 24:45.1
+v|Blessed is that slave whom his master, when he comes, finds so doing. He will set him over all his possessions.|Mat 24:46-47
+n|This is a reward: authority to rule when the kingdom is manifested.|Mat 24:46.1; Mat 24:47.1
+v|The evil slave says in his heart, My master delays. He beats his fellow slaves, and eats and drinks with the drunken.|Mat 24:48-49
+n|He mistreats his fellow believers, and keeps company with people who are drunk with the things of the world.|Mat 24:49.1; Mat 24:49.2
+n|Yet he is a saved believer. The Lord appointed him, he calls the Lord “my Master,” and he believes that the Lord is coming.|Mat 24:48.1
+l|His trouble is not that he does not know the Lord is coming. He does not expect Him, and he does not like to live a life that is ready for Him.|matthew/63
+v|The master comes on a day when he does not expect him, cuts him asunder, and appoints his portion with the hypocrites.|Mat 24:50-51
+n|To be cut asunder is to be cut off from Christ in His glory and from the glory of His kingdom. It is not to perish forever. It is to be disciplined for a time.|Mat 24:51.1; Mat 24:51.2
+# talents|Five talents, two, and one|Parable 2 of 3 · the church age|The master goes abroad and leaves his possessions with his slaves. Two put them to use. One digs in the earth and hides his.|Mat 25:14-18; Rom 12:6; 1Pe 4:10; Luk 19:12-13|Mat 25:14-18
+v|A man about to go abroad called his own slaves and delivered to them his possessions.|Mat 25:14
+n|The man is Christ, who went into the heavens. The slaves are the believers, seen from the side of service.|Mat 25:14.2; Mat 25:14.3
+v|To one he gave five talents, to another two, and to another one, to each according to his own ability.|Mat 25:15
+n|A talent was the largest unit of weight, worth 6,000 denarii. Here the talents are spiritual gifts, given for the Lord’s work.|Mat 25:15.1
+v|A denarius was a day’s pay, so even one talent was a great sum.|Mat 20:2
+l|The talents are the master’s own possessions put into our hands: the gospel, the truth, the believers and the church.|matthew/65
+v|The one with five traded with them and gained five more. The one with two gained two more.|Mat 25:16-17
+n|To trade is to use the gift the Lord has given. To gain as much again is to use it to the fullest, with no loss and no waste.|Mat 25:16.1; Mat 25:16.2
+v|The one who had received one went off, dug in the earth, and hid his master’s money.|Mat 25:18
+n|The earth is the world. To be involved with the world buries the gift, and any excuse for not using it hides it.|Mat 25:18.2; Mat 25:18.3
+n|The parable looks most closely at the one with one talent. Whoever has the smallest gift can most easily neglect it.|Mat 25:18.1
+# accounts|The master settles accounts|Parable 2 of 3 · the judgment seat|The five and the two hear the same words: Well done. The one who hid his talent loses it, and misses the joy of his master.|Mat 25:19-30; 2Co 5:10; 1Co 4:5; Luk 19:15-26|Mat 25:19-21; Mat 25:26-30
+v|After a long time the master of those slaves came and settled accounts with them.|Mat 25:19
+n|The long time is the whole church age. The settling is the Lord’s judging at His judgment seat in the air.|Mat 25:19.1; Mat 25:19.3
+v|Well done, good and faithful slave. You were faithful over a few things; I will set you over many things. Enter into the joy of your master.|Mat 25:21
+n|The few things are the Lord’s work in this age. The many things are responsibilities in the coming kingdom. The joy is the enjoyment of the Lord Himself, and that is the greatest reward.|Mat 25:21.1; Mat 25:21.3; Mat 25:21.4
+n|The one with two hears the very same words. The reward does not depend on how large the work is, but on faithfulness in using the gift.|Mat 25:23.2
+v|The third says: I was afraid, and went off and hid your talent in the earth. Behold, you have what is yours.|Mat 25:25
+n|To keep the gift and not lose it is not enough. We must gain a profit by using it.|Mat 25:25.3
+v|His master calls him evil and slothful. The talent is taken from him and given to the one who has ten.|Mat 25:26-28
+n|He too was saved and raptured. No unsaved person can come to the judgment seat of Christ.|Mat 25:24.1
+v|Cast out the useless slave into the outer darkness.|Mat 25:30
+n|This part answers the evil slave of Matthew 24. Both are about faithfulness in the Lord’s work.|Mat 25:30.3
+l|This is not eternal perdition. It is punishment during the coming kingdom age, for a genuine believer who was not faithful.|matthew/66
+# virgins|Ten virgins take their lamps|Parable 3 of 3 · the church age|All ten have lamps that burn. Five also carry oil in their vessels. The bridegroom delays, and they all fall asleep.|Mat 25:1-5; 2Co 11:2; Pro 20:27; Mat 24:40-41|Mat 25:1-5
+v|Ten virgins took their lamps and went forth to meet the bridegroom.|Mat 25:1
+n|The virgins are the believers, seen from the side of life. They go out of the world to meet Christ, the Bridegroom.|Mat 25:1.3; Mat 25:1.5; Mat 25:1.6
+v|The spirit of man is the lamp of Jehovah.|Pro 20:27
+n|The lamp is the believer’s spirit, and the oil is the Holy Spirit. All ten have this oil, for all ten lamps are burning.|Mat 25:1.4; Mat 25:3.1; Mat 25:8.2
+v|The foolish did not take oil with them. The prudent took oil in their vessels with their lamps.|Mat 25:3-4
+n|The vessel is the soul. The prudent have the Spirit not only dwelling in their spirit, but also filling and saturating their soul.|Mat 25:4.1
+n|The foolish are not false. In nature they are the same as the prudent. Five and five does not mean half and half. It means that every believer is responsible to be filled.|Mat 25:2.1; Mat 25:2.2
+v|While the bridegroom delayed, they all became drowsy and slept.|Mat 25:5
+n|To sleep here is to die. While the Lord delays His return, most of the believers fall sick and die.|Mat 25:5.1; Mat 25:5.2
+n|Ten is the greater part of twelve. The ten are the many believers who die before He comes, and the two in the field or at the mill are the ones still alive.|Mat 25:1.2
+# midnight|A cry at midnight|Parable 3 of 3 · the dead arise|Behold, the bridegroom! All ten arise and trim their lamps. Five lamps are going out, and no one can lend them oil.|Mat 25:6-9; 1Th 4:16; Zec 4:11-14; Rev 11:3-4|Mat 25:6-9
+v|At midnight there was a cry: Behold, the bridegroom! Go forth to meet him!|Mat 25:6
+n|Midnight is the darkest time of this dark age, the great tribulation at its end. The cry is the voice of the archangel.|Mat 25:6.1; Mat 25:6.2
+v|Then all those virgins arose and trimmed their own lamps.|Mat 25:7
+n|They arose: this is the resurrection of the dead, the one in 1 Thessalonians 4:16. To trim the lamp is to deal with our living for the Lord’s testimony. What was not perfected before we died still has to be dealt with then.|Mat 25:7.1; Mat 25:7.2
+v|The foolish said: Give us some of your oil, for our lamps are going out.|Mat 25:8
+n|Their lamps did burn, but there was not enough oil. They had the Spirit in them, but had not been filled with Him.|Mat 25:8.2
+v|The prudent answered: Go rather to those who sell, and buy for yourselves.|Mat 25:9
+n|No one can be filled with the Spirit for someone else.|Mat 25:9.1
+n|To buy is to pay a price: to give up the world, deal with self, and love the Lord above all. If we do not pay it today, we will have to pay it after we are resurrected.|Mat 25:9.3
+n|Those who sell oil must be the two witnesses, the two olive trees and two sons of oil of the great tribulation.|Mat 25:9.2
+# door|The door is shut|Parable 3 of 3 · the wedding feast|Those who are ready go in with Him to the wedding feast. The other five come later, and the door is already shut.|Mat 25:10-13; Luk 13:25; Rev 19:9; Mat 24:42-44|Mat 25:10-13
+v|While they were going away to buy, the bridegroom came. Those who were ready went in with him to the wedding feast, and the door was shut.|Mat 25:10
+n|This feast is the marriage dinner of the Lamb. It is a reward for believers who were filled with the Holy Spirit before they died.|Mat 25:10.5; Mat 25:10.2
+n|This is not the door of salvation. It is the door into the enjoyment of the wedding feast.|Mat 25:10.6
+v|Later the rest came also, saying, Lord, lord, open to us! He answered, I do not know you.|Mat 25:11-12
+n|Here “I do not know you” means that He does not approve them for the feast. They paid the price too late. They miss the reward, but they do not lose their eternal salvation.|Mat 25:12.1
+v|Watch therefore, for you do not know the day nor the hour.|Mat 25:13
+n|To watch and be ready is our daily exercise: always to have oil in the vessel, always to be filled with the Spirit.|Mat 25:10.3
+n|The thief in Matthew 24 is about believers who are alive. The ten virgins complete it with those who have died and are raised.|Mat 25:13.1
+l|The two parables belong together. For life we need the filling of the Spirit, and for service we need the gifts of the Spirit.|matthew/66
+o|The notes place this rising with the resurrection at the last trumpet. The man-child, overcomers who had died, is caught up earlier. The notes on this parable do not say how the two fit together.|Mat 25:7; Rev 12:5
 # wedding|The wedding of the Lamb|When He comes|The overcomers are His bride. They wear bright linen, the righteous life they lived by Christ.|Rev 19:6-9; Mat 22:1-14; Mat 25:1-13|Rev 19:7-8
 n|The wedding comes after the harvest and the judgment seat, and before Antichrist is destroyed.|Rev 19:7.1
 n|His wife is the church. Here she is the overcomers. After the thousand years she is all the saved.|Rev 19:7.2
@@ -886,6 +958,10 @@ Where are the dead right now?|In Hades. The saved rest in Paradise, the lost are
 Are all believers caught up at the same time?|No. The overcomers are taken first, before the last 3½ years. Most believers go at the last trumpet.|harvest
 Will the church go through the great tribulation?|The watchful are kept out of that hour. Those who are not ripe go through it.|thief
 Is the judgment seat the same as the white throne?|No. The judgment seat is for believers, before the 1,000 years. The white throne is for the unsaved dead, after it.|bema
+What is the oil in the vessels of the ten virgins?|The Holy Spirit filling the soul. All ten had the Spirit in their spirit, the lamp. Only five were filled.|virgins
+Are the five foolish virgins saved?|Yes. They were raised and caught up. They miss the wedding feast, but not eternal salvation.|door
+What are the talents?|Spiritual gifts, given to each believer for the Lord’s work. They are to be used, not hidden.|talents
+Was the slave who hid his talent saved?|Yes. He stood at the judgment seat, where only believers come. He lost the reward and was disciplined.|accounts
 Is the outer darkness hell?|No. It is discipline during the kingdom age for believers who were not faithful. They are still saved.|outer
 Who are the 144,000?|There are two groups: Israelites who are sealed on the earth, and firstfruits who stand with the Lamb in heaven.|sealed
 Who lives in the New Jerusalem, and who lives around it?|All of God’s redeemed are the city. The nations live on the new earth around it.|peoples`.trim().split('\n').map((l) => { const [q, a, id] = l.split('|'); return { q, a, s: STEPS.find((s) => s.id === id) }; });

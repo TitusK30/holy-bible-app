@@ -69,7 +69,7 @@ export class Stage {
         this.items.set(k, it);
       } else {
         if (first) for (const q of NUM) if (!(q in v) && q !== 'z') this.num(it, q, BASE[q], d, dl);
-        if (first) for (const q of ['l', 'sub', 'lp', 'c', 'flip', 'dash', 'nohead', 'k', 'bob', 'o', 'icon', 'look', 'pose', 'mix', 'hold', 'pour', 'air', 'wood', 'white', 'life', 'rows', 'halo', 'lc', 'dark', 'harp', 'veiled']) if (!(q in v)) it[q] = undefined;
+        if (first) for (const q of ['l', 'sub', 'lp', 'c', 'flip', 'dash', 'nohead', 'k', 'bob', 'o', 'icon', 'look', 'pose', 'mix', 'hold', 'pour', 'air', 'wood', 'white', 'life', 'rows', 'halo', 'lc', 'dark', 'harp', 'veiled', 'jar']) if (!(q in v)) it[q] = undefined;
         for (const [q, x] of Object.entries(v)) { if (NUM.includes(q)) this.num(it, q, x, d, dl); else if (q !== 'from') it[q] = x; }
       }
       it.gone = false; if (first) it.z = v.z ?? i; else if (v.z != null) it.z = v.z; else if (fresh) it.z = 50 + (this.zn = (this.zn || 0) + 1) % 900; i++;
