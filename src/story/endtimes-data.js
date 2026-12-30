@@ -109,13 +109,15 @@ v|He stops the sacrifice and sets up an abomination.|Dan 8:11; Dan 9:27; Mat 24:
 v|He stands up against the Prince of princes, and is broken without hands.|Dan 8:25; Rev 17:14; Rev 19:20
 # seam|One chapter, two men|Daniel 11:21-45|Daniel 11:21 to 35 is Antiochus. From verse 36 it is Antichrist. The whole church age lies between those two verses.|Dan 11:21-35; Dan 11:36-45|Dan 11:36|beasts:toes
 n|Verses 21 to 35 are the type, Antiochus. Verses 36 to 45 are the fulfillment, Antichrist. There is a gap between them.|Dan 11:36.1
-# origin|His line is Greek|Daniel 8 and Revelation 13|The goat is Greece, and the small horn grows out of it. John later sees Antichrist with a leopard’s body. The leopard is Greece too.|Dan 8:8-9; Dan 8:21-23; Dan 7:6; Rev 13:2|Dan 8:21-23|beasts:sea
+# origin|His line is probably Greek|Daniel 8 and Revelation 13|The goat is Greece, and the small horn grows out of it. John later sees Antichrist with a leopard’s body. The leopard is Greece too.|Dan 8:8-9; Dan 8:21-23; Dan 7:6; Rev 13:2|Dan 8:21-23|beasts:sea
 v|The small horn does not come from Persia or Babylon. It comes out of the Greek kingdom, out of one of its four parts.|Dan 8:8-9; Dan 8:21-22
 v|The angel says the vision reaches to the time of the end. So the small horn is more than a king of long ago.|Dan 8:17; Dan 8:19
 n|Antiochus is that small horn first. In all that is said of him, he is a picture of Antichrist.|Dan 8:9.1; Dan 8:23.3
 v|Daniel saw the leopard as Greece. John sees Antichrist like a leopard, with a bear’s feet and a lion’s mouth.|Dan 7:6; Rev 13:2
 h|Antiochus was a Greek king. His family came from Macedonia, from Alexander’s general Seleucus, even though he ruled in Syria.
 n|Zechariah calls him and his men the sons of Greece.|Zec 9:13.1
+n|His body will come from one of the Gentile nations around the Mediterranean Sea.|Rev 13:1.2
+l|He will come either from Greece or Macedonia, probably from Greece. The Life-study is not certain, but says he will be closely tied to Greece.|revelation/40
 o|No verse names the place where he is born. Greek kings once ruled from Macedonia to Syria and Egypt, so a Greek line does not have to mean the country of Greece today.
 @ weeks
 # pray|Daniel sets his face and prays|Daniel 9 and 10|He reads Jeremiah, sees that the time is near, and turns to God with prayer and fasting. The answer is the greatest timetable in the Bible.|Dan 9:2-3; Dan 9:20-23; Dan 10:2-3; Dan 10:11|Dan 9:3|
@@ -123,6 +125,7 @@ v|While he was still praying, Gabriel came.|Dan 9:20-23
 v|Later he fasted for three weeks, and an angel told him he was a man of preciousness.|Dan 10:2-3; Dan 10:11
 # unseen|A war behind the answer|Daniel 10|Daniel was heard on the first day. For twenty-one days the prince of Persia stood in the way, until Michael came to help.|Dan 10:12-14; Dan 10:20-21; Dan 12:1; Eph 6:12|Dan 10:12-13|
 n|Evil spirits stand behind nations such as Persia and Greece, and Michael fights for Israel.|Dan 10:11.1; Dan 12:1.1
+n|The messenger might have been Gabriel, who came to Daniel before. The note says only “might.”|Dan 10:11.1
 v|Our own struggle is not with flesh and blood, but with powers in the heavenlies.|Eph 6:12
 v|At the end Michael stands up again, in the time of trouble.|Dan 12:1; Rev 12:7
 # weeks|Seventy weeks are counted out|Daniel 9:24-26|One week is seven years. Seven weeks and sixty-two weeks run from the order to rebuild Jerusalem until Messiah is cut off.|Dan 9:24-26; Neh 2:1-8|Dan 9:25-26|prophecies
@@ -214,13 +217,14 @@ v|When Jesus was born, the decree of Caesar Augustus reached the whole inhabited
 l|Rome held Gaul, Spain, Britain and Italy in the west. In the east it held Macedonia, Greece, Asia Minor, Syria, Judea and Egypt. North Africa belonged to it too.|revelation/40; revelation/50
 l|Antichrist’s rule covers Europe, Asia Minor, Palestine and North Africa. Greece will be one of the ten. Russia, China, India and the United States are not under him.|revelation/48; revelation/41
 o|The Bible gives no list of ten countries. Any list you hear is a guess.
-# eleventh|A small horn comes up among them|Daniel 7:8|An eleventh king rises after the ten. He starts small. He has eyes like a man’s eyes and a mouth that speaks great things.|Dan 7:8; Dan 7:20; Dan 7:24|Dan 7:8|beasts:toes
+# eleventh|A small horn comes up among them|Daniel 7:8|Another king rises among the ten, or after them. He starts small. He has eyes like a man’s eyes and a mouth that speaks great things.|Dan 7:8; Dan 7:20; Dan 7:24|Dan 7:8|beasts:toes
 l|He buds out of one of the ten horns.|revelation/40
-v|So he is not one of the first ten. He comes up among them, after them.|Dan 7:8; Dan 7:24
+v|Daniel 7:8 says the small horn came up among them. Daniel 7:24 says another will arise after them.|Dan 7:8; Dan 7:24
+o|So he may be an eleventh king who comes after the ten, or one of the ten who grows out of the others. The Bible and the Life-study leave it open, and either way three of the ten fall before him.
 # three|Three kings go down|Daniel 7:8, 24|Three of the first horns are pulled out by the roots in front of him. He becomes greater than all the others.|Dan 7:8; Dan 7:20; Dan 7:24|Dan 7:20|beasts:toes
 o|The Bible does not say which three they are, or exactly when. Later Revelation still speaks of ten kings, and it does not explain how the three are replaced.
 o|Seven kings staying does not make him the eighth. The eighth in Revelation 17 is about the seven Caesars, not about these horns.
-# both|Greek by birth, Roman by throne|One man, two sides|In Daniel 8 he comes out of Greece. In Daniel 7 he comes up on the fourth beast, which is Rome. One is his line, the other is his throne.|Dan 7:7-8; Dan 8:9; Dan 9:26-27; Rev 17:9-11; Rev 17:18|Dan 7:8; Dan 8:9|beasts:sea
+# both|Probably Greek, on Rome’s throne|One man, two sides|In Daniel 8 he comes out of the Greek kingdom, so probably Greece. In Daniel 7 he rides the fourth beast, which is Rome.|Dan 7:7-8; Dan 8:9; Dan 9:26-27; Rev 17:9-11; Rev 17:18|Dan 7:8; Dan 8:9|beasts:sea
 v|The people of the prince who will come destroy the city and the sanctuary.|Dan 9:26
 n|That was the Roman army under Titus in AD 70. Titus is a picture of Antichrist too, so there is a Greek picture and a Roman one.|Dan 9:26.2; Dan 9:27.1
 n|He is the last of the seven Caesars, and the city of Rome will be the center of his rule.|Rev 17:10.1; Rev 17:18.1
@@ -456,8 +460,10 @@ n|This is not the great white throne. That one comes a thousand years later, for
 n|Here the Lord decides who is rewarded and who still needs discipline.|Rev 11:18.3
 n|It takes place after the believers have been caught up.|Rev 22:12.2
 v|The faithful hear: Enter into the joy of your master.|Mat 25:21
-l|The Lord settles accounts with His own servants.|revelation/28
-o|This, the wedding, the bowls and the battle all belong to one short time. Their exact order inside it is not spelled out.
+n|He judges the believers at His judgment seat in the air. Only after that does He judge the living nations on the earth.|Mat 25:32.1
+n|Even the servant who gained nothing comes to the judgment seat in the air. That shows he was saved and raptured.|Mat 25:24.1
+l|The judgment seat comes after the resurrection and rapture. It decides who among the saved is worthy of a reward and who needs more discipline.|revelation/28
+o|This, the wedding, the bowls and the battle all belong to one last day. The footnote gives the order of the first events: the rapture, the judgment seat, the wedding, then His coming and Armageddon at the sixth bowl. How the seven bowls line up inside that day is not told.
 # wedding|The wedding of the Lamb|When He comes|The overcomers are His bride. They wear bright linen, the righteous life they lived by Christ.|Rev 19:6-9; Mat 22:1-14; Mat 25:1-13|Rev 19:7-8
 n|The wedding comes after the harvest and the judgment seat, and before Antichrist is destroyed.|Rev 19:7.1
 n|His wife is the church. Here she is the overcomers. After the thousand years she is all the saved.|Rev 19:7.2
@@ -480,6 +486,9 @@ v|The trumpets struck a third. Now there is no third. Everything in the sea dies
 v|They fall on the land, the sea, the rivers, the sun, the beast’s throne, the Euphrates and the air.|Rev 16:2-17
 v|Even here the Lord warns: Blessed is he who watches.|Rev 16:15
 n|That warning is for the believers still left on the earth.|Rev 16:15.1
+l|The harvest has already been taken. The believers still on the earth at this word are the gleanings, a small number who ripen after the harvest.|revelation/50; revelation/49
+o|The footnote calls them the remaining majority, which would put the harvest after this word. The Life-study calls them the gleanings, after the harvest. This page follows the Life-study. Both agree that some believers are still on the earth then.
+n|The footnote puts the seventh trumpet’s events on one last day: His coming, the wedding, Armageddon at the sixth bowl, and the bowls poured out at the same time.|Rev 19:20.1
 n|Each bowl is worse than the trumpet that goes with it.|Rev 16:12.1
 l|The bowls are for judging the beast, his kingdom and his land.|revelation/50
 # bowl1|Sores on those with the mark|Bowl 1|An evil sore breaks out on everyone who took the mark of the beast and worshipped his image.|Rev 16:2; Exo 9:9-11|Rev 16:2
@@ -529,7 +538,7 @@ v|All the nations will be gathered against Jerusalem.|Zec 14:2; Jol 3:2
 l|Russia, from the far north, takes the lead against Israel.|revelation/50; revelation/55
 # armies|Three armies meet in one place|Armageddon|Antichrist comes from the west, Russia from the north, and the horsemen from the east. All of them meet in the land of Israel.|Rev 16:14-16; Rev 19:19; Zec 14:2; Dan 11:44-45; Zec 14:1; Jol 3:9-14; Ezk 38:1-9|Rev 16:16|map
 n|Armageddon means the mountain of Megiddo, a place of slaughter.|Rev 16:16.1; Rev 16:16.2
-l|There are three groups: the west under Antichrist, the north with Russia, and the east. The United States is not among them.|revelation/48; revelation/50
+l|There are three groups: the west under Antichrist, the north with Russia, and the east. The American forces may not be included, and there is no hint that they will be there.|revelation/48; revelation/50
 v|The army from the far north and the horsemen from the east are two different armies.|Ezk 38:15; Rev 16:12
 n|Antichrist kills two thirds of the Jews in the land. One third is brought through.|Zec 14:2.1
 # bowl7|“It is done”|Bowl 7|Poured into the air. The greatest earthquake ever, and the cities fall.|Rev 16:17-21|Rev 16:17-18
@@ -678,8 +687,9 @@ v|It gives fresh fruit every month.|Rev 22:2
 n|They serve Him as priests.|Rev 22:3.4
 n|They reign as kings, forever. That is the last blessing.|Rev 22:5.4
 l|In the beginning there was a garden with a river and a tree. At the end there is a city with them.|revelation/65
-# peoples|The nations around the city|Forever|The sheep who stayed true live on the new earth. They walk by the city’s light, and its leaves keep them healed.|Rev 21:24-26; Rev 22:2; Rev 21:3|Rev 21:24; Rev 22:2
-n|These nations are the sheep. They are not born again, but restored to how God made man.|Rev 21:24.1
+# peoples|The nations around the city|Forever|The nations who stayed true live on the new earth. They walk by the city’s light, and its leaves keep them healed.|Rev 21:24-26; Rev 22:2; Rev 21:3|Rev 21:24; Rev 22:2
+n|These nations come from the sheep. They are not born again, but restored to how God made man.|Rev 21:24.1
+n|After the thousand years part of the nations followed Satan and were burned by fire from heaven. The rest are brought to the new earth.|Rev 21:24.1
 n|They have kings of their own. God’s sons are kings over these kings, and Christ is the King of kings.|Rev 21:24.3
 n|Believers eat the fruit, which is life inside. The nations are healed by the leaves, which guide them from outside.|Rev 22:2.5
 n|There are the sons of God in the city, and the peoples of God around it.|Rev 21:7.2
@@ -715,10 +725,10 @@ for (const c of CHAPTERS) c.steps = STEPS.filter((s) => s.ch === c);
 // The questions people ask first, with the step that answers each
 export const ASK = `
 Is it ten heads, or ten horns?|Ten horns on seven heads. The horns are ten kings together. The heads are seven Caesars in a row.|toes
-Is Antichrist from Greece or from Rome?|Both. Daniel 8 brings him out of Greece. Daniel 7 and Revelation 17 put him on the throne of Rome.|both
+Is Antichrist from Greece or from Rome?|Probably both. He comes from a Gentile nation around the Mediterranean, probably Greece. Daniel 7 and Revelation 17 put him on the throne of Rome.|both
 Why does the Bible say seven mountains?|It is Rome, the city on seven hills. Everyone in John’s day knew it by that name.|city
 Is the small horn a country or a person?|A person. In Daniel 8 it is Antiochus, and in Daniel 7 it is Antichrist.|eleventh
-Is Antichrist one of the ten kings?|He comes up among them, after them, as an eleventh.|eleventh
+Is Antichrist one of the ten kings?|It could be either. Daniel says he comes up among them and after them, and the Life-study says he buds out of one of the ten horns.|eleventh
 Which three kings does he bring down?|The Bible does not say which three, or exactly when.|three
 How do the ten become one?|They have one mind and give their power to the beast. God puts it into their hearts.|mind
 Which countries are the ten?|The lands of the old Roman Empire. The Bible gives no list.|where

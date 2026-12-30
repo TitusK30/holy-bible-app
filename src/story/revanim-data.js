@@ -60,7 +60,7 @@ renew|new|All things are made new|The old heaven and earth pass away by fire, an
 descend|new|New Jerusalem comes down|The bride is now the wife of the Lamb: all God's redeemed, from both Testaments, built into one city.|Forever|Rev 21:2-3; Rev 21:9-14; Heb 11:10|21:2.3; 21:9.2; 21:12.4; 21:14.2; 21:7.1|59|rings|The city descends
 city|new|A golden mountain|One street winds from the gates up to the throne. Twelve pearl gates, twelve foundations, and no need for the sun.|12,000 stadia long, wide and high|Rev 21:15-23; Rev 21:12-14|21:16.2; 21:17.1; 21:18.3; 21:21.1; 21:23.1|61|city|The city
 river|new|The river and the tree of life|Living water flows from the throne with the tree of life beside it. God's sons see His face, serve Him and reign.|Forever and ever|Rev 22:1-5; Rev 21:6-7|22:1.2; 22:2.1; 22:3.4; 22:5.4|65|river|Kings forever
-peoples|new|The nations around the city|The sheep who stayed true live on the new earth. They walk by the city's light, and its leaves keep them healed.|Forever|Rev 21:24-26; Rev 22:2; Rev 21:3|21:24.1; 21:24.3; 22:2.5; 21:7.2|66|peoples|The nations
+peoples|new|The nations around the city|The nations who stayed true live on the new earth. They walk by the city's light, and its leaves keep them healed.|Forever|Rev 21:24-26; Rev 22:2; Rev 21:3|21:24.1; 21:24.3; 22:2.5; 21:7.2|66|peoples|The nations
 forever|new|Forever|God lives with man, His sons reign, and the nations walk in the light of the city. All evil is outside, in the lake of fire.|Forever and ever|Rev 21:3; Rev 22:5; Rev 21:8; Rev 22:14-15|21:3.1; 22:5.4; 21:8.2; 22:15.1|66|sun|Forever
 `);
 
