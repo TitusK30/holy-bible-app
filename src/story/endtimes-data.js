@@ -442,6 +442,8 @@ o|No verse gives the date. The covenant is the sign that the last seven years ha
 n|He leads the ten kings, signs a peace with Israel, and after half of the seven years he breaks it.|Rev 11:2.4
 n|The ten kings belong to the Roman Empire, brought back again.|Rev 17:12.1
 l|This is the last of Daniel’s seventy weeks, a week of seven years.|daniel/16
+v|When they say, Peace and security, then sudden destruction comes upon them, just as birth pangs to a woman with child.|1Th 5:3
+n|This sudden destruction is the result of men’s intense rebellion against God under Satan’s instigation near the time of the Lord’s coming.|1Th 5:3.1
 # dragon|A great red dragon|Revelation 12:3-4|Before the beast comes up, John sees who stands behind him. The dragon is Satan, and he waits to devour a child.|Rev 12:1-6; Rev 12:9|Rev 12:3-4|beasts:dragon
 v|John tells us plainly who he is: the ancient serpent, called the Devil and Satan.|Rev 12:9
 n|The woman is all of God’s people on earth. The sun is God’s people in the New Testament age, the moon is God’s people in the Old Testament, and the twelve stars are the patriarchs, who lived before the law.|Rev 12:1.1
@@ -455,6 +457,7 @@ v|They overcame Satan by the blood of the Lamb, by the word of their testimony, 
 l|The man-child is made of overcomers from all the ages.|revelation/36
 o|The Bible does not say whether the first rapture comes before or after the covenant. It only places it before the last 3½ years.
 o|Whether the man-child and the firstfruits are taken at the same moment is not told.
+n|The out-resurrection is an extra, outstanding portion of the resurrection, a prize for the overcoming saints. All who died in Christ share in the resurrection at His coming, but the overcomers enjoy this extra portion.|Php 3:11.2
 # thief|He comes as a thief|Before the last 3½ years. No one knows the day.|Two are side by side. One is taken and one is left. The living overcomers, ripe early, are the firstfruits.|Mat 24:40-44; Rev 14:1-5; Rev 3:10; Luk 21:36|Mat 24:40-42
 n|One is taken: this is being caught up before the great tribulation.|Mat 24:40.4
 n|A thief comes without telling, and he takes what is precious.|Mat 24:43.2
@@ -464,6 +467,9 @@ n|The Lord promises to keep them out of the hour of trial, not only out of the t
 v|They stand with the Lamb on Mount Zion. This is the one in the heavens, not the hill in Jerusalem.|Rev 14:1; Heb 12:22
 l|The firstfruit are those who ripen early, and they are taken to the heavens.|revelation/46
 o|No one can date this. The Lord only says to watch and be ready.|Mat 24:36; Mat 24:42
+v|Two men will be in the field; one will be taken and the other left. Two women will be grinding together; one will be taken and the other left.|Luk 17:35-36
+n|The rapture of the overcoming believers is secret and unexpected, at night for those asleep and in the daytime for those working. They are chosen because they have overcome the stupefying effect of the age.|Luk 17:34.1
+n|Those taken do not preserve their soul-life by loving the worldly things of this age.|Luk 17:34.2
 @ trump
 # shaken|Earth and sky are shaken|Seal 6, the opening of the 3½ years|The sun turns black, the moon like blood, and people hide in the rocks.|Rev 6:12-17; Jol 2:30-31; Luk 21:25-26|Rev 6:12-14
 n|This is God’s answer to the cry of the martyrs, and a warning to everyone living on the earth.|Rev 6:12.1
@@ -659,6 +665,14 @@ n|He judges the believers at His judgment seat in the air. Only after that does 
 n|Even the servant who gained nothing comes to the judgment seat in the air. That shows he was saved and raptured.|Mat 25:24.1
 l|The judgment seat comes after the resurrection and rapture. It decides who among the saved is worthy of a reward and who needs more discipline.|revelation/28
 o|This, the wedding, the bowls and the battle all belong to one last day. The footnote gives the order of the first events: the rapture, the judgment seat, the wedding, then His coming and Armageddon at the sixth bowl. How the seven bowls line up inside that day is not told.
+n|There are two sections of God’s salvation. Redemption by Christ’s death is accomplished. The saving by His life is a daily matter, unto glorification.|Rom 5:10.2; Rom 5:10.3
+v|Do you not know that those who run on a racecourse all run, but one receives the prize? Run in this way, that you may lay hold.|1Co 9:24
+n|The incorruptible crown is a reward in addition to salvation. Salvation is settled once for all, but whether we are rewarded depends on how we run the race.|1Co 9:25.1
+n|Paul was alert not to be disapproved at the judgment seat and found unworthy of the reward of the coming kingdom.|1Co 9:27.5
+v|The crown of righteousness, with which the Lord, the righteous Judge, will recompense in that day all who have loved His appearing.|2Ti 4:8
+n|This crown is a prize in addition to salvation. It is not of grace but of righteousness through works, so the Judge is the Lord as the righteous Judge. The Lord’s appearing is a warning, an encouragement and an incentive, and we should love it.|2Ti 4:8.2; 2Ti 4:8.5
+n|The prize of the upward calling is the uttermost enjoyment of Christ in the millennial kingdom, a reward to the victorious runners.|Php 3:14.3
+v|For whom the Lord loves He disciplines, and He scourges every son whom He receives.|Heb 12:6
 # wedding|The wedding of the Lamb|When He comes|The overcomers are His bride. They wear bright linen, the righteous life they lived by Christ.|Rev 19:6-9; Mat 22:1-14; Mat 25:1-13|Rev 19:7-8
 n|The wedding comes after the harvest and the judgment seat, and before Antichrist is destroyed.|Rev 19:7.1
 n|His wife is the church. Here she is the overcomers. After the thousand years she is all the saved.|Rev 19:7.2
