@@ -1,7 +1,6 @@
-// What Jesus did and the stories He told: a map of where, and a list in order of when, with every Gospel that tells it.
+// What Jesus did and the stories He told: a list in order of when, with every Gospel that tells it.
 import { PLACES, parseRefs, lines } from './data.js';
-import { P, $, h, esc, hue, seg, clamp, calm, poke } from './fx.js';
-import { StoryMap } from './map.js';
+import { P, $, h, esc, hue, clamp, calm } from './fx.js';
 import { GOSPELS } from './gospels.js';
 
 export const PARTS = ['The beginning', 'In Galilee', 'Toward Jerusalem', 'The last week', 'After He rose'];
@@ -92,33 +91,21 @@ export const PARABLES = lines(`
 const make = (list, kinds, par) => list.map(([p, k, t, pl, a, b, c, d, line, notes], i) => ({ i, par, p: +p, k: kinds.find((q) => q[0] === k), t, pl: PLACES[pl] ? pl : '', line, notes: notes ? notes.split(';').map((x) => x.trim()) : [], g: [a, b, c, d].map((r, j) => (r ? parseRefs(`${GOSPELS[j][0]} ${r.split(',')[0].trim()}`)[0] : null)), miss: pl && !PLACES[pl] ? pl : '' }));
 export const SIGNS = make(MIRACLES, MKINDS, false), TOLD = make(PARABLES, PKINDS, true);
 
-export function signsView(host, ctx) {
-  host.innerHTML = '<div class="re-bar"></div><div class="mpl-map"><canvas></canvas><div class="mpl-pins"></div></div><div class="sy-chipbar mpl-chips"></div><div class="mpl-list panel-body"></div>';
-  const pins = $('.mpl-pins', host), chips = $('.mpl-chips', host), box = $('.mpl-list', host); let key = '', kind = null, at = null, map = null, els = new Map();
-  const view = seg([['m', 'Miracles'], ['p', 'Parables']], localStorage.getItem('storySigns') === 'p' ? 'p' : 'm', (v) => { localStorage.setItem('storySigns', v); kind = at = null; build(); home(); }, 'View'); $('.re-bar', host).append(view.el);
+function signsView_(host, ctx, mode) {
+  host.innerHTML = '<div class="sy-chipbar mpl-chips"></div><div class="mpl-list panel-body"></div>';
+  const chips = $('.mpl-chips', host), box = $('.mpl-list', host); let key = '', kind = null;
+  const view = { value: mode };
   const all = () => (view.value === 'm' ? SIGNS : TOLD), kinds = () => (view.value === 'm' ? MKINDS : PKINDS), seen = () => all().filter((x) => !kind || x.k === kind);
-  // places close together share one circle until you zoom in
-  function place() {
-    if (!map) return; const cnt = new Map(); for (const x of seen()) if (x.pl) cnt.set(x.pl, (cnt.get(x.pl) || 0) + 1); const cl = [];
-    for (const [n, c] of [...cnt].sort((a, b) => b[1] - a[1])) { const p = PLACES[n], [x, y] = map.toScreen(p.x, p.y), near = cl.find((q) => Math.hypot(q.x - x, q.y - y) < 40); if (near) { near.n.push(n); near.c += c; } else cl.push({ x, y, n: [n], c }); }
-    const used = new Set(), W = map.v.w, taken = cl.map((q) => { const r = 17 + Math.sqrt(q.c) * 2.6; return [q.x - r, q.y - r, q.x + r, q.y + r, q]; });
-    for (const q of cl) { const id = q.n.join('|'); used.add(id); let e = els.get(id); if (!e) { e = h('button', 'mpl-pin', `<i></i><b>${esc(q.n[0])}${q.n.length > 1 ? `<small> and nearby</small>` : ''}</b>`); e.onclick = () => tap(q.n); pins.append(e); els.set(id, e); } e.firstChild.textContent = q.c; e.style.transform = `translate(${q.x}px,${q.y}px)`; e.style.setProperty('--r', `${15 + Math.sqrt(q.c) * 2.6}px`); const r = 22 + Math.sqrt(q.c) * 2.6, w = (e._w ||= e.lastChild.offsetWidth), free = (a) => a[0] > 2 && a[2] < W - 2 && !taken.some((b) => b[4] !== q && a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1]), R = [q.x + r, q.y - 8, q.x + r + w, q.y + 8], L = [q.x - r - w, q.y - 8, q.x - r, q.y + 8], fr = free(R), fl = !fr && free(L); if (fr || fl) taken.push(fr ? R : L); e.classList.toggle('flip', fl); e.classList.toggle('mute', !fr && !fl); e.classList.toggle('on', !!at && q.n.some((n) => at.includes(n))); e.classList.toggle('dim', !!at && !q.n.some((n) => at.includes(n))); }
-    for (const [id, e] of els) if (!used.has(id)) { e.remove(); els.delete(id); }
-  }
-  class SignMap extends StoryMap { draw(dt) { super.draw(dt); place(); } }
-  const boxOf = (names) => { const p = names.map((n) => PLACES[n]), x = p.map((q) => q.x), y = p.map((q) => q.y); return [Math.min(...x) - 0.6, Math.min(...y) - 0.6, Math.max(...x) + 0.6, Math.max(...y) + 0.6]; };
-  const home = (ms = 700) => { const n = [...new Set(all().filter((x) => x.pl).map((x) => x.pl))]; map.flyTo(map.boxCam(boxOf(n), 24), ms); };
-  function tap(names) { const same = at && at.join() === names.join(); at = same ? null : names; if (same) home(); else if (names.length > 1) map.flyTo(map.boxCam(boxOf(names), 34), 800); list(); place(); }
   function build() {
-    key = P.bg + P.ink; if (!map) { map = new SignMap($('canvas', host), { pad: { t: 34, r: 60, b: 26, l: 60 }, onTap: () => { if (at) { at = null; list(); place(); home(); } } }); map.home = () => home(0); map.set({ names: new Set() }); }
-    els.forEach((e) => e.remove()); els.clear();
-    chips.replaceChildren(...kinds().map((k) => { const b = h('button', '', `<i style="background:${hue(k[2])}"></i>${esc(k[1])}`); b.onclick = () => { kind = kind === k ? null : k; if (at && !seen().some((x) => at.includes(x.pl))) at = null; list(); map.dirty = true; poke(); }; b._k = k; return b; })); list(); map.dirty = true; poke();
+    key = P.bg + P.ink;
+    chips.replaceChildren(...kinds().map((k) => { const b = h('button', '', `<i style="background:${hue(k[2])}"></i>${esc(k[1])}`); b.onclick = () => { kind = kind === k ? null : k; list(); }; b._k = k; return b; })); list();
   }
   function list() {
     chips.querySelectorAll('button').forEach((b) => { b.classList.toggle('on', b._k === kind); b.setAttribute('aria-pressed', b._k === kind); }); box.scrollTop = 0; box.replaceChildren();
-    if (at) { const b = h('button', 'mpl-at', `<span>${esc(at.length > 3 ? `${at[0]} and ${at.length - 1} places nearby` : at.join(', '))}</span><em>Show all</em>`); b.onclick = () => tap(at); box.append(b); }
-    let part = -1; for (const x of seen()) { if (at && !at.includes(x.pl)) continue; if (x.p !== part) { part = x.p; box.append(h('h3', '', PARTS[part])); } const b = h('button', 'mpl-row', `<i></i><span><b>${esc(x.t)}</b><small>${esc(x.pl || 'Place not named')}</small></span><em aria-hidden="true">${x.g.map((g, i) => `<u class="${g ? 'on' : ''}" style="--g:${hue(GOSPELS[i][2])}">${g ? ['Mt', 'Mk', 'Lk', 'Jn'][i] : ''}</u>`).join('')}</em>`); b.style.setProperty('--c', hue(x.k[2])); b.setAttribute('aria-label', `${x.t}, told in ${x.g.map((g, i) => (g ? GOSPELS[i][1] : '')).filter(Boolean).join(', ')}`); b.onclick = () => ctx.sheets.sign(x); box.append(b); }
-    if (!at) box.append(h('p', 're-end', view.value === 'm' ? 'In order as far as it can be known. The Gospels also tell of many more He healed whom they do not name.' : 'Meanings follow the footnotes. Where no place is named, the map leaves it out.'));
+    let part = -1; for (const x of seen()) { if (x.p !== part) { part = x.p; box.append(h('h3', '', PARTS[part])); } const b = h('button', 'mpl-row', `<i></i><span><b>${esc(x.t)}</b><small>${esc(x.pl || 'Place not named')}</small></span><em aria-hidden="true">${x.g.map((g, i) => `<u class="${g ? 'on' : ''}" style="--g:${hue(GOSPELS[i][2])}">${g ? ['Mt', 'Mk', 'Lk', 'Jn'][i] : ''}</u>`).join('')}</em>`); b.style.setProperty('--c', hue(x.k[2])); b.setAttribute('aria-label', `${x.t}, told in ${x.g.map((g, i) => (g ? GOSPELS[i][1] : '')).filter(Boolean).join(', ')}`); b.onclick = () => ctx.sheets.sign(x); box.append(b); }
+    box.append(h('p', 're-end', view.value === 'm' ? 'In order as far as it can be known. The Gospels also tell of many more He healed whom they do not name.' : 'Meanings follow the footnotes.'));
   }
-  return { show(opt) { if (opt?.kind) view.set(opt.kind); if (!key || opt?.kind) { kind = at = null; build(); } map.v.size(); requestAnimationFrame(() => view.set(view.value)); map.dirty = true; poke(); }, hide() {}, theme() { if (key) { const s = box.scrollTop; build(); box.scrollTop = s; } }, destroy() { map?.destroy(); } };
+  return { show() { if (!key) { kind = null; build(); } }, hide() {}, theme() { if (key) { const s = box.scrollTop; build(); box.scrollTop = s; } }, destroy() {} };
 }
+export const signsView = (h_, c) => signsView_(h_, c, 'm');
+export const parablesView = (h_, c) => signsView_(h_, c, 'p');
