@@ -103,7 +103,12 @@ export function endtimesView(host, ctx) {
   nextB.onclick = () => { pause(); next(); }; backB.onclick = () => { pause(); back(); }; play.onclick = () => { playing = !playing; spent = 0; if (playing && at === STEPS.length - 1) go(0, 1); stage.touch(); paintPlay(); poke(); };
   $('.et-again', pic).onclick = () => { pause(); again(); };
   swipe(card, (d) => { pause(); if (d > 0) next(); else back(); });
-  let sx = 0; gestures(canvas, { touchAction: 'pan-y', glide: false, down() { stage.touch(); sx = 0; }, pan(dx, dy, x) { if (x !== null) sx += dx; }, end() { if (Math.abs(sx) > 46) { pause(); if (sx < 0) next(); else back(); } sx = 0; }, tap() { pause(); again(); } });
+  let sx = 0; gestures(canvas, { touchAction: 'pan-y', glide: false, down() { stage.touch(); sx = 0; }, pan(dx, dy, x) { if (x !== null) sx += dx; }, end() { if (Math.abs(sx) > 46) { pause(); if (sx < 0) next(); else back(); } sx = 0; }, tap(x, y) {
+    pause(); const z = STEPS[at].id === 'hades' && stage.u ? hadesZone(x / stage.u + stage.L, y / stage.u + stage.U) : null, p = z && SPOTS.find((q) => q.id === z);
+    if (p) { placeSheet(p); return; } again();
+  } });
+  // on the Hades picture each place can be tapped for its verses and notes
+  const hadesZone = (x, y) => (y > 268 ? 'tart' : y < 52 ? 'hades' : x < 150 ? 'paradise' : x > 250 ? 'torment' : 'chasm');
   // the words keep the height of the longest step, so the picture never jumps
   let wide = 0, high = 0;
   function measure() {
@@ -160,7 +165,7 @@ export function endtimesView(host, ctx) {
     const b = $('.et-obody', over); b.scrollTop = 0;
     if (overTab === 'ask') { b.replaceChildren(...ASK.map((x) => { const q = h('button', 'et-q', `<b>${esc(x.q)}</b><span>${esc(x.a)}</span><small>${esc(x.s.t)}${ICON.go}</small>`); q.style.cssText = tint(x.s.ch.hue); q.onclick = () => jump(x.s.i); return q; })); return; }
     if (overTab === 'who') { const w = h('div', 'et-where', '<p class="et-lead">Tap a group to follow its whole road.</p>'); for (const g of GROUPS) w.append(row(g, g.line, () => groupSheet(g))); b.replaceChildren(w); return; }
-    if (overTab === 'places') { const w = h('div', 'et-where', '<p class="et-lead">Every place in the story, from the highest to the lowest.</p>'); for (const p of SPOTS) w.append(row(p, p.line, () => placeSheet(p))); b.replaceChildren(w); return; }
+    if (overTab === 'places') { const w = h('div', 'et-where', '<p class="et-lead">Every place in the story, from the highest to the lowest.</p>'); for (const p of SPOTS.filter((q, k) => SPOTS.findIndex((z) => z.id === q.id) === k)) w.append(row(p, p.line, () => placeSheet(p))); b.replaceChildren(w); return; }
     if (overTab === 'long') { b.replaceChildren(...SPANS.map((t) => { const q = h('button', 'et-long', `<b>${esc(t.len)}</b><span>${esc(t.n)}<small>${esc(t.line)}</small></span>${ICON.go}`); q.style.cssText = tint(STEPS[t.i].ch.hue); q.onclick = () => jump(t.i); return q; })); return; }
     b.replaceChildren(...CHAPTERS.map((c) => { const w = h('section', 'et-list', `<header><b>${esc(c.full)}</b><small>${esc(c.r)}</small></header>`); if (c.era) w.prepend(h('div', 'et-era', esc(c.era))); w.style.cssText = tint(c.hue); c.steps.forEach((s, i) => { const r = h('button', s.i === at ? 'on' : '', `<i>${i + 1}</i><span>${esc(s.t)}</span>`); r.onclick = () => jump(s.i); w.append(r); }); return w; }), credit()); const on = $('.et-list .on', b); if (on) b.scrollTop = on.offsetTop - b.clientHeight / 2;
   }
