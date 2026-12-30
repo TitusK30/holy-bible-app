@@ -232,7 +232,7 @@ export const typeHue = (x) => (x.g.id === 'people' ? 350 + x.i * 11 : 30 + (x.i 
 export function typesView(host, ctx) {
   host.innerHTML = '<div class="ty panel-body"></div>'; const box = $('.ty', host); let key = '';
   function build() {
-    key = P.bg + P.ink; box.replaceChildren(h('p', 'fe-lead', 'Christ, painted ahead of time. Tap one to see it beside Him.'));
+    key = P.bg + P.ink; box.replaceChildren();
     for (const g of TGROUPS) { const w = h('div', 'ty-g'); TYPES.filter((x) => x.g === g).forEach((x, k) => { const b = h('button', 'ty-c', `<i>${glyph(x.ic)}</i><b>${esc(x.t)}</b><small>${esc(x.christ)}</small>`); const c = typeHue(x); b.style.cssText = `--c:${hue(c)};--t:${hue(c, 1, P.dark ? 8 : -9)};--s:${hue(c, P.dark ? 0.2 : 0.13)};--i:${k}`; b.onclick = () => ctx.sheets.type(x); w.append(b); }); box.append(h('h3', '', esc(g.name)), w); }
   }
   return { show() { if (!key) build(); }, hide() {}, theme() { if (key) { const s = box.scrollTop; build(); box.scrollTop = s; } }, destroy() {} };

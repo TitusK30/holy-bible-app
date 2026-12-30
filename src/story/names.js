@@ -272,14 +272,13 @@ export function namesView(host, ctx) {
       }
       s.append(h('h3', '', `${esc(t)}<small></small>`), ...rows); s._short = SHORT[pi]; s._rows = rows; return s;
     });
-    list.replaceChildren(h('p', 'bk-note', 'In the order each name first appears. Tap one to see where and what it says.'), ...secs);
+    list.replaceChildren(...secs);
     jump.replaceChildren(...secs.map((s) => { const b = h('button', '', esc(s._short)); b.onclick = () => list.scrollTo({ top: s.offsetTop, behavior: calm() ? 'auto' : 'smooth' }); s._b = b; return b; }));
     io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { root: list, rootMargin: '0px 0px -20px 0px' });
     list.querySelectorAll('.nm-row').forEach((e) => io.observe(e)); filter();
   }
   function filter() {
     secs.forEach((s) => { let n = 0; s._rows.forEach((r) => { const off = !!only && r.dataset.g !== only; r.hidden = off; if (!off) n++; }); s.hidden = !n; s._b.hidden = !n; s.firstChild.lastChild.textContent = n; });
-    list.querySelector('.bk-note').hidden = !!only;
   }
   function mark() {
     raf = 0; const y = list.scrollTop + 40; let n = -1; secs.forEach((s, i) => { if (!s.hidden && s.offsetTop <= y) n = i; });
