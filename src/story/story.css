@@ -232,3 +232,15 @@
 .lv-stage::before { content: ""; position: absolute; left: 0; right: 0; top: 24px; height: 22px; z-index: 1; pointer-events: none; background: linear-gradient(var(--bg), transparent); }
 .lv-stage::after { content: ''; position: absolute; left: 0; right: 0; bottom: 20px; height: 40px; z-index: 1; pointer-events: none; background: linear-gradient(transparent, var(--bg)); }
 .lv-jump button { min-height: 42px; padding: 0 15px; border-radius: 21px; }
+
+/* Churches tab: the city then (card) and the Oneness page */
+.ch-city { margin: 2px 0 10px; padding: 10px 12px 11px; border-radius: 14px; background: color-mix(in srgb, var(--c) 9%, var(--card)); } .ch-city small { display: block; font: 600 12px var(--ui); color: var(--t); } .ch-city p { margin: 3px 0 0; font: 400 calc(14.5px * var(--ts, 1))/1.45 var(--tt); color: var(--ink-2); }
+.ch-line.cy i { font-size: calc(14.5px * var(--ts, 1)); line-height: 1.4; }
+.oe { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; } .oe-in { padding: 4px 14px 24px; }
+.oe-top { padding: 10px 6px 14px; } .oe-top small { display: block; font: 600 12.5px var(--ui); color: var(--accent); } .oe-top b { display: block; margin-top: 2px; font: 600 calc(26px * var(--ts, 1))/1.15 var(--tt); color: var(--ink); } .oe-top p { margin: 8px 0 0; font: 400 calc(16px * var(--ts, 1))/1.5 var(--tt); color: var(--ink-2); }
+.oe-sec { margin-bottom: 12px; padding: 14px 16px 14px; border-radius: 20px; background: var(--card); border-left: 5px solid var(--c); box-shadow: 0 1px 6px rgba(0, 0, 0, .06); }
+.oe-h { display: flex; align-items: center; gap: 11px; margin-bottom: 6px; } .oe-h em { flex: none; width: 30px; height: 30px; display: grid; place-items: center; border-radius: 50%; background: var(--c); color: #fff; font: 700 14px var(--ui); font-style: normal; } .oe-h b { font: 600 calc(19px * var(--ts, 1))/1.2 var(--tt); color: var(--ink); }
+.oe-sec p { margin: 8px 0 0; font: 400 calc(16px * var(--ts, 1))/1.55 var(--tt); color: var(--ink-2); }
+.oe-refs { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 11px; } .oe-refs button { min-height: 34px; padding: 0 12px; border-radius: 17px; background: color-mix(in srgb, var(--c) 12%, var(--card)); font: 600 13px var(--ui); color: var(--ink); }
+.oe-end { padding: 12px 10px 6px; text-align: center; } .oe-end p { font: italic 400 calc(17px * var(--ts, 1))/1.5 var(--tt); color: var(--ink-2); }
+.oe-lock { margin: 24px 14px; padding: 22px 20px; border-radius: 22px; background: var(--card); text-align: center; } .oe-lock b { font: 600 calc(22px * var(--ts, 1)) var(--tt); color: var(--ink); } .oe-lock p { margin: 8px 0 0; font: 400 calc(15.5px * var(--ts, 1))/1.5 var(--tt); color: var(--ink-3); }

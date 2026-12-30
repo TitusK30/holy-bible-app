@@ -11,6 +11,7 @@ import { gospelsView, GOSPELS } from './gospels.js';
 import { livesView, lifeYears } from './lives.js';
 import { prophecyView, promised, yearsBefore } from './prophecies.js';
 import { churchView } from './churches.js';
+import { onenessView } from './oneness.js';
 import { STEPS as ENDSTEPS_ } from './endtimes-data.js';
 import { booksView } from './books.js';
 import { historyView, STEPS } from './history.js';
@@ -24,11 +25,12 @@ import { finder } from './find.js';
 
 // group: id, name, icon, and its pages (id, name, view)
 const GROUPS = [
-  ['story', 'Story', '<path d="M3 13c3 0 3-5 6-5s3 7 6 7 3-4 6-4"/><circle cx="9" cy="8" r="1.7"/><circle cx="15" cy="15" r="1.7"/>', [['story', 'Timeline', riverView], ['books', 'Books', booksView], ['history', 'Church history', historyView]]],
+  ['story', 'Story', '<path d="M3 13c3 0 3-5 6-5s3 7 6 7 3-4 6-4"/><circle cx="9" cy="8" r="1.7"/><circle cx="15" cy="15" r="1.7"/>', [['story', 'Timeline', riverView], ['books', 'Books', booksView]]],
   ['places', 'Places', '<path d="M9 4.5 3.5 6.500v13L9 17.500l6 2 5.5-2v-13l-5.5 2zM9 4.500v13M15 6.500v13"/>', [['map', 'Map', mapView]]],
   ['people', 'People', '<circle cx="12" cy="6" r="2.6"/><circle cx="6" cy="18" r="2.600"/><circle cx="18" cy="18" r="2.600"/><path d="M12 8.600V12M6 15.400V12h12v3.400"/>', [['lives', 'Lives', livesView], ['family', 'Family tree', familyView], ['kings', 'Kings', kingsView]]],
   ['christ', 'Christ', '<path d="M12 3.500v17M6.500 9h11"/>', [['gospels', 'Events', gospelsView], ['signs', 'Miracles', signsView], ['parables', 'Parables', parablesView], ['names', 'Names', namesView], ['types', 'Types', typesView]]],
-  ['prophecy', 'Prophecy', '<path d="M3.500 17.500h17M6 17.500a6 6 0 0 1 12 0M12 4v3.500M4.5 9l2.3 2.300M19.5 9l-2.300 2.300M8 21h8"/>', [['endtimes', 'End times', endtimesView], ['prophecies', 'Fulfilled', prophecyView], ['churches', 'Churches', churchView]]],
+  ['prophecy', 'Prophecy', '<path d="M3.500 17.500h17M6 17.500a6 6 0 0 1 12 0M12 4v3.500M4.5 9l2.3 2.300M19.5 9l-2.300 2.300M8 21h8"/>', [['endtimes', 'End times', endtimesView], ['prophecies', 'Fulfilled', prophecyView]]],
+  ['churches', 'Churches', '<path d="M4 20.500V10l8-6 8 6v10.500zM12 9v6M9.500 11.500h5"/>', [['history', 'History', historyView], ['churches', 'The seven', churchView], ['oneness', 'Oneness', onenessView]]],
 ];
 const TABS = GROUPS.flatMap((g) => g[3].map(([id, t, view]) => ({ id, t, view, g })));
 let api = null;

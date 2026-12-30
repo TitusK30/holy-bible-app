@@ -34,6 +34,8 @@ export function themeWalk() {
   }
   return out.length ? out : null;
 }
+// A short written summary kept inside the same encrypted file (for example the oneness page of the Churches tab).
+export const themeSummary = (id) => baseData()?.summaries?.[id] || null;
 export const themeEdited = (i) => { const b = baseThemes(); return !!(b && b[i] && liveEdit(i, b[i])); };
 export const themeEditState = () => '';
 export function saveThemeEdit(i, t) { getStore('themeedits')[i] = { ...t, bv: baseVersion() }; saveStore('themeedits'); changed(); }
