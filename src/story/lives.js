@@ -28,6 +28,7 @@ export function livesView(host, ctx) {
   const cv = $('canvas', host), sc = $('.lv-scroll', host), spacer = $('.lv-spacer', host), withEl = $('.lv-with', host), jump = $('.lv-jump', host), yEl = $('.lv-y', host), sEl = $('.lv-top small', host), nEl = $('.lv-n b', host);
   let RH = 40, LINE = 0, pos = 0, key = '', stop = null, aliveKey = null, cur = -1, dirty = true, axis = null, Y = 0, press = -1; // pos: pixels travelled down the rows
   const st = ROWS.map(() => ({ a: 0, m: null, w: 0, nw: 0 })), chips = []; // a: how lit, m: name inside its bar (1) or beside it (0)
+  addEventListener('pagehide', () => { if (host.dataset.in) localStorage.setItem('storyLivesPos', JSON.stringify({ r: +(sc.scrollTop / RH).toFixed(3), t: Date.now() })); });
   const v = fit(cv, () => { LINE = Math.round(v.h * 0.3); size(); dirty = true; }, 2), max = () => (ROWS.length - 1) * RH;
   const font = (small) => `${small ? 500 : 600} ${(small ? 12 : 13.5) * Math.min(P.ts, 1.2)}px ${P.ui}`;
   function build() {
@@ -91,7 +92,7 @@ export function livesView(host, ctx) {
   }
   const off = onTick((dt) => { if (!dirty || !v.w || !key || !host.classList.contains('on') || !ctx.visible()) return false; dirty = false; dirty = draw(dt); return dirty; });
   return {
-    show(opt) { v.size(); const k = P.bg + P.ink + P.ts + P.ui; if (k !== key) { key = k; build(); } dirty = true; const i = opt?.n ? ROWS.findIndex((r) => r.n === opt.n) : -1; if (i >= 0) to(i); else if (!host.dataset.in) { host.dataset.in = '1'; if (!calm()) setTimeout(() => { if (!sc.scrollTop) to(9, 1500); }, 250); } poke(); },
-    hide() { halt(); }, theme() { if (key) { key = P.bg + P.ink + P.ts + P.ui; build(); poke(); } }, top: () => to(0), to, year: () => Y, rows: ROWS, pos: () => sc.scrollTop, destroy() { off(); v.off(); },
+    show(opt) { v.size(); const k = P.bg + P.ink + P.ts + P.ui; if (k !== key) { key = k; build(); } dirty = true; const i = opt?.n ? ROWS.findIndex((r) => r.n === opt.n) : -1; if (i >= 0) to(i); else if (!host.dataset.in) { host.dataset.in = '1'; let sv = null; try { sv = JSON.parse(localStorage.getItem('storyLivesPos')); } catch {} if (sv && Date.now() - sv.t < 36e5 && sv.r > 0) { sc.scrollTop = clamp(sv.r * RH, 0, max()); dirty = true; } /* else: Year 0, with Adam */ } poke(); },
+    hide() { halt(); if (host.dataset.in) localStorage.setItem('storyLivesPos', JSON.stringify({ r: +(sc.scrollTop / RH).toFixed(3), t: Date.now() })); }, theme() { if (key) { key = P.bg + P.ink + P.ts + P.ui; build(); poke(); } }, top: () => to(0), to, year: () => Y, rows: ROWS, pos: () => sc.scrollTop, destroy() { off(); v.off(); },
   };
 }

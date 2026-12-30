@@ -191,9 +191,13 @@ export function riverView(host, ctx) {
   const v0 = () => v.size();
 
   function start() { // opens at the chapter you are reading, zooming in from the whole story
-    const w = whereIs(ctx.pos().book, ctx.pos().ch); S.p = TOTAL / 2; S.s = minS(); layout();
-    const e = w?.era || ERAS[0]; const to = pending ?? { p: w ? w.p : (e.p0 + e.p1) / 2, s: clamp(eraZoom(e) * 1.15, 90, 260) }; pending = null; setTimeout(() => flyTo(to.p, to.s, 1300), 260);
+    S.p = TOTAL / 2; S.s = minS(); layout();
+    let sv = null; try { sv = JSON.parse(localStorage.getItem('storyPos')); } catch {}
+    const e = ERAS[0]; const to = pending ?? (sv && Date.now() - (sv.t || 0) < 36e5 && isFinite(sv.p) && isFinite(sv.s) ? { p: sv.p, s: clamp(sv.s, minS(), maxS) } : { p: Math.min(...EVENTS.filter((x) => x.s === 1).map((x) => x.p)), s: clamp(eraZoom(e) * 1.15, 90, 260) }); pending = null; setTimeout(() => flyTo(to.p, to.s, 1300), 260);
   }
+  // remember where the line was left, so a closed and reopened app returns there (otherwise it opens at the very beginning)
+  const keep = () => { if (seen && !isList() && v.w) localStorage.setItem('storyPos', JSON.stringify({ p: +S.p.toFixed(4), s: +S.s.toFixed(2), t: Date.now() })); };
+  addEventListener('pagehide', keep); document.addEventListener('visibilitychange', () => { if (document.hidden) keep(); });
   let pending = null;
   async function refreshDots() {
     const cur = ctx.pos(), w = whereIs(cur.book, cur.ch), list = [];
@@ -205,7 +209,7 @@ export function riverView(host, ctx) {
   }
   const off = onTick((dt, now) => { if (!cv.isConnected || !host.classList.contains('on') || !ctx.visible() || isList()) return false; const b = dirty || draw.b; dirty = false; if (b) draw.b = draw(dt, now); return draw.b || dirty; });
   return {
-    show() { setView(view.value); v.size(); mini.v.size(); refreshDots(); dirty = true; draw.b = true; poke(); }, hide() { stopTour(); holdHide(); },
+    show() { setView(view.value); v.size(); mini.v.size(); refreshDots(); dirty = true; draw.b = true; poke(); }, hide() { keep(); stopTour(); holdHide(); },
     theme() { if (isList()) { const t = listEl.scrollTop; buildList(); listEl.scrollTop = t; } layout(); mini.dirty = true; era = null; if (focus) { const f = focus; focus = null; setFocus(f); } dirty = true; draw.b = true; poke(); },
     goTo(p, s = 200) { if (isList()) { view.set('line'); setView('line'); } if (!seen || !v.w) { pending = { p, s }; return; } stopAll(); flyTo(p, s, 1100); }, S, flyTo, refreshDots, destroy() { off(); mini.destroy(); v.off(); },
     top() { stopAll(); if (isList()) listEl.scrollTo({ top: 0, behavior: calm() ? 'auto' : 'smooth' }); else goEra(ERAS[0]); },
