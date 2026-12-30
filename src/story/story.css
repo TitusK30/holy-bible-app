@@ -262,3 +262,6 @@
 .lv-stage::after { content: ''; position: absolute; left: 0; right: 0; bottom: 20px; height: 40px; z-index: 1; pointer-events: none; background: linear-gradient(transparent, var(--bg)); }
 .lv-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; } .lv-scroll { position: absolute; inset: 0; z-index: 2; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; scrollbar-width: none; } .lv-scroll::-webkit-scrollbar { display: none; } .lv-spacer { width: 1px; }
 .lv-jump button { min-height: 42px; padding: 0 15px; border-radius: 21px; }
+
+/* six top tabs fit an iPhone: a little less padding and type, labels never wrap */
+.sy-tabs { padding: 4px 3px; } .sy-tabs button { min-width: 0; flex: 1 1 0; padding: 6px 0 5px; } .sy-tabs span { font-size: 11px; letter-spacing: -.1px; white-space: nowrap; } .sy-tabs svg { width: 20px; height: 20px; }

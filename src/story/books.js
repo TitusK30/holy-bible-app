@@ -91,7 +91,7 @@ export function booksView(host, ctx) {
       for (const b of g.list) { const e = h('button', 'bk-row', `<i></i><span><b>${esc(ctx.name(b.id))}</b><small>${esc(b.who)}</small></span><em>${esc(b.when)}</em>`); e.style.setProperty('--c', hue(b.k.hue)); e.dataset.id = b.id; e.onclick = () => ctx.sheets.bookOf(b); s.append(e); }
       s._g = g; return s;
     });
-    list.replaceChildren(h('p', 'bk-note', 'Dates come from the introductions in the Recovery Version.'), ...secs);
+    list.replaceChildren(...secs);
     jump.replaceChildren(...secs.map((s) => { const b = h('button', '', esc(s._g.short)); b.onclick = () => list.scrollTo({ top: s.offsetTop, behavior: calm() ? 'auto' : 'smooth' }); return b; }));
   }
   function mark() {
