@@ -29,7 +29,7 @@ n|The Great Sea is the Mediterranean. The four winds stirred it up to bring the 
 # gold|Babylon: the gold and the lion|606 to 538 BC|The head of gold is Nebuchadnezzar and his kingdom. Daniel sees it again as a lion with eagle’s wings.|Dan 2:37-38; Dan 7:4|Dan 2:38|beasts:babylon
 v|Daniel told the king: you are the head of gold.|Dan 2:38
 n|The lion is Babylon. The wings show how swift it was, and the man’s heart shows how God humbled the king.|Dan 2:32.1; Dan 7:4.1
-l|The years 606 to 538 follow the Recovery Version. One message on Revelation gives 605 to 539.|daniel/9; revelation/40
+l|The years 606 to 538 follow the Recovery Version. Another way of counting gives 605 to 539.|daniel/9; revelation/40
 # silver|Medo-Persia: the silver and the bear|538 to 333 BC|Two arms, one empire: the Medes and the Persians. The bear is raised up on one side, because Persia became the stronger.|Dan 2:39; Dan 7:5; Dan 5:28-31|Dan 7:5|beasts:persia
 n|The bear is Medo-Persia. The three ribs in its teeth are Babylon, Asia Minor and Egypt.|Dan 7:5.1
 v|Babylon fell in one night. Belshazzar was killed and Darius the Mede received the kingdom.|Dan 5:30-31
@@ -68,7 +68,7 @@ h|Alexander became king in 336 BC and crossed into Asia in 334 BC.
 # strike|The goat breaks the ram|333 to 330 BC|It runs at the ram in fury, breaks both horns, throws it down and tramples it. No one can rescue the ram.|Dan 8:6-7|Dan 8:7|map
 n|Alexander conquered Medo-Persia.|Dan 8:7.1; Dan 11:3.1
 h|He won at Granicus in 334, at Issus in 333, and at Gaugamela in 331 BC.
-l|The Life-study gives 330 BC for the end of Persia. A footnote gives about 333.|daniel/9
+h|That is why some date the end of Persia to 333 BC, when its king first lost, and others to 330, when that king died.
 # broken|The great horn is broken|323 BC|At the height of his strength, Alexander suddenly dies. He is 32 years old.|Dan 8:8; Dan 11:3-4|Dan 8:8|beasts:greece
 n|He died as soon as he became strong.|Dan 8:8.1
 h|He died in Babylon in June, 323 BC.
@@ -90,11 +90,11 @@ h|The kings of Syria were Greek. They came from Seleucus, Alexander’s general.
 # grows|It grows toward three places|Daniel 8:9|South toward Egypt, then the east, then the Beautiful Land, which is Israel.|Dan 8:9; Dan 11:25-30|Dan 11:28|map
 v|He fought Egypt, and on the way back he turned against Israel and the holy covenant.|Dan 11:25-28; Dan 11:30
 n|South is Egypt, east is Syria, and the Beautiful Land is Israel.|Dan 8:9.1
-l|One message agrees that the east is Syria. Another says Asia Minor.|revelation/41; revelation/40
+l|The east may also reach up into Asia Minor.|revelation/41; revelation/40
 h|He invaded Egypt between 170 and 168 BC, until Rome made him leave.
 # stars|He throws down stars|Daniel 8:10|The horn grows up to the host of heaven, throws some of the stars to the earth and tramples them.|Dan 8:10; Dan 8:24|Dan 8:10|beasts:duel
 n|The stars are God’s people. Antiochus persecuted the saints and trampled them.|Dan 8:10.1
-l|One message also reads this straight through to Antichrist, who will reach for the heavens in the last days.|revelation/40
+l|It also looks ahead to Antichrist, who will reach for the heavens in the last days.|revelation/40
 o|So there are two layers here. The first is a man in history. Behind him stands a greater enemy who is still to come.
 # temple1|He defiles the temple|167 BC|He stops the daily sacrifice, sets up an altar to Zeus, and sacrifices a sow in the house of God.|Dan 8:11-12; Dan 11:31|Dan 11:31|beasts:duel
 n|He put his own image in the temple, offered a sow on the altar, and brought in fornication. He threw the truth to the ground.|Dan 8:11.2; Dan 11:31.1
@@ -112,12 +112,33 @@ v|He stops the sacrifice and sets up an abomination.|Dan 8:11; Dan 9:27; Mat 24:
 v|He stands up against the Prince of princes, and is broken without hands.|Dan 8:25; Rev 17:14; Rev 19:20
 # seam|One chapter, two men|Daniel 11:21-45|Daniel 11:21 to 35 is Antiochus. From verse 36 it is Antichrist. The whole church age lies between those two verses.|Dan 11:21-35; Dan 11:36-45|Dan 11:36|beasts:toes
 n|Verses 21 to 35 are the type, Antiochus. Verses 36 to 45 are the fulfillment, Antichrist. There is a gap between them.|Dan 11:36.1
-# origin|Is he from Greece, or from Rome?|Both, in two different ways|Greece is where the Life-study says he comes from. Rome is what he rules. In John’s time, Greece was part of the Roman Empire.|Dan 8:8-9; Rev 13:2; Rev 17:9; Rev 17:18|Rev 13:2|beasts:sea
-l|He comes out of one of the four parts of Alexander’s empire, so the eastern half. He is probably Greek, from Greece or Macedonia. The leopard’s body in Revelation 13 fits that.|revelation/40; revelation/41; revelation/42; revelation/48
-n|His place is Roman. He is the last Caesar of the Roman Empire when it comes back, and Rome is his capital.|Rev 17:10.1; Rev 17:18.1
-n|The horn is the man himself, not a separate country.|Dan 7:8.1
-o|No verse names his country, and no footnote does. The notes say only that he comes from a Gentile nation around the Mediterranean, and that Antiochus, the type, was from Syria.
-n|A Gentile nation around the Mediterranean.|Rev 13:1.2
+# origin|His line is Greek|Daniel 8 and Revelation 13|The goat is Greece, and the small horn grows out of it. John later sees Antichrist with a leopard’s body. The leopard is Greece too.|Dan 8:8-9; Dan 8:21-23; Dan 7:6; Rev 13:2|Dan 8:21-23|beasts:sea
+v|The small horn does not come from Persia or Babylon. It comes out of the Greek kingdom, out of one of its four parts.|Dan 8:8-9; Dan 8:21-22
+v|The angel says the vision reaches to the time of the end. So the small horn is more than a king of long ago.|Dan 8:17; Dan 8:19
+n|Antiochus is that small horn first. In all that is said of him, he is a picture of Antichrist.|Dan 8:9.1; Dan 8:23.3
+v|Daniel saw the leopard as Greece. John sees Antichrist like a leopard, with a bear’s feet and a lion’s mouth.|Dan 7:6; Rev 13:2
+h|Antiochus was a Greek king. His family came from Macedonia, from Alexander’s general Seleucus, even though he ruled in Syria.
+n|Zechariah calls him and his men the sons of Greece.|Zec 9:13.1
+l|Put together, Antichrist is probably a Greek himself, from Greece or Macedonia.|revelation/41; revelation/42
+o|No verse names the place where he is born. Greek kings once ruled from Macedonia to Syria and Egypt, so a Greek line does not have to mean the country of Greece today.
+# city|Rome, the city on seven hills|Revelation 17:9 and 17:18|Villages on the hills by the Tiber grew into one city. When John wrote of seven mountains, his readers knew the place.|Rev 17:9; Rev 17:18|Rev 17:9; Rev 17:18|beasts:heads
+v|The angel gives two clues. The woman sits on seven mountains, and she is the great city that rules over the kings of the earth.|Rev 17:9; Rev 17:18
+n|Both clues point to the city of Rome.|Rev 17:9.1; Rev 17:18.1
+h|The seven are the Palatine, Capitoline, Aventine, Caelian, Esquiline, Viminal and Quirinal.
+h|The Romans told it this way: the twins Romulus and Remus were nursed by a wolf, and in 753 BC Romulus began the city on the Palatine hill.
+h|The marshes between the hills were drained, and the villages became one city. In time one wall went around all seven hills.
+h|The emperors lived on the Palatine. Our word palace comes from its name.
+h|Rome’s own poets called it by its hills. Virgil wrote that it put one wall around seven heights.
+h|A Roman coin from AD 71 shows Rome as a woman sitting on seven hills. The emperor on it is Vespasian, the father of Domitian, who was Caesar when John wrote.
+# both|Greek by birth, Roman by throne|One man, two sides|In Daniel 8 he comes out of Greece. In Daniel 7 he comes up on the fourth beast, which is Rome. One is his line, the other is his throne.|Dan 7:7-8; Dan 8:9; Dan 9:26-27; Rev 17:9-11; Rev 17:18|Dan 7:8; Dan 8:9|beasts:sea
+v|The people of the prince who will come destroy the city and the sanctuary.|Dan 9:26
+n|That was the Roman army under Titus in AD 70. Titus is a picture of Antichrist too, so there is a Greek picture and a Roman one.|Dan 9:26.2; Dan 9:27.1
+n|He is the last of the seven Caesars, and the city of Rome will be the center of his rule.|Rev 17:10.1; Rev 17:18.1
+h|The two worlds had already grown together. Rome took over Greece in 146 BC, but the east went on speaking Greek. Even the New Testament was written in Greek.
+h|Antiochus himself lived in both. He was a Greek king who had spent years in Rome as a hostage before he took the throne in 175 BC.
+n|The small horn is the man himself, not a separate country.|Dan 7:8.1; Dan 7:8.2
+n|He comes up out of the sea, from one of the nations around the Mediterranean. Greece and Rome both lie on it.|Rev 13:1.2
+o|The verses do not say how a man of Greek blood comes to rule from Rome.
 @ weeks
 # pray|Daniel sets his face and prays|Daniel 9 and 10|He reads Jeremiah, sees that the time is near, and turns to God with prayer and fasting. The answer is the greatest timetable in the Bible.|Dan 9:2-3; Dan 9:20-23; Dan 10:2-3; Dan 10:11|Dan 9:3|
 v|While he was still praying, Gabriel came.|Dan 9:20-23
@@ -146,10 +167,12 @@ n|Daniel 12 adds 30 days to cleanse the temple, and then 45 more before the full
 # crowns|Ten kings at the same time|At the very end|These ten have not received a kingdom yet. They receive authority as kings for one hour, together with the beast.|Rev 17:12; Dan 7:24; Rev 13:1|Rev 17:12|beasts:toes
 n|The ten horns are ten kings, raised up in the revived Roman Empire before the great tribulation.|Rev 17:12.1; Rev 13:1.3
 l|They come up suddenly. Before that, no one will know who they are. One view says they are the European Common Market, but that may not be right.|revelation/52
-# where|Where are the ten kingdoms?|The old Roman world|They come out of the Roman Empire when it returns: around the Mediterranean, in the west and in the east.|Dan 7:23-24; Luk 2:1; Rev 17:12|Dan 7:23-24|map
-l|The old empire held Gaul, Spain, Britain and Italy in the west. In the east it held Macedonia, Greece, Asia Minor, Syria, Judea and Egypt. North Africa belonged to it too.|revelation/40; revelation/50
+# where|Where are the ten kingdoms?|The old Roman world|The ten horns grow on the fourth beast, which is Rome. So look at the lands Rome once held, all around the Mediterranean Sea.|Dan 7:23-24; Luk 2:1; Rev 17:12|Dan 7:23-24|map
+v|The ten horns are ten kings who rise out of this fourth kingdom.|Dan 7:23-24
+v|When Jesus was born, the decree of Caesar Augustus reached the whole inhabited earth.|Luk 2:1
+l|Rome held Gaul, Spain, Britain and Italy in the west. In the east it held Macedonia, Greece, Asia Minor, Syria, Judea and Egypt. North Africa belonged to it too.|revelation/40; revelation/50
 l|Antichrist’s rule covers Europe, Asia Minor, Palestine and North Africa. Greece will be one of the ten. Russia, China, India and the United States are not under him.|revelation/48; revelation/41
-o|The Bible gives no list of ten countries, and neither do the footnotes. Any list you hear is a guess.
+o|The Bible gives no list of ten countries. Any list you hear is a guess.
 # eleventh|A small horn comes up among them|Daniel 7:8|An eleventh king rises after the ten. He starts small. He has eyes like a man’s eyes and a mouth that speaks great things.|Dan 7:8; Dan 7:20; Dan 7:24|Dan 7:8|beasts:toes
 n|The small horn is Antichrist. His eyes show insight, and his mouth speaks against God.|Dan 7:8.1; Dan 7:8.2
 l|He buds out of one of the ten horns.|revelation/40
@@ -266,17 +289,17 @@ c|Many scholars instead place Meshech and Tubal in what is now Turkey, and do no
 v|Persia, Cush, Put, Gomer and the house of Togarmah.|Ezk 38:5-6
 c|Persia is Iran. Put is Libya. Cush is Sudan, south of Egypt. Gomer and Togarmah are in Turkey.
 c|Sheba and Dedan are in Arabia. Tarshish is somewhere far to the west by sea.
-o|The verses give the old names only. The footnotes give modern names just for the north, which is Russia. Turkey, Iran, Libya and Sudan come from other Bible students and from old maps.
+o|The verses give the old names only. Turkey, Iran, Libya and Sudan are where old maps and many Bible students place them.
 # comes|They cover the land like a cloud|Ezekiel 38:8-16|In the last years they come against Israel, a people brought back from many nations and living without walls.|Ezk 38:8-12; Ezk 38:15-16|Ezk 38:16|map
 v|God Himself brings them, so that the nations may know Him.|Ezk 38:16; Ezk 38:23
 v|All the nations will be gathered against Jerusalem.|Zec 14:2; Jol 3:2
-l|The Life-study expects Russia to take the lead against Israel.|revelation/50; revelation/55
+l|Russia, from the far north, takes the lead against Israel.|revelation/50; revelation/55
 # east|Two hundred million from the east|The sixth trumpet and bowl|Four angels are let go at the Euphrates. An army of horsemen kills a third of mankind. Later the river dries up for the kings from the east.|Rev 9:13-19; Rev 16:12|Rev 9:15-16|revanim:army
 v|The river Euphrates dries up, so that the way is ready for the kings from the rising of the sun.|Rev 16:12
 n|The two hundred million horsemen join the war at Armageddon.|Rev 9:16.1; Rev 16:12.1
 n|They were made ready for one hour and day and month and year.|Rev 9:15.1
 l|These are real horses. They come from the east, and the land with the most horses is Mongolia.|revelation/25
-c|Many people say China. No verse, footnote or Life-study message says that. They say only the east, the rising of the sun.
+c|Many people say China. The Bible does not name it. It says only the east, the rising of the sun.
 # frogs|Three spirits like frogs|Revelation 16:13-14|They come out of the mouths of the dragon, the beast and the false prophet, and go out to gather the kings of the whole world.|Rev 16:13-16|Rev 16:13-14|revanim:gather
 n|Three unclean spirits work signs to bring the kings together for war.|Rev 16:13.1
 v|In the middle of this the Lord says: Behold, I come as a thief. Blessed is he who watches.|Rev 16:15
@@ -284,7 +307,7 @@ n|This word is for believers who are still on the earth.|Rev 16:15.1
 # armies|Three armies meet in one place|Armageddon|Antichrist comes from the west, Russia from the north, and the horsemen from the east. All of them meet in the land of Israel.|Rev 16:14-16; Rev 19:19; Zec 14:2; Dan 11:44-45|Rev 16:16|map
 n|Armageddon means the mountain of Megiddo, a place of slaughter.|Rev 16:16.1; Rev 16:16.2
 l|There are three groups: the west under Antichrist, the north with Russia, and the east. The United States is not among them.|revelation/48; revelation/50
-v|Russia is the army from the north. It is not one of the horsemen from the east.|Ezk 38:15; Rev 16:12
+v|The army from the far north and the horsemen from the east are two different armies.|Ezk 38:15; Rev 16:12
 n|Antichrist kills two thirds of the Jews in the land. One third is brought through.|Zec 14:2.1
 # shake|God fights against them|Ezekiel 38:18-22|The earth shakes, and each man’s sword is against his brother. God rains down hail, fire and brimstone. The same things come with the seventh bowl.|Ezk 38:18-23; Rev 16:17-21; Zec 14:12-13|Ezk 38:19-22|revanim:bowls
 v|Ezekiel has a great quake, swords against brothers, hail, fire and brimstone.|Ezk 38:19-22
@@ -348,7 +371,8 @@ for (const c of CHAPTERS) c.steps = STEPS.filter((s) => s.ch === c);
 // The questions people ask first, with the step that answers each
 export const ASK = `
 Is it ten heads, or ten horns?|Ten horns on seven heads. The horns are ten kings together. The heads are seven Caesars in a row.|toes
-Is Antichrist from Greece or from Rome?|Probably Greek by birth, says the Life-study. Roman by office: he is the last Caesar.|origin
+Is Antichrist from Greece or from Rome?|Both. Daniel 8 brings him out of Greece. Daniel 7 and Revelation 17 put him on the throne of Rome.|both
+Why does the Bible say seven mountains?|It is Rome, the city on seven hills. Everyone in John’s day knew it by that name.|city
 Is the small horn a country or a person?|A person. In Daniel 8 it is Antiochus, and in Daniel 7 it is Antichrist.|eleventh
 Is Antichrist one of the ten kings?|He comes up among them, after them, as an eleventh.|eleventh
 Which three kings does he bring down?|The Bible does not say which three, or exactly when.|three
@@ -357,5 +381,5 @@ Which countries are the ten?|The lands of the old Roman Empire. The Bible gives 
 Who is the eighth king?|The body of the seventh Caesar with the spirit of the fifth, Nero.|eighth
 Does he come from the sea or from the abyss?|Both. His body comes from the nations around the sea, and his spirit from the abyss.|sand
 Is Daniel 8 about the past or the future?|Both. Antiochus did it in the past, and he is a picture of Antichrist.|type
-Are Russia and China in it?|The footnotes say Russia, from the north. For the east they name no country.|armies
-Is Ezekiel 38 the same as Armageddon?|Probably, says the footnote.|names`.trim().split('\n').map((l) => { const [q, a, id] = l.split('|'); return { q, a, s: STEPS.find((s) => s.id === id) }; });
+Are Russia and China in it?|Russia fits the far north. For the east, the Bible names no country.|armies
+Is Ezekiel 38 the same as Armageddon?|Probably. The same enemies, the same storm from God, and the same supper for the birds.|names`.trim().split('\n').map((l) => { const [q, a, id] = l.split('|'); return { q, a, s: STEPS.find((s) => s.id === id) }; });

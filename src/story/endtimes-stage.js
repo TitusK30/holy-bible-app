@@ -1,7 +1,7 @@
 // The moving picture of the End times page. A scene (endtimes-scenes.js) only lists what stands where: animals, coins, horns, arrows,
 // lands. This file draws it and carries everything smoothly from one step to the next. The picture is 400 by 300, fitted into its box.
 import { LAND, LAKES, RIVERS, LANDS, W0, MN } from './endgeo.js';
-import { REGIONS } from './endtimes-scenes.js';
+import { REGIONS, HILLS } from './endtimes-scenes.js';
 import { SHAPE } from './beastshapes.js';
 import { SHAPES } from './revanim-shapes.js';
 import { MORE } from './endtimes-shapes.js';
@@ -19,6 +19,18 @@ function rings(list, close = true) { const p = new Path2D(); for (const r of lis
 let geo = null;
 const geoOf = () => (geo ||= { land: rings(LAND), lakes: rings(LAKES), rivers: rings(RIVERS, false), lands: Object.fromEntries(Object.entries(LANDS).map(([k, v]) => [k, rings(v)])), regs: Object.fromEntries(Object.entries(REGIONS).map(([k, v]) => { const p = new Path2D(); v.forEach(([lo, la], i) => (i ? p.lineTo(X(lo), Y(la)) : p.moveTo(X(lo), Y(la)))); p.closePath(); return [k, p]; })) });
 
+// an old kingdom as a soft wash of colour: nobody knows its borders to the mile, so it fades out instead of ending in a line
+const washes = {};
+function soft(k, col) {
+  const id = k + col; if (id in washes) return washes[id]; const v = REGIONS[k], n = v ? null : LANDS[k]; if (!v && !n) return (washes[id] = null);
+  const xs = v ? v.map((p) => X(p[0])) : [], ys = v ? v.map((p) => Y(p[1])) : []; for (const o of n || []) { let x = 0, y = 0; for (let i = 0; i < o.length; i += 2) { x += o[i]; y += o[i + 1]; xs.push(x / 10); ys.push(y / 10); } }
+  const x0 = Math.min(...xs), y0 = Math.min(...ys), bw = Math.max(...xs) - x0, bh = Math.max(...ys) - y0, f = clamp(Math.min(bw, bh) * 0.16, 1.5, 16), pad = f * 2, z = Math.min(4, 420 / Math.max(bw, bh)), cv = document.createElement('canvas'); cv.width = Math.ceil((bw + pad * 2) * z); cv.height = Math.ceil((bh + pad * 2) * z);
+  const c = cv.getContext('2d'), far = cv.width + 50; c.shadowColor = col; c.shadowBlur = f * 1.5 * z; c.shadowOffsetX = far; c.fillStyle = col; c.beginPath(); // only the shadow lands on the canvas, so every edge is a fade
+  if (n) { c.setTransform(z, 0, 0, z, (pad - x0) * z - far, (pad - y0) * z); c.fill(geoOf().lands[k]); return (washes[id] = { cv, x: x0 - pad, y: y0 - pad, w: bw + pad * 2, h: bh + pad * 2 }); }
+  const q = v.map((_, i) => [(xs[i] - x0 + pad) * z - far, (ys[i] - y0 + pad) * z]), m = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; c.moveTo(...m(q.at(-1), q[0])); q.forEach((p, i) => c.quadraticCurveTo(...p, ...m(p, q[(i + 1) % q.length]))); c.fill();
+  return (washes[id] = { cv, x: x0 - pad, y: y0 - pad, w: bw + pad * 2, h: bh + pad * 2 });
+}
+
 // the statue of Daniel 2, in five parts: head, breast, thighs, legs, feet
 const STATUE = [
   ['gold', 'M52 46h16v12c-4 4-12 4-16 0z M60 12c12 0 17 9 16 20-1 12-8 20-16 20s-15-8-16-20c-1-11 4-20 16-20z M42 21l3-15 7 8 8-11 8 11 7-8 3 15c-10 4-26 4-36 0z', 'M52 31h5M63 31h5M55 42q5 3 10 0M60 32v5', 34],
@@ -29,7 +41,7 @@ const STATUE = [
 ].map(([c, d, l, cy, clay]) => ({ c, d: new Path2D(d), l: new Path2D(l), cy, clay: clay && new Path2D(clay) }));
 
 const BASE = { x: 0, y: 0, x2: 0, y2: 0, lo: 0, la: 0, lo2: 0, la2: 0, s: 40, a: 1, r: 0, p: 1, g: 1, w: 0, h: 0, b: 0, grey: 0, face: 0, crown: 0, fall: 0, n: 0, lk: 1, z: 0 };
-const NUM = Object.keys(BASE);
+const NUM = Object.keys(BASE), ORDER = HILLS.map((h) => h[3]);
 
 export class Stage {
   constructor(canvas, still) {
@@ -169,7 +181,7 @@ export class Stage {
     const c = this.c, G = geoOf(), z = this.mz, { L, R, U, B } = this; const g = c.createLinearGradient(0, U, 0, B); g.addColorStop(0, '#2b6283'); g.addColorStop(1, '#1b4560'); c.fillStyle = g; c.fillRect(L - 9, U - 9, R - L + 18, B - U + 18);
     c.save(); c.translate(200, 150); c.scale(z, z); c.translate(-this.cx, -this.cy); c.lineJoin = 'round'; c.strokeStyle = 'rgba(190,232,246,.2)'; c.lineWidth = 7 / z; c.stroke(G.land); c.fillStyle = '#d9c79c'; c.fill(G.land, 'evenodd');
     const base = c.globalAlpha, regs = list.filter((x) => (x.t === 'reg' || x.t === 'land') && x.a > 0.01);
-    if (regs.length) { c.save(); c.clip(G.land, 'evenodd'); for (const r of regs) { const p = r.t === 'reg' ? G.regs[r.k] : G.lands[r.k]; if (!p) continue; c.globalAlpha = base * r.a * 0.62; c.fillStyle = r.c; c.fill(p); c.globalAlpha = base * r.a; c.strokeStyle = r.c; c.lineWidth = 2.2 / z; c.stroke(p); } c.restore(); c.globalAlpha = base; }
+    if (regs.length) { c.save(); c.clip(G.land, 'evenodd'); for (const r of regs) { const q = soft(r.k, r.c); if (q) { c.globalAlpha = base * r.a * 0.78; c.drawImage(q.cv, q.x, q.y, q.w, q.h); } } c.restore(); c.globalAlpha = base; }
     c.strokeStyle = '#8a7446'; c.lineWidth = 1 / z; c.stroke(G.land); c.fillStyle = '#4d8fb0'; c.fill(G.lakes); c.strokeStyle = 'rgba(70,132,166,.85)'; c.lineWidth = 1.2 / z; c.stroke(G.rivers); c.restore();
     const v = c.createRadialGradient(200, 150, 120, 200, 150, 290); v.addColorStop(0, 'rgba(10,16,26,0)'); v.addColorStop(1, 'rgba(10,16,26,.42)'); c.fillStyle = v; c.fillRect(L - 9, U - 9, R - L + 18, B - U + 18);
   }
@@ -211,6 +223,41 @@ export class Stage {
   }
   d_seven(it) { // seven low hills
     const c = this.c; for (let i = 0; i < 7; i++) { const x = it.x + (i / 6 - 0.5) * it.w, h = it.h * (0.8 + rnd(i + 3) * 0.4), g = c.createLinearGradient(0, it.y - h, 0, it.y); g.addColorStop(0, '#b99566'); g.addColorStop(1, '#4b3826'); c.fillStyle = g; c.beginPath(); c.moveTo(x - 40, it.y); c.quadraticCurveTo(x, it.y - h * 2 * it.g, x + 40, it.y); c.fill(); c.strokeStyle = 'rgba(255,226,170,.35)'; c.lineWidth = 1.2; c.stroke(); } }
+
+  d_wash(it) { const [x, y] = this.at(it), c = this.c, g = c.createRadialGradient(x, y, 0, x, y, it.s); g.addColorStop(0, `rgba(${it.c},.62)`); g.addColorStop(0.45, `rgba(${it.c},.4)`); g.addColorStop(1, `rgba(${it.c},0)`); c.fillStyle = g; c.beginPath(); c.arc(x, y, it.s, 0, TAU); c.fill(); }
+  // the city of Rome on its seven hills, seen from across the Tiber; n is how many hills have risen
+  temple(x, y, w, col = 0) { const c = this.c, h = w * 0.46; c.fillStyle = '#8f7a5c'; c.fillRect(x - w * 0.56, y - 2, w * 1.12, 3); c.fillStyle = '#5a4a3a'; c.fillRect(x - w / 2, y - h, w, h - 2); c.fillStyle = col ? '#e9dcc0' : '#fbf3e0'; for (let i = 0; i < 6; i++) c.fillRect(x - w / 2 + (i * (w - w * 0.1)) / 5, y - h, w * 0.1, h - 2); c.fillRect(x - w * 0.55, y - h - 2.4, w * 1.1, 3); c.beginPath(); c.moveTo(x - w * 0.58, y - h - 2.4); c.lineTo(x, y - h - w * 0.3); c.lineTo(x + w * 0.58, y - h - 2.4); c.fill(); c.strokeStyle = '#b9643c'; c.lineWidth = 1.6; c.beginPath(); c.moveTo(x - w * 0.58, y - h - 3); c.lineTo(x, y - h - w * 0.31); c.lineTo(x + w * 0.58, y - h - 3); c.stroke(); }
+  house(x, y, w, h) { const c = this.c; c.fillStyle = '#e2c79c'; c.fillRect(x - w / 2, y - h, w, h); c.fillStyle = '#c0693f'; c.beginPath(); c.moveTo(x - w * 0.6, y - h); c.lineTo(x - w * 0.36, y - h - w * 0.3); c.lineTo(x + w * 0.36, y - h - w * 0.3); c.lineTo(x + w * 0.6, y - h); c.fill(); c.fillStyle = '#5b4330'; for (let i = -1; i < 2; i++) c.fillRect(x + i * w * 0.28 - 0.9, y - h * 0.68, 1.8, h * 0.34); }
+  tree(x, y, h) { const c = this.c; c.fillStyle = '#3f5a36'; c.beginPath(); c.ellipse(x, y - h / 2, h * 0.17, h / 2, 0, 0, TAU); c.fill(); }
+  arena(x, y, w) { const c = this.c, h = w * 0.42; c.fillStyle = '#d9bf92'; c.beginPath(); c.moveTo(x - w / 2, y); c.lineTo(x - w / 2, y - h); c.quadraticCurveTo(x, y - h * 0.72, x + w / 2, y - h); c.lineTo(x + w / 2, y); c.quadraticCurveTo(x, y + h * 0.24, x - w / 2, y); c.fill(); c.fillStyle = '#6a5236'; for (let r = 0; r < 3; r++) for (let i = 0; i < 9; i++) { const u = (i - 4) / 4.7, bow = (1 - u * u) * h * 0.12; roundRect(c, x + u * w * 0.5 - w * 0.032, y - h * 0.3 - r * h * 0.27 + bow, w * 0.064, h * 0.17, w * 0.03); c.fill(); } }
+  d_rome(it, T) {
+    const c = this.c, [px, py] = this.at(it); c.save(); c.translate(px, py); c.scale(it.s, it.s); c.translate(-200, -200 + (it.geo ? 0 : 0)); if (it.geo) { c.beginPath(); c.ellipse(200, 196, 214, 92, 0, 0, TAU); c.fillStyle = 'rgba(66,48,30,.42)'; c.fill(); } else c.translate(0, -56);
+    const mound = (i, x, y, w, h, far, art) => { const g = clamp(it.n - ORDER[i], 0, 1); if (g < 0.01) return; const e = easeOut(g), top = y - h * e, q = c.createLinearGradient(0, top, 0, y); q.addColorStop(0, far ? '#a9ab78' : '#94a35e'); q.addColorStop(0.5, far ? '#9a8a62' : '#7d7a48'); q.addColorStop(1, far ? '#7d6a50' : '#5a4a32'); c.save(); c.globalAlpha *= Math.min(1, g * 2.5); c.fillStyle = q; c.beginPath(); c.moveTo(x - w / 2, y); c.bezierCurveTo(x - w * 0.36, y - h * 0.2 * e, x - w * 0.34, top, x - w * 0.14, top); c.lineTo(x + w * 0.14, top); c.bezierCurveTo(x + w * 0.34, top, x + w * 0.36, y - h * 0.2 * e, x + w / 2, y); c.fill(); c.strokeStyle = 'rgba(255,236,190,.55)'; c.lineWidth = 1.3; c.beginPath(); c.moveTo(x - w * 0.31, y - h * 0.62 * e); c.bezierCurveTo(x - w * 0.27, top + 1, x - w * 0.2, top, x - w * 0.14, top); c.lineTo(x + w * 0.14, top); c.stroke(); const b = clamp((g - 0.45) / 0.55, 0, 1); if (b > 0.01) { c.globalAlpha *= b; c.translate(0, (1 - b) * 8); art(x, top + 1, y); } c.restore(); };
+    const base = clamp(it.n * 2, 0, 1); c.save(); c.globalAlpha *= base; const pl = c.createLinearGradient(0, 180, 0, 262); pl.addColorStop(0, '#a58d60'); pl.addColorStop(1, '#6e6138'); c.fillStyle = pl; c.beginPath(); if (it.geo) c.ellipse(200, 210, 200, 44, 0, 0, TAU); else { c.moveTo(this.L - 9, 200); c.quadraticCurveTo(200, 188, this.R + 9, 200); c.lineTo(this.R + 9, 330 + this.B - 300); c.lineTo(this.L - 9, 330 + this.B - 300); } c.fill(); c.restore();
+    mound(0, 52, 214, 128, 48, 1, (x, y) => { this.temple(x - 8, y, 26, 1); this.tree(x + 14, y, 13); this.house(x + 24, y + 6, 11, 8); });
+    mound(1, 146, 210, 120, 56, 1, (x, y) => { this.house(x - 14, y, 12, 9); this.house(x, y, 13, 12); this.house(x + 15, y + 1, 12, 8); });
+    mound(2, 246, 210, 126, 58, 1, (x, y) => { this.tree(x - 20, y + 1, 14); this.house(x - 8, y, 14, 9); this.temple(x + 12, y, 22, 1); });
+    mound(3, 346, 214, 126, 48, 1, (x, y) => { this.temple(x + 4, y, 26, 1); this.tree(x - 16, y, 14); this.house(x - 26, y + 6, 11, 8); });
+    if (it.n > 6.2) { c.save(); c.globalAlpha *= clamp(it.n - 6.2, 0, 0.8) / 0.8; this.arena(262, 224, 50); c.restore(); }
+    mound(4, 84, 252, 134, 56, 0, (x, y) => { this.temple(x, y, 40); this.tree(x - 27, y + 6, 15); this.tree(x + 27, y + 6, 15); });
+    mound(5, 200, 254, 142, 62, 0, (x, y) => { this.house(x - 20, y, 17, 14); this.house(x, y, 20, 20); this.house(x + 20, y, 17, 14); this.tree(x - 34, y + 7, 15); this.tree(x + 34, y + 7, 15); });
+    mound(6, 316, 252, 134, 52, 0, (x, y) => { this.temple(x - 10, y, 28); this.house(x + 14, y, 14, 10); this.tree(x + 28, y + 6, 15); });
+    if (!it.geo) { c.globalAlpha *= base; const w = c.createLinearGradient(0, 258, 0, 330); w.addColorStop(0, '#6fa3b4'); w.addColorStop(1, '#2d5a72'); c.fillStyle = w; c.beginPath(); c.moveTo(this.L - 9, 262); for (let x = this.L - 9; x <= this.R + 12; x += 10) c.lineTo(x, 262 + Math.sin(x * 0.02) * 4 + Math.sin(x * 0.06 + T) * 0.7); c.lineTo(this.R + 12, 380 + this.B - 300); c.lineTo(this.L - 9, 380 + this.B - 300); c.fill(); c.strokeStyle = 'rgba(255,240,205,.4)'; c.lineWidth = 1.4; c.lineCap = 'round'; for (let i = 0; i < 12; i++) { const x = lerp(this.L, this.R, (rnd(i) + T * 0.008) % 1), y = 274 + rnd(i + 7) * 60; c.beginPath(); c.moveTo(x, y); c.lineTo(x + 16 + rnd(i + 2) * 16, y); c.stroke(); } }
+    c.restore(); this.tag(it, px, py - 60 * it.s, it.geo ? 6 : 0);
+  }
+  d_ruler(it, T) { // a man in a purple robe, crowned like a Caesar, speaking from a stand
+    const c = this.c, [x, y] = this.at(it); c.save(); c.translate(x, y); c.scale(it.s, it.s); this.glow(0, -30, 74, '255,196,120', 0.35 + 0.05 * Math.sin(T * 2));
+    const g = c.createLinearGradient(-52, 0, 52, 0); g.addColorStop(0, '#9a6bc9'); g.addColorStop(0.5, '#6a3f98'); g.addColorStop(1, '#341a52'); c.fillStyle = g; c.strokeStyle = 'rgba(14,14,20,.75)'; c.lineWidth = 2; c.lineJoin = 'round'; c.beginPath(); c.moveTo(-14, 10); c.bezierCurveTo(-34, 14, -50, 20, -53, 48); c.lineTo(-55, 100); c.lineTo(-44, 124); c.lineTo(44, 124); c.lineTo(55, 100); c.lineTo(53, 48); c.bezierCurveTo(50, 20, 34, 14, 16, 10); c.closePath(); c.fill(); c.stroke();
+    c.strokeStyle = 'rgba(255,255,255,.2)'; c.lineWidth = 1.6; for (const [a, b] of [[-36, -42], [-22, -30], [40, 44]]) { c.beginPath(); c.moveTo(a, 32); c.quadraticCurveTo(a - 3, 66, b, 104); c.stroke(); }
+    const q = c.createLinearGradient(-20, 10, 40, 110); q.addColorStop(0, '#ffe9a8'); q.addColorStop(0.5, '#dda63a'); q.addColorStop(1, '#7d5212'); c.fillStyle = q; c.strokeStyle = 'rgba(14,14,20,.6)'; c.lineWidth = 1.4; c.beginPath(); c.moveTo(-26, 14); c.quadraticCurveTo(-4, 62, 44, 100); c.lineTo(50, 84); c.quadraticCurveTo(12, 54, -10, 11); c.closePath(); c.fill(); c.stroke();
+    this.sh('caesar', 2, -30, 98, 'gold', { edge: 18 });
+    const w = c.createLinearGradient(0, 72, 0, 124); w.addColorStop(0, '#8b2a22'); w.addColorStop(1, '#3c100e'); c.fillStyle = w; c.strokeStyle = '#e0a93c'; c.lineWidth = 2; c.beginPath(); c.moveTo(-50, 80); c.lineTo(50, 80); c.lineTo(42, 126); c.lineTo(-42, 126); c.closePath(); c.fill(); c.stroke(); c.fillStyle = '#e0a93c'; roundRect(c, -55, 73, 110, 9, 3); c.fill(); this.sh('laurel', 0, 104, 28, 'gold', { edge: 0 }); c.restore(); this.tag(it, x, y, 100);
+  }
+  d_vcoin(it) { // Vespasian's coin: Rome as a woman, sitting on seven hills
+    const c = this.c, [x, y] = this.at(it); this.glow(x, y, it.s * 0.8, '255,226,160', 0.4); c.save(); c.translate(x, y); c.scale(it.s / 100, it.s / 100); const g = c.createRadialGradient(-14, -18, 4, 0, 0, 54); g.addColorStop(0, '#f0bd82'); g.addColorStop(0.6, '#b8763a'); g.addColorStop(1, '#6b3a15'); c.fillStyle = g; c.beginPath(); c.arc(0, 0, 50, 0, TAU); c.fill(); c.lineWidth = 2.5; c.strokeStyle = '#4a260c'; c.stroke(); c.setLineDash([1.5, 3.2]); c.lineWidth = 2; c.strokeStyle = '#5e3414'; c.beginPath(); c.arc(0, 0, 45, 0, TAU); c.stroke(); c.setLineDash([]);
+    c.fillStyle = '#ffdcae'; c.strokeStyle = '#5a3010'; c.lineWidth = 1.5; for (const [hx, hy] of [[-13, 12], [0, 8], [13, 12], [-22, 24], [-7, 23], [8, 23], [22, 24]]) { c.beginPath(); c.moveTo(hx - 11, hy + 10); c.quadraticCurveTo(hx, hy - 13, hx + 11, hy + 10); c.closePath(); c.fill(); c.stroke(); }
+    c.beginPath(); c.moveTo(-9, 4); c.lineTo(-7, -15); c.quadraticCurveTo(0, -20, 6, -14); c.lineTo(8, -4); c.lineTo(20, 0); c.lineTo(19, 16); c.lineTo(12, 16); c.lineTo(11, 7); c.closePath(); c.fill(); c.stroke(); c.beginPath(); c.arc(0, -23, 5.6, 0, TAU); c.fill(); c.stroke(); c.beginPath(); c.moveTo(-6, -25); c.quadraticCurveTo(0, -37, 7, -25); c.closePath(); c.fill(); c.stroke(); c.lineWidth = 2.2; c.strokeStyle = '#ffdcae'; c.beginPath(); c.moveTo(22, -26); c.lineTo(17, 14); c.stroke(); c.fillStyle = '#4a260c'; c.font = `800 10px ${P.ui}`; c.textAlign = 'center'; c.textBaseline = 'middle'; for (const [t, lx, ly] of [['R', -31, -18], ['O', -23, -29], ['M', 25, -31], ['A', 34, -18]]) c.fillText(t, lx, ly); c.restore(); this.tag(it, x, y, it.s / 2);
+  }
 
   // ---------- labels: always upright, always the same size, never outside the picture, never on top of each other ----------
   tags() {
