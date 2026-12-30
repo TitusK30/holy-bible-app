@@ -69,6 +69,21 @@ n|The tender branch is life coming back. The leaves are outward activity.|Mat 24
 n|Winter is the time of being dried up and of tribulation. Summer is the age of the restored kingdom, which begins at His second coming.|Mat 24:32.5
 n|This generation is not a generation of years. It is a generation defined by its moral condition, as in Matthew 11:16 and 12:39.|Mat 24:34.1
 l|Israel as a fig tree is a sign to us concerning the Lord’s coming, just as the preaching of the gospel of the kingdom is a sign to the Jews.|matthew/63
+# hosea|Two days, then the third|Hosea 6:1-3|He will enliven Israel after two days and raise them on the third. With the Lord a day is like a thousand years.|Hos 6:1-3; Hos 5:15; 2Pe 3:8; Hos 3:5|Hos 6:2
+v|Come and let us return to Jehovah; for He has torn us, but He will heal us, and He has stricken us, but He will bind us up.|Hos 6:1
+v|He will enliven us after two days; on the third day He will raise us up, and we will live in His presence.|Hos 6:2
+v|Let us pursue knowing Jehovah: His going forth is as sure as the dawn, and He will come to us as the rain, as the late rain which waters the earth.|Hos 6:3
+v|With the Lord one day is like a thousand years and a thousand years like one day.|2Pe 3:8
+n|Before this, Jehovah goes away to His place until they acknowledge their offense and seek His face. In their affliction they will seek Him earnestly, so His chastisement of Israel will be effective.|Hos 5:15.1; hosea/4
+n|The two days may signify two periods of a thousand years each, counted from A.D. 70, when Titus destroyed Jerusalem and the temple and scattered the Jews. Since then they have been without king, prince, sacrifice or temple, as Hosea 3:4 said. God has left Israel in a dead condition for two thousand years.|Hos 6:2.1; hosea/4
+n|The third day may signify a third thousand years, the millennium, the age of restoration, in the reality of Christ’s resurrection. Then Israel will be raised up, that is, restored.|Hos 6:2.1; hosea/4
+n|Christ rose on the third day and is the reality of the third day. Whenever we contact Him, we are brought from the desolation of the two days into resurrection.|Hos 6:2.1; Hab 3:2.1
+n|In the age of restoration the children of Israel return, seek Jehovah and David their king, who is Christ in the millennium.|Hos 3:5.1; Hos 3:5.2
+n|At His second coming Christ goes forth as the dawn and comes to Israel as the late rain, and Israel becomes the earth watered by Him. In the Scriptures rain signifies the Spirit sent from heaven to water God’s people.|Hos 6:3.1; Jol 2:23.1
+n|Christ will gain the earth not mainly by judging but by coming like showers on the thirsty, and all the nations will be rained on by Him.|Psa 72:6.1
+l|Christ’s going forth has not stopped. He is still going forth as the dawn, and He will come as the rain and the latter rain. He is the dawn, the rain and the latter rain to us.|hosea/1
+l|Hosea 6:1-3 is one of the places that picture Israel in the restoration, with 2:15-23, 3:5 and 10:12, ending in Hosea 14:4-8, where Jehovah is like the dew to Israel.|hosea/8; Hos 14:4.1
+o|The notes say the two days "may" signify two thousand years from A.D. 70. No source gives a date for the Lord’s coming, and the page does not join this count to the fig tree’s leaves, which the notes do not line up (Matthew 24:36).|Mat 24:36
 # run|Knowledge increases|Daniel 12|The words of Daniel were sealed until the time of the end. Many go here and there, and knowledge increases.|Dan 12:4; Dan 12:9; Mat 24:6|Dan 12:4
 v|Shut up the words and seal the book until the time of the end. Many will go here and there, and knowledge will be increased.|Dan 12:4
 n|The time of the end is the consummation of this age, the last three and a half years.|Mat 24:6.2
