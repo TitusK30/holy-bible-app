@@ -1,8 +1,8 @@
-// Churches > Oneness: a written summary of the oneness message. It lives inside the encrypted study themes, so it only
-// shows on a phone where the themes are turned on; everyone else sees a quiet note and nothing else.
+// Churches > Oneness: a written summary of the oneness message, open to everyone (the private study theme itself stays encrypted).
 import { parseRefs } from './data.js';
 import { h, esc, hue, calm } from './fx.js';
-import { themeSummary } from '../themes.js';
+import { ONENESS } from './oneness-data.js';
+const themeSummary = () => ONENESS;
 
 export function onenessView(host, ctx) {
   host.innerHTML = '<div class="oe panel-body"><div class="oe-in"></div></div><div class="lv-jump"></div>';
