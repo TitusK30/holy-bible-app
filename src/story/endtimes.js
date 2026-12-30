@@ -164,7 +164,7 @@ export function endtimesView(host, ctx) {
 
   // ---------- the tabs, and everything at a glance ----------
   const tabBs = CHAPTERS.map((c) => { const b = h('button', '', `<i></i>${esc(c.name)}`); b.setAttribute('role', 'tab'); b.onclick = () => { pause(); jump(c.steps[0].i); }; return b; });
-  tabBs.forEach((b, i) => { if (CHAPTERS[i].era) tabs.append(h('span', 'et-era', esc(CHAPTERS[i].era))); tabs.append(b); });
+  tabBs.forEach((b) => tabs.append(b));
   function jump(i) { closeOver(); closeSevens(); if (mode.value === 'watch') go(i); else { const c = readCh; at = i; localStorage.setItem(KEY, STEPS[at].id); if (STEPS[at].ch !== c) fillRead(); toStep(); lightTabs(); } }
   function pills(list, on) { const el = h('div', 'et-pills'), bs = list.map(([k, t]) => { const b = h('button', '', t); b.onclick = () => { set(k); on(k); }; el.append(b); return [k, b]; }), set = (v) => bs.forEach(([k, b]) => { b.classList.toggle('on', k === v); b.setAttribute('aria-pressed', k === v); if (k === v) el.scrollTo({ left: b.offsetLeft - 60, behavior: soft() }); }); return { el, set }; }
   function openOver(tab) {
