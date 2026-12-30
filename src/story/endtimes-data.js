@@ -83,7 +83,8 @@ n|At His second coming Christ goes forth as the dawn and comes to Israel as the 
 n|Christ will gain the earth not mainly by judging but by coming like showers on the thirsty, and all the nations will be rained on by Him.|Psa 72:6.1
 l|Christ’s going forth has not stopped. He is still going forth as the dawn, and He will come as the rain and the latter rain. He is the dawn, the rain and the latter rain to us.|hosea/1
 l|Hosea 6:1-3 is one of the places that picture Israel in the restoration, with 2:15-23, 3:5 and 10:12, ending in Hosea 14:4-8, where Jehovah is like the dew to Israel.|hosea/8; Hos 14:4.1
-o|The notes say the two days "may" signify two thousand years from A.D. 70. No source gives a date for the Lord’s coming, and the page does not join this count to the fig tree’s leaves, which the notes do not line up (Matthew 24:36).|Mat 24:36
+c|Some start the two days at A.D. 33, the cross and resurrection, instead of A.D. 70. Two thousand years from A.D. 33 would reach about 2033, and from A.D. 70 about 2070. This is a common view. The footnote and the Life-study count from A.D. 70 only.
+o|The notes say the two days "may" signify two thousand years from A.D. 70. Neither start gives a date for the Lord’s coming, and no source does. The page does not join this count to the fig tree’s leaves, which the notes do not line up (Matthew 24:36).|Mat 24:36
 # run|Knowledge increases|Daniel 12|The words of Daniel were sealed until the time of the end. Many go here and there, and knowledge increases.|Dan 12:4; Dan 12:9; Mat 24:6|Dan 12:4
 v|Shut up the words and seal the book until the time of the end. Many will go here and there, and knowledge will be increased.|Dan 12:4
 n|The time of the end is the consummation of this age, the last three and a half years.|Mat 24:6.2
