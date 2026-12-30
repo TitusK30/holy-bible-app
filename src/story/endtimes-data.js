@@ -64,6 +64,7 @@ l|The Life-study lists these among the signs: false prophets, multiplied lawless
 v|When its branch becomes tender and puts out leaves, you know that summer is near.|Mat 24:32
 v|Jerusalem will be trodden down by the nations until the times of the nations are fulfilled.|Luk 21:24
 n|The fig tree is the nation of Israel, cursed in Matthew 21. It passed through a long winter from the first century to 1948, when Israel was restored as a nation. To believers it is a sign of the end of this age.|Mat 24:32.2
+n|The fig tree was full of leaves but fruitless: outward show with nothing to satisfy God. When the Lord cursed it, from then on Israel was truly dried up.|Mat 21:19.1; Mat 21:19.3
 n|The tender branch is life coming back. The leaves are outward activity.|Mat 24:32.3; Mat 24:32.4
 n|Winter is the time of being dried up and of tribulation. Summer is the age of the restored kingdom, which begins at His second coming.|Mat 24:32.5
 n|This generation is not a generation of years. It is a generation defined by its moral condition, as in Matthew 11:16 and 12:39.|Mat 24:34.1
@@ -109,6 +110,7 @@ v|Do not let your hearts be weighed down with debauchery, drunkenness and the an
 n|The strength and ability to escape the great tribulation come from watchfulness and beseeching.|Luk 21:36.1
 n|To escape is to be taken, raptured, before the great tribulation. They will stand before the Savior on Mount Zion in the heavens.|Luk 21:36.2; Luk 21:36.4
 n|We live a holy life while expecting, awaiting and hastening the coming of the day of God.|2Pe 3:12.1
+n|The Lord will come secretly, as a thief, to those who love Him and take them away as His treasures. That is why we should watch.|Mat 24:43.2; Mat 24:44.1
 l|Watchfulness is for the early rapture, and faithfulness is for reward.|matthew/63
 @ image
 # image|A king dreams of a great image|Daniel 2|Gold, silver, bronze, iron, and feet of iron and clay. One statue shows all human government, from Babylon until Christ comes.|Dan 2:31-35; Dan 2:36-45|Dan 2:31-33|beasts:babylon
@@ -380,6 +382,7 @@ n|This is God’s answer to the cry of the martyrs, and a warning to everyone li
 n|There will be two such shakings: this one at the beginning of the great tribulation, and another after it.|Rev 6:12.2
 v|Kings, great men, slaves and free men all hide and say to the mountains: Fall on us.|Rev 6:15-17
 l|This is the beginning of the supernatural calamities.|revelation/20
+o|The sources differ on where the great tribulation starts. The footnote on Matthew 24:3 begins it with the sixth seal and the first four trumpets. The footnote on Rev 9:12 and the Life-study of Revelation 24 begin it at the fifth trumpet, the first woe. The page follows the first.|
 # sealed|Israelites are sealed|Before the trumpets sound|God puts His mark on 144,000 from the tribes of Israel, to keep them through what is coming.|Rev 7:1-8; Rev 9:4|Rev 7:3-4
 n|Before the earth, the sea and the trees are hurt, God seals the Israelites He will keep.|Rev 7:1.3
 n|They keep the commandments of God during the great tribulation.|Rev 7:4.1

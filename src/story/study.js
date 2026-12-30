@@ -239,7 +239,7 @@ A pale horse: death|Hades follows close behind.|Rev 6:7-8|6:8.1|19|#a9bf9a
 The martyrs cry out|They are told to rest a little while.|Rev 6:9-11|6:9.1; 6:10.1|20
 Earth and sky are shaken|The answer to the martyrs begins.|Rev 6:12-17|6:12.1|20
 Silence in heaven|This seal holds the seven trumpets.|Rev 8:1-6|8:1.1; 8:2.1|23`),
-  seven('Trumpets', 'Trumpet', 'sounded openly, in the great tribulation', 28, `
+  seven('Trumpets', 'Trumpet', 'sounded openly, as the great tribulation comes in', 28, `
 A third of the land burned|Hail and fire, as once in Egypt.|Rev 8:7; Exo 9:23-25|8:7.1; 8:12.1|23
 A third of the sea turned to blood|Sea creatures and ships are lost.|Rev 8:8-9|8:8.1|23
 A third of the rivers made bitter|A star called Wormwood falls.|Rev 8:10-11|8:11.2|23
