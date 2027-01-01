@@ -65,7 +65,11 @@ export const REVIVE_MAX = 4;
 // `pairs`: sorted "idA|idB" -> shared streak restored to `count` as of the end of `through`.
 export const REPAIR = {
   personal: { jvrsbsdztq97: { through: '2026-12-29', count: 12 } },
-  pairs: { 'jvrsbsdztq97|mf9enrbvseg6': { through: '2026-12-29', count: 12 } },
+  pairs: {
+    'jvrsbsdztq97|mf9enrbvseg6': { through: '2026-12-29', count: 12 },
+    // 2027-01-01: Titus + Luke restored to the 3 they had on Dec 30 (Dec 31 then adds one)
+    'hwsyd2pzcuwn|mf9enrbvseg6': { through: '2026-12-30', count: 3 },
+  },
 };
 const reviveOk = (miss, saved, level) => miss >= 2 && miss <= REVIVE_MAX && saved > 0 && level >= miss;
 // chapters + whole Life-study messages marked read, per streak day
